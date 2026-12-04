@@ -76,7 +76,7 @@ export function BeatDemo() {
           }
         }}
       >
-        {playing ? 'Stop' : 'Hear them in time: boom, tick, boom, tick'}
+        {playing ? 'Stop' : 'Play them in time'}
       </button>
       <p className="muted small">No sound? Turn your volume up. On iPhone, switch off silent mode.</p>
     </div>

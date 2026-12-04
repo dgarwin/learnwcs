@@ -6,6 +6,7 @@ import { Runner, Stars } from './screens/Runner'
 import { RulesCard } from './steps/basic'
 import { Ribbon } from './components/Ribbon'
 import { stageKey, useProgress, useStore } from './state/store'
+import logo from './assets/boogie-logo.jpg'
 
 type View =
   | { name: 'learn' }
@@ -64,9 +65,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="top">
-        <span className="wordmark">
-          Up<i>beat</i>
-        </span>
+        <span className="wordmark">Boogie Buddy</span>
         <label className="role-pick" htmlFor="role">
           Dancing as
           <select id="role" value={progress.role} onChange={(e) => store.setRole(e.target.value as Role)}>
@@ -88,13 +87,14 @@ export default function App() {
 function Welcome({ onPick }: { onPick: (r: Role) => void }) {
   return (
     <div className="welcome">
-      <span className="wordmark">
-        Up<i>beat</i>
-      </span>
+      <div className="brand">
+        <img src={logo} alt="Boogie: two dancers outlined in white neon" width="96" height="96" />
+        <span className="wordmark big">Boogie Buddy</span>
+      </div>
       <h1>West Coast Swing runs on two rules.</h1>
       <Ribbon count={0} live={false} />
       <RulesCard />
-      <p className="lede">Four weeks of short games, on your phone and on your feet. No dance experience needed.</p>
+      <p className="lede">Your practice buddy for four weeks of West Coast Swing, on your phone and on your feet. No dance experience needed.</p>
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">
         {ROLES.map((r) => (

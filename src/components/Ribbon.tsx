@@ -2,11 +2,13 @@
 export function Ribbon({ count, live = true }: { count: number; live?: boolean }) {
   return (
     <div className="ribbon" aria-hidden="true">
-      {[1, 2, 3, 4, 5, 6].map((n) => (
+      <div className="ribbon-pips">
+        {[1, 2, 3, 4, 5, 6].map((n) => (
         <span key={n} className={`pip ${n % 2 === 0 ? 'up' : 'down'} ${live && n === count ? 'now' : ''}`}>
           {n}
         </span>
-      ))}
+        ))}
+      </div>
       <span className="ribbon-key">
         <span>
           <i /> down beat = boom

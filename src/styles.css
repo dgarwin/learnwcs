@@ -1,17 +1,18 @@
-/* A dance floor at night. Layout: one phone-width column; down beats sit low, up beats sit high and lit. */
+/* Boogie Buddy: white neon on a black dance floor, after the Boogie logo. Layout: one phone-width column; down beats sit low, up beats sit high and lit. */
 :root {
-  --floor: #171331;
-  --floor-2: #221c45;
-  --floor-3: #2e2760;
-  --line: #40387a;
+  --floor: #0b0b0d;
+  --floor-2: #18181d;
+  --floor-3: #27272e;
+  --line: #3b3b45;
   --chalk: #f5f0e6;
-  --muted: #b3acd6;
+  --muted: #b2b2bd;
   --up: #ffc94a;
   --lead: #ff7a66;
   --follow: #3fd6c4;
   --good: #8be39a;
   --bad: #ffa0a0;
   --display: 'Bricolage Grotesque', 'Arial Narrow', system-ui, sans-serif;
+  --neon: 'Comfortaa', 'Varela Round', system-ui, sans-serif;
   --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r: 16px;
   color-scheme: dark;
@@ -168,14 +169,28 @@ button {
   padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
 }
 .wordmark {
-  font: 800 1.5rem/1 var(--display);
-  letter-spacing: -0.02em;
+  font: 700 1.3rem/1 var(--neon);
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.55), 0 0 18px rgb(255 255 255 / 0.25);
 }
-.wordmark i {
-  font-style: normal;
-  color: var(--up);
-  display: inline-block;
-  transform: translateY(-0.22em);
+/* Outlined neon tube, like the logo. */
+.wordmark.big {
+  font-size: 2.4rem;
+  color: transparent;
+  -webkit-text-stroke: 2px #fff;
+  text-shadow: 0 0 10px rgb(255 255 255 / 0.45);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brand img {
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  flex: none;
 }
 .role-pick {
   display: flex;
@@ -267,11 +282,14 @@ button {
 
 /* Beat ribbon: up beats sit high */
 .ribbon {
+  display: grid;
+  gap: 8px;
+}
+.ribbon-pips {
   display: flex;
   align-items: flex-end;
   gap: 8px;
   height: 62px;
-  position: relative;
 }
 .pip {
   flex: 0 0 40px;
@@ -302,12 +320,10 @@ button {
   color: var(--floor);
 }
 .ribbon-key {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-  justify-items: end;
-  align-self: flex-start;
-  font-size: 0.78rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 .ribbon-key i {
