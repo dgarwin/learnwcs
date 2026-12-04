@@ -151,6 +151,16 @@ button {
   background: none;
   flex: none;
 }
+.icon-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.icon-btn.on {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--floor);
+}
 
 /* Shell */
 .shell {
@@ -444,7 +454,7 @@ button {
 }
 .runner-top {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   padding: calc(10px + env(safe-area-inset-top)) 18px 8px;
 }
