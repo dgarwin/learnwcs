@@ -19,7 +19,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
   switch (stageIndex) {
     case 0:
       return [
-        { kind: 'info', title: `Week ${week.n}: ${week.focus}`, body: [week.movementObjective, week.wcsObjective], rules: week.n === 1, terms: week.terms },
+        { kind: 'info', title: `Week ${week.n}: ${week.focus}`, body: [week.movementObjective, week.wcsObjective], rules: week.n === 1, beats: week.n === 1, terms: week.terms },
         { kind: 'word', title: stage.name, prompt: `Stand still for three slow breaths. Put your attention on your ${focus}. What is it like right now?`, chips: week.feel, hint: 'Name the sensation. There is no right answer.' },
       ]
     case 1:
@@ -34,7 +34,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
       ]
     case 3:
       return [
-        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?' },
+        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?', beats: week.n === 1 },
       ]
     case 4:
       return [

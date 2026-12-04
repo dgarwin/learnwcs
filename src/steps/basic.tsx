@@ -27,6 +27,62 @@ export function RulesCard() {
   )
 }
 
+/** Lets the learner hear a down beat, an up beat, and the two in time. */
+export function BeatDemo() {
+  const [now, setNow] = useState<'boom' | 'tick' | null>(null)
+  const [playing, setPlaying] = useState(false)
+  useStopGrooveOnUnmount()
+  useEffect(() => {
+    if (!playing) return
+    const off = groove.onBeat((beat) => {
+      if (beat >= 8) {
+        groove.stop()
+        setPlaying(false)
+        setNow(null)
+      } else setNow(beat % 2 === 0 ? 'boom' : 'tick')
+    })
+    return off
+  }, [playing])
+  const one = (kind: 'boom' | 'tick') => {
+    groove.stop()
+    setPlaying(false)
+    groove.hit(kind)
+    setNow(kind)
+    window.setTimeout(() => setNow((n) => (n === kind ? null : n)), 350)
+  }
+  return (
+    <div className="beat-demo">
+      <h3>Hear the two beats</h3>
+      <div className="beat-pair">
+        <button className={`beat-btn down ${now === 'boom' ? 'now' : ''}`} onClick={() => one('boom')}>
+          <b>Boom</b>
+          <span>down beat</span>
+        </button>
+        <button className={`beat-btn up ${now === 'tick' ? 'now' : ''}`} onClick={() => one('tick')}>
+          <b>Tick</b>
+          <span>up beat</span>
+        </button>
+      </div>
+      <button
+        className="btn"
+        onClick={() => {
+          if (playing) {
+            groove.stop()
+            setPlaying(false)
+            setNow(null)
+          } else {
+            groove.start(84, true)
+            setPlaying(true)
+          }
+        }}
+      >
+        {playing ? 'Stop' : 'Hear them in time: boom, tick, boom, tick'}
+      </button>
+      <p className="muted small">No sound? Turn your volume up. On iPhone, switch off silent mode.</p>
+    </div>
+  )
+}
+
 export function InfoStep({ step, onDone }: StepProps<'info'>) {
   return (
     <div className="step">
@@ -37,6 +93,7 @@ export function InfoStep({ step, onDone }: StepProps<'info'>) {
         </p>
       ))}
       {step.rules && <RulesCard />}
+      {step.beats && <BeatDemo />}
       {step.terms && (
         <>
           <h3>This week’s words</h3>
@@ -139,6 +196,7 @@ export function MoveStep({ step, bpm, onDone }: StepProps<'move'>) {
             <b>You’ve got it when:</b> {step.success}
           </p>
           {step.solo && <p className="muted">{step.solo}</p>}
+          {step.beats && <BeatDemo />}
           <div className="step-foot">
             <p className="muted small">
               {step.seconds} seconds{step.music ? ', with music' : ', no music'}. Prop your phone where you can hear it.

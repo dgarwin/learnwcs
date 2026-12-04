@@ -26,6 +26,7 @@ class Groove {
   private timeouts = new Set<number>()
 
   bpm = 92
+  private bare = false
   playing = false
   muted = false
 
@@ -62,11 +63,13 @@ class Groove {
     return (this.ctx.currentTime - this.latency() - this.startTime) / this.spb
   }
 
-  start(bpm?: number) {
+  /** `bare` plays only the boom and the tick, with no bass or hi-hat on top. */
+  start(bpm?: number, bare = false) {
     this.unlock()
     if (!this.ctx) return
     this.stop()
     if (bpm) this.bpm = bpm
+    this.bare = bare
     this.playing = true
     this.nextBeat = 0
     this.startTime = this.ctx.currentTime + 0.12
@@ -92,6 +95,15 @@ class Groove {
     return () => {
       this.listeners.delete(fn)
     }
+  }
+
+  /** Play a single down beat (boom) or up beat (tick) right now. */
+  hit(kind: 'boom' | 'tick') {
+    this.unlock()
+    if (!this.ctx) return
+    const t = this.ctx.currentTime + 0.03
+    if (kind === 'boom') this.kick(t)
+    else this.clap(t)
   }
 
   /** One-shot tick, used for call-and-response examples and tap feedback. */
@@ -131,6 +143,7 @@ class Groove {
     const up = beat % 2 === 1
     if (up) this.clap(t)
     else this.kick(t)
+    if (this.bare) return
     this.hat(t, 0.16)
     this.hat(t + this.spb * SWING, 0.09)
     // Walking bass over a 12-bar blues in A.

@@ -600,6 +600,50 @@ h2.moment {
   color: var(--bad);
 }
 
+.beat-demo {
+  display: grid;
+  gap: 10px;
+}
+.beat-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+.beat-btn {
+  display: grid;
+  gap: 2px;
+  padding: 16px 10px;
+  border-radius: var(--r);
+  border: 2px solid var(--line);
+  background: var(--floor-2);
+}
+.beat-btn b {
+  font: 800 1.5rem/1 var(--display);
+}
+.beat-btn span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+/* Up beats sit high, as on the count strip. */
+.beat-btn.up {
+  margin-bottom: 18px;
+}
+.beat-btn.down {
+  border-color: var(--up);
+}
+.beat-btn.down b {
+  color: var(--up);
+}
+.beat-btn.now {
+  background: var(--chalk);
+  border-color: var(--chalk);
+}
+.beat-btn.now b,
+.beat-btn.now span {
+  color: var(--floor);
+}
+
 /* Timer */
 .timer {
   position: relative;
