@@ -524,12 +524,13 @@ button {
 }
 .moments li::before {
   content: counter(m);
+  flex: none;
   width: 1.4em;
   font-weight: 800;
   color: var(--up);
 }
 h2.moment {
-  font-size: 2.2rem;
+  font-size: 1.75rem;
   color: var(--follow);
 }
 .terms {

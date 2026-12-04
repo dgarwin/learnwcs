@@ -15,8 +15,16 @@ export const RULES = [
 
 // A social dance, start to finish. Each week ends by walking through these
 // seven moments with that week's material. They line up one-to-one with the
-// seven stages (waiting = solo mindfulness ... first time apart = West Coast Swing).
-export const MOMENTS = ['Waiting to dance', 'Asking, or being asked', 'Walking to the floor', 'Finding your spot', 'First touch', 'First steps together', 'First time apart']
+// seven stages (waiting at the edge = solo mindfulness ... moving apart = West Coast Swing).
+export const MOMENTS = [
+  'You’re at the edge of the floor, waiting for a dance',
+  'You ask someone to dance, or someone asks you',
+  'You walk out onto the floor together',
+  'You find a spot with room to dance',
+  'You take each other’s hands',
+  'You start moving together',
+  'You let go and move apart for the first time',
+]
 
 export const FINALE: Stage = { id: 'social-dance', name: 'Social dance run-through', instruction: 'One whole dance, start to finish.', success: () => '' }
 

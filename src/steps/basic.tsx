@@ -258,14 +258,14 @@ export function SocialStep({ step, bpm, onDone }: StepProps<'social'>) {
       <div className="step">
         <p className="eyebrow">Week {step.week} · phone in hand</p>
         <h2>One whole social dance, in about two minutes.</h2>
-        <p className="lede">Stand up. You will walk through a dance from waiting at the side of the floor to your first steps together, using what you practised this week.</p>
+        <p className="lede">Stand up. We’ll walk through one dance together, from the moment you’re waiting at the side of the floor to the moment you and your partner first move apart, using what you practised this week.</p>
         <ol className="moments">
           {step.moments.map((m) => (
             <li key={m.name}>{m.name}</li>
           ))}
         </ol>
         <div className="step-foot">
-          <p className="muted small">Music plays the whole way. With a partner or an imaginary one.</p>
+          <p className="muted small">Music plays the whole way. Bring a partner, or imagine one.</p>
           <button
             className="btn primary big"
             onClick={() => {
@@ -301,7 +301,7 @@ export function SocialStep({ step, bpm, onDone }: StepProps<'social'>) {
             onDone(1)
           }}
         >
-          {last ? 'Finish the dance' : `Next: ${step.moments[i + 1].name}`}
+          {last ? 'Finish the dance' : 'What happens next'}
         </button>
         {i > 0 && (
           <button className="btn ghost" onClick={() => setI(i - 1)}>
