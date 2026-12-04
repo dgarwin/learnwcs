@@ -119,7 +119,7 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
         </picture>
         <span className="wordmark big">Boogie Buddy</span>
       </div>
-      <h1>West Coast Swing runs on two rules.</h1>
+      <h1>Learn West Coast Swing!</h1>
       <Ribbon count={0} live={false} />
       <RulesCard />
       <p className="lede">Your practice buddy for four weeks of West Coast Swing, on your phone and on your feet. No dance experience needed.</p>
