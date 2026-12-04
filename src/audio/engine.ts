@@ -26,6 +26,8 @@ class Groove {
   private timeouts = new Set<number>()
 
   bpm = 92
+  /** Increments on every start(), so a caller can tell whether the music playing is still theirs. */
+  run = 0
   private bare = false
   playing = false
   muted = false
@@ -70,6 +72,7 @@ class Groove {
     this.stop()
     if (bpm) this.bpm = bpm
     this.bare = bare
+    this.run++
     this.playing = true
     this.nextBeat = 0
     this.startTime = this.ctx.currentTime + 0.12

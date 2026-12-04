@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
 import { RULES, shuffle } from '../content/curriculum'
 import type { Question, Step } from '../content/types'
@@ -31,7 +31,9 @@ export function RulesCard() {
 export function BeatDemo() {
   const [now, setNow] = useState<'boom' | 'tick' | null>(null)
   const [playing, setPlaying] = useState(false)
-  useStopGrooveOnUnmount()
+  const myRun = useRef(0)
+  // Only stop the music on unmount if this demo started it. The Solo Dancing
+  // step unmounts the demo at the moment it starts its own music.
   useEffect(() => {
     if (!playing) return
     const off = groove.onBeat((beat) => {
@@ -41,7 +43,10 @@ export function BeatDemo() {
         setNow(null)
       } else setNow(beat % 2 === 0 ? 'boom' : 'tick')
     })
-    return off
+    return () => {
+      off()
+      if (groove.run === myRun.current) groove.stop()
+    }
   }, [playing])
   const one = (kind: 'boom' | 'tick') => {
     groove.stop()
@@ -72,6 +77,7 @@ export function BeatDemo() {
             setNow(null)
           } else {
             groove.start(84, true)
+            myRun.current = groove.run
             setPlaying(true)
           }
         }}
