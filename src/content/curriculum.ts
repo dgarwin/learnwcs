@@ -136,7 +136,7 @@ export const WEEKS: Week[] = [
       'Find the boom and the tick, then step in place: walk, walk.',
       'Take hands. Eyes up, on your partner.',
       'Start with walks. Leaders, change your step speed when you choose to: a triple, a quad, back to walks. Followers, keep the speed you have until you feel it change. Keep looking at each other.',
-      'As you move apart, followers keep matching whatever the leader’s feet are doing. No triple unless it was led. Still looking at your partner?',
+      'As you move apart, keep your feet in step with each other. Leaders set the speed, followers match it. Still looking at your partner?',
     ],
   },
   {
