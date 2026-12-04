@@ -7,6 +7,7 @@ import { RulesCard } from './steps/basic'
 import { Ribbon } from './components/Ribbon'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 import logo from './assets/boogie-logo.jpg'
+import dancing from './assets/boogie-dance.gif'
 
 type View = Place
 
@@ -111,7 +112,11 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
   return (
     <div className="welcome">
       <div className="brand">
-        <img src={logo} alt="Boogie: two dancers outlined in white neon" width="96" height="96" />
+        {/* The dancers shift pose every two seconds; people who ask for less motion get the still logo. */}
+        <picture>
+          <source srcSet={logo} media="(prefers-reduced-motion: reduce)" />
+          <img src={dancing} alt="Boogie: two dancers outlined in white neon" width="96" height="96" />
+        </picture>
         <span className="wordmark big">Boogie Buddy</span>
       </div>
       <h1>West Coast Swing runs on two rules.</h1>
