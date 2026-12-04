@@ -47,7 +47,7 @@ export default function App() {
               <span>At a social dance, this stage is</span>
               <b>{stage.socialCue}</b>
             </div>
-            {last && <p className="lede">That is all of week {view.week}. {WEEKS[view.week - 1].wcsObjective}</p>}
+            {last && <p className="lede">That is all of week {view.week}. Goal: {WEEKS[view.week - 1].wcsObjective.toLowerCase().replace(/\.$/, '')}.</p>}
             <div className="step-foot stack">
               {hasNext && (
                 <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: last ? 0 : view.stage + 1 })}>
@@ -206,8 +206,8 @@ function Play({ open }: { open: (title: string, step: Step) => void }) {
   const store = useStore()
   const { bpm } = useProgress()
   const games: { title: string; tag: string; blurb: string; make: () => Step }[] = [
-    { title: 'Find the up beat', tag: 'Week 1 · everyone', blurb: 'Tap on the clap.', make: () => ({ kind: 'beattap' }) },
-    { title: 'Park on the star', tag: 'Week 1 · leader', blurb: 'Ask on the up beat. Settle where you planned.', make: () => ({ kind: 'park' }) },
+    { title: 'Thump and clap', tag: 'Week 1 · everyone', blurb: 'Tap the down beats, then the up beats.', make: () => ({ kind: 'beattap' }) },
+    { title: 'Park on the star', tag: 'Week 1 · leader', blurb: 'Ask on the down beat. Settle where you planned.', make: () => ({ kind: 'park' }) },
     { title: 'Keep moving, or change?', tag: 'Week 1 · follower', blurb: 'Did something act on you?', make: () => ({ kind: 'quiz', title: 'Keep moving, or change?', questions: shuffle(KEEP_OR_CHANGE).slice(0, 6) }) },
     { title: 'Send your partner', tag: 'Week 2 · leader', blurb: 'Left, right, or toward you, by moving your body.', make: () => ({ kind: 'pattern', mode: 'lead', heights: false, music: true }) },
     { title: 'Read the lead', tag: 'Week 2 · follower', blurb: 'See the leader’s move. Say where you go.', make: () => ({ kind: 'pattern', mode: 'read', heights: false, music: false }) },

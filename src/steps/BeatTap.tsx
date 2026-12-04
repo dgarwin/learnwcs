@@ -1,4 +1,4 @@
-// Tap on the up beats. Round 1 shows a bouncing ball; round 2 is ears only.
+// Round 1: tap the down beats (where leaders ask). Round 2: tap the up beats.
 import { useEffect, useRef, useState } from 'react'
 import { groove, judge } from '../audio/engine'
 import { buzz, useFrame, useStopGrooveOnUnmount } from '../components/hooks'
@@ -21,6 +21,7 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
   useStopGrooveOnUnmount()
   const pos = phase === 'play' ? groove.position() : 0
   const lastBeat = COUNT_IN + TARGETS * 2
+  const wantUp = round === 2
 
   useEffect(() => {
     if (phase !== 'play' || pos < lastBeat + 0.6) return
@@ -44,9 +45,9 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
   const tap = () => {
     const j = judge(groove.position(), groove.spb)
     if (j.beat < COUNT_IN || j.beat >= lastBeat) return
-    if (!j.up) {
+    if (j.up !== wantUp) {
       downs.current++
-      setMsg('That was the down beat. Wait for the clap.')
+      setMsg(wantUp ? 'That was the thump. Wait for the clap.' : 'That was the clap. Wait for the thump.')
       return
     }
     if (Math.abs(j.offMs) <= GOOD_MS) {
@@ -59,18 +60,18 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
   if (phase === 'intro')
     return (
       <GameIntro
-        title="Find the up beat"
-        lines={['The low thump is the down beat. The clap is the up beat.', 'Tap the big pad on every clap.', 'The ball drops on the down beat and peaks on the up beat.', 'Even better: bounce your whole body along while you tap.']}
+        title="Thump and clap"
+        lines={['The low thump is the down beat. The clap is the up beat.', 'Round 1: tap on every thump. That is where leaders ask.', 'Round 2: tap on every clap.', 'The ball lands on the down beat and peaks on the up beat.', 'Even better: bounce your whole body along while you tap.']}
         onStart={() => begin(1)}
       />
     )
-  const tendency = Math.abs(summary.mean) < 35 ? 'Your timing sat right on the clap.' : `You tend to tap about ${Math.round(Math.abs(summary.mean) / 10) * 10} ms ${summary.mean < 0 ? 'early' : 'late'}.`
-  const lines = [`${summary.hits} of ${TARGETS} claps caught.`, ...(summary.hits ? [tendency] : []), ...(summary.downs ? [`${summary.downs} tap${summary.downs > 1 ? 's' : ''} landed on a down beat.`] : [])]
+  const tendency = Math.abs(summary.mean) < 35 ? 'Your timing sat right on the beat.' : `You tend to tap about ${Math.round(Math.abs(summary.mean) / 10) * 10} ms ${summary.mean < 0 ? 'early' : 'late'}.`
+  const lines = [`${summary.hits} of ${TARGETS} ${wantUp ? 'claps' : 'thumps'} caught.`, ...(summary.hits ? [tendency] : []), ...(summary.downs ? [`${summary.downs} tap${summary.downs > 1 ? 's' : ''} landed on the other beat.`] : [])]
   if (phase === 'between')
     return (
       <div className="step">
         <p className="eyebrow">Round 1 done</p>
-        <h2>{summary.hits >= 6 ? 'You found the up beat' : 'The up beat is in there'}</h2>
+        <h2>{summary.hits >= 6 ? 'You found the down beat' : 'The down beat is in there'}</h2>
         {lines.map((l) => (
           <p key={l} className="lede">
             {l}
@@ -78,7 +79,7 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
         ))}
         <div className="step-foot stack">
           <button className="btn primary" onClick={() => begin(2)}>
-            Round 2: ears only
+            Round 2: the up beat
           </button>
           <button className="btn" onClick={() => begin(1)}>
             Repeat round 1
@@ -86,7 +87,7 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
         </div>
       </div>
     )
-  if (phase === 'end') return <GameEnd title={summary.hits >= 6 ? 'You can hear the up beat' : 'Keep listening for the clap'} lines={lines} onAgain={() => setPhase('intro')} onDone={() => onDone(best)} />
+  if (phase === 'end') return <GameEnd title={summary.hits >= 6 ? 'You can tell thump from clap' : 'Keep listening for the two sounds'} lines={lines} onAgain={() => setPhase('intro')} onDone={() => onDone(best)} />
 
   const counting = pos < COUNT_IN - 0.5
   const lift = (1 - Math.cos(Math.PI * pos)) / 2 // 0 on down beats, 1 on up beats
@@ -98,11 +99,11 @@ export function BeatTap({ bpm, onDone }: StepProps<'beattap'>) {
       </p>
       <div className="bounce" aria-hidden="true">
         <span className="bounce-up">up</span>
-        {round === 1 ? <i style={{ transform: `translateY(${(1 - lift) * 110}px)` }} className={lift > 0.85 ? 'peak' : ''} /> : <b>Ears only. Close your eyes if you like.</b>}
+        <i style={{ transform: `translateY(${(1 - lift) * 110}px)` }} className={(wantUp ? lift > 0.85 : lift < 0.15) ? 'peak' : ''} />
         <span className="bounce-down">down</span>
       </div>
       <p className="feedback" aria-live="polite">
-        {counting ? 'Listen: thump, clap, thump, clap…' : msg || 'Tap on the clap.'}
+        {counting ? 'Listen: thump, clap, thump, clap…' : msg || (wantUp ? 'Tap on the clap.' : 'Tap on the thump.')}
       </p>
       <button className="tap-pad" onPointerDown={tap}>
         Tap

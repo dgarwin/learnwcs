@@ -292,8 +292,7 @@ button {
   position: relative;
 }
 .pip {
-  flex: 1;
-  max-width: 48px;
+  flex: 0 0 40px;
   height: 36px;
   border-radius: 10px;
   display: grid;
@@ -305,6 +304,8 @@ button {
 }
 .pip.up {
   margin-bottom: 22px;
+}
+.pip.down {
   border-color: var(--up);
   color: var(--up);
 }
@@ -313,12 +314,14 @@ button {
   border-color: var(--chalk);
   color: var(--floor);
 }
-.pip.up.now {
+.pip.down.now {
   background: var(--up);
   border-color: var(--up);
+  color: var(--floor);
 }
 .ribbon-key {
-  margin-left: auto;
+  flex: 1;
+  text-align: right;
   align-self: flex-start;
   font-size: 0.78rem;
   color: var(--muted);
@@ -863,7 +866,6 @@ button {
 }
 .bounce-up {
   top: 20px;
-  color: var(--up);
 }
 .bounce-down {
   bottom: 14px;
@@ -887,15 +889,15 @@ button {
   display: grid;
   place-items: center;
   font-weight: 800;
-  background: var(--floor-2);
-  border: 2px solid var(--line);
-  color: var(--muted);
+  background: var(--up);
+  border: 2px solid var(--up);
+  color: var(--floor);
 }
 .beat-light.up {
   align-self: flex-start;
-  background: var(--up);
-  border-color: var(--up);
-  color: var(--floor);
+  background: var(--floor-2);
+  border-color: var(--line);
+  color: var(--muted);
 }
 .park-slot {
   position: relative;

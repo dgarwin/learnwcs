@@ -1,6 +1,6 @@
-// The curriculum, transcribed from "David's L1 Curriculum Imagination".
-// Text marked (doc) is the teacher's wording. Everything else is supporting
-// copy written for the app and should be reviewed by the teacher.
+// The curriculum from "David's L1 Curriculum Imagination". The structure
+// (weeks, focus areas, seven stages, social cues, vocabulary) is the
+// teacher's. The wording has been rewritten for learners, with his go-ahead.
 import type { Question, Stage, Term, Week } from './types'
 
 export const TEACHING_STRATEGY = [
@@ -9,24 +9,21 @@ export const TEACHING_STRATEGY = [
 ]
 
 export const RULES = [
-  { who: 'Leaders', rule: 'request movement on up beats.' },
+  { who: 'Leaders', rule: 'request movement on down beats.' },
   { who: 'Followers', rule: 'stay in motion until something acts on them to change.' },
 ]
 
-// Daily lesson structure (doc). The same seven stages run every week.
+// Daily lesson structure. The same seven stages run every week. `success`
+// takes the week's body part ("your body", "your feet") so it never reads as a template.
 export const STAGES: Stage[] = [
-  { id: 'solo-mindfulness', name: 'Solo Mindfulness', instruction: 'Describe focus area in words (internal).', success: 'At least one word to describe the focus area.', socialCue: 'All of the time' },
-  { id: 'partner-mindfulness', name: 'Partner Mindfulness', instruction: 'Describe focus area in words (external).', success: 'At least one word to describe the focus area.', socialCue: 'Ask / being asked to dance' },
-  { id: 'solo-movement', name: 'Solo Movement', instruction: 'Move as described by the focus area.', success: 'Move the focus area. Use at least one word to describe the movement.', socialCue: 'Walking to space on floor' },
-  { id: 'solo-dancing', name: 'Solo Dancing', instruction: 'Move as described by the focus area to music.', success: 'Move the focus area with a distinct difference between the up beat and the down beat.', socialCue: 'Arrive at space on floor' },
-  { id: 'partner-movement', name: 'Partner Movement', instruction: 'Move as described by the focus area with a partner.', success: 'Move the focus area in a way that is comfortable for both people.', socialCue: 'First contact' },
-  { id: 'partner-dancing', name: 'Partner Dancing', instruction: 'Move as described by the focus area with a partner to music.', success: 'Move the focus area in a way that is comfortable for both people with a distinct difference between the up beat and the down beat.', socialCue: 'First shared movement' },
-  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Partner dancing with swing content.', success: 'Follow the rules of West Coast Swing while moving the focus area.', socialCue: 'First separation' },
+  { id: 'solo-mindfulness', name: 'Solo Mindfulness', instruction: 'Tune in and find a word for what you feel.', success: (y) => `You found a word for how ${y} felt.`, socialCue: 'All of the time' },
+  { id: 'partner-mindfulness', name: 'Partner Mindfulness', instruction: 'Watch someone else and find a word for what you see.', success: () => 'You found a word for what you saw.', socialCue: 'Ask / being asked to dance' },
+  { id: 'solo-movement', name: 'Solo Movement', instruction: 'Move on your own, on purpose.', success: (y) => `You moved ${y} on purpose, and you have a word for how it went.`, socialCue: 'Walking to space on floor' },
+  { id: 'solo-dancing', name: 'Solo Dancing', instruction: 'Same movement, now to music.', success: (y) => `You moved ${y} to the music, and the up beat felt different from the down beat.`, socialCue: 'Arrive at space on floor' },
+  { id: 'partner-movement', name: 'Partner Movement', instruction: 'Same movement, now with a partner.', success: () => 'You both moved, and it felt good to both of you.', socialCue: 'First contact' },
+  { id: 'partner-dancing', name: 'Partner Dancing', instruction: 'With a partner, to music.', success: () => 'It felt good to both of you, and you could both tell the up beat from the down beat.', socialCue: 'First shared movement' },
+  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Put it together with the two rules.', success: (y) => `You kept both rules going while ${y} did the work.`, socialCue: 'First separation' },
 ]
-
-// The doc gives one follower game, in week 1, and leaves weeks 2-4 blank.
-// The app reuses it every week.
-const FOLLOWER_GAME = 'Move comfortably and follow the rules of WCS.'
 
 const q = (prompt: string, options: string[], why: string): Question => ({ prompt, options, answer: 0, why })
 
@@ -38,15 +35,16 @@ export const WEEKS: Week[] = [
     terms: [
       { term: 'Mindful', def: 'Noticing what your body is doing right now, without judging it.' },
       { term: 'Intentional', def: 'Moving on purpose. You chose the movement before it happened.' },
-      { term: 'Down beat', def: 'Counts 1, 3, 5. In most songs, the low thump of the kick drum.' },
-      { term: 'Up beat', def: 'Counts 2, 4, 6. In most songs, the clap or snare. Leaders ask here.' },
+      { term: 'Down beat', def: 'Counts 1, 3, 5. In most songs, the low thump of the kick drum. Leaders ask here.' },
+      { term: 'Up beat', def: 'Counts 2, 4, 6. In most songs, the clap or snare.' },
       { term: 'West Coast Swing', def: 'A partner dance done in a long, narrow lane called the slot, built on two rules.' },
     ],
-    leaderGame: 'Move yourself and your partner comfortably while following WCS rules.',
-    followerGame: FOLLOWER_GAME,
-    movementObjective: 'Students move mindfully, intentionally, and with a partner, to music.',
-    wcsObjective: 'Students move following WCS “Rules”.',
-    socialObjective: 'Students say yes/no or ask other to dance.',
+    yours: 'your body',
+    leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, keeping to the two rules.',
+    followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
+    movementObjective: 'Move mindfully and on purpose, with a partner, to music.',
+    wcsObjective: 'Dance by the two rules.',
+    socialObjective: 'Ask someone to dance, and say yes or no when you are asked.',
     feel: ['heavy', 'light', 'tall', 'wobbly', 'loose', 'stiff', 'warm', 'buzzy', 'calm', 'grounded'],
     soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
     soloDance: 'Keep walking. Sink a little on each down beat and rise a little on each up beat.',
@@ -67,14 +65,15 @@ export const WEEKS: Week[] = [
       { term: 'RSP', def: 'Right side pass. The follower travels down the slot past the leader’s right side.' },
       { term: 'SP', def: 'Sugar push. The follower comes toward the leader, then goes back to where they started.' },
     ],
-    leaderGame: 'Get your partner to go to your left, your right, and towards you by moving your body.',
-    followerGame: FOLLOWER_GAME,
-    movementObjective: 'Students move collaboratively with a partner.',
-    wcsObjective: 'Students can do a LSP, RSP, SP.',
-    socialObjective: 'Students avoid collisions while dancing.',
+    yours: 'your torso',
+    leaderGame: 'Send your partner to your left, to your right, and toward you. Use your body, not your arms.',
+    followerGame: 'Keep travelling down the slot and take whichever path your partner leaves open: past their left, past their right, or in and back out.',
+    movementObjective: 'Move as a team with your partner.',
+    wcsObjective: 'Dance a left side pass, a right side pass and a sugar push.',
+    socialObjective: 'Dance a whole song without bumping into anyone.',
     feel: ['tall', 'twisted', 'open', 'closed', 'tight', 'soft', 'leaning', 'centered', 'wide', 'steady'],
     soloMove: 'Walk a straight line. Point your chest left, then right, then back to center, and let your feet follow your chest.',
-    soloDance: 'Walk your line to the music. Change where your chest points only on an up beat.',
+    soloDance: 'Walk your line to the music. Change where your chest points only on a down beat.',
     social: [
       q('The floor is busy. How do you line up your slot?', ['In line with the couples around you', 'Diagonally, across other slots', 'Any angle, wherever there is a gap'], 'Slots that run side by side, like lanes, keep everyone out of each other’s way.'),
       q('You are leading. Another couple drifts into the far end of your slot.', ['Keep your partner close until the space clears', 'Send your partner anyway', 'Stop dancing and glare'], 'Your partner often travels backward and cannot see. You are their eyes.'),
@@ -91,11 +90,12 @@ export const WEEKS: Week[] = [
       { term: 'Triple', def: 'Three steps in two beats. Step, quick step, step.' },
       { term: 'Quad', def: 'Four steps in two beats.' },
     ],
-    leaderGame: 'Get your partner to vary their step speed by varying yours.',
-    followerGame: FOLLOWER_GAME,
-    movementObjective: 'Students intentionally vary their center of mass speed.',
-    wcsObjective: 'Students can do LSP, RSP, SP with triples.',
-    socialObjective: 'Students consistently look at their partner.',
+    yours: 'your feet',
+    leaderGame: 'Change your own step speed and see if your partner’s changes with it.',
+    followerGame: 'Match your partner’s step speed. Keep the speed you have until you feel theirs change.',
+    movementObjective: 'Speed up and slow down on purpose.',
+    wcsObjective: 'Dance your three patterns with triples.',
+    socialObjective: 'Keep your eyes on your partner.',
     feel: ['heavy', 'light', 'flat', 'springy', 'quiet', 'quick', 'slow', 'rooted', 'sticky', 'sure'],
     soloMove: 'Step in place at a steady speed. Fit two steps into a slow “one, two”. Then three. Then four.',
     soloDance: 'Step to the music: walks, then triples, then quads. Make the up beat feel different from the down beat.',
@@ -114,14 +114,15 @@ export const WEEKS: Week[] = [
       { term: 'RSU', def: 'Right side underarm. A right side pass with the hands high, so the follower turns under the arm.' },
       { term: 'LSU', def: 'Left side underarm. A left side pass with the hands high, so the follower turns under the arm.' },
     ],
-    leaderGame: 'Get your partner to go to your left, your right, and towards you by moving your body varying arm height.',
-    followerGame: FOLLOWER_GAME,
-    movementObjective: 'Students intentionally use their arms while connected.',
-    wcsObjective: 'Students can do RSU, LSU.',
-    socialObjective: 'Students take care of hygiene before, during, after a social dance.',
+    yours: 'your arms',
+    leaderGame: 'Send your partner left, right and toward you again, this time changing your arm height.',
+    followerGame: 'Keep travelling down the slot. If your joined hands go high, pass under them. If they stay low, pass beside them.',
+    movementObjective: 'Use your arms on purpose while you are connected.',
+    wcsObjective: 'Dance both underarm turns.',
+    socialObjective: 'Stay fresh before, during and after a social dance.',
     feel: ['heavy', 'floppy', 'toned', 'stretched', 'tense', 'loose', 'long', 'springy', 'quiet', 'ready'],
     soloMove: 'Lift one hand high, above your head, then lower it to your waist. Keep your shoulders down. Swap arms.',
-    soloDance: 'Walk to the music. Change your arm height only on an up beat.',
+    soloDance: 'Walk to the music. Change your arm height only on a down beat.',
     social: [
       q('Before a social dance, you…', ['Shower, use deodorant, put on a clean shirt, brush your teeth', 'Put on extra cologne', 'Come straight from the gym'], 'You dance at arm’s length from many people. Clean and lightly scented beats strongly scented.'),
       q('Five songs in, your shirt is soaked.', ['Towel off and change into a spare shirt', 'Keep dancing, everyone sweats', 'Stand by a fan for one song'], 'Regular dancers pack a spare shirt and a small towel.'),
@@ -154,9 +155,9 @@ export const KEEP_OR_CHANGE: Question[] = [
 ]
 
 export const RULES_QUIZ: Question[] = [
-  q('When does a leader ask for movement?', ['On an up beat', 'On a down beat', 'Whenever the leader is ready'], 'Rule 1: leaders request movement on up beats.'),
+  q('When does a leader ask for movement?', ['On a down beat', 'On an up beat', 'Whenever the leader is ready'], 'Rule 1: leaders request movement on down beats.'),
   q('You are following and already moving. Nothing changes. What do you do?', ['Keep moving', 'Stop and wait', 'Add a turn'], 'Rule 2: followers stay in motion until something acts on them to change.'),
-  q('Which counts are up beats?', ['2, 4, 6', '1, 3, 5', '1, 2, 3'], 'Even counts are up beats. Listen for the clap.'),
+  q('Which counts are down beats?', ['1, 3, 5', '2, 4, 6', '1, 2, 3'], 'Odd counts are down beats. Listen for the low thump.'),
 ]
 
 export const FOOTWORK_QUIZ: Question[] = [

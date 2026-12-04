@@ -1,5 +1,5 @@
 // Week 1 leader game. You and your partner travel the slot together. Requests
-// only land on up beats, and once moving you both keep moving until you ask
+// only land on down beats, and once moving you both keep moving until you ask
 // for something else, so stopping on the star takes planning.
 import { useEffect, useRef, useState } from 'react'
 import { groove, judge } from '../audio/engine'
@@ -26,7 +26,8 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
     if (phase !== 'play') return
     return groove.onBeat((beat) => {
       const s = sim.current
-      if (s.pending !== null && beat % 2 === 0) {
+      // A request made on a down beat takes effect on the up beat that follows it.
+      if (s.pending !== null && beat % 2 === 1) {
         s.v = s.pending
         s.pending = null
       }
@@ -59,20 +60,20 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
   }
   const ask = (v: number) => {
     const j = judge(groove.position(), groove.spb)
-    if (!j.up) {
+    if (j.up) {
       sim.current.slips++
-      setMsg({ text: 'That landed on a down beat. Your partner did not feel it. Ask on the clap.', good: false })
+      setMsg({ text: 'That landed on an up beat. Your partner did not feel it. Ask on the thump.', good: false })
       return
     }
     sim.current.pending = v
-    setMsg({ text: v === 0 ? 'Asked to settle.' : 'Asked on the up beat.', good: true })
+    setMsg({ text: v === 0 ? 'Asked to settle.' : 'Asked on the down beat.', good: true })
   }
 
   if (phase === 'intro')
     return (
       <GameIntro
         title="Park on the star"
-        lines={['You and your partner travel the slot together.', 'Ask to go up, go down, or settle. Requests only work on an up beat (the clap).', 'Once you are moving, you both keep moving until you ask for something else.', `Settle on ${STARS} stars.`]}
+        lines={['You and your partner travel the slot together.', 'Ask to go up, go down, or settle. Requests only work on a down beat (the thump).', 'Once you are moving, you both keep moving until you ask for something else.', `Settle on ${STARS} stars.`]}
         onStart={begin}
       />
     )
@@ -99,7 +100,7 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
         </div>
       </div>
       <p className={`feedback ${msg.text ? (msg.good ? 'good' : 'bad') : ''}`} aria-live="polite">
-        {msg.text || 'Ask on the clap.'}
+        {msg.text || 'Ask on the thump.'}
       </p>
       <div className="pads three">
         <button className="pad" onPointerDown={() => ask(-1)}>

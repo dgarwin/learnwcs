@@ -8,7 +8,7 @@ export function Ribbon({ count, live = true }: { count: number; live?: boolean }
         </span>
       ))}
       <span className="ribbon-key">
-        <i className="up" /> up beat = clap
+        <i /> down beat = thump. Ask here.
       </span>
     </div>
   )

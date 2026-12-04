@@ -161,12 +161,12 @@ function Lead({ step, bpm, onDone }: StepProps<'pattern'>) {
     if (run) return
     if (step.music) {
       const j = judge(groove.position(), groove.spb)
-      if (!j.up) {
+      if (j.up) {
         setTries((n) => n + 1)
-        setMsg({ text: 'That landed on a down beat. Ask on the clap.', good: false })
+        setMsg({ text: 'That landed on an up beat. Ask on the thump.', good: false })
         return
       }
-      setRun({ p: resolve(side, high), start: j.beat + 1 })
+      setRun({ p: resolve(side, high), start: j.beat })
     } else setRun({ p: resolve(side, high), start: clock })
     setMsg(null)
   }
@@ -179,7 +179,7 @@ function Lead({ step, bpm, onDone }: StepProps<'pattern'>) {
         lines={[
           'You are the leader, facing up the slot. Your partner starts at the far end.',
           step.heights ? 'Choose your arm height, then move your body.' : 'Move your body and see where your partner goes.',
-          step.music ? 'Rule 1 is on: your move only counts if you make it on an up beat.' : 'No music yet. Take your time and experiment.',
+          step.music ? 'Rule 1 is on: your move only counts if you make it on a down beat.' : 'No music yet. Take your time and experiment.',
         ]}
         onStart={() => {
           if (step.music) groove.start(bpm)
@@ -213,7 +213,7 @@ function Lead({ step, bpm, onDone }: StepProps<'pattern'>) {
       {step.music && <Ribbon count={count} />}
       <Floor p={run?.p ?? 'SP'} t={t} ego you="leader" />
       <p className={`feedback ${msg ? (msg.good ? 'good' : 'bad') : ''}`} aria-live="polite">
-        {msg?.text ?? (run ? (t < 0 ? 'Asked on the up beat.' : ' ') : step.music ? 'Choose a move on an up beat.' : 'Choose a move.')}
+        {msg?.text ?? (run ? (t < 0 ? 'Asked on the down beat.' : ' ') : step.music ? 'Choose a move on a down beat.' : 'Choose a move.')}
       </p>
       {step.heights && (
         <div className="seg" role="group" aria-label="Arm height">

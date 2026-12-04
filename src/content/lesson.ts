@@ -45,23 +45,23 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
       ]
     case 2:
       return [
-        { kind: 'move', title: stage.name, instruction: week.soloMove, success: stage.success, seconds: 40, music: false, check: 'Did you move on purpose?' },
+        { kind: 'move', title: stage.name, instruction: week.soloMove, success: stage.success(week.yours), seconds: 40, music: false, check: 'Did you move on purpose?' },
         { kind: 'word', title: 'Name the movement', prompt: `One word for how your ${focus} moved just now.`, chips: MOVE_WORDS, hint: 'Any word that fits.' },
       ]
     case 3:
       return [
         week.n === 3 ? { kind: 'footwork', mode: 'echo' } : { kind: 'beattap' },
-        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success, seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?' },
+        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?' },
       ]
     case 4:
       return [
         ...roleGames(week, role, false),
-        { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success, seconds: 60, music: false, check: 'Was it comfortable for both of you?', solo: NO_PARTNER },
+        { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success(week.yours), seconds: 60, music: false, check: 'Was it comfortable for both of you?', solo: NO_PARTNER },
       ]
     case 5:
       return [
         ...roleGames(week, role, true),
-        { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success, seconds: 75, music: true, check: 'Comfortable for both, with a clear up beat and down beat?', solo: NO_PARTNER },
+        { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success(week.yours), seconds: 75, music: true, check: 'Comfortable for both, with a clear up beat and down beat?', solo: NO_PARTNER },
       ]
     default: {
       const check: Step =
@@ -73,7 +73,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
       return [
         check,
         { kind: 'quiz', title: 'Words so far', intro: 'Which word matches the meaning?', questions: vocabQuiz(week) },
-        { kind: 'move', title: stage.name, instruction: `Dance with both rules switched on. Leaders ask on up beats. Followers stay in motion until something changes them. ${week.wcsObjective}`, success: stage.success, seconds: 90, music: true, check: 'Did you keep to both rules?', solo: NO_PARTNER },
+        { kind: 'move', title: stage.name, instruction: `Dance with both rules switched on. Leaders ask on down beats. Followers stay in motion until something changes them. ${week.wcsObjective}`, success: stage.success(week.yours), seconds: 90, music: true, check: 'Did you keep to both rules?', solo: NO_PARTNER },
       ]
     }
   }

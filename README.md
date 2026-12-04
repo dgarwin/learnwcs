@@ -2,7 +2,7 @@
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: four weeks (Whole Body, Torso, Feet, Arms), the same seven lesson stages every week, and games that teach the two rules through exploration.
 
-1. Leaders request movement on up beats.
+1. Leaders request movement on down beats.
 2. Followers stay in motion until something acts on them to change.
 
 ## Run it
@@ -24,8 +24,8 @@ npm run dev
 
 Games:
 
-- **Find the up beat**: tap on the clap; a second round is ears only.
-- **Park on the star** (week 1 leader): requests only land on up beats, and the couple keeps moving until asked to settle.
+- **Thump and clap**: tap the down beats, then the up beats.
+- **Park on the star** (week 1 leader): requests only land on down beats, and the couple keeps moving until asked to settle.
 - **Keep moving, or change?** (week 1 follower): did something act on you?
 - **Send your partner** (weeks 2 and 4 leader): step left, step right or stay in the slot, with arm height in week 4, and see where the follower goes.
 - **Read the lead** (weeks 2 and 4 follower): see the leader's move, predict your path.
@@ -36,7 +36,7 @@ The music is synthesised in the browser (a swung 12-bar blues), so there are no 
 
 ## Code map
 
-- `src/content/curriculum.ts`: the curriculum as data. The doc's wording is kept verbatim for rules, stages, games and objectives.
+- `src/content/curriculum.ts`: the curriculum as data. The structure is the doc's; the wording is rewritten for learners.
 - `src/content/lesson.ts`: builds a stage's steps. One builder serves all four weeks.
 - `src/state/store.tsx`: progress behind a `ProgressStore` interface. Today it is in memory only.
 - `src/audio/engine.ts`: Web Audio groove, lookahead scheduling, latency-compensated beat position for judging taps.
@@ -58,14 +58,13 @@ Three research passes (West Coast Swing, learning science, learning platforms) s
 - **Generous timing windows** with "early" or "late" feedback, because a false miss is worse than no judgement.
 - **Evidence caveats.** Games-based teaching for dance, external focus and self-controlled practice all have weaker evidence than their reputation. The app follows them because the curriculum does and they cost nothing, not because they are proven.
 
-## To confirm with the teacher
+## Decisions confirmed by the teacher
 
-- **RSU / LSU** are assumed to mean right side underarm and left side underarm.
-- **Quad** is taught as four steps in two beats, counted "& 1 & 2". Published sources treat it as an intermediate syncopation.
-- **"Request on up beats"**: the app treats a request made on an up beat as taking effect on the next down beat. Mainstream sources describe leads starting on count 1 with the preparation in the anchor before it, which fits this reading.
-- **Follower game**: the doc gives one in week 1 only; the app reuses it every week.
-- **Leader's step in the passes**: stepping right opens the slot on the leader's left (left side pass), and the reverse for the right side pass.
-- The social scenarios, word chips and solo movement prompts are written for the app and need review.
+- Rule 1 is **down beats** (the original doc said up beats by mistake). In the games a request must land on a down beat.
+- RSU / LSU are right side underarm and left side underarm.
+- A quad is four steps in two beats, counted "& 1 & 2".
+- Stepping right opens the slot on the leader's left (left side pass), and the reverse.
+- Each week has its own follower game wording, and the doc's phrasing was rewritten throughout to speak to the learner.
 
 ## Not done yet
 

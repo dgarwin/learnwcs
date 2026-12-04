@@ -30,13 +30,15 @@ export interface Stage {
   id: string
   name: string
   instruction: string
-  success: string
+  success: (yours: string) => string
   socialCue: string
 }
 
 export interface Week {
   n: number
   focus: string
+  /** The focus area as the learner would say it: "your feet". */
+  yours: string
   vocabLine: string
   terms: Term[]
   leaderGame: string
