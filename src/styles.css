@@ -487,20 +487,25 @@ button {
 .step.finish .step-foot {
   width: 100%;
 }
-.cue {
+.moments {
   display: grid;
-  gap: 4px;
-  padding: 16px 20px;
-  border-radius: var(--r);
-  background: var(--floor-2);
-  width: 100%;
-}
-.cue span {
+  gap: 6px;
+  counter-reset: m;
   color: var(--muted);
-  font-size: 0.9rem;
 }
-.cue b {
-  font: 800 1.4rem/1.15 var(--display);
+.moments li {
+  counter-increment: m;
+  display: flex;
+  gap: 10px;
+}
+.moments li::before {
+  content: counter(m);
+  width: 1.4em;
+  font-weight: 800;
+  color: var(--up);
+}
+h2.moment {
+  font-size: 2.2rem;
   color: var(--follow);
 }
 .terms {

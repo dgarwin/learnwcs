@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Step } from '../content/types'
-import { InfoStep, MoveStep, QuizStep, WordStep } from '../steps/basic'
+import { InfoStep, MoveStep, QuizStep, SocialStep, WordStep } from '../steps/basic'
 
 interface Props {
   title: string
@@ -42,6 +42,7 @@ export function Runner({ title, steps, bpm, onExit, onFinish, onWords }: Props) 
         {step.kind === 'info' && <InfoStep step={step} {...common} />}
         {step.kind === 'word' && <WordStep step={step} {...common} />}
         {step.kind === 'move' && <MoveStep step={step} {...common} />}
+        {step.kind === 'social' && <SocialStep step={step} {...common} />}
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
       </main>
     </div>

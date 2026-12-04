@@ -19,6 +19,7 @@ export type Step =
   | { kind: 'info'; title: string; body: string[]; rules?: boolean; terms?: Term[] }
   | { kind: 'word'; title: string; prompt: string; chips: string[]; hint: string }
   | { kind: 'move'; title: string; instruction: string; success: string; seconds: number; music: boolean; check: string; solo?: string }
+  | { kind: 'social'; week: number; moments: { name: string; line: string }[] }
   | { kind: 'quiz'; title: string; intro?: string; questions: Question[] }
 
 export interface Stage {
@@ -26,7 +27,6 @@ export interface Stage {
   name: string
   instruction: string
   success: (yours: string) => string
-  socialCue: string
 }
 
 export interface Week {
@@ -45,4 +45,6 @@ export interface Week {
   soloMove: string
   soloDance: string
   social: Question[]
+  /** One line per moment of a social dance (see MOMENTS), using this week's material. */
+  dance: string[]
 }

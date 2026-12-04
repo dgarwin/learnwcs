@@ -20,6 +20,7 @@ One screen, **Learn**: the 4 × 7 path, with progress shown per week. Each stage
 
 - Mindfulness stages ask for a feeling word.
 - Movement and dancing stages are timed practice, with music from Solo Dancing onward. Partner stages show the leader game, the follower game, or both, depending on the role picked.
+- Each week ends with a **social dance run-through**: seven moments from waiting at the side of the floor to moving apart for the first time, each with one prompt drawn from that week. These replace the per-stage social cues in the doc.
 - Quizzes cover each week's social objective, the two rules, footwork, pattern naming (with a looping top-down animation) and vocabulary recall.
 
 The music is synthesised in the browser (a swung 12-bar blues), so there are no audio files and no licensing questions.

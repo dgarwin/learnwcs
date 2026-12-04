@@ -13,16 +13,23 @@ export const RULES = [
   { who: 'Followers', rule: 'stay in motion until something acts on them to change.' },
 ]
 
+// A social dance, start to finish. Each week ends by walking through these
+// seven moments with that week's material. They line up one-to-one with the
+// seven stages (waiting = solo mindfulness ... first time apart = West Coast Swing).
+export const MOMENTS = ['Waiting to dance', 'Asking, or being asked', 'Walking to the floor', 'Finding your spot', 'First touch', 'First steps together', 'First time apart']
+
+export const FINALE: Stage = { id: 'social-dance', name: 'Social dance run-through', instruction: 'One whole dance, start to finish.', success: () => '' }
+
 // Daily lesson structure. The same seven stages run every week. `success`
 // takes the week's body part ("your body", "your feet") so it never reads as a template.
 export const STAGES: Stage[] = [
-  { id: 'solo-mindfulness', name: 'Solo Mindfulness', instruction: 'Tune in and find a word for what you feel.', success: (y) => `You found a word for how ${y} felt.`, socialCue: 'All of the time' },
-  { id: 'partner-mindfulness', name: 'Partner Mindfulness', instruction: 'Watch someone else and find a word for what you see.', success: () => 'You found a word for what you saw.', socialCue: 'Ask / being asked to dance' },
-  { id: 'solo-movement', name: 'Solo Movement', instruction: 'Move on your own, on purpose.', success: (y) => `You moved ${y} on purpose, and you have a word for how it went.`, socialCue: 'Walking to space on floor' },
-  { id: 'solo-dancing', name: 'Solo Dancing', instruction: 'Same movement, now to music.', success: (y) => `You moved ${y} to the music, and the up beat felt different from the down beat.`, socialCue: 'Arrive at space on floor' },
-  { id: 'partner-movement', name: 'Partner Movement', instruction: 'Same movement, now with a partner.', success: () => 'You both moved, and it felt good to both of you.', socialCue: 'First contact' },
-  { id: 'partner-dancing', name: 'Partner Dancing', instruction: 'With a partner, to music.', success: () => 'It felt good to both of you, and you could both tell the up beat from the down beat.', socialCue: 'First shared movement' },
-  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Put it together with the two rules.', success: (y) => `You kept both rules going while ${y} did the work.`, socialCue: 'First separation' },
+  { id: 'solo-mindfulness', name: 'Solo Mindfulness', instruction: 'Tune in and find a word for what you feel.', success: (y) => `You found a word for how ${y} felt.` },
+  { id: 'partner-mindfulness', name: 'Partner Mindfulness', instruction: 'Watch someone else and find a word for what you see.', success: () => 'You found a word for what you saw.' },
+  { id: 'solo-movement', name: 'Solo Movement', instruction: 'Move on your own, on purpose.', success: (y) => `You moved ${y} on purpose, and you have a word for how it went.` },
+  { id: 'solo-dancing', name: 'Solo Dancing', instruction: 'Same movement, now to music.', success: (y) => `You moved ${y} to the music, and the up beat felt different from the down beat.` },
+  { id: 'partner-movement', name: 'Partner Movement', instruction: 'Same movement, now with a partner.', success: () => 'You both moved, and it felt good to both of you.' },
+  { id: 'partner-dancing', name: 'Partner Dancing', instruction: 'With a partner, to music.', success: () => 'It felt good to both of you, and you could both tell the up beat from the down beat.' },
+  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Put it together with the two rules.', success: (y) => `You kept both rules going while ${y} did the work.` },
 ]
 
 const q = (prompt: string, options: string[], why: string): Question => ({ prompt, options, answer: 0, why })
@@ -53,6 +60,15 @@ export const WEEKS: Week[] = [
       q('Someone asks you to dance and you would rather not right now.', ['Say “No, thank you.”', 'Say yes and get through it', 'Pretend you did not hear'], 'A polite no is always fine. You do not owe a reason.'),
       q('You asked. They said “No, thank you.”', ['Say “No worries!” and move on', 'Ask them why not', 'Ask again every song until it is a yes'], 'A no is about this song, not about you. Take it lightly and ask someone else.'),
     ],
+    dance: [
+      'Stand at the edge of the floor. Three slow breaths. One word for how your body feels.',
+      'Pick someone and ask: “Would you like to dance?” If you are the one asked, a clear yes and a kind “No, thank you” are both good answers.',
+      'Walk out together, on purpose. You decide how fast.',
+      'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
+      'Take hands. Check it is comfortable for both of you before anything else happens.',
+      'Start moving together, gently. Leaders ask on a boom. Followers, once you are moving, keep moving.',
+      'Let the space between you grow, then settle. That is your first taste of West Coast Swing.',
+    ],
   },
   {
     n: 2,
@@ -79,6 +95,15 @@ export const WEEKS: Week[] = [
       q('You are leading. Another couple drifts into the far end of your slot.', ['Keep your partner close until the space clears', 'Send your partner anyway', 'Stop dancing and glare'], 'Your partner often travels backward and cannot see. You are their eyes.'),
       q('You bump into someone anyway.', ['A quick “sorry!”, check everyone is fine, carry on', 'Ignore it', 'Explain whose fault it was'], 'Bumps happen on every floor. A quick apology from both sides settles it.'),
     ],
+    dance: [
+      'While you wait, notice your torso. Tall? Twisted? Give it a word.',
+      'Ask, or say yes. As you do, notice how your partner is standing.',
+      'Walk out with your chest pointed where you want to go.',
+      'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
+      'Take hands and face each other, chest to chest.',
+      'Leaders, step off the slot or stay in it. Followers, keep travelling and take the open path.',
+      'Finish a left side pass, a right side pass or a sugar push stretched apart. Leaders, check the slot behind your partner is still clear.',
+    ],
   },
   {
     n: 3,
@@ -104,6 +129,15 @@ export const WEEKS: Week[] = [
       q('You lose track of your feet mid-dance.', ['Look up at your partner and keep moving', 'Stare at your feet until they behave', 'Stop and start the song over'], 'Watching your feet does not fix them, and it takes you away from your partner.'),
       q('Constant eye contact feels like a lot. What is a comfortable version?', ['Look at your partner often, glance away sometimes', 'Never look at them', 'Stare without blinking'], 'Aim for attention, not a staring contest. Face and shoulders both count.'),
     ],
+    dance: [
+      'While you wait, feel your feet on the floor. Heavy? Springy? Give them a word.',
+      'Ask, or say yes, and look at the person, not the floor.',
+      'Walk out and feel every step land.',
+      'Find the boom and the tick, then step in place: walk, walk.',
+      'Take hands. Eyes up, on your partner.',
+      'Walk, walk, then a triple. Leaders change step speed, followers match it. Keep looking at each other.',
+      'As you move apart, finish with a triple in place. Still looking at your partner?',
+    ],
   },
   {
     n: 4,
@@ -127,6 +161,15 @@ export const WEEKS: Week[] = [
       q('Before a social dance, you…', ['Shower, use deodorant, put on a clean shirt, brush your teeth', 'Put on extra cologne', 'Come straight from the gym'], 'You dance at arm’s length from many people. Clean and lightly scented beats strongly scented.'),
       q('Five songs in, your shirt is soaked.', ['Towel off and change into a spare shirt', 'Keep dancing, everyone sweats', 'Stand by a fan for one song'], 'Regular dancers pack a spare shirt and a small towel.'),
       q('After the social…', ['Wash your hands, and wash what you wore before next time', 'Leave the shirt in your bag for next week', 'Nothing, the dance is over'], 'You held a lot of hands tonight. Fresh kit next time is part of the same habit.'),
+    ],
+    dance: [
+      'While you wait: clean shirt, clean hands, fresh breath? Then notice your arms. Heavy? Loose? Give them a word.',
+      'Ask, or say yes, and offer a hand with a relaxed arm.',
+      'Walk out with your arms easy by your sides.',
+      'Find the boom and the tick. Let your arms stay quiet while your body catches the beat.',
+      'Take hands low, near the waist. Toned, not tense.',
+      'Leaders, lift the joined hands high on a boom, or keep them low. Followers, high means pass under, low means pass beside.',
+      'Come out of the turn and lower the hands as you settle apart. Thank your partner, and towel off before the next dance.',
     ],
   },
 ]

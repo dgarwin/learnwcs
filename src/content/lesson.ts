@@ -1,7 +1,7 @@
 // Builds the steps for one stage of one week. The seven stages are assembled
 // the same way every week (teaching strategy 2); only the focus area, the
 // vocabulary and the partner game change.
-import { FOOTWORK_QUIZ, MOVE_WORDS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
+import { FOOTWORK_QUIZ, MOMENTS, MOVE_WORDS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
 import type { Role, Step, Week } from './types'
 
 const NO_PARTNER = 'No partner nearby? Picture one at the far end of your slot and move as if they were there.'
@@ -13,6 +13,7 @@ function gameLine(week: Week, role: Role) {
 }
 
 export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
+  if (stageIndex >= STAGES.length) return [{ kind: 'social', week: week.n, moments: MOMENTS.map((name, i) => ({ name, line: week.dance[i] })) }]
   const stage = STAGES[stageIndex]
   const focus = week.focus.toLowerCase()
   switch (stageIndex) {

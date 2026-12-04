@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { STAGES, WEEKS } from './content/curriculum'
+import { FINALE, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role } from './content/types'
 import { Runner, Stars } from './screens/Runner'
@@ -11,6 +11,10 @@ type View =
   | { name: 'learn' }
   | { name: 'lesson'; week: number; stage: number }
   | { name: 'done'; week: number; stage: number; score: number }
+
+// What a week holds: the seven stages, then the social dance run-through.
+const PATH = [...STAGES, FINALE]
+const FINALE_I = STAGES.length
 
 const ROLES: { id: Role; label: string; blurb: string }[] = [
   { id: 'leader', label: 'Leader', blurb: 'You suggest where the two of you go.' },
@@ -29,28 +33,22 @@ export default function App() {
   if (view.name === 'lesson') return <Lesson week={view.week} stage={view.stage} onExit={home} onFinish={(score) => setView({ name: 'done', week: view.week, stage: view.stage, score })} />
 
   if (view.name === 'done') {
-    const stage = STAGES[view.stage]
-    const last = view.stage + 1 >= STAGES.length
-    const nextWeek = last ? view.week + 1 : view.week
+    const finale = view.stage === FINALE_I
+    const nextWeek = finale ? view.week + 1 : view.week
     const hasNext = nextWeek <= WEEKS.length
     return (
       <div className="runner">
         <main className="runner-body">
           <div className="step finish">
-            <p className="eyebrow">
-              Week {view.week} · stage {view.stage + 1} of 7
-            </p>
-            <h2>{stage.name} done</h2>
+            <p className="eyebrow">{finale ? `Week ${view.week} of ${WEEKS.length}` : `Week ${view.week} · stage ${view.stage + 1} of ${STAGES.length}`}</p>
+            <h2>{finale ? `Week ${view.week} complete` : `${PATH[view.stage].name} done`}</h2>
             <Stars score={view.score} />
-            <div className="cue">
-              <span>At a social dance, this stage is</span>
-              <b>{stage.socialCue}</b>
-            </div>
-            {last && <p className="lede">That is all of week {view.week}. Goal: {WEEKS[view.week - 1].wcsObjective.toLowerCase().replace(/\.$/, '')}.</p>}
+            {finale && <p className="lede">You can now {WEEKS[view.week - 1].wcsObjective.replace(/^./, (c) => c.toLowerCase())}</p>}
+            {view.stage === FINALE_I - 1 && <p className="lede">All seven stages done. One thing left this week: put them together in a social dance.</p>}
             <div className="step-foot stack">
               {hasNext && (
-                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: last ? 0 : view.stage + 1 })}>
-                  {last ? `Start week ${nextWeek}` : `Next: ${STAGES[view.stage + 1].name}`}
+                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: finale ? 0 : view.stage + 1 })}>
+                  {finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
                 </button>
               )}
               <button className="btn" onClick={home}>
@@ -115,7 +113,7 @@ function Lesson({ week, stage, onExit, onFinish }: { week: number; stage: number
   const store = useStore()
   const { role, bpm } = useProgress()
   const w = WEEKS[week - 1]
-  const s = STAGES[stage]
+  const s = PATH[stage]
   // Built once per visit so shuffled questions do not change mid-lesson.
   const steps = useMemo(() => buildStage(w, stage, role ?? 'both'), [w, stage, role])
   return (
@@ -136,7 +134,7 @@ function Lesson({ week, stage, onExit, onFinish }: { week: number; stage: number
 
 function Learn({ open }: { open: (week: number, stage: number) => void }) {
   const { stages } = useProgress()
-  const flat = WEEKS.flatMap((w) => STAGES.map((s, i) => ({ w, s, i })))
+  const flat = WEEKS.flatMap((w) => PATH.map((s, i) => ({ w, s, i })))
   const next = flat.find((x) => stages[stageKey(x.w.n, x.s.id)] === undefined)
   const doneCount = Object.keys(stages).length
   const weekDone = (n: number) => STAGES.filter((s) => stages[stageKey(n, s.id)] !== undefined).length
@@ -157,7 +155,7 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
               ))}
             </div>
             <button className="btn primary big" onClick={() => open(next.w.n, next.i)}>
-              {doneCount === 0 ? 'Start' : 'Continue'}: {next.s.name}
+              {next.i === FINALE_I ? 'Finish the week' : doneCount === 0 ? 'Start' : 'Continue'}: {next.s.name}
             </button>
           </>
         ) : (
@@ -182,16 +180,16 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
             </ul>
           </details>
           <ol className="path">
-            {STAGES.map((s, i) => {
+            {PATH.map((s, i) => {
               const score = stages[stageKey(w.n, s.id)]
               const isNext = next?.w.n === w.n && next.i === i
               return (
                 <li key={s.id}>
                   <button className={`stop ${score !== undefined ? 'done' : ''} ${isNext ? 'next' : ''}`} onClick={() => open(w.n, i)}>
-                    <span className="stop-n">{score !== undefined ? '✓' : i + 1}</span>
+                    <span className="stop-n">{score !== undefined ? '✓' : i === FINALE_I ? '♪' : i + 1}</span>
                     <span className="stop-text">
                       <b>{s.name}</b>
-                      <small>{s.socialCue}</small>
+                      <small>{s.instruction}</small>
                     </span>
                     {score !== undefined ? <Stars score={score} /> : isNext ? <span className="stop-go">Up next</span> : null}
                   </button>
