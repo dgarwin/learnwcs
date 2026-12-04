@@ -258,7 +258,7 @@ export function SocialStep({ step, bpm, onDone }: StepProps<'social'>) {
       <div className="step">
         <p className="eyebrow">Week {step.week} · phone in hand</p>
         <h2>One whole social dance, in about two minutes.</h2>
-        <p className="lede">Stand up. We’ll walk through one dance together, from the moment you’re waiting at the side of the floor to the moment you and your partner first move apart, using what you practised this week.</p>
+        <p className="lede">Stand up. We’ll walk through one dance together, from the moment you’re waiting at the side of the floor to the moment you and your partner first stretch away, using what you practised this week.</p>
         <ol className="moments">
           {step.moments.map((m) => (
             <li key={m.name}>{m.name}</li>
