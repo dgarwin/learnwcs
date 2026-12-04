@@ -119,7 +119,7 @@ export const WEEKS: Week[] = [
     leaderGame: 'Change your own step speed and see if your partner’s changes with it.',
     followerGame: 'Match your partner’s step speed. Keep the speed you have until you feel theirs change.',
     movementObjective: 'Speed up and slow down on purpose.',
-    wcsObjective: 'Dance your three patterns with triples.',
+    wcsObjective: 'Lead and follow triples inside your three patterns.',
     socialObjective: 'Keep your eyes on your partner.',
     feel: ['heavy', 'light', 'flat', 'springy', 'quiet', 'quick', 'slow', 'rooted', 'sticky', 'sure'],
     soloMove: 'Step in place at a steady speed. Fit two steps into a slow “one, two”. Then three. Then four.',
@@ -135,8 +135,8 @@ export const WEEKS: Week[] = [
       'Walk out and feel every step land.',
       'Find the boom and the tick, then step in place: walk, walk.',
       'Take hands. Eyes up, on your partner.',
-      'Walk, walk, then a triple. Leaders change step speed, followers match it. Keep looking at each other.',
-      'As you move apart, finish with a triple in place. Still looking at your partner?',
+      'Start with walks. Leaders, change your step speed when you choose to: a triple, a quad, back to walks. Followers, keep the speed you have until you feel it change. Keep looking at each other.',
+      'As you move apart, followers keep matching whatever the leader’s feet are doing. No triple unless it was led. Still looking at your partner?',
     ],
   },
   {
@@ -196,6 +196,7 @@ export const FOOTWORK_QUIZ: Question[] = [
   q('Three steps in two beats is a…', ['Triple', 'Walk', 'Quad'], 'Tri-ple-step: three weight changes across two beats.'),
   q('How many steps are in a quad?', ['Four in two beats', 'Four in four beats', 'Two in two beats'], 'A quad squeezes four steps into two beats.'),
   q('One step on every beat is a…', ['Walk', 'Triple', 'Quad'], 'Walking is the slowest of the three: two steps in two beats.'),
+  q('You are following. The pattern usually has a triple here, but your partner is still walking. What do you do?', ['Keep walking', 'Triple anyway', 'Stop and wait'], 'A triple is led, like everything else. No change from your partner means no change from you.'),
 ]
 
 export function patternQuiz(ids: string[]): Question[] {
