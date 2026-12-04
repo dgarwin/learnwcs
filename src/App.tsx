@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react'
-import { KEEP_OR_CHANGE, RULES_QUIZ, STAGES, WEEKS, patternQuiz, shuffle } from './content/curriculum'
+import { STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
-import type { Role, Step } from './content/types'
+import type { Role } from './content/types'
 import { Runner, Stars } from './screens/Runner'
 import { RulesCard } from './steps/basic'
 import { Ribbon } from './components/Ribbon'
 import { stageKey, useProgress, useStore } from './state/store'
 
 type View =
-  | { name: 'learn' | 'play' | 'words' }
+  | { name: 'learn' }
   | { name: 'lesson'; week: number; stage: number }
   | { name: 'done'; week: number; stage: number; score: number }
-  | { name: 'game'; title: string; step: Step }
 
 const ROLES: { id: Role; label: string; blurb: string }[] = [
   { id: 'leader', label: 'Leader', blurb: 'You suggest where the two of you go.' },
@@ -64,8 +63,6 @@ export default function App() {
     )
   }
 
-  if (view.name === 'game') return <Runner title={view.title} steps={[view.step]} bpm={progress.bpm} onExit={() => setView({ name: 'play' })} onFinish={() => setView({ name: 'play' })} />
-
   return (
     <div className="shell">
       <header className="top">
@@ -84,17 +81,8 @@ export default function App() {
         </label>
       </header>
       <main className="page">
-        {view.name === 'learn' && <Learn open={(week, stage) => setView({ name: 'lesson', week, stage })} />}
-        {view.name === 'play' && <Play open={(title, step) => setView({ name: 'game', title, step })} />}
-        {view.name === 'words' && <Words />}
+        <Learn open={(week, stage) => setView({ name: 'lesson', week, stage })} />
       </main>
-      <nav className="tabs" aria-label="Sections">
-        {(['learn', 'play', 'words'] as const).map((t) => (
-          <button key={t} className={view.name === t ? 'on' : ''} aria-current={view.name === t ? 'page' : undefined} onClick={() => setView({ name: t })}>
-            {t === 'learn' ? 'Learn' : t === 'play' ? 'Play' : 'Words'}
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }
@@ -214,104 +202,6 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
         </section>
       ))}
       <p className="muted small note">This is an early version. Nothing is saved yet, so refreshing the page clears your progress. Every stage is open, in any order.</p>
-    </>
-  )
-}
-
-function Play({ open }: { open: (title: string, step: Step) => void }) {
-  const store = useStore()
-  const { bpm } = useProgress()
-  const games: { title: string; tag: string; blurb: string; make: () => Step }[] = [
-    { title: 'Boom and tick', tag: 'Week 1 · everyone', blurb: 'Tap the down beats, then the up beats.', make: () => ({ kind: 'beattap' }) },
-    { title: 'Park on the star', tag: 'Week 1 · leader', blurb: 'Ask on the down beat. Settle where you planned.', make: () => ({ kind: 'park' }) },
-    { title: 'Keep moving, or change?', tag: 'Week 1 · follower', blurb: 'Did something act on you?', make: () => ({ kind: 'quiz', title: 'Keep moving, or change?', questions: shuffle(KEEP_OR_CHANGE).slice(0, 6) }) },
-    { title: 'Send your partner', tag: 'Week 2 · leader', blurb: 'Left, right, or toward you, by moving your body.', make: () => ({ kind: 'pattern', mode: 'lead', heights: false, music: true }) },
-    { title: 'Read the lead', tag: 'Week 2 · follower', blurb: 'See the leader’s move. Say where you go.', make: () => ({ kind: 'pattern', mode: 'read', heights: false, music: false }) },
-    { title: 'Echo the feet', tag: 'Week 3 · everyone', blurb: 'Walk, triple, quad. Hear it, tap it.', make: () => ({ kind: 'footwork', mode: 'echo' }) },
-    { title: 'Your feet lead', tag: 'Week 3 · leader', blurb: 'Change your step speed. Your partner copies.', make: () => ({ kind: 'footwork', mode: 'free' }) },
-    { title: 'Send your partner: arms', tag: 'Week 4 · leader', blurb: 'Add arm height. Find the underarm turns.', make: () => ({ kind: 'pattern', mode: 'lead', heights: true, music: true }) },
-    { title: 'Read the lead: arms', tag: 'Week 4 · follower', blurb: 'High arm or low arm changes your path.', make: () => ({ kind: 'pattern', mode: 'read', heights: true, music: false }) },
-    { title: 'Name that pattern', tag: 'Weeks 2–4 · everyone', blurb: 'Five patterns, shuffled.', make: () => ({ kind: 'quiz', title: 'Name that pattern', questions: shuffle(patternQuiz(['LSP', 'RSP', 'SP', 'RSU', 'LSU'])) }) },
-    { title: 'The two rules', tag: 'Week 1 · everyone', blurb: 'Three quick questions.', make: () => ({ kind: 'quiz', title: 'The two rules', questions: RULES_QUIZ }) },
-  ]
-  return (
-    <>
-      <section className="hero">
-        <h1>Play any game.</h1>
-        <div className="tempo">
-          <span>Music speed</span>
-          <div className="seg" role="group" aria-label="Music speed">
-            {[
-              [80, 'Slow'],
-              [92, 'Medium'],
-              [104, 'Quick'],
-            ].map(([v, label]) => (
-              <button key={v} className={bpm === v ? 'on' : ''} aria-pressed={bpm === v} onClick={() => store.setBpm(v as number)}>
-                {label} <small>{v}</small>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-      <ul className="games">
-        {games.map((g) => (
-          <li key={g.title}>
-            <button onClick={() => open(g.title, g.make())}>
-              <small>{g.tag}</small>
-              <b>{g.title}</b>
-              <span>{g.blurb}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-
-function Words() {
-  const { words } = useProgress()
-  return (
-    <>
-      <section className="hero">
-        <h1>Words for what you feel and do.</h1>
-        <p className="muted">Tap a word to check that you remember what it means.</p>
-      </section>
-      {WEEKS.map((w) => (
-        <section key={w.n} className="week">
-          <header>
-            <p className="eyebrow">
-              Week {w.n} · {w.focus}
-            </p>
-          </header>
-          <div className="glossary">
-            {w.terms.map((t) => (
-              <details key={t.term}>
-                <summary>{t.term}</summary>
-                <p>{t.def}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      ))}
-      <section className="week">
-        <header>
-          <p className="eyebrow">Your own words</p>
-        </header>
-        {words.length === 0 ? (
-          <p className="muted">Words you choose in the mindfulness stages collect here.</p>
-        ) : (
-          <ul className="my-words">
-            {words.map((x, i) => (
-              <li key={i}>
-                <b>{x.word}</b>
-                <small>
-                  Week {x.week} · {x.stage}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </>
   )
 }

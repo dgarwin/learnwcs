@@ -23,7 +23,6 @@ export interface ProgressStore {
   get(): Progress
   subscribe(fn: () => void): () => void
   setRole(role: Role): void
-  setBpm(bpm: number): void
   completeStage(key: string, score: number): void
   addWords(words: SavedWord[]): void
 }
@@ -42,7 +41,6 @@ export function createMemoryStore(): ProgressStore {
       return () => subs.delete(fn)
     },
     setRole: (role) => set({ ...state, role }),
-    setBpm: (bpm) => set({ ...state, bpm }),
     completeStage: (key, score) => set({ ...state, stages: { ...state.stages, [key]: Math.max(score, state.stages[key] ?? 0) } }),
     addWords: (words) => set({ ...state, words: [...state.words, ...words] }),
   }

@@ -221,9 +221,3 @@ if (typeof document !== 'undefined') {
     if (document.hidden) groove.stop()
   })
 }
-
-/** Classify a position in beats: which beat is nearest, whether it is an up beat, and how far off. */
-export function judge(pos: number, spb: number) {
-  const beat = Math.round(pos)
-  return { beat, up: ((beat % 2) + 2) % 2 === 1, offMs: (pos - beat) * spb * 1000 }
-}

@@ -1,32 +1,15 @@
 // Builds the steps for one stage of one week. The seven stages are assembled
 // the same way every week (teaching strategy 2); only the focus area, the
-// vocabulary and the game change.
-import { FOOTWORK_QUIZ, KEEP_OR_CHANGE, MOVE_WORDS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
+// vocabulary and the partner game change.
+import { FOOTWORK_QUIZ, MOVE_WORDS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
 import type { Role, Step, Week } from './types'
 
-const NO_PARTNER = 'No partner nearby? Play the on-screen version, then picture a partner at the far end of your slot.'
-
-/** The on-screen game for a week and role. `music` is off for Partner Movement and on from Partner Dancing. */
-export function gameFor(week: Week, role: 'leader' | 'follower', music: boolean): Step {
-  if (role === 'leader') {
-    if (week.n === 1) return { kind: 'park' }
-    if (week.n === 3) return { kind: 'footwork', mode: 'free' }
-    return { kind: 'pattern', mode: 'lead', heights: week.n === 4, music }
-  }
-  if (week.n === 1) return { kind: 'quiz', title: 'Keep moving, or change?', intro: 'You are the follower. For each moment, decide: did something act on you?', questions: shuffle(KEEP_OR_CHANGE).slice(0, 6) }
-  if (week.n === 3) return { kind: 'footwork', mode: 'echo' }
-  return { kind: 'pattern', mode: 'read', heights: week.n === 4, music: false }
-}
-
-function roleGames(week: Week, role: Role, music: boolean): Step[] {
-  const roles: ('leader' | 'follower')[] = role === 'both' ? ['leader', 'follower'] : [role]
-  return roles.map((r) => gameFor(week, r, music))
-}
+const NO_PARTNER = 'No partner nearby? Picture one at the far end of your slot and move as if they were there.'
 
 function gameLine(week: Week, role: Role) {
-  if (role === 'leader') return `Leader game: ${week.leaderGame}`
-  if (role === 'follower') return `Follower game: ${week.followerGame}`
-  return `Leader game: ${week.leaderGame} Follower game: ${week.followerGame}`
+  if (role === 'leader') return week.leaderGame
+  if (role === 'follower') return week.followerGame
+  return `As leader: ${week.leaderGame}\nAs follower: ${week.followerGame}`
 }
 
 export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
@@ -50,17 +33,14 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
       ]
     case 3:
       return [
-        week.n === 3 ? { kind: 'footwork', mode: 'echo' } : { kind: 'beattap' },
         { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?' },
       ]
     case 4:
       return [
-        ...roleGames(week, role, false),
         { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success(week.yours), seconds: 60, music: false, check: 'Was it comfortable for both of you?', solo: NO_PARTNER },
       ]
     case 5:
       return [
-        ...roleGames(week, role, true),
         { kind: 'move', title: stage.name, instruction: gameLine(week, role), success: stage.success(week.yours), seconds: 75, music: true, check: 'Comfortable for both, with a clear up beat and down beat?', solo: NO_PARTNER },
       ]
     default: {

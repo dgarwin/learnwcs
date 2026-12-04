@@ -1,9 +1,5 @@
 import { useState } from 'react'
 import type { Step } from '../content/types'
-import { BeatTap } from '../steps/BeatTap'
-import { Footwork } from '../steps/Footwork'
-import { Park } from '../steps/Park'
-import { PatternSim } from '../steps/PatternSim'
 import { InfoStep, MoveStep, QuizStep, WordStep } from '../steps/basic'
 
 interface Props {
@@ -47,10 +43,6 @@ export function Runner({ title, steps, bpm, onExit, onFinish, onWords }: Props) 
         {step.kind === 'word' && <WordStep step={step} {...common} />}
         {step.kind === 'move' && <MoveStep step={step} {...common} />}
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
-        {step.kind === 'beattap' && <BeatTap step={step} {...common} />}
-        {step.kind === 'park' && <Park step={step} {...common} />}
-        {step.kind === 'pattern' && <PatternSim step={step} {...common} />}
-        {step.kind === 'footwork' && <Footwork step={step} {...common} />}
       </main>
     </div>
   )

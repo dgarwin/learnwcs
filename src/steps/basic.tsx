@@ -127,7 +127,12 @@ export function MoveStep({ step, bpm, onDone }: StepProps<'move'>) {
   return (
     <div className="step">
       <p className="eyebrow">{step.title} · phone down</p>
-      {phase !== 'check' && <h2>{step.instruction}</h2>}
+      {phase !== 'check' &&
+        step.instruction.split('\n').map((line, _, all) => (
+          <h2 key={line} className={all.length > 1 ? 'long' : ''}>
+            {line}
+          </h2>
+        ))}
       {phase === 'ready' && (
         <>
           <p className="criteria">

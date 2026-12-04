@@ -143,17 +143,6 @@ export const PATTERN_NAMES: Record<string, string> = {
   LSU: 'Left side underarm',
 }
 
-export const KEEP_OR_CHANGE: Question[] = [
-  { prompt: 'You are walking forward. Nothing new is coming from your partner.', options: ['Keep moving', 'Change'], answer: 0, why: 'Nothing acted on you, so you keep going.' },
-  { prompt: 'You are sure a turn is coming. You have not felt anything yet.', options: ['Keep moving', 'Change'], answer: 0, why: 'A guess is not a request. Wait until you feel it.' },
-  { prompt: 'Your partner’s hand stops travelling and the connection stretches.', options: ['Keep moving', 'Change'], answer: 1, why: 'Something acted on you. Let it slow you down.' },
-  { prompt: 'The music gets loud and exciting.', options: ['Keep moving', 'Change'], answer: 0, why: 'The music did not touch you. Your partner has not asked for anything.' },
-  { prompt: 'Your partner steps out of your path.', options: ['Keep moving', 'Change'], answer: 0, why: 'An open path is an invitation to keep travelling straight through.' },
-  { prompt: 'You meet your partner’s hands and feel them press toward you.', options: ['Keep moving', 'Change'], answer: 1, why: 'That press is acting on you. Slow, then go back the way you came.' },
-  { prompt: 'Your partner glances to the left.', options: ['Keep moving', 'Change'], answer: 0, why: 'A look is not a lead. Keep your motion until you feel a change.' },
-  { prompt: 'You feel your joined hands being drawn to one side.', options: ['Keep moving', 'Change'], answer: 1, why: 'Your partner is redirecting you. Go with it.' },
-]
-
 export const RULES_QUIZ: Question[] = [
   q('When does a leader ask for movement?', ['On a down beat', 'On an up beat', 'Whenever the leader is ready'], 'Rule 1: leaders request movement on down beats.'),
   q('You are following and already moving. Nothing changes. What do you do?', ['Keep moving', 'Stop and wait', 'Add a turn'], 'Rule 2: followers stay in motion until something acts on them to change.'),

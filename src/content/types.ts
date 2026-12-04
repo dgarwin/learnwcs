@@ -1,6 +1,5 @@
 export type Role = 'leader' | 'follower' | 'both'
-export type PatternId = 'LSP' | 'RSP' | 'SP' | 'RSU' | 'LSU' | 'BLOCK'
-export type Unit = 'walk' | 'triple' | 'quad'
+export type PatternId = 'LSP' | 'RSP' | 'SP' | 'RSU' | 'LSU'
 
 export interface Term {
   term: string
@@ -21,10 +20,6 @@ export type Step =
   | { kind: 'word'; title: string; prompt: string; chips: string[]; hint: string }
   | { kind: 'move'; title: string; instruction: string; success: string; seconds: number; music: boolean; check: string; solo?: string }
   | { kind: 'quiz'; title: string; intro?: string; questions: Question[] }
-  | { kind: 'beattap' }
-  | { kind: 'park' }
-  | { kind: 'pattern'; mode: 'lead' | 'read'; heights: boolean; music: boolean }
-  | { kind: 'footwork'; mode: 'echo' | 'free' }
 
 export interface Stage {
   id: string
