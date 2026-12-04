@@ -69,7 +69,7 @@ export const WEEKS: Week[] = [
       q('You asked. They said “No, thank you.”', ['Say “No worries!” and move on', 'Ask them why not', 'Ask again every song until it is a yes'], 'A no is about this song, not about you. Take it lightly and ask someone else.'),
     ],
     dance: [
-      'Stand at the edge of the floor. Three slow breaths. One word for how your body feels.',
+      'Stand at the edge of the floor. Notice your body. Give it one word for how it feels.',
       'Pick someone and ask: “Would you like to dance?” If you are the one asked, a clear yes and a kind “No, thank you” are both good answers.',
       'Walk out together, on purpose. You decide how fast.',
       'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
