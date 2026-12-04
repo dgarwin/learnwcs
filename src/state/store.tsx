@@ -1,7 +1,8 @@
-// Progress lives behind a small store interface. This proof of concept keeps
-// it in memory, so a refresh starts over. Accounts and saved progress can be
-// added later by writing another ProgressStore (localStorage, an API) and
-// passing it to <StoreProvider>; no screen needs to change.
+// Progress lives behind a small store interface, so screens never care where
+// it is kept. Today it is saved in the browser's localStorage, so a refresh
+// brings you back to where you were. Accounts can be added later by writing
+// another ProgressStore (an API keyed to a user) and passing it to
+// <StoreProvider>; no screen needs to change.
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
 import type { Role } from '../content/types'
 
@@ -11,27 +12,42 @@ export interface SavedWord {
   word: string
 }
 
+/** Where the learner is. `step` is the step within a stage; -1 means its last step. */
+export type Place =
+  | { name: 'learn' }
+  | { name: 'lesson'; week: number; stage: number; step: number }
+  | { name: 'done'; week: number; stage: number; score: number }
+
 export interface Progress {
   role: Role | null
   /** Best score (0..1) per completed stage, keyed "week:stageId". */
   stages: Record<string, number>
   words: SavedWord[]
   bpm: number
+  muted: boolean
+  place: Place
 }
 
 export interface ProgressStore {
   get(): Progress
   subscribe(fn: () => void): () => void
   setRole(role: Role): void
+  setMuted(muted: boolean): void
+  setPlace(place: Place): void
   completeStage(key: string, score: number): void
   addWords(words: SavedWord[]): void
+  /** Erase all progress and start again. */
+  reset(): void
 }
 
-export function createMemoryStore(): ProgressStore {
-  let state: Progress = { role: null, stages: {}, words: [], bpm: 92 }
+const EMPTY: Progress = { role: null, stages: {}, words: [], bpm: 92, muted: false, place: { name: 'learn' } }
+
+export function createMemoryStore(initial: Progress = EMPTY, onChange?: (p: Progress) => void): ProgressStore {
+  let state = initial
   const subs = new Set<() => void>()
   const set = (next: Progress) => {
     state = next
+    onChange?.(state)
     subs.forEach((fn) => fn())
   }
   return {
@@ -41,9 +57,32 @@ export function createMemoryStore(): ProgressStore {
       return () => subs.delete(fn)
     },
     setRole: (role) => set({ ...state, role }),
+    setMuted: (muted) => set({ ...state, muted }),
+    setPlace: (place) => set({ ...state, place }),
     completeStage: (key, score) => set({ ...state, stages: { ...state.stages, [key]: Math.max(score, state.stages[key] ?? 0) } }),
     addWords: (words) => set({ ...state, words: [...state.words, ...words] }),
+    reset: () => set(EMPTY),
   }
+}
+
+const KEY = 'boogie-buddy:progress:v1'
+
+/** Same as the memory store, but saved to localStorage on every change. Falls back to memory if storage is unavailable. */
+export function createLocalStore(): ProgressStore {
+  let initial = EMPTY
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) initial = { ...EMPTY, ...(JSON.parse(raw) as Partial<Progress>) }
+  } catch {
+    /* private mode, blocked storage or bad data: start fresh */
+  }
+  return createMemoryStore(initial, (p) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(p))
+    } catch {
+      /* storage full or blocked: keep going in memory */
+    }
+  })
 }
 
 const Ctx = createContext<ProgressStore | null>(null)

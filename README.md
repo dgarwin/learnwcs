@@ -41,13 +41,13 @@ An earlier version had a Play tab of tapping and slot-simulator games and a Word
 
 - `src/content/curriculum.ts`: the curriculum as data. The structure is the doc's; the wording is rewritten for learners.
 - `src/content/lesson.ts`: builds a stage's steps. One builder serves all four weeks.
-- `src/state/store.tsx`: progress behind a `ProgressStore` interface. Today it is in memory only.
+- `src/state/store.tsx`: progress behind a `ProgressStore` interface, saved to localStorage.
 - `src/audio/engine.ts`: Web Audio groove with lookahead scheduling.
 - `src/steps/`: one component per step type. `src/screens/Runner.tsx` plays them in order.
 
-## Adding saved progress and accounts later
+## Saved progress, and accounts later
 
-Nothing is saved between refreshes, by design for this version. To add it, write another `ProgressStore` (localStorage first, then an API-backed one keyed to a user) and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface.
+Progress (role, completed stages, chosen words, mute, and the step you are on) is saved in the browser's localStorage, so a refresh returns you to where you were. It stays on that one device and browser. To add accounts, write another `ProgressStore` backed by an API and keyed to a user, and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface. "Start over" at the bottom of the path erases saved progress.
 
 ## Research behind the design
 

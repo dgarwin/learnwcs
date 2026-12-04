@@ -2,16 +2,13 @@ import { useMemo, useState } from 'react'
 import { FINALE, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role } from './content/types'
-import { Runner, Stars } from './screens/Runner'
+import { HomeIcon, Runner, Stars } from './screens/Runner'
 import { RulesCard } from './steps/basic'
 import { Ribbon } from './components/Ribbon'
-import { stageKey, useProgress, useStore } from './state/store'
+import { stageKey, useProgress, useStore, type Place } from './state/store'
 import logo from './assets/boogie-logo.jpg'
 
-type View =
-  | { name: 'learn' }
-  | { name: 'lesson'; week: number; stage: number }
-  | { name: 'done'; week: number; stage: number; score: number }
+type View = Place
 
 // What a week holds: the seven stages, then the social dance run-through.
 const PATH = [...STAGES, FINALE]
@@ -25,12 +22,31 @@ const ROLES: { id: Role; label: string; blurb: string }[] = [
 export default function App() {
   const store = useStore()
   const progress = useProgress()
-  const [view, setView] = useState<View>({ name: 'learn' })
+  // Where you are is part of saved progress, so a refresh brings you back here.
+  const view: View = progress.place
+  const setView = (v: View) => store.setPlace(v)
   const home = () => setView({ name: 'learn' })
 
   if (!progress.role) return <Welcome onPick={(r) => store.setRole(r)} />
 
-  if (view.name === 'lesson') return <Lesson week={view.week} stage={view.stage} onExit={home} onFinish={(score) => setView({ name: 'done', week: view.week, stage: view.stage, score })} />
+  // The activity before (week, stage): the previous stage, or last week's run-through.
+  const prevOf = (week: number, stage: number) => (stage > 0 ? { week, stage: stage - 1 } : week > 1 ? { week: week - 1, stage: FINALE_I } : null)
+
+  if (view.name === 'lesson') {
+    const prev = prevOf(view.week, view.stage)
+    return (
+      <Lesson
+        key={`${view.week}-${view.stage}`}
+        week={view.week}
+        stage={view.stage}
+        startAt={view.step}
+        onStep={(step) => setView({ name: 'lesson', week: view.week, stage: view.stage, step })}
+        onExit={home}
+        onBack={prev ? () => setView({ name: 'lesson', ...prev, step: -1 }) : undefined}
+        onFinish={(score) => setView({ name: 'done', week: view.week, stage: view.stage, score })}
+      />
+    )
+  }
 
   if (view.name === 'done') {
     const finale = view.stage === FINALE_I
@@ -38,6 +54,14 @@ export default function App() {
     const hasNext = nextWeek <= WEEKS.length
     return (
       <div className="runner">
+        <header className="runner-top">
+          <button className="icon-btn" onClick={home} aria-label="Home: back to the path" title="Home">
+            <HomeIcon />
+          </button>
+          <button className="icon-btn" onClick={() => setView({ name: 'lesson', week: view.week, stage: view.stage, step: -1 })} aria-label={`Back to ${PATH[view.stage].name}`}>
+            ←
+          </button>
+        </header>
         <main className="runner-body">
           <div className="step finish">
             <p className="eyebrow">{finale ? `Week ${view.week} of ${WEEKS.length}` : `Week ${view.week} · stage ${view.stage + 1} of ${STAGES.length}`}</p>
@@ -47,7 +71,7 @@ export default function App() {
             {view.stage === FINALE_I - 1 && <p className="lede">All seven stages done. One thing left this week: put them together in a social dance.</p>}
             <div className="step-foot stack">
               {hasNext && (
-                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: finale ? 0 : view.stage + 1 })}>
+                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: finale ? 0 : view.stage + 1, step: 0 })}>
                   {finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
                 </button>
               )}
@@ -77,7 +101,7 @@ export default function App() {
         </label>
       </header>
       <main className="page">
-        <Learn open={(week, stage) => setView({ name: 'lesson', week, stage })} />
+        <Learn open={(week, stage) => setView({ name: 'lesson', week, stage, step: 0 })} />
       </main>
     </div>
   )
@@ -108,7 +132,7 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
   )
 }
 
-function Lesson({ week, stage, onExit, onFinish }: { week: number; stage: number; onExit: () => void; onFinish: (score: number) => void }) {
+function Lesson({ week, stage, startAt, onStep, onExit, onBack, onFinish }: { week: number; stage: number; startAt: number; onStep: (step: number) => void; onExit: () => void; onBack?: () => void; onFinish: (score: number) => void }) {
   const store = useStore()
   const { role, bpm } = useProgress()
   const w = WEEKS[week - 1]
@@ -122,12 +146,29 @@ function Lesson({ week, stage, onExit, onFinish }: { week: number; stage: number
       steps={steps}
       bpm={bpm}
       onExit={onExit}
+      onBack={onBack}
+      startAt={startAt}
+      onStep={onStep}
       onWords={(words) => store.addWords(words.map((word) => ({ week, stage: s.name, word })))}
       onFinish={(score) => {
         store.completeStage(stageKey(week, s.id), score)
         onFinish(score)
       }}
     />
+  )
+}
+
+/** Erases saved progress. Asks for a second tap instead of a dialog. */
+function StartOver() {
+  const store = useStore()
+  const [sure, setSure] = useState(false)
+  return (
+    <div className="note">
+      <p className="muted small">Your progress is saved on this phone, in this browser. Every stage is open, in any order.</p>
+      <button className={`btn ghost small ${sure ? 'danger' : ''}`} onClick={() => (sure ? store.reset() : setSure(true))} onBlur={() => setSure(false)}>
+        {sure ? 'Tap again to erase everything and start over' : 'Start over'}
+      </button>
+    </div>
   )
 }
 
@@ -198,7 +239,7 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
           </ol>
         </section>
       ))}
-      <p className="muted small note">This is an early version. Nothing is saved yet, so refreshing the page clears your progress. Every stage is open, in any order.</p>
+      <StartOver />
     </>
   )
 }
