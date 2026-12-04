@@ -303,7 +303,9 @@ button {
 }
 .ribbon-key {
   flex: 1;
-  text-align: right;
+  display: grid;
+  gap: 2px;
+  justify-items: end;
   align-self: flex-start;
   font-size: 0.78rem;
   color: var(--muted);
@@ -315,6 +317,10 @@ button {
   border-radius: 3px;
   background: var(--up);
   margin-right: 4px;
+}
+.ribbon-key i.up {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--muted);
 }
 
 /* Learn */

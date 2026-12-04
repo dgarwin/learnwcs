@@ -14,6 +14,10 @@ npm run dev
 
 `npm run build` makes a static site in `dist/`. `npm run build:single` makes one self-contained HTML file in `dist-single/`.
 
+## Deploy
+
+Pushing to the default branch runs `.github/workflows/pages.yml`, which builds the app and publishes `dist/` to GitHub Pages at https://dgarwin.github.io/learnwcs/. For this to take effect, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** (not "Deploy from a branch", which serves the unbuilt source). Asset paths are relative, so the build works under any sub-path.
+
 ## What is in it
 
 One screen, **Learn**: the 4 × 7 path, with progress shown per week. Each stage mixes short on-screen steps (a word to pick, a quiz) with "phone down" practice on a timer, a self-check against the stage's success criteria, and its social cue.
