@@ -1,4 +1,4 @@
-export type Role = 'leader' | 'follower' | 'both'
+export type Role = 'leader' | 'follower'
 export type PatternId = 'LSP' | 'RSP' | 'SP' | 'RSU' | 'LSU'
 
 export interface Term {

@@ -20,7 +20,6 @@ const FINALE_I = STAGES.length
 const ROLES: { id: Role; label: string; blurb: string }[] = [
   { id: 'leader', label: 'Leader', blurb: 'You suggest where the two of you go.' },
   { id: 'follower', label: 'Follower', blurb: 'You carry the movement through.' },
-  { id: 'both', label: 'Both', blurb: 'You play every game from both sides.' },
 ]
 
 export default function App() {
@@ -115,7 +114,7 @@ function Lesson({ week, stage, onExit, onFinish }: { week: number; stage: number
   const w = WEEKS[week - 1]
   const s = PATH[stage]
   // Built once per visit so shuffled questions do not change mid-lesson.
-  const steps = useMemo(() => buildStage(w, stage, role ?? 'both'), [w, stage, role])
+  const steps = useMemo(() => buildStage(w, stage, role ?? 'leader'), [w, stage, role])
   return (
     <Runner
       key={`${week}-${stage}`}

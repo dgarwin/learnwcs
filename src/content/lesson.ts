@@ -7,9 +7,7 @@ import type { Role, Step, Week } from './types'
 const NO_PARTNER = 'No partner nearby? Picture one at the far end of your slot and move as if they were there.'
 
 function gameLine(week: Week, role: Role) {
-  if (role === 'leader') return week.leaderGame
-  if (role === 'follower') return week.followerGame
-  return `As leader: ${week.leaderGame}\nAs follower: ${week.followerGame}`
+  return role === 'leader' ? week.leaderGame : week.followerGame
 }
 
 export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {

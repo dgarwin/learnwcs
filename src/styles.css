@@ -67,10 +67,6 @@ h1 {
 h2 {
   font-size: 1.55rem;
 }
-h2.long {
-  font-size: 1.2rem;
-  line-height: 1.2;
-}
 h3 {
   font: 700 0.8rem/1 var(--body);
   letter-spacing: 0.08em;
@@ -256,9 +252,6 @@ button {
 }
 .role-card.follower {
   border-left-color: var(--follow);
-}
-.role-card.both {
-  border-left-color: var(--up);
 }
 
 /* Rules */
