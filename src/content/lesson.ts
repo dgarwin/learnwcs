@@ -11,7 +11,7 @@ function gameLine(week: Week, role: Role) {
 }
 
 export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
-  if (stageIndex >= STAGES.length) return [{ kind: 'social', week: week.n, moments: MOMENTS.map((name, i) => ({ name, line: week.dance[i] })) }]
+  if (stageIndex >= STAGES.length) return [{ kind: 'social', week: week.n, role, moments: MOMENTS.map((name, i) => ({ name, line: week.dance[i] })) }]
   const stage = STAGES[stageIndex]
   const focus = week.focus.toLowerCase()
   switch (stageIndex) {

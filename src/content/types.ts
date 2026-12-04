@@ -19,7 +19,7 @@ export type Step =
   | { kind: 'info'; title: string; body: string[]; rules?: boolean; beats?: boolean; terms?: Term[] }
   | { kind: 'word'; title: string; prompt: string; chips: string[]; hint: string }
   | { kind: 'move'; title: string; instruction: string; success: string; seconds: number; music: boolean; check: string; solo?: string; beats?: boolean }
-  | { kind: 'social'; week: number; moments: { name: string; line: string }[] }
+  | { kind: 'social'; week: number; role: 'leader' | 'follower'; moments: { name: string; line: string }[] }
   | { kind: 'quiz'; title: string; intro?: string; questions: Question[] }
 
 export interface Stage {

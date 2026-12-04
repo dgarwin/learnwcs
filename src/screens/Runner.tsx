@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { groove } from '../audio/engine'
 import { useProgress, useStore } from '../state/store'
 import type { Step } from '../content/types'
-import { InfoStep, MoveStep, QuizStep, SocialStep, WordStep } from '../steps/basic'
+import { InfoStep, MoveStep, QuizStep, WordStep } from '../steps/basic'
+import { DanceGame } from '../steps/DanceGame'
 
 interface Props {
   title: string
@@ -67,7 +68,7 @@ export function Runner({ title, steps, bpm, onExit, onBack, startAt = 0, onStep,
         {step.kind === 'info' && <InfoStep step={step} {...common} />}
         {step.kind === 'word' && <WordStep step={step} {...common} />}
         {step.kind === 'move' && <MoveStep step={step} {...common} />}
-        {step.kind === 'social' && <SocialStep step={step} {...common} />}
+        {step.kind === 'social' && <DanceGame step={step} {...common} />}
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
       </main>
     </div>

@@ -756,3 +756,230 @@ h2.moment {
     transition: none !important;
   }
 }
+
+/* Social dance game: a handheld-style screen with pixel text, a D-pad and A/B. */
+.gba {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  padding-bottom: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gba-screen {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 3 / 2;
+  border: 10px solid #26222f;
+  border-radius: 10px 10px 28px 10px;
+  box-shadow: 0 0 0 2px #3b3548, 0 10px 24px rgb(0 0 0 / 0.5);
+  background: #000;
+  overflow: hidden;
+  font-family: 'Press Start 2P', ui-monospace, monospace;
+}
+.gba-screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.gb-box,
+.gb-hint,
+.gb-menu,
+.gb-banner,
+.gb-toast {
+  position: absolute;
+  font-size: clamp(8px, 2.6vw, 11px);
+  line-height: 1.7;
+  color: #1a1424;
+}
+.gb-box,
+.gb-hint {
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  min-height: 34%;
+  padding: 8px 10px;
+  background: #fdfaf0;
+  border: 3px solid #1a1424;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #e6a34a;
+}
+.gb-hint {
+  /* Sits at the top, under the banner, so it never hides the player. */
+  top: calc(clamp(7px, 2.2vw, 9px) * 1.5 * 2 + 10px);
+  bottom: auto;
+  min-height: 0;
+  padding: 4px 8px;
+  font-size: clamp(7px, 2.2vw, 9px);
+  line-height: 1.6;
+  background: rgb(253 250 240 / 0.9);
+  box-shadow: inset 0 0 0 2px #3fd6c4;
+}
+.gb-arrow {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  color: #e63946;
+  animation: gb-blink 0.8s steps(1) infinite;
+}
+.gb-menu {
+  right: 4px;
+  bottom: calc(34% + 10px);
+  max-width: 88%;
+  padding: 6px 10px 6px 4px;
+  background: #fdfaf0;
+  border: 3px solid #1a1424;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #e6a34a;
+  display: grid;
+  gap: 4px;
+}
+.gb-menu li {
+  display: flex;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.gb-menu li span {
+  width: 1.4em;
+  flex: none;
+  color: #e63946;
+}
+.gb-banner {
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 4px 6px;
+  background: rgb(20 16 24 / 0.82);
+  color: #ffc94a;
+  font-size: clamp(7px, 2.2vw, 9px);
+  line-height: 1.5;
+}
+.gb-toast {
+  top: 45%;
+  left: 8%;
+  right: 8%;
+  padding: 6px 8px;
+  text-align: center;
+  background: #e63946;
+  color: #fff;
+  border: 3px solid #1a1424;
+  border-radius: 6px;
+}
+.gb-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: rgb(8 6 14 / 0.78);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+}
+.gb-title b {
+  font-size: clamp(12px, 4.4vw, 20px);
+  color: #ffc94a;
+  text-shadow: 2px 2px 0 #e63946;
+}
+.gb-title span {
+  font-size: clamp(8px, 2.4vw, 10px);
+}
+.gb-title i {
+  font-style: normal;
+  font-size: clamp(8px, 2.4vw, 10px);
+  animation: gb-blink 1s steps(1) infinite;
+}
+@keyframes gb-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.gba-controls {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 6px;
+}
+.dpad {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+.dpad button,
+.dpad i {
+  background: #2b2735;
+  border: 0;
+  touch-action: none;
+}
+.dpad i {
+  grid-area: 2 / 2;
+}
+.dpad .up {
+  grid-area: 1 / 2;
+  border-radius: 8px 8px 0 0;
+}
+.dpad .left {
+  grid-area: 2 / 1;
+  border-radius: 8px 0 0 8px;
+}
+.dpad .right {
+  grid-area: 2 / 3;
+  border-radius: 0 8px 8px 0;
+}
+.dpad .down {
+  grid-area: 3 / 2;
+  border-radius: 0 0 8px 8px;
+}
+.dpad button:active {
+  background: #4a4458;
+}
+.dpad::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#0000 calc(50% - 1px), #0000 0) no-repeat;
+}
+.ab {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  transform: rotate(-20deg);
+}
+.ab button {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px solid #141018;
+  font: 800 1.3rem/1 'Press Start 2P', ui-monospace, monospace;
+  color: #fff;
+  touch-action: none;
+  box-shadow: 0 4px 0 #141018;
+}
+.ab .a {
+  background: #e63946;
+  margin-top: -36px;
+}
+.ab .b {
+  background: #7b2d8b;
+  width: 56px;
+  height: 56px;
+  font-size: 1rem;
+}
+.ab button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #141018;
+}
+.gba-help {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
