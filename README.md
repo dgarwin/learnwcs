@@ -24,7 +24,7 @@ npm run dev
 
 Games:
 
-- **Thump and clap**: tap the down beats, then the up beats.
+- **Boom and tick**: tap the down beats, then the up beats.
 - **Park on the star** (week 1 leader): requests only land on down beats, and the couple keeps moving until asked to settle.
 - **Keep moving, or change?** (week 1 follower): did something act on you?
 - **Send your partner** (weeks 2 and 4 leader): step left, step right or stay in the slot, with arm height in week 4, and see where the follower goes.

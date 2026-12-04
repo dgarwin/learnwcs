@@ -2,7 +2,7 @@
 // generated with Web Audio so the app stays a single static bundle.
 //
 // Beat numbering: beat 0 is a DOWN beat (count "1"). Odd beat indices are UP
-// beats (counts 2, 4, 6) and carry the clap, which is the sound learners are
+// beats (counts 2, 4, 6) and carry the tick, which is the sound learners are
 // told to listen for.
 
 export type BeatListener = (beat: number) => void
@@ -170,9 +170,9 @@ class Groove {
     const ctx = this.ctx!
     const f = ctx.createBiquadFilter()
     f.type = 'bandpass'
-    f.frequency.value = 1700
-    f.Q.value = 0.9
-    this.noiseSrc(t, 0.2).connect(f).connect(this.env(t, 0.8, 0.17))
+    f.frequency.value = 2800
+    f.Q.value = 1.2
+    this.noiseSrc(t, 0.12).connect(f).connect(this.env(t, 0.85, 0.09))
     const o = ctx.createOscillator()
     o.type = 'triangle'
     o.frequency.value = 196

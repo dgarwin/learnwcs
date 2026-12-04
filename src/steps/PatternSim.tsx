@@ -163,7 +163,7 @@ function Lead({ step, bpm, onDone }: StepProps<'pattern'>) {
       const j = judge(groove.position(), groove.spb)
       if (j.up) {
         setTries((n) => n + 1)
-        setMsg({ text: 'That landed on an up beat. Ask on the thump.', good: false })
+        setMsg({ text: 'That landed on an up beat. Ask on the boom.', good: false })
         return
       }
       setRun({ p: resolve(side, high), start: j.beat })

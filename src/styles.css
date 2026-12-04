@@ -561,6 +561,10 @@ button {
   border-radius: 3px;
   background: var(--floor-3);
 }
+.segments.tall i {
+  height: 12px;
+  border-radius: 6px;
+}
 .segments i.done {
   background: var(--follow);
 }

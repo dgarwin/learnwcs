@@ -62,7 +62,7 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
     const j = judge(groove.position(), groove.spb)
     if (j.up) {
       sim.current.slips++
-      setMsg({ text: 'That landed on an up beat. Your partner did not feel it. Ask on the thump.', good: false })
+      setMsg({ text: 'That landed on an up beat. Your partner did not feel it. Ask on the boom.', good: false })
       return
     }
     sim.current.pending = v
@@ -73,7 +73,7 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
     return (
       <GameIntro
         title="Park on the star"
-        lines={['You and your partner travel the slot together.', 'Ask to go up, go down, or settle. Requests only work on a down beat (the thump).', 'Once you are moving, you both keep moving until you ask for something else.', `Settle on ${STARS} stars.`]}
+        lines={['You and your partner travel the slot together.', 'Ask to go up, go down, or settle. Requests only work on a down beat (the boom).', 'Once you are moving, you both keep moving until you ask for something else.', `Settle on ${STARS} stars.`]}
         onStart={begin}
       />
     )
@@ -100,7 +100,7 @@ export function Park({ bpm, onDone }: StepProps<'park'>) {
         </div>
       </div>
       <p className={`feedback ${msg.text ? (msg.good ? 'good' : 'bad') : ''}`} aria-live="polite">
-        {msg.text || 'Ask on the thump.'}
+        {msg.text || 'Ask on the boom.'}
       </p>
       <div className="pads three">
         <button className="pad" onPointerDown={() => ask(-1)}>

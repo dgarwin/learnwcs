@@ -35,8 +35,8 @@ export const WEEKS: Week[] = [
     terms: [
       { term: 'Mindful', def: 'Noticing what your body is doing right now, without judging it.' },
       { term: 'Intentional', def: 'Moving on purpose. You chose the movement before it happened.' },
-      { term: 'Down beat', def: 'Counts 1, 3, 5. In most songs, the low thump of the kick drum. Leaders ask here.' },
-      { term: 'Up beat', def: 'Counts 2, 4, 6. In most songs, the clap or snare.' },
+      { term: 'Down beat', def: 'Counts 1, 3, 5. In most songs, the low boom of the kick drum. Leaders ask here.' },
+      { term: 'Up beat', def: 'Counts 2, 4, 6. In most songs, the lighter tick on top.' },
       { term: 'West Coast Swing', def: 'A partner dance done in a long, narrow lane called the slot, built on two rules.' },
     ],
     yours: 'your body',
@@ -157,7 +157,7 @@ export const KEEP_OR_CHANGE: Question[] = [
 export const RULES_QUIZ: Question[] = [
   q('When does a leader ask for movement?', ['On a down beat', 'On an up beat', 'Whenever the leader is ready'], 'Rule 1: leaders request movement on down beats.'),
   q('You are following and already moving. Nothing changes. What do you do?', ['Keep moving', 'Stop and wait', 'Add a turn'], 'Rule 2: followers stay in motion until something acts on them to change.'),
-  q('Which counts are down beats?', ['1, 3, 5', '2, 4, 6', '1, 2, 3'], 'Odd counts are down beats. Listen for the low thump.'),
+  q('Which counts are down beats?', ['1, 3, 5', '2, 4, 6', '1, 2, 3'], 'Odd counts are down beats. Listen for the low boom.'),
 ]
 
 export const FOOTWORK_QUIZ: Question[] = [

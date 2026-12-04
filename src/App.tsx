@@ -151,21 +151,37 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
   const flat = WEEKS.flatMap((w) => STAGES.map((s, i) => ({ w, s, i })))
   const next = flat.find((x) => stages[stageKey(x.w.n, x.s.id)] === undefined)
   const doneCount = Object.keys(stages).length
+  const weekDone = (n: number) => STAGES.filter((s) => stages[stageKey(n, s.id)] !== undefined).length
   return (
     <>
       <section className="hero">
-        <h1>{doneCount === 0 ? 'Start with your whole body.' : `${doneCount} of ${flat.length} stages done.`}</h1>
-        <RulesCard />
-        {next && (
-          <button className="btn primary big" onClick={() => open(next.w.n, next.i)}>
-            {doneCount === 0 ? 'Start' : 'Continue'}: Week {next.w.n}, {next.s.name}
-          </button>
+        {next ? (
+          <>
+            <p className="eyebrow">
+              Week {next.w.n} of {WEEKS.length}
+            </p>
+            <h1>
+              {weekDone(next.w.n)} of {STAGES.length} stages complete
+            </h1>
+            <div className="segments tall" aria-hidden="true">
+              {STAGES.map((s) => (
+                <i key={s.id} className={stages[stageKey(next.w.n, s.id)] !== undefined ? 'done' : ''} />
+              ))}
+            </div>
+            <button className="btn primary big" onClick={() => open(next.w.n, next.i)}>
+              {doneCount === 0 ? 'Start' : 'Continue'}: {next.s.name}
+            </button>
+          </>
+        ) : (
+          <h1>All {WEEKS.length} weeks complete. Go dance.</h1>
         )}
       </section>
       {WEEKS.map((w) => (
         <section key={w.n} className="week">
           <header>
-            <p className="eyebrow">Week {w.n}</p>
+            <p className="eyebrow">
+              Week {w.n} · {weekDone(w.n)} of {STAGES.length}
+            </p>
             <h2>{w.focus}</h2>
             <p className="muted">{w.vocabLine}</p>
           </header>
@@ -206,7 +222,7 @@ function Play({ open }: { open: (title: string, step: Step) => void }) {
   const store = useStore()
   const { bpm } = useProgress()
   const games: { title: string; tag: string; blurb: string; make: () => Step }[] = [
-    { title: 'Thump and clap', tag: 'Week 1 · everyone', blurb: 'Tap the down beats, then the up beats.', make: () => ({ kind: 'beattap' }) },
+    { title: 'Boom and tick', tag: 'Week 1 · everyone', blurb: 'Tap the down beats, then the up beats.', make: () => ({ kind: 'beattap' }) },
     { title: 'Park on the star', tag: 'Week 1 · leader', blurb: 'Ask on the down beat. Settle where you planned.', make: () => ({ kind: 'park' }) },
     { title: 'Keep moving, or change?', tag: 'Week 1 · follower', blurb: 'Did something act on you?', make: () => ({ kind: 'quiz', title: 'Keep moving, or change?', questions: shuffle(KEEP_OR_CHANGE).slice(0, 6) }) },
     { title: 'Send your partner', tag: 'Week 2 · leader', blurb: 'Left, right, or toward you, by moving your body.', make: () => ({ kind: 'pattern', mode: 'lead', heights: false, music: true }) },
