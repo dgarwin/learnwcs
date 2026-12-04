@@ -12,11 +12,17 @@ npm install
 npm run dev
 ```
 
-`npm run build` makes a static site in `dist/`. `npm run build:single` makes one self-contained HTML file in `dist-single/`.
+`npm run dev` opens `app.html`. `npm run build` makes one self-contained HTML file (see Deploy).
 
 ## Deploy
 
-Pushing to the default branch runs `.github/workflows/pages.yml`, which builds the app and publishes `dist/` to GitHub Pages at https://dgarwin.github.io/learnwcs/. For this to take effect, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions** (not "Deploy from a branch", which serves the unbuilt source). Asset paths are relative, so the build works under any sub-path.
+The site is at https://dgarwin.github.io/learnwcs/.
+
+`npm run build` inlines the whole app into one HTML file and copies it to `./index.html` at the repository root. **That file is committed**, so GitHub Pages works when it serves the branch root directly ("Deploy from a branch"). Rebuild and commit `index.html` whenever the source changes.
+
+`.github/workflows/pages.yml` publishes the same file if Pages is set to "GitHub Actions" instead. Either setting serves the same page.
+
+The page you edit is `app.html`; `index.html` is generated.
 
 ## What is in it
 

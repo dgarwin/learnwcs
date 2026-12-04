@@ -1,5 +1,6 @@
 # Builds the app and publishes dist/ to GitHub Pages.
-# Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions".
+# Used when Settings > Pages > Source is "GitHub Actions". With "Deploy from a
+# branch", Pages serves the committed ./index.html instead; both are the same file.
 name: Deploy to GitHub Pages
 
 on:
