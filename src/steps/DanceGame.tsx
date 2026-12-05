@@ -81,17 +81,17 @@ interface Shape {
 const L0 = 0.5
 const F0 = -1.5
 const mx = (k: Key6[]): Key6[] => k.map(([t, x, u]) => [t, -x, u])
-const passLead: Key6[] = [[0, 0, L0], [1, 0.35, 0.88], [2, 0.6, 0.7], [3, 0.45, 0.42], [3.5, 0.25, 0.15], [4, 0, -0.25], [5, 0, -0.55], [5.5, 0, -0.5], [6, 0, -L0]]
+const passLead: Key6[] = [[0, 0, L0], [1, 0.35, 1.25], [2, 0.6, 0.85], [3, 0.45, 0.5], [3.5, 0.25, 0.15], [4, 0, -0.25], [5, 0, -0.55], [5.5, 0, -0.5], [6, 0, -L0]]
 const passFol: Key6[] = [[0, 0, F0], [1, 0, -0.8], [2, 0, -0.2], [3, 0, 0.6], [3.5, 0, 0.9], [4, 0, 1.25], [5, 0, 1.6], [5.5, 0, 1.55], [6, 0, -F0]]
 // Underarm turns: the leader stays closer in, stepping in place on 2 under the raised hands.
-const underLead: Key6[] = [[0, 0, L0], [1, 0.2, 0.85], [2, 0.35, 0.7], [3, 0.3, 0.4], [3.5, 0.15, 0.1], [4, 0, -0.25], [5, 0, -0.55], [5.5, 0, -0.5], [6, 0, -L0]]
+const underLead: Key6[] = [[0, 0, L0], [1, 0.2, 1.2], [2, 0.35, 0.85], [3, 0.3, 0.45], [3.5, 0.15, 0.1], [4, 0, -0.25], [5, 0, -0.55], [5.5, 0, -0.5], [6, 0, -L0]]
 const underFol: Key6[] = [[0, 0, F0], [1, 0, -0.8], [2, -0.15, -0.2], [3, -0.15, 0.6], [3.5, 0, 0.9], [4, 0, 1.25], [5, 0, 1.6], [5.5, 0, 1.55], [6, 0, -F0]]
 /** Six even steps along the slot, starting at u. dir 1 goes toward the leader's back. */
 const walk = (u: number, dir: number): Key6[] => [0, 1, 2, 3, 4, 5, 6].map((t) => [t, 0, u + (dir * t) / 6])
 const SHAPES: Record<string, Shape> = {
   SP: {
     // Leader: back on 1, slightly further back on 2, triple coming forward, then the anchor.
-    lead: [[0, 0, L0], [1, 0, 0.85], [2, 0, 0.93], [3, 0, 0.78], [3.5, 0, 0.62], [4, 0, 0.4], [5, 0, 0.46], [5.5, 0, 0.38], [6, 0, L0]],
+    lead: [[0, 0, L0], [1, 0, 1.2], [2, 0, 1.28], [3, 0, 1.0], [3.5, 0, 0.75], [4, 0, 0.4], [5, 0, 0.46], [5.5, 0, 0.38], [6, 0, L0]],
     fol: [[0, 0, F0], [1, 0, -0.85], [2, 0, -0.2], [3, 0, -0.05], [3.5, 0, -0.3], [4, 0, -0.85], [5, 0, -1.35], [5.5, 0, -1.25], [6, 0, F0]],
   },
   LSP: { lead: passLead, fol: passFol, leadTurn: 3.5, folTurn: 3.25, folRot: 1 },
@@ -819,6 +819,22 @@ class Game {
       const pf = n ? NPCS[2] : NPCS[1]
       sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob + fhop, fdir, ff, pf) })
       sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob + lhop, ldir, lf, pl) })
+      // Count 1 kicks up a little dust at both dancers' feet, so the step out on 1 stands out.
+      if (stepped && t >= 1 && t < 1.5)
+        for (const who of [lead, fol])
+          sprites.push({
+            y: who.y - 0.5,
+            f: () => {
+              const k = (t - 1) / 0.5
+              const fx = Math.round(who.x) + 7
+              const fy = Math.round(who.y) + 17
+              const r = Math.round(3 + k * 6)
+              c.globalAlpha = 1 - k
+              c.fillStyle = '#e8dcc0'
+              for (const [dx, dy] of [[-r, 0], [r, 0], [-r + 2, -2], [r - 2, -2], [-Math.round(r / 2), 1], [Math.round(r / 2), 1]]) c.fillRect(fx + dx, fy + dy, 2, 2)
+              c.globalAlpha = 1
+            },
+          })
       if (steps)
         // Every step changes feet: leaders go left, right, left, right…; followers mirror them.
         // Step n of a pattern is count 1, 2, 3, &, 4, 5, &, 6 for n = 1…8 (0 is the last pattern's 6).
