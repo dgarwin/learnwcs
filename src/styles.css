@@ -389,13 +389,6 @@ button {
 .week-card h2 {
   font-size: 1.6rem;
 }
-.card-game {
-  font-size: 0.9rem;
-  color: var(--muted);
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--floor);
-}
 .card-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
