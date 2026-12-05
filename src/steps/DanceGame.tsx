@@ -849,7 +849,6 @@ class Game {
       }
       this.held = null
       this.set({ hint: '' })
-      await this.say('Left, right, forward. Every direction was your choice.')
     } else if (week === 4) {
       await this.say('Raise your arms slowly, then lower them. Notice how they feel on the way up and on the way down.')
       for (let i = 3; i > 0; i--) {
@@ -897,9 +896,19 @@ class Game {
     await b(3)
     if (!groove.playing) groove.start(bpm)
     this.musicBpm = bpm
-    await this.say(['Here comes the music. Listen for boom, tick. Let your body sink on the boom and rise on the tick.', 'Here comes the music. Listen for boom, tick. Let your torso sink on the boom and rise on the tick.', moments[3].line, moments[3].line][week - 1])
-    if (week === 3) await this.walkInPlace()
-    else await this.sinkRise()
+    if (week === 1) {
+      // Boom, tick is taught once, in week 1.
+      await this.say('Here comes the music. Listen for boom, tick. Let your body sink on the boom and rise on the tick.')
+      await this.sinkRise()
+    } else {
+      await this.say(week === 2 ? 'Here comes the music. Dance around the room however you like, and let your torso move with it.' : moments[3].line)
+      this.set({ hint: 'Dance around however you like. Press A when you’re done.' })
+      this.free = true
+      await this.nextA()
+      this.free = false
+      this.held = null
+      this.set({ hint: '' })
+    }
 
     // Take a seat; the room fills up.
     await this.say('Warm-up done! Go sit on a bench and catch your breath.')
@@ -1111,27 +1120,6 @@ class Game {
       } else {
         streak = 0
         this.toast(!ok ? 'Listen for the beat, then press.' : boom ? 'That was the BOOM: A to sink.' : 'That was the TICK: B to rise.')
-        hint()
-      }
-    }
-    this.set({ hint: '' })
-  }
-
-  /** Walk, walk: one step in place on every beat, boom or tick. */
-  async walkInPlace() {
-    let n = 0
-    const hint = () => this.set({ hint: `Step in place on every beat: press A on each BOOM and TICK. ${6 - n} to go.` })
-    hint()
-    while (n < 6 && !this.dead) {
-      if ((await this.nextKey()) !== 'A') continue
-      if (this.beat().ok) {
-        n++
-        this.player.steps++
-        this.sink(this.player, 1)
-        hint()
-      } else {
-        n = 0
-        this.toast('Step on the beat. Listen: boom, tick.')
         hint()
       }
     }
