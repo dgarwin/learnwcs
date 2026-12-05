@@ -339,19 +339,35 @@ button {
 .week header h2 {
   font-size: 1.9rem;
 }
-.week details {
+.week header h1 {
+  font-size: 2.2rem;
+}
+.goals {
   color: var(--muted);
 }
-.week summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 6px 0;
+.goals h3 {
+  color: var(--chalk);
+  font-size: 1rem;
+  margin-bottom: 6px;
 }
-.week details ul {
+.goals ul {
   display: grid;
   gap: 6px;
-  padding: 4px 0 4px 18px;
+  padding-left: 18px;
   list-style: disc;
+}
+.week-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--floor-2);
+}
+.week-card h2 {
+  font-size: 1.6rem;
+}
+.week-card .btn {
+  margin-top: 6px;
 }
 /* The path is drawn as a slot: one lane, seven stops. */
 .path {

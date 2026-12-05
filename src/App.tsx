@@ -42,7 +42,7 @@ export default function App() {
         startAt={view.step}
         onStep={(step) => setView({ name: 'lesson', week: view.week, stage: view.stage, step })}
         onExit={home}
-        onBack={prev ? () => setView({ name: 'lesson', ...prev, step: -1 }) : undefined}
+        onBack={prev ? () => setView({ name: 'lesson', ...prev, step: -1 }) : () => setView({ name: 'week', week: view.week })}
         onFinish={(score) => setView({ name: 'done', week: view.week, stage: view.stage, score })}
       />
     )
@@ -75,11 +75,28 @@ export default function App() {
                   {finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
                 </button>
               )}
-              <button className="btn" onClick={home}>
-                Back to the path
+              <button className="btn" onClick={() => setView({ name: 'week', week: view.week })}>
+                Back to week {view.week}
               </button>
             </div>
           </div>
+        </main>
+      </div>
+    )
+  }
+
+  const open = (week: number, stage: number) => setView({ name: 'lesson', week, stage, step: 0 })
+
+  if (view.name === 'week') {
+    return (
+      <div className="shell">
+        <header className="runner-top">
+          <button className="icon-btn" onClick={home} aria-label="Home: all weeks" title="Home">
+            <HomeIcon />
+          </button>
+        </header>
+        <main className="page" key={`week-${view.week}`}>
+          <WeekPage n={view.week} open={open} />
         </main>
       </div>
     )
@@ -100,8 +117,8 @@ export default function App() {
           </select>
         </label>
       </header>
-      <main className="page">
-        <Learn open={(week, stage) => setView({ name: 'lesson', week, stage, step: 0 })} />
+      <main className="page" key="learn">
+        <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
       </main>
     </div>
   )
@@ -175,12 +192,30 @@ function StartOver() {
   )
 }
 
-function Learn({ open }: { open: (week: number, stage: number) => void }) {
+// The first stage of every week that is not done yet, in order.
+function useNext() {
   const { stages } = useProgress()
   const flat = WEEKS.flatMap((w) => PATH.map((s, i) => ({ w, s, i })))
   const next = flat.find((x) => stages[stageKey(x.w.n, x.s.id)] === undefined)
-  const doneCount = Object.keys(stages).length
   const weekDone = (n: number) => STAGES.filter((s) => stages[stageKey(n, s.id)] !== undefined).length
+  const weekNext = (n: number) => PATH.findIndex((s) => stages[stageKey(n, s.id)] === undefined)
+  return { stages, next, weekDone, weekNext }
+}
+
+function WeekBar({ n }: { n: number }) {
+  const { stages } = useProgress()
+  return (
+    <div className="segments tall" aria-hidden="true">
+      {STAGES.map((s) => (
+        <i key={s.id} className={stages[stageKey(n, s.id)] !== undefined ? 'done' : ''} />
+      ))}
+    </div>
+  )
+}
+
+function Learn({ open, openWeek }: { open: (week: number, stage: number) => void; openWeek: (week: number) => void }) {
+  const { stages, next, weekDone, weekNext } = useNext()
+  const doneCount = Object.keys(stages).length
   return (
     <>
       <section className="hero">
@@ -192,11 +227,7 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
             <h1>
               {weekDone(next.w.n)} of {STAGES.length} stages complete
             </h1>
-            <div className="segments tall" aria-hidden="true">
-              {STAGES.map((s) => (
-                <i key={s.id} className={stages[stageKey(next.w.n, s.id)] !== undefined ? 'done' : ''} />
-              ))}
-            </div>
+            <WeekBar n={next.w.n} />
             <button className="btn primary big" onClick={() => open(next.w.n, next.i)}>
               {next.i === FINALE_I ? 'Finish the week' : doneCount === 0 ? 'Start' : 'Continue'}: {next.s.name}
             </button>
@@ -205,44 +236,75 @@ function Learn({ open }: { open: (week: number, stage: number) => void }) {
           <h1>All {WEEKS.length} weeks complete. Go dance.</h1>
         )}
       </section>
-      {WEEKS.map((w) => (
-        <section key={w.n} className="week">
-          <header>
+      {WEEKS.map((w) => {
+        const done = weekDone(w.n)
+        const finished = weekNext(w.n) === -1
+        return (
+          <section key={w.n} className="week-card">
             <p className="eyebrow">
-              Week {w.n} · {weekDone(w.n)} of {STAGES.length}
+              Week {w.n} · {done} of {STAGES.length}
             </p>
             <h2>{w.focus}</h2>
             <p className="muted">{w.vocabLine}</p>
-          </header>
-          <details>
-            <summary>What you will be able to do</summary>
-            <ul>
-              <li>{w.movementObjective}</li>
-              <li>{w.wcsObjective}</li>
-              <li>{w.socialObjective}</li>
-            </ul>
-          </details>
-          <ol className="path">
-            {PATH.map((s, i) => {
-              const score = stages[stageKey(w.n, s.id)]
-              const isNext = next?.w.n === w.n && next.i === i
-              return (
-                <li key={s.id}>
-                  <button className={`stop ${score !== undefined ? 'done' : ''} ${isNext ? 'next' : ''}`} onClick={() => open(w.n, i)}>
-                    <span className="stop-n">{score !== undefined ? '✓' : i === FINALE_I ? '♪' : i + 1}</span>
-                    <span className="stop-text">
-                      <b>{s.name}</b>
-                      <small>{s.instruction}</small>
-                    </span>
-                    {score !== undefined ? <Stars score={score} /> : isNext ? <span className="stop-go">Up next</span> : null}
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
-      ))}
+            <WeekBar n={w.n} />
+            <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
+              {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
+            </button>
+          </section>
+        )
+      })}
       <StartOver />
+    </>
+  )
+}
+
+function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) => void }) {
+  const { stages, weekDone, weekNext } = useNext()
+  const w = WEEKS[n - 1]
+  const upNext = weekNext(n)
+  return (
+    <>
+      <section className="week">
+        <header>
+          <p className="eyebrow">
+            Week {w.n} of {WEEKS.length} · {weekDone(w.n)} of {STAGES.length} stages complete
+          </p>
+          <h1>{w.focus}</h1>
+          <p className="muted">{w.vocabLine}</p>
+        </header>
+        <WeekBar n={w.n} />
+        <div className="goals">
+          <h3>What you will be able to do</h3>
+          <ul>
+            <li>{w.movementObjective}</li>
+            <li>{w.wcsObjective}</li>
+            <li>{w.socialObjective}</li>
+          </ul>
+        </div>
+        {upNext !== -1 && (
+          <button className="btn primary big" onClick={() => open(w.n, upNext)}>
+            {upNext === FINALE_I ? 'Finish the week' : upNext === 0 ? 'Start' : 'Continue'}: {PATH[upNext].name}
+          </button>
+        )}
+        <ol className="path">
+          {PATH.map((s, i) => {
+            const score = stages[stageKey(w.n, s.id)]
+            const isNext = upNext === i
+            return (
+              <li key={s.id}>
+                <button className={`stop ${score !== undefined ? 'done' : ''} ${isNext ? 'next' : ''}`} onClick={() => open(w.n, i)}>
+                  <span className="stop-n">{score !== undefined ? '✓' : i === FINALE_I ? '♪' : i + 1}</span>
+                  <span className="stop-text">
+                    <b>{s.name}</b>
+                    <small>{s.instruction}</small>
+                  </span>
+                  {score !== undefined ? <Stars score={score} /> : isNext ? <span className="stop-go">Up next</span> : null}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
     </>
   )
 }
