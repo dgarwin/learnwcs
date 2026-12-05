@@ -224,7 +224,8 @@ button {
 }
 /* Welcome */
 .welcome {
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
   padding: calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -262,6 +263,20 @@ button {
 }
 .role-card.follower {
   border-left-color: var(--follow);
+}
+.role-card.on {
+  border-top-color: var(--chalk);
+  border-right-color: var(--chalk);
+  border-bottom-color: var(--chalk);
+  background: var(--floor-3);
+}
+.role-card.on b::after {
+  content: ' ✓';
+}
+.weeks {
+  display: grid;
+  gap: 18px;
+  scroll-margin-top: 16px;
 }
 
 /* Beat ribbon: up beats sit high */

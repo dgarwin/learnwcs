@@ -27,12 +27,10 @@ export default function App() {
   const setView = (v: View) => store.setPlace(v)
   const home = () => setView({ name: 'learn' })
 
-  if (!progress.role) return <Welcome onPick={(r) => store.setRole(r)} />
-
   // The activity before (week, stage): the previous stage, or last week's run-through.
   const prevOf = (week: number, stage: number) => (stage > 0 ? { week, stage: stage - 1 } : week > 1 ? { week: week - 1, stage: FINALE_I } : null)
 
-  if (view.name === 'lesson') {
+  if (view.name === 'lesson' && progress.role) {
     const prev = prevOf(view.week, view.stage)
     return (
       <Lesson
@@ -95,7 +93,7 @@ export default function App() {
 
   const open = (week: number, stage: number) => setView({ name: 'lesson', week, stage, step: 0 })
 
-  if (view.name === 'week') {
+  if (view.name === 'week' && progress.role) {
     return (
       <div className="shell">
         <header className="runner-top">
@@ -110,31 +108,29 @@ export default function App() {
     )
   }
 
+  // Home: pick a role, and the four weeks appear below.
   return (
-    <div className="shell">
-      <header className="top">
-        <span className="wordmark">Boogie Buddy</span>
-        <label className="role-pick" htmlFor="role">
-          Dancing as
-          <select id="role" value={progress.role} onChange={(e) => store.setRole(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      <main className="page" key="learn">
-        <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
-      </main>
+    <div className="welcome" key="home">
+      <Welcome
+        role={progress.role}
+        onPick={(r) => {
+          const first = !progress.role
+          store.setRole(r)
+          if (first) setTimeout(() => document.getElementById('weeks')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+        }}
+      />
+      {progress.role && (
+        <div id="weeks" className="weeks">
+          <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
+        </div>
+      )}
     </div>
   )
 }
 
-function Welcome({ onPick }: { onPick: (r: Role) => void }) {
+function Welcome({ role, onPick }: { role: Role | null; onPick: (r: Role) => void }) {
   return (
-    <div className="welcome">
+    <>
       <div className="brand">
         {/* The dancers shift pose every two seconds; people who ask for less motion get the still logo. */}
         <picture>
@@ -149,14 +145,14 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">
         {ROLES.map((r) => (
-          <button key={r.id} className={`role-card ${r.id}`} onClick={() => onPick(r.id)}>
+          <button key={r.id} className={`role-card ${r.id} ${role === r.id ? 'on' : ''}`} aria-pressed={role === r.id} onClick={() => onPick(r.id)}>
             <b>{r.label}</b>
             <span>{r.blurb}</span>
           </button>
         ))}
       </div>
-      <p className="muted small">Anyone can dance either role. You can switch at any time.</p>
-    </div>
+      <p className="muted small">Anyone can dance either role. Tap the other one to switch at any time.</p>
+    </>
   )
 }
 
