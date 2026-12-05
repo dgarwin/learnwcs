@@ -259,18 +259,6 @@ function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) 
           <p className="muted">{w.tagline}</p>
         </header>
         <WeekBar n={w.n} />
-        <dl className="vocab">
-          <div>
-            <dt>Words</dt>
-            <dd>{w.vocabLine}</dd>
-          </div>
-          {w.terms.some((t) => t.pattern) && (
-            <div>
-              <dt>Patterns</dt>
-              <dd>{w.terms.filter((t) => t.pattern).map((t) => t.term).join(' · ')}</dd>
-            </div>
-          )}
-        </dl>
         <div className="goals">
           <h3>What you will be able to do</h3>
           <ul>

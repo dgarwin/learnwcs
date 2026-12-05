@@ -74,11 +74,13 @@ export function BeatDemo() {
   )
 }
 
-function TermList({ title, terms }: { title: string; terms: Term[] }) {
-  if (terms.length === 0) return null
+/** Defines the words that first come up on this step. */
+function NewWords({ terms }: { terms?: Term[] }) {
+  if (!terms?.length) return null
+  const patterns = terms.every((t) => t.pattern)
   return (
-    <>
-      <h3>{title}</h3>
+    <div className="new-words">
+      <p className="eyebrow">{patterns ? (terms.length > 1 ? 'New patterns' : 'New pattern') : terms.length > 1 ? 'New words' : 'New word'}</p>
       <dl className="terms">
         {terms.map((t) => (
           <div key={t.term}>
@@ -87,7 +89,7 @@ function TermList({ title, terms }: { title: string; terms: Term[] }) {
           </div>
         ))}
       </dl>
-    </>
+    </div>
   )
 }
 
@@ -101,8 +103,7 @@ export function InfoStep({ step, onDone }: StepProps<'info'>) {
         </p>
       ))}
       {step.beats && <BeatDemo />}
-      {step.terms && <TermList title="This week’s words" terms={step.terms.filter((t) => !t.pattern)} />}
-      {step.terms && <TermList title="This week’s patterns" terms={step.terms.filter((t) => t.pattern)} />}
+      <NewWords terms={step.terms} />
       <div className="step-foot">
         <button className="btn primary" onClick={() => onDone(1)}>
           Start
@@ -122,6 +123,7 @@ export function WordStep({ step, onDone, onWords }: StepProps<'word'>) {
       <p className="eyebrow">{step.title}</p>
       <h2>{step.prompt}</h2>
       <p className="muted">{step.hint}</p>
+      <NewWords terms={step.terms} />
       <div className="chips">
         {step.chips.map((w) => (
           <button key={w} className={`chip ${picked.includes(w) ? 'on' : ''}`} aria-pressed={picked.includes(w)} onClick={() => toggle(w)}>
@@ -186,6 +188,7 @@ export function MoveStep({ step, bpm, onDone }: StepProps<'move'>) {
           <p className="criteria">
             <b>You’ve got it when:</b> {step.success}
           </p>
+          <NewWords terms={step.terms} />
           {step.solo && <p className="muted">{step.solo}</p>}
           {step.beats && <BeatDemo />}
           <div className="step-foot">

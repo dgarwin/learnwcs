@@ -6,6 +6,8 @@ export interface Term {
   def: string
   /** Set when the term is a pattern rather than a word. */
   pattern?: PatternId
+  /** Where the word first comes up: [stage, step]. It is defined there. */
+  at: [number, number]
 }
 
 export interface Question {
@@ -19,8 +21,8 @@ export interface Question {
 
 export type Step =
   | { kind: 'info'; title: string; body: string[]; beats?: boolean; terms?: Term[] }
-  | { kind: 'word'; title: string; prompt: string; chips: string[]; hint: string }
-  | { kind: 'move'; title: string; instruction: string; success: string; seconds: number; music: boolean; check: string; solo?: string; beats?: boolean }
+  | { kind: 'word'; title: string; prompt: string; chips: string[]; hint: string; terms?: Term[] }
+  | { kind: 'move'; title: string; instruction: string; success: string; seconds: number; music: boolean; check: string; solo?: string; beats?: boolean; terms?: Term[] }
   | { kind: 'social'; week: number; role: 'leader' | 'follower'; moments: { name: string; line: string }[] }
   | { kind: 'quiz'; title: string; intro?: string; questions: Question[] }
 

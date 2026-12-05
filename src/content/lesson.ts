@@ -10,14 +10,23 @@ function gameLine(week: Week, role: Role) {
   return role === 'leader' ? week.leaderGame : week.followerGame
 }
 
+/** Each word is defined on the step where it first comes up. */
 export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
+  const steps = stageSteps(week, stageIndex, role)
+  return steps.map((step, i) => {
+    const terms = week.terms.filter((t) => t.at[0] === stageIndex && t.at[1] === i)
+    return terms.length && (step.kind === 'info' || step.kind === 'word' || step.kind === 'move') ? { ...step, terms } : step
+  })
+}
+
+function stageSteps(week: Week, stageIndex: number, role: Role): Step[] {
   if (stageIndex >= STAGES.length) return [{ kind: 'social', week: week.n, role, moments: MOMENTS.map((name, i) => ({ name, line: week.dance[i] })) }]
   const stage = STAGES[stageIndex]
   const focus = week.focus.toLowerCase()
   switch (stageIndex) {
     case 0:
       return [
-        { kind: 'info', title: `Week ${week.n}: ${week.title}`, body: [week.tagline], beats: week.n === 1, terms: week.terms },
+        { kind: 'info', title: `Week ${week.n}: ${week.title}`, body: [week.tagline], beats: week.n === 1 },
         { kind: 'word', title: stage.name, prompt: `Stand still and put your attention on your ${focus}. What is it like right now?`, chips: week.feel, hint: 'Name the sensation. There is no right answer.' },
       ]
     case 1:
