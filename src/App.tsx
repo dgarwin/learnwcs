@@ -106,7 +106,6 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
               <b>
                 Week {week}: {w.title}
               </b>
-              <small>{w.tagline}</small>
             </span>
           )}
 
