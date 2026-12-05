@@ -807,10 +807,13 @@ class Game {
       const high = sh.high && t >= sh.high[0] && t < sh.high[1]
       // Legs change on every landing when the steps are on show; otherwise once a beat.
       // Which foot has the weight: leaders step left on 1, followers right; then they alternate.
-      // The lit box swaps sides on every step, even when a dancer turns or the couple swaps ends, so both
-      // quick steps of a triple show as two lights. Partners mirror each other, so they light the same side.
-      const litL = L.n % 2 === 1
-      const litF = litL
+      // The lit box is the real foot: on screen, a dancer facing up shows their left foot on the left;
+      // facing down, on the right. Each box's outline says which foot it is: black left, grey right.
+      const leadUp = flip === turnedL
+      const folUp = flip !== turnedF
+      const leftFoot = (n: number) => n % 2 === 1
+      const litL = leadUp ? leftFoot(L.n) : !leftFoot(L.n)
+      const litF = folUp ? !leftFoot(F.n) : leftFoot(F.n)
       // The free leg lifts; the lit box is the foot with the weight.
       const lf = steps ? (litL ? 2 : 1) : beat % 2 ? 2 : 1
       const ff = steps ? (litF ? 2 : 1) : beat % 2 ? 1 : 2
@@ -824,17 +827,19 @@ class Game {
         // Step n of a pattern is count 1, 2, 3, &, 4, 5, &, 6 for n = 1…8 (0 is the last pattern's 6).
         // The lit box simply swaps sides on every step, even through turns, so each step reads as a change
         // of foot. The partners mirror each other, so the same side lights for both.
-        for (const [who, at, screenLeft] of [
-          [lead, L, litL],
-          [fol, F, litF],
-        ] as [{ x: number; y: number }, { n: number; half: boolean }, boolean][]) {
+        for (const [who, at, screenLeft, up] of [
+          [lead, L, litL, leadUp],
+          [fol, F, litF, folUp],
+        ] as [{ x: number; y: number }, { n: number; half: boolean }, boolean, boolean][]) {
           sprites.push({
             y: 999,
             f: () => {
               const fx = Math.round(who.x)
               const fy = Math.round(who.y) + 16
               for (const [i, ox] of [4, 9].entries()) {
-                c.fillStyle = '#141018'
+                // Screen-left box is the left foot when facing up, the right foot when facing down.
+                const isLeftFoot = (i === 0) === up
+                c.fillStyle = isLeftFoot ? '#141018' : '#9a94a8'
                 c.fillRect(fx + ox - 1, fy - 1, 4, 4)
                 // Teal for the quick steps of a triple (3, &, 5, &), gold for the rest.
                 c.fillStyle = (i === 0) === screenLeft ? (at.half ? '#3fd6c4' : '#ffc94a') : '#3a3350'
