@@ -86,6 +86,8 @@ const passFol: Key6[] = [[0, 0, F0], [1, 0, -0.8], [2, 0, -0.2], [3, 0, 0.6], [3
 // Underarm turns: the leader stays closer in, stepping in place on 2 under the raised hands.
 const underLead: Key6[] = [[0, 0, L0], [1, 0.2, 0.85], [2, 0.35, 0.7], [3, 0.3, 0.4], [3.5, 0.15, 0.1], [4, 0, -0.25], [5, 0, -0.55], [5.5, 0, -0.5], [6, 0, -L0]]
 const underFol: Key6[] = [[0, 0, F0], [1, 0, -0.8], [2, -0.15, -0.2], [3, -0.15, 0.6], [3.5, 0, 0.9], [4, 0, 1.25], [5, 0, 1.6], [5.5, 0, 1.55], [6, 0, -F0]]
+/** Six even steps along the slot, starting at u. dir 1 goes toward the leader's back. */
+const walk = (u: number, dir: number): Key6[] => [0, 1, 2, 3, 4, 5, 6].map((t) => [t, 0, u + (dir * t) / 6])
 const SHAPES: Record<string, Shape> = {
   SP: {
     // Leader: back on 1, slightly further back on 2, triple coming forward, then the anchor.
@@ -96,26 +98,18 @@ const SHAPES: Record<string, Shape> = {
   RSP: { lead: mx(passLead), fol: mx(passFol), leadTurn: 3.5, folTurn: 3.25, folRot: -1 },
   LSU: { lead: underLead, fol: underFol, leadTurn: 3.5, folTurn: 3.6, high: [0.6, 4], spin: [2, 3.6], folRot: -1 },
   RSU: { lead: mx(underLead), fol: mx(underFol), leadTurn: 3.5, folTurn: 3.6, high: [0.6, 4], spin: [2, 3.6], folRot: 1 },
-  // Week 1: no patterns yet, just moving together. Side to side, back, forward, and pushing together.
-  side: {
-    lead: [[0, 0, L0], [1, 0.3, L0], [2, 0, L0], [3, -0.3, L0], [4, 0, L0], [5, 0.3, L0], [6, 0, L0]],
-    fol: [[0, 0, F0], [1, 0.3, F0], [2, 0, F0], [3, -0.3, F0], [4, 0, F0], [5, 0.3, F0], [6, 0, F0]],
-  },
-  back: { lead: [[0, 0, L0], [6, 0, L0 + 0.8]], fol: [[0, 0, F0], [6, 0, F0 + 0.8]] },
-  fwd: { lead: [[0, 0, L0 + 0.8], [6, 0, L0]], fol: [[0, 0, F0 + 0.8], [6, 0, F0]] },
-  push: {
-    lead: [[0, 0, L0], [1, 0, 0.45], [2, 0, L0], [4, 0, L0], [5, 0, 0.45], [6, 0, L0]],
-    fol: [[0, 0, F0], [1, 0, -1.0], [2, 0, -0.55], [4, 0, -0.55], [5, 0, -1.0], [6, 0, F0]],
-  },
+  // Part 1: no patterns yet. The couple walks up and down the slot together, one step a beat, always the same distance apart.
+  back: { lead: walk(L0, 1), fol: walk(F0, 1) },
+  fwd: { lead: walk(L0 + 1, -1), fol: walk(F0 + 1, -1) },
 }
 // One couple mixes everything it knows this week; the other repeats one pattern.
 const MIXES: string[][] = [
-  ['side', 'back', 'fwd', 'push'],
+  ['back', 'fwd'],
   ['LSP', 'SP', 'RSP', 'SP'],
   ['LSP', 'SP', 'RSP', 'SP'],
   ['LSP', 'SP', 'RSP', 'LSU', 'SP', 'RSU'],
 ]
-const REPEATS = ['push', 'LSP', 'SP', 'LSU']
+const REPEATS: string[][] = [['back', 'fwd'], ['LSP'], ['SP'], ['LSU']]
 const swaps = (name: string) => !!SHAPES[name].leadTurn
 /** Where a dancer is at beat `t`, gliding between landings. `n` counts the steps taken. */
 function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: boolean } {
@@ -135,11 +129,13 @@ function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: 
  * (the last pattern's 5&), already in this pattern's frame.
  */
 const quick = (k: Key6) => [3, 3.5, 5, 5.5].includes(k[0])
+/** Part 2 dances the patterns without triples: one step on each count, no &s. */
+const noTriples = (keys: Key6[]): Key6[] => keys.filter((k) => k[0] % 1 === 0)
 /** Where step i really lands: quick steps (3, &, 5, &) travel a short way; the slow step after them covers the rest. */
 function spot6(keys: Key6[], i: number, from: [number, number]): [number, number] {
   if (i < 0) return from
   const k = keys[i]
-  if (!quick(k)) return [k[1], k[2]]
+  if (!quick(k) || !keys.some((q) => q[0] === 3.5)) return [k[1], k[2]]
   const [px, pu] = spot6(keys, i - 1, from)
   return [px + (k[1] - px) * 0.35, pu + (k[2] - pu) * 0.35]
 }
@@ -156,7 +152,7 @@ function step6(keys: Key6[], t: number, from: [number, number]): { x: number; u:
   // The foot lights a hair before the body moves onto it.
   let n = i
   while (n < keys.length - 1 && keys[n + 1][0] <= t + 0.08) n++
-  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: n % (keys.length - 1), half: quick(keys[n]) }
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: n % (keys.length - 1), half: quick(keys[n]) && keys.some((q) => q[0] === 3.5) }
 }
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
@@ -761,7 +757,7 @@ class Game {
       const n = BUSY.indexOf(lx)
       const wk = (this.week - 1) % 4
       // The far-right couple, the one you watch while the room is empty, mixes it up.
-      const seq = lx === 12 ? MIXES[wk] : [REPEATS[wk]]
+      const seq = lx === 12 ? MIXES[wk] : REPEATS[wk]
       // From week 3, footwork is on show: two little lights under each dancer show which foot has the weight.
       const steps = this.week >= 3
       // Count 1 lands on a BOOM.
@@ -784,8 +780,9 @@ class Game {
         const [x, u] = spot6(keys, keys.length - 2, [0, 0])
         return [x * same, u * same]
       }
-      const L = stepped ? step6(sh.lead, t, from(prev.lead)) : at6(sh.lead, t)
-      const F = stepped ? step6(sh.fol, t, from(prev.fol)) : at6(sh.fol, t)
+      const trip = (keys: Key6[]) => (this.week >= 3 ? keys : noTriples(keys))
+      const L = stepped ? step6(trip(sh.lead), t, from(trip(prev.lead))) : at6(sh.lead, t)
+      const F = stepped ? step6(trip(sh.fol), t, from(trip(prev.fol))) : at6(sh.fol, t)
       const lhop = 0
       const fhop = 0
       const toX = (x: number) => (lx + sgn * x) * T

@@ -1224,3 +1224,23 @@ h2.moment {
 .feedback .btn[disabled] {
   opacity: 0.45;
 }
+.details h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.details ul {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
+.details p + p {
+  margin-top: 6px;
+}
+.details .terms dd {
+  margin: 2px 0 0;
+}
+.details .eyebrow {
+  margin: 0;
+}

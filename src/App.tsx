@@ -5,6 +5,7 @@ import type { Role, Step } from './content/types'
 import { MuteButton, Runner, Stars } from './screens/Runner'
 import { Menu } from './screens/Menu'
 import { Feedback } from './components/Feedback'
+import { PartDetails } from './components/PartDetails'
 import { Credit } from './components/Credit'
 import { DanceGame } from './steps/DanceGame'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
@@ -112,6 +113,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
           )}
 
         </div>
+        <PartDetails week={w} role={role} />
         <MuteButton />
       </header>
       <main className="page game-page">
