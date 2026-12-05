@@ -120,7 +120,7 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
       </div>
       <h1>Learn West Coast Swing!</h1>
       <Ribbon count={0} live={false} />
-      <p className="lede">Your practice buddy for four weeks of West Coast Swing, on your phone and on your feet. No dance experience needed.</p>
+      <p className="lede">Learn West Coast Swing in 4 Weeks, no experience necessary!</p>
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">
         {ROLES.map((r) => (
