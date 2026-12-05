@@ -121,8 +121,8 @@ const swaps = (name: string) => !!SHAPES[name].leadTurn
 function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: boolean } {
   let i = 0
   while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
-  // The last step taken: on a half beat (the & of 3&4 and 5&6), or on a beat.
-  const half = keys[i][0] % 1 !== 0
+  // The quick steps of each triple: 3 and its &, 5 and its &. They light teal; 1, 2, 4 and 6 light gold.
+  const half = [3, 3.5, 5, 5.5].includes(keys[i][0])
   if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i, half }
   const [t0, x0, u0] = keys[i]
   const [t1, x1, u1] = keys[i + 1]
@@ -791,7 +791,7 @@ class Game {
               for (const [i, ox] of [4, 9].entries()) {
                 c.fillStyle = '#141018'
                 c.fillRect(fx + ox - 1, fy - 1, 4, 4)
-                // Gold on a beat, teal on a half beat.
+                // Teal for the quick steps of a triple (3, &, 5, &), gold for the rest.
                 c.fillStyle = (i === 0) === screenLeft ? (at.half ? '#3fd6c4' : '#ffc94a') : '#3a3350'
                 c.fillRect(fx + ox, fy, 2, 2)
               }
