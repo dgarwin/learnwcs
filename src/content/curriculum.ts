@@ -190,7 +190,7 @@ export const WEEKS: Week[] = [
       'Walk out with your arms easy by your sides.',
       'Find the boom and the tick. Let your arms stay quiet while your body catches the beat.',
       'Take hands low, near the waist. Toned, not tense.',
-      'Leaders, lift the joined hands high on a boom, or keep them low. Followers, high means pass under, low means pass beside.',
+      'Leaders, step off the slot on a boom, then raise the joined hands or keep them low. Followers, high means pass under, low means pass beside.',
       'Come out of the turn and lower the hands as you settle apart. Thank your partner, and towel off before the next dance.',
     ],
   },

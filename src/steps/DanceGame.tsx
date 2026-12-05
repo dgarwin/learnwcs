@@ -922,7 +922,7 @@ class Game {
   }
 
   // Week 2: step off the slot or stay in it.
-  async pass(side: Dir | null, under: boolean) {
+  async pass(side: Dir | null, under: boolean, stepped = false) {
     const lead = this.isLeader ? this.player : this.partner
     const fol = this.isLeader ? this.partner : this.player
     if (!side) {
@@ -935,8 +935,10 @@ class Game {
       await this.travel(fol, 'up', 1)
       return
     }
-    await this.walk(lead, [side])
-    lead.dir = 'up'
+    if (!stepped) {
+      await this.walk(lead, [side])
+      lead.dir = 'up'
+    }
     if (under) this.armHigh = true
     if (under) this.spinning = fol
     await this.travel(fol, 'down', 3)
@@ -1048,29 +1050,28 @@ class Game {
   async lead4() {
     const done = new Set<string>()
     while (done.size < 2 && !this.dead) {
-      const need = ['left', 'right'].filter((d) => !done.has(d))
-      this.set({ hint: `${need.includes('left') ? 'Right Side Under' : 'Left Side Under'}: A lifts the hands high, then ${need.includes('left') ? '←' : '→'} on a BOOM.` })
-      for (;;) {
-        const k = await this.nextKey()
-        if (k === 'A' || k === 'B') {
-          this.armHigh = k === 'A'
-          continue
-        }
-        if (k !== 'left' && k !== 'right') continue
-        const { boom, ok } = this.beat()
-        if (!boom || !ok) {
-          this.toast('Wait for the BOOM, then step off.')
-          continue
-        }
+      const left = !done.has('left')
+      this.set({ hint: `${left ? 'Right Side Under' : 'Left Side Under'}: ${left ? '←' : '→'} on a BOOM to step off, then A to raise the hands.` })
+      const k = (await this.onBoom(['left', 'right'])) as Dir
+      // Move first, then raise the hands while your partner comes through.
+      await this.walk(this.player, [k])
+      this.player.dir = 'up'
+      this.set({ hint: 'Now raise the hands: A!' })
+      let high = false
+      this.keyHandler = (x) => {
+        if (x !== 'A') return
+        high = true
+        this.armHigh = true
         this.set({ hint: '' })
-        const high = this.armHigh
-        await this.pass(k, high)
-        if (high) {
-          done.add(k)
-          await this.say(k === 'left' ? 'Right Side Under!' : 'Left Side Under!')
-        } else await this.say('Hands stayed low, so they passed beside you. Press A to lift them high first.')
-        break
       }
+      await this.untilBoom()
+      this.keyHandler = null
+      this.set({ hint: '' })
+      await this.pass(k, high, true)
+      if (high) {
+        done.add(k)
+        await this.say(k === 'left' ? 'Right Side Under!' : 'Left Side Under!')
+      } else await this.say('Hands stayed low, so they passed beside you. After you step off, press A to raise the hands.')
       await this.reset()
     }
   }
@@ -1082,10 +1083,11 @@ class Game {
     ] as [Dir, boolean][]) {
       this.set({ hint: 'Watch the joined hands.' })
       await this.untilBoom()
-      this.armHigh = high
       await this.walk(this.partner, [side])
       this.partner.dir = 'up'
-      this.set({ hint: high ? 'Hands went high!' : 'Hands stayed low.' })
+      await this.wait(350)
+      this.armHigh = high
+      this.set({ hint: high ? 'They stepped off and raised the hands!' : 'They stepped off. Hands stayed low.' })
       let turn = false
       for (;;) {
         const k = await this.nextKey()
