@@ -2,6 +2,9 @@ import { useState } from 'react'
 import type { Role, Week } from '../content/types'
 import { useModalState } from '../analytics/setup'
 
+/** Text with **words** in double asterisks shown in bold. */
+const bold = (s: string) => s.split(/\*\*(.+?)\*\*/).map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))
+
 /** An "i" button that opens this part's details: what it is for, its goals, its words and its patterns. */
 export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
   const [open, setOpen] = useState(false)
@@ -32,11 +35,22 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
             <div>
               <h3>Learning Objectives</h3>
               <ul>
-                <li>{week.movementObjective}</li>
-                <li>{week.wcsObjective}</li>
-                <li>{week.socialObjective}</li>
+                {week.objectives.map((o) => (
+                  <li key={o}>{bold(o)}</li>
+                ))}
               </ul>
             </div>
+            {week.rules && (
+              <div>
+                <h3>{week.rules.title}</h3>
+                <ul>
+                  {week.rules.items.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {week.half !== 'solo' && (
             <div>
               <h3>When you dance</h3>
               {role !== 'follower' && (
@@ -50,6 +64,7 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
                 </p>
               )}
             </div>
+            )}
             {[
               ['Words', words],
               ['Patterns', patterns],

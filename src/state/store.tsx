@@ -29,6 +29,8 @@ export interface Progress {
   bpm: number
   muted: boolean
   place: Place
+  /** 2 since Part 1 was split in two (Dance Fundamentals, Partner Dance Fundamentals). */
+  parts?: number
 }
 
 export interface ProgressStore {
@@ -43,7 +45,25 @@ export interface ProgressStore {
   reset(): void
 }
 
-const EMPTY: Progress = { role: null, stages: {}, words: [], bpm: 92, muted: false, place: { name: 'learn' } }
+const EMPTY: Progress = { role: null, stages: {}, words: [], bpm: 92, muted: false, place: { name: 'learn' }, parts: 2 }
+
+/**
+ * Progress saved before Part 1 was split in two: old Part 1 counts as both new Parts 1 and 2,
+ * and old Parts 2, 3 and 4 are now 3, 4 and 5.
+ */
+export function migrate(p: Progress): Progress {
+  if (p.parts === 2) return p
+  const shift = (n: number) => (n >= 2 ? n + 1 : n)
+  const stages: Record<string, number> = {}
+  for (const [k, v] of Object.entries(p.stages)) {
+    const [w, id] = k.split(':')
+    const n = Number(w)
+    stages[`${shift(n)}:${id}`] = v
+    if (n === 1) stages[`2:${id}`] = v
+  }
+  const place = 'week' in p.place ? { ...p.place, week: shift(p.place.week) } : p.place
+  return { ...p, stages, place, words: p.words.map((x) => ({ ...x, week: shift(x.week) })), parts: 2 }
+}
 
 export function createMemoryStore(initial: Progress = EMPTY, onChange?: (p: Progress) => void): ProgressStore {
   let state = initial
@@ -76,7 +96,7 @@ export function createLocalStore(): ProgressStore {
   let initial = EMPTY
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) initial = { ...EMPTY, ...(JSON.parse(raw) as Partial<Progress>) }
+    if (raw) initial = migrate({ ...EMPTY, parts: undefined, ...(JSON.parse(raw) as Partial<Progress>) })
   } catch {
     /* private mode, blocked storage or bad data: start fresh */
   }

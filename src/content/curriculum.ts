@@ -11,10 +11,7 @@ export const TEACHING_STRATEGY = [
 
 // How leading and following work. Introduced at the start of the West Coast
 // Swing stage each week, as ordinary lesson content.
-export const HOW_WCS_WORKS = [
-  'In West Coast Swing, leaders initiate movement on down beats.',
-  'Followers stay in motion until something acts on them to change.',
-]
+export const HOW_WCS_WORKS = ['Leaders request the follower to move on the up beat.', 'Followers continue their momentum unless requested to change it.']
 
 // A social dance, start to finish. Each week ends by walking through these
 // seven moments with that week's material. They line up one-to-one with the
@@ -51,20 +48,73 @@ const q = (prompt: string, options: string[], why: string): Question => ({ promp
 export const WEEKS: Week[] = [
   {
     n: 1,
-    title: 'Partner Dance Fundamentals',
-    game: 'Start on the left of the floor. Ask Sam to dance and take your first steps together.',
+    as: 1,
+    half: 'solo',
+    title: 'Dance Fundamentals',
+    objectives: [
+      'Be **mindful** of your body and your surroundings',
+      'Be **intentional** with your movement',
+      'Identify the **down beat** and **up beat** of music',
+      '**Dance** by mindfully and intentionally moving on and through the beats of music',
+    ],
+    game: 'Start on the left of the floor, with the room to yourself. Notice, move, then dance to the music.',
     tagline: 'Go from zero to dancing West Coast Swing in one day!',
     focus: 'Whole Body',
-    vocabLine: 'Mindful · Intentional · Beat (up, down) · West Coast Swing',
+    vocabLine: 'Mindful · Intentional · Beat (up, down)',
     terms: [
       { term: 'Mindful', at: [0, 1], def: 'Noticing what your body is doing right now, without judging it.' },
       { term: 'Intentional', at: [2, 0], def: 'Moving on purpose. You chose the movement before it happened.' },
       { term: 'Down beat', at: [0, 0], game: 3, def: 'Counts 1, 3, 5: the low boom. Leaders initiate movement here.' },
       { term: 'Up beat', at: [0, 0], game: 3, def: 'Counts 2, 4, 6: the lighter tick on top.' },
-      { term: 'West Coast Swing', at: [6, 0], def: 'A partner dance where the follower travels up and down the slot.' },
     ],
     yours: 'your body',
     leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, initiating movement on down beats.',
+    followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
+    movementObjective: 'Move mindfully and on purpose, to music.',
+    wcsObjective: 'Dance on your own, mindfully and intentionally, to the beats of music.',
+    socialObjective: 'Ask someone to dance, and say yes or no when you are asked.',
+    feel: ['heavy', 'light', 'tall', 'wobbly', 'loose', 'stiff', 'warm', 'buzzy', 'calm', 'grounded'],
+    soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
+    soloDance: 'Keep walking. Sink a little on each down beat and rise a little on each up beat.',
+    social: [
+      q('A song starts and you would like to dance with someone. What do you do?', ['Ask: “Would you like to dance?”', 'Take their hand and head for the floor', 'Stand nearby until they notice'], 'A clear question gives the other person a real choice.'),
+      q('Someone asks you to dance and you would rather not right now.', ['Say “No, thank you.”', 'Say yes and get through it', 'Pretend you did not hear'], 'A polite no is always fine. You do not owe a reason.'),
+      q('You asked. They said “No, thank you.”', ['Say “No worries!” and move on', 'Ask them why not', 'Ask again every song until it is a yes'], 'A no is about this song, not about you. Take it lightly and ask someone else.'),
+    ],
+    dance: [
+      'The room is all yours for now. Stand still and notice your body.',
+      'Pick someone and ask: “Would you like to dance?”',
+      'Walk out together. Make sure to be mindful of your partner and intentional with your speed.',
+      'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
+      'Take your partner’s hands, gently.',
+      'Start moving together, gently. Leaders initiate movement on a boom. Followers, once you are moving, keep moving.',
+      'Let the space between you grow, then settle. That is your first taste of West Coast Swing.',
+    ],
+  },
+  {
+    n: 2,
+    as: 1,
+    half: 'partner',
+    title: 'Partner Dance Fundamentals',
+    objectives: [
+      'Be mindful of yourself, your surroundings and your **partner**',
+      'Move **collaboratively** with a partner by being mindful of them and intentional of how your movement impacts them',
+      'Dance **West Coast Swing** by moving with another person while following the rules of West Coast Swing',
+    ],
+    rules: {
+      title: 'West Coast Swing Rules',
+      items: ['Leaders request the follower to move on the up beat', 'Followers continue their momentum unless requested to change it'],
+    },
+    game: 'The room has filled up. Ask Sam to dance and take your first steps together.',
+    tagline: 'Take what you learned in Part 1 and dance it with a partner!',
+    focus: 'Whole Body',
+    vocabLine: 'Collaborative (same, opposite) · West Coast Swing',
+    terms: [
+      { term: 'Collaborative', at: [4, 0], def: 'How you travel together: the same way, or opposite ways.' },
+      { term: 'West Coast Swing', at: [6, 0], def: 'A partner dance where the follower travels up and down the slot.' },
+    ],
+    yours: 'your body',
+    leaderGame: 'Take yourself and your partner for a comfortable trip along the slot.',
     followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
     movementObjective: 'Move mindfully and on purpose, with a partner, to music.',
     wcsObjective: 'Dance West Coast Swing with a partner.',
@@ -88,15 +138,21 @@ export const WEEKS: Week[] = [
     ],
   },
   {
-    n: 2,
+    n: 3,
+    as: 2,
+    objectives: [
+      'Be mindful of your partner’s **position**: to your left, to your right, or center',
+      'Lead and follow with your **torso**, not your arms',
+      'Dance a **Left Side Pass**, a **Half Whip** and a **Sugar Push**',
+      'Share the floor: line up your **slot** so nobody’s paths cross',
+    ],
     title: 'Our First Patterns',
     game: 'Start at the top of the floor. Sam asks you back! Dance a Left Side Pass, a Half Whip and a Sugar Push.',
     tagline: 'Turn intentional movement into common West Coast Swing patterns!',
     focus: 'Torso',
-    vocabLine: 'Position (left, right, center) · Collaborative (same, opposite)',
+    vocabLine: 'Position (left, right, center)',
     terms: [
       { term: 'Position', at: [4, 0], def: 'Where your partner is: to your left, to your right, or center.' },
-      { term: 'Collaborative', at: [4, 0], def: 'How you travel together: the same way, or opposite ways.' },
       { term: 'Left Side Pass', at: [6, 0], game: 5, pattern: 'LSP', def: 'The follower passes the leader’s left side.' },
       { term: 'Half Whip', at: [6, 0], game: 5, pattern: 'RSP', def: 'The follower passes the leader’s right side.' },
       { term: 'Sugar Push', at: [6, 0], game: 5, pattern: 'SP', def: 'The follower comes in toward the leader, then back out.' },
@@ -126,7 +182,14 @@ export const WEEKS: Week[] = [
     ],
   },
   {
-    n: 3,
+    n: 4,
+    as: 3,
+    objectives: [
+      'Change your **footwork** on purpose: **walk**, **triple** and **quad**',
+      'Lead and follow a change in step speed by matching your partner',
+      '**Anchor** at the end of each pattern to stretch the connection',
+      'Keep your eyes on your partner, not your feet',
+    ],
     title: 'West Coast Swing Footwork',
     game: 'Start on the right of the floor. Ask Jo to dance and play with walks, triples and quads.',
     tagline: 'Refine your patterns by changing your step speed!',
@@ -164,7 +227,14 @@ export const WEEKS: Week[] = [
     ],
   },
   {
-    n: 4,
+    n: 5,
+    as: 4,
+    objectives: [
+      'Use your **arms** on purpose while you are connected',
+      'Change the **height** of your joined hands, high or low, on the beat',
+      'Dance a **Right Side Pass** and a **Passing Tuck**',
+      'Stay fresh before, during and after a social dance',
+    ],
     title: 'Using Your Arms',
     game: 'Start at the bottom of the floor. Jo asks you back! Lift the hands for underarm turns.',
     tagline: 'Add more patterns and variations by moving your arms!',

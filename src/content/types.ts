@@ -37,6 +37,14 @@ export interface Stage {
 
 export interface Week {
   n: number
+  /** Which game this part plays: 1 is the fundamentals (Parts 1 and 2 share it), 2 patterns, 3 footwork, 4 arms. */
+  as: number
+  /** Parts 1 and 2 split one game: the solo half, then the partner half. */
+  half?: 'solo' | 'partner'
+  /** What you will be able to do. **Words** in double asterisks are shown in bold. */
+  objectives: string[]
+  /** Rules shown under the objectives, with their heading. */
+  rules?: { title: string; items: string[] }
   /** The week's name, e.g. "Using Your Arms". */
   title: string
   /** One line on what the week gets you. */

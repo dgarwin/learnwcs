@@ -421,8 +421,10 @@ class Game {
     this.ctx = canvas.getContext('2d')!
     this.isLeader = isLeader
     this.push = push
-    this.week = week
-    const side = SIDES[(week - 1) % 4]
+    // The part's game: Parts 1 and 2 share the fundamentals game, Parts 3 to 5 have one each.
+    this.part = week
+    this.week = WEEKS[week - 1].as
+    const side = SIDES[(this.week - 1) % 4]
     this.map = makeMap(side)
     this.room = drawRoom(this.map)
     const st = START[side]
@@ -576,6 +578,7 @@ class Game {
     const d = this.dialog
     const at = (a: Actor) => ({ x: a.x, y: a.y, dir: a.dir, steps: a.steps })
     return {
+      part: this.part,
       week: this.week,
       leader: this.isLeader,
       stage: this.ui.banner,
@@ -736,7 +739,9 @@ class Game {
   free = false
   /** Set once the music starts, so it can come back if the phone pauses it. */
   musicBpm = 0
+  /** Which game is playing (see Week.as). Behaviour keys off this; `part` is what the player sees. */
   week = 1
+  part = 1
   /** Which way a turning follower spins: 1 to their left (Right Side Pass), -1 to their right (Passing Tuck). */
   spinRot: 1 | -1 = -1
   /** Week 4's solo drill: your arms above your head. */
@@ -1001,12 +1006,14 @@ class Game {
   }
 
   // ---- the story
-  async run(week: number, moments: { name: string; line: string }[], bpm: number) {
+  async run(part: number, moments: { name: string; line: string }[], bpm: number) {
+    const wk = WEEKS[part - 1]
+    const week = wk.as
     // Moments follow GAME_ORDER: the three solo stages, then the four partnered ones.
     // Each opens with any new words it needs, defined right there in the game.
     const b = async (stage: number) => {
       this.set({ banner: STAGES[stage].name })
-      for (const t of WEEKS[week - 1].terms.filter((t) => (t.game ?? t.at[0]) === stage)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
+      for (const t of wk.terms.filter((t) => (t.game ?? t.at[0]) === stage)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
     }
     const p = this.player
     const q = this.partner
@@ -1027,13 +1034,29 @@ class Game {
       this.askRole = null
     }
 
-    const wk = WEEKS[week - 1]
-    const lead = this.isLeader ? p : q
-    const fol = this.isLeader ? q : p
-    const { name: who, pal } = PARTNERS[week <= 2 ? 0 : 1]
-    q.pal = pal
+    q.pal = PARTNERS[week <= 2 ? 0 : 1].pal
     this.showBang = week % 2 === 1
 
+    // Part 2 is the partner half: the room has already filled up.
+    if (wk.half === 'partner') {
+      this.solo = false
+      const [sx, sy, sd] = this.start
+      Object.assign(p, { x: sx, y: sy, fx: sx, fy: sy, t: 1, dir: sd })
+    } else await this.soloHalf(week, wk, moments, b)
+    if (wk.half === 'solo') {
+      await this.say(`That’s your warm-up, and Part ${part} done! Next time, the room fills up.`)
+      this.set({ end: true, banner: '' })
+      await this.nextA()
+      return
+    }
+    if (wk.half !== 'partner') await this.toBench()
+    await this.say('The room has filled up. Time to dance with someone!')
+    await this.partnerHalf(week, part, moments, b)
+  }
+
+  /** Stages 1 to 3, on your own: notice, move on purpose, then dance to the music. */
+  async soloHalf(week: number, wk: (typeof WEEKS)[number], moments: { name: string; line: string }[], b: (stage: number) => Promise<void>) {
+    const p = this.player
     // 1. Solo Mindfulness: the room is all yours
     await b(0)
     await this.say(moments[0].line)
@@ -1114,7 +1137,11 @@ class Game {
       this.set({ hint: '' })
     }
 
-    // Take a seat; the room fills up.
+  }
+
+  /** Take a seat; the room fills up. */
+  async toBench() {
+    const p = this.player
     await this.say('Warm-up done! Go sit on a bench and catch your breath.')
     this.set({ hint: 'Walk next to a bench and press A to sit.' })
     this.free = true
@@ -1135,7 +1162,15 @@ class Game {
     const [sx, sy, sd] = this.start
     Object.assign(p, { x: sx, y: sy, fx: sx, fy: sy, t: 1, sit: false, dir: sd })
     await this.fadeTo(0)
-    await this.say('The room has filled up. Time to dance with someone!')
+  }
+
+  /** Stages 4 to 7, with a partner: ask or be asked, walk out, take hands, dance, stretch away. */
+  async partnerHalf(week: number, part: number, moments: { name: string; line: string }[], b: (stage: number) => Promise<void>) {
+    const p = this.player
+    const q = this.partner
+    const lead = this.isLeader ? p : q
+    const fol = this.isLeader ? q : p
+    const { name: who } = PARTNERS[week <= 2 ? 0 : 1]
     if (week === 4)
       await this.insist('Quick check before you dance with anyone:', ['Fresh shirt, clean hands, mint', 'Straight off the floor, as is'], ['', 'Your partners will thank you for a quick freshen-up. Try again.'])
 
@@ -1211,7 +1246,7 @@ class Game {
     if (week === 2) await this.say('Lined up with the couples next to you. Nobody’s paths will cross.')
 
     // On the floor, before you take hands: pay attention to your partner.
-    const focus = wk.focus.toLowerCase()
+    const focus = WEEKS[part - 1].focus.toLowerCase()
     await this.say(`Look at ${who}. What do you notice about their ${focus}?`)
     await this.choose(shuffle(SEEN_WORDS).slice(0, 4).map((w) => w[0].toUpperCase() + w.slice(1)))
     await this.say('Nice noticing. Describe what you see, not what they should fix.')
@@ -1266,7 +1301,7 @@ class Game {
       await this.insist('Before the next dance:', ['Grab my towel', 'Straight on, dripping'], ['', 'Towel off first. Your next partner will notice.'])
     }
     this.holding = false
-    await this.say(`That’s a whole social dance. Part ${week}, done!`)
+    await this.say(`That’s a whole social dance. Part ${part}, done!`)
     this.set({ end: true, banner: '' })
     await this.nextA()
   }

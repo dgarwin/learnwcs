@@ -26,7 +26,7 @@ function stageSteps(week: Week, stageIndex: number, role: Role): Step[] {
   switch (stageIndex) {
     case 0:
       return [
-        { kind: 'info', title: `Part ${week.n}: ${week.title}`, body: [week.tagline], beats: week.n === 1 },
+        { kind: 'info', title: `Part ${week.n}: ${week.title}`, body: [week.tagline], beats: week.as === 1 },
         { kind: 'word', title: stage.name, prompt: `Stand still and put your attention on your ${focus}. What is it like right now?`, chips: week.feel, hint: 'Name the sensation. There is no right answer.' },
       ]
     case 1:
@@ -41,7 +41,7 @@ function stageSteps(week: Week, stageIndex: number, role: Role): Step[] {
       ]
     case 3:
       return [
-        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?', beats: week.n === 1 },
+        { kind: 'move', title: stage.name, instruction: week.soloDance, success: stage.success(week.yours), seconds: 50, music: true, check: 'Did the up beat feel different from the down beat?', beats: week.as === 1 },
       ]
     case 4:
       return [
@@ -53,11 +53,11 @@ function stageSteps(week: Week, stageIndex: number, role: Role): Step[] {
       ]
     default: {
       const check: Step =
-        week.n === 1
+        week.as === 1
           ? { kind: 'quiz', title: 'Leading and following', questions: RULES_QUIZ }
-          : week.n === 3
+          : week.as === 3
             ? { kind: 'quiz', title: 'Walk, triple, quad', questions: FOOTWORK_QUIZ }
-            : { kind: 'quiz', title: 'Name that pattern', questions: shuffle(patternQuiz(week.n === 2 ? ['LSP', 'RSP', 'SP'] : ['RSU', 'LSU', 'LSP', 'RSP'])) }
+            : { kind: 'quiz', title: 'Name that pattern', questions: shuffle(patternQuiz(week.as === 2 ? ['LSP', 'RSP', 'SP'] : ['RSU', 'LSU', 'LSP', 'RSP'])) }
       return [
         { kind: 'info', title: 'West Coast Swing', body: [...HOW_WCS_WORKS, `This week: ${week.wcsObjective.replace(/^./, (c) => c.toLowerCase())}`] },
         check,

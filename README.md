@@ -1,6 +1,6 @@
 # 8 Bit WCS: learn West Coast Swing on your phone
 
-A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: four weeks (Whole Body, Torso, Feet, Arms), the same seven lesson stages every week. The partner games are done on the floor, not on the screen.
+A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: five parts (Dance Fundamentals, Partner Dance Fundamentals, Our First Patterns, West Coast Swing Footwork, Using Your Arms), built on the same seven lesson stages. Parts 1 and 2 split the first set of stages in two: on your own, then with a partner. The partner games are done on the floor, not on the screen.
 
 ## Run it
 
@@ -25,7 +25,9 @@ The page you edit is `app.html`; `index.html` is generated.
 
 Game-first. After you pick Leader or Follower once, the app opens on your current week's **dance game**: a small top-down pixel game (240×160, like a handheld) of one social dance in seven moments. Everything is drawn in code in `src/steps/DanceGame.tsx`.
 
-- Each week you wait on a different side of the floor (left, top, right, bottom). You ask in weeks 1 and 3; last week's partner comes back to ask you in weeks 2 and 4.
+- Each part's learning objectives, rules, goals and words are behind the ⓘ button in the top bar.
+- Part 1 plays the three solo stages and ends there. Part 2 starts with the room full and plays the four partnered stages. Parts 3 to 5 play all seven.
+- Each game waits on a different side of the floor (left, top, right, bottom). You ask in Parts 2 and 4; your last partner comes back to ask you in Parts 3 and 5.
 - The game plays the three solo stages first, alone in the room (only one couple dancing in the far right slot): Solo Mindfulness (name a feeling), Solo Movement (walk to glowing spots on purpose), Solo Dancing (sink and rise with the beat, or step in place in week 3). You sit on a bench, the screen fades, and the room fills up for the partnered four: Partner Mindfulness (ask or be asked), Partner Movement (walk out, find a slot, take hands), Partner Dancing (the week's moves) and West Coast Swing (stretch away).
 - **Below the game** is just the stage on screen: its number in the game, its name and one line. New words are defined inside the game, in a text box, at the moment they come up.
 - A **restart** button next to the ☰ menu starts the week's game over.
@@ -59,7 +61,7 @@ Three research passes (West Coast Swing, learning science, learning platforms) s
 
 ## Decisions confirmed by the teacher
 
-- Leaders initiate movement on **down beats** (the original doc said up beats by mistake). Leading and following are introduced at the start of each week's West Coast Swing stage, not as headline rules.
+- The game has leaders initiate movement on **down beats**. Part 2's West Coast Swing Rules say leaders request movement on the **up beat**; which one is meant is still to be settled. Leading and following are introduced at the start of each week's West Coast Swing stage, not as headline rules.
 - Patterns are always spelled out: Left Side Pass, Half Whip, Sugar Push, Right Side Pass, Passing Tuck.
 - A quad is four steps in two beats, counted "& 1 & 2".
 - Stepping right opens the slot on the leader's left (left side pass), and the reverse.
