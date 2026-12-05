@@ -1157,11 +1157,22 @@ h2.moment {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 16px;
+  gap: 6px 10px;
   margin-top: 12px;
 }
 .page-foot .credit {
   margin: 0;
+}
+.page-foot .feedback-btn {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 4px 0;
+  min-height: 0;
+}
+.foot-sep {
+  color: var(--line);
+  font-size: 0.8rem;
 }
 .feedback {
   position: absolute;

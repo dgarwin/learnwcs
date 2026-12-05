@@ -150,6 +150,9 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
         )}
         <footer className="page-foot">
           <Feedback context={`Part ${week}, ${role ?? 'no role yet'}, ${finished ? 'part done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
+          <span className="foot-sep" aria-hidden="true">
+            •
+          </span>
           <Credit />
         </footer>
       </main>

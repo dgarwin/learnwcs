@@ -26,7 +26,7 @@ export function Feedback({ context }: { context: string }) {
   return (
     <>
       <button className="btn ghost small feedback-btn" onClick={() => setOpen(true)}>
-        Send feedback 💬
+        Feedback 💬
       </button>
       {open && (
         <div className="menu-scrim" onClick={close}>
