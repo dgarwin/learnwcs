@@ -2,9 +2,6 @@
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: four weeks (Whole Body, Torso, Feet, Arms), the same seven lesson stages every week. The partner games are done on the floor, not on the screen.
 
-1. Leaders request movement on down beats.
-2. Followers stay in motion until something acts on them to change.
-
 ## Run it
 
 ```bash
@@ -31,7 +28,7 @@ One screen, **Learn**: the 4 × 7 path, with progress shown per week. Each stage
 - Mindfulness stages ask for a feeling word.
 - Movement and dancing stages are timed practice, with music from Solo Dancing onward. Partner stages show the leader game, the follower game, or both, depending on the role picked.
 - Each week ends with a **social dance run-through**, played as a small top-down pixel game (240×160, like a handheld). You walk your character from the side of the floor, ask or get asked, walk out, find a free slot lined up with the other couples (bumping into someone else's slot says so), take hands, press A on the boom to keep time, and stretch away. Each of the seven moments shows that week's prompt in a text box. Everything is drawn in code in `src/steps/DanceGame.tsx`.
-- Quizzes cover each week's social objective, the two rules, footwork, pattern naming (with a looping top-down animation) and vocabulary recall.
+- Quizzes cover each week's social objective, leading and following, footwork, pattern naming (with a looping top-down animation) and vocabulary recall.
 
 The music is synthesised in the browser (a swung 12-bar blues), so there are no audio files and no licensing questions.
 
@@ -61,7 +58,7 @@ Three research passes (West Coast Swing, learning science, learning platforms) s
 
 ## Decisions confirmed by the teacher
 
-- Rule 1 is **down beats** (the original doc said up beats by mistake).
+- Leaders initiate movement on **down beats** (the original doc said up beats by mistake). Leading and following are introduced at the start of each week's West Coast Swing stage, not as headline rules.
 - RSU / LSU are right side underarm and left side underarm.
 - A quad is four steps in two beats, counted "& 1 & 2".
 - Stepping right opens the slot on the leader's left (left side pass), and the reverse.

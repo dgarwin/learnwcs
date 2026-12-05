@@ -3,7 +3,6 @@ import { FINALE, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role } from './content/types'
 import { HomeIcon, Runner, Stars } from './screens/Runner'
-import { RulesCard } from './steps/basic'
 import { Ribbon } from './components/Ribbon'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 import logo from './assets/boogie-logo.jpg'
@@ -121,7 +120,6 @@ function Welcome({ onPick }: { onPick: (r: Role) => void }) {
       </div>
       <h1>Learn West Coast Swing!</h1>
       <Ribbon count={0} live={false} />
-      <RulesCard />
       <p className="lede">Your practice buddy for four weeks of West Coast Swing, on your phone and on your feet. No dance experience needed.</p>
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">

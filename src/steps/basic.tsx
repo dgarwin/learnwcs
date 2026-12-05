@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
-import { RULES, shuffle } from '../content/curriculum'
+import { shuffle } from '../content/curriculum'
 import type { Question, Step } from '../content/types'
 import { useFrame, useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import { PatternLoop } from './PatternSim'
@@ -10,21 +10,6 @@ export interface StepProps<K extends Step['kind']> {
   bpm: number
   onDone: (score: number) => void
   onWords?: (words: string[]) => void
-}
-
-export function RulesCard() {
-  return (
-    <ol className="rules">
-      {RULES.map((r, i) => (
-        <li key={r.who}>
-          <span className="rule-n">Rule {i + 1}</span>
-          <span>
-            <b className={i === 0 ? 'c-lead' : 'c-follow'}>{r.who}</b> {r.rule}
-          </span>
-        </li>
-      ))}
-    </ol>
-  )
 }
 
 /** Lets the learner hear a down beat, an up beat, and the two in time. */
@@ -98,7 +83,6 @@ export function InfoStep({ step, onDone }: StepProps<'info'>) {
           {p}
         </p>
       ))}
-      {step.rules && <RulesCard />}
       {step.beats && <BeatDemo />}
       {step.terms && (
         <>

@@ -264,27 +264,6 @@ button {
   border-left-color: var(--follow);
 }
 
-/* Rules */
-.rules {
-  display: grid;
-  gap: 8px;
-}
-.rules li {
-  display: grid;
-  gap: 2px;
-  padding: 12px 14px;
-  background: var(--floor-2);
-  border-radius: var(--r);
-  font-size: 1.05rem;
-}
-.rule-n {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 /* Beat ribbon: up beats sit high */
 .ribbon {
   display: grid;

@@ -1,7 +1,7 @@
 // Builds the steps for one stage of one week. The seven stages are assembled
 // the same way every week (teaching strategy 2); only the focus area, the
 // vocabulary and the partner game change.
-import { FOOTWORK_QUIZ, MOMENTS, MOVE_WORDS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
+import { FOOTWORK_QUIZ, MOMENTS, MOVE_WORDS, HOW_WCS_WORKS, RULES_QUIZ, SEEN_WORDS, STAGES, patternQuiz, shuffle, vocabQuiz } from './curriculum'
 import type { Role, Step, Week } from './types'
 
 const NO_PARTNER = 'No partner nearby? Picture one at the far end of your slot and move as if they were there.'
@@ -17,7 +17,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
   switch (stageIndex) {
     case 0:
       return [
-        { kind: 'info', title: `Week ${week.n}: ${week.focus}`, body: [week.movementObjective, week.wcsObjective], rules: week.n === 1, beats: week.n === 1, terms: week.terms },
+        { kind: 'info', title: `Week ${week.n}: ${week.focus}`, body: [week.movementObjective, week.wcsObjective], beats: week.n === 1, terms: week.terms },
         { kind: 'word', title: stage.name, prompt: `Stand still and put your attention on your ${focus}. What is it like right now?`, chips: week.feel, hint: 'Name the sensation. There is no right answer.' },
       ]
     case 1:
@@ -45,14 +45,15 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
     default: {
       const check: Step =
         week.n === 1
-          ? { kind: 'quiz', title: 'The two rules', questions: RULES_QUIZ }
+          ? { kind: 'quiz', title: 'Leading and following', questions: RULES_QUIZ }
           : week.n === 3
             ? { kind: 'quiz', title: 'Walk, triple, quad', questions: FOOTWORK_QUIZ }
             : { kind: 'quiz', title: 'Name that pattern', questions: shuffle(patternQuiz(week.n === 2 ? ['LSP', 'RSP', 'SP'] : ['RSU', 'LSU', 'LSP', 'RSP'])) }
       return [
+        { kind: 'info', title: 'West Coast Swing', body: [...HOW_WCS_WORKS, `This week: ${week.wcsObjective.replace(/^./, (c) => c.toLowerCase())}`] },
         check,
         { kind: 'quiz', title: 'Words so far', intro: 'Which word matches the meaning?', questions: vocabQuiz(week) },
-        { kind: 'move', title: stage.name, instruction: `Dance with both rules switched on. Leaders initiate movement on down beats. Followers stay in motion until something changes them. ${week.wcsObjective}`, success: stage.success(week.yours), seconds: 90, music: true, check: 'Did you keep to both rules?', solo: NO_PARTNER },
+        { kind: 'move', title: stage.name, instruction: `Dance West Coast Swing. Leaders initiate movement on down beats. Followers keep moving until something changes their movement. ${week.wcsObjective}`, success: stage.success(week.yours), seconds: 90, music: true, check: 'Did leading and following feel clear?', solo: NO_PARTNER },
       ]
     }
   }

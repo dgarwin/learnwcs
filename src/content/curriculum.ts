@@ -8,9 +8,11 @@ export const TEACHING_STRATEGY = [
   'Use the same structure each week to build muscle memory and intuition.',
 ]
 
-export const RULES = [
-  { who: 'Leaders', rule: 'request movement on down beats.' },
-  { who: 'Followers', rule: 'stay in motion until something acts on them to change.' },
+// How leading and following work. Introduced at the start of the West Coast
+// Swing stage each week, as ordinary lesson content.
+export const HOW_WCS_WORKS = [
+  'In West Coast Swing, leaders initiate movement on down beats.',
+  'Followers stay in motion until something acts on them to change.',
 ]
 
 // A social dance, start to finish. Each week ends by walking through these
@@ -37,7 +39,7 @@ export const STAGES: Stage[] = [
   { id: 'solo-dancing', name: 'Solo Dancing', instruction: 'Same movement, now to music.', success: (y) => `You moved ${y} to the music, and the up beat felt different from the down beat.` },
   { id: 'partner-movement', name: 'Partner Movement', instruction: 'Same movement, now with a partner.', success: () => 'You both moved, and it felt good to both of you.' },
   { id: 'partner-dancing', name: 'Partner Dancing', instruction: 'With a partner, to music.', success: () => 'It felt good to both of you, and you could both tell the up beat from the down beat.' },
-  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Put it together with the two rules.', success: (y) => `You kept both rules going while ${y} did the work.` },
+  { id: 'west-coast-swing', name: 'West Coast Swing', instruction: 'Put it all together as West Coast Swing.', success: (y) => `You danced West Coast Swing, and ${y} did the work.` },
 ]
 
 const q = (prompt: string, options: string[], why: string): Question => ({ prompt, options, answer: 0, why })
@@ -52,13 +54,13 @@ export const WEEKS: Week[] = [
       { term: 'Intentional', def: 'Moving on purpose. You chose the movement before it happened.' },
       { term: 'Down beat', def: 'Counts 1, 3, 5. In most songs, the low boom of the kick drum. Leaders initiate movement here.' },
       { term: 'Up beat', def: 'Counts 2, 4, 6. In most songs, the lighter tick on top.' },
-      { term: 'West Coast Swing', def: 'A partner dance done in a long, narrow lane called the slot, built on two rules.' },
+      { term: 'West Coast Swing', def: 'A partner dance done in a long, narrow lane called the slot.' },
     ],
     yours: 'your body',
-    leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, keeping to the two rules.',
+    leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, initiating movement on down beats.',
     followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
     movementObjective: 'Move mindfully and on purpose, with a partner, to music.',
-    wcsObjective: 'Dance by the two rules.',
+    wcsObjective: 'Dance your first West Coast Swing.',
     socialObjective: 'Ask someone to dance, and say yes or no when you are asked.',
     feel: ['heavy', 'light', 'tall', 'wobbly', 'loose', 'stiff', 'warm', 'buzzy', 'calm', 'grounded'],
     soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
@@ -195,8 +197,8 @@ export const PATTERN_NAMES: Record<string, string> = {
 }
 
 export const RULES_QUIZ: Question[] = [
-  q('When does a leader initiate movement?', ['On a down beat', 'On an up beat', 'Whenever the leader is ready'], 'Rule 1: leaders request movement on down beats.'),
-  q('You are following and already moving. Nothing changes. What do you do?', ['Keep moving', 'Stop and wait', 'Add a turn'], 'Rule 2: followers stay in motion until something acts on them to change.'),
+  q('When does a leader initiate movement?', ['On a down beat', 'On an up beat', 'Whenever the leader is ready'], 'Leaders initiate movement on down beats.'),
+  q('You are following and already moving. Nothing changes. What do you do?', ['Keep moving', 'Stop and wait', 'Add a turn'], 'Followers stay in motion until something acts on them to change.'),
   q('Which counts are down beats?', ['1, 3, 5', '2, 4, 6', '1, 2, 3'], 'Odd counts are down beats. Listen for the low boom.'),
 ]
 
