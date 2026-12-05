@@ -1,4 +1,4 @@
-# Boogie Buddy: learn West Coast Swing on your phone
+# 8 Bit WCS: learn West Coast Swing on your phone
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: four weeks (Whole Body, Torso, Feet, Arms), the same seven lesson stages every week. The partner games are done on the floor, not on the screen.
 

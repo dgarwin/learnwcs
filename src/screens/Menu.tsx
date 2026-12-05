@@ -35,7 +35,7 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
         <div className="menu-scrim" onClick={() => setOpen(false)}>
           <nav className="menu" onClick={(e) => e.stopPropagation()} aria-label="Menu">
             <div className="menu-head">
-              <span className="wordmark">Boogie Buddy</span>
+              <span className="wordmark">8 Bit WCS</span>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close menu">
                 ✕
               </button>

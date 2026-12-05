@@ -893,7 +893,7 @@ class Game {
     this.set({ title: false })
     if (this.dead) return
     if (this.askRole) {
-      await this.say('Welcome to Boogie Buddy! Anyone can dance either role.')
+      await this.say('Welcome to 8 Bit WCS! Anyone can dance either role.')
       await this.say('Leaders suggest where the two of you go. Followers carry the movement through. Which will you dance?')
       const leader = (await this.choose(['Lead', 'Follow'])) === 0
       this.isLeader = leader
@@ -1703,7 +1703,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
         )}
         {ui.title && (
           <div className="gb-title" {...a}>
-            <b>BOOGIE BUDDY</b>
+            <b>8 BIT WCS</b>
             <span>
               Week {step.week} · {WEEKS[step.week - 1].title}
             </span>

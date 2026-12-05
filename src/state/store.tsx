@@ -68,6 +68,7 @@ export function createMemoryStore(initial: Progress = EMPTY, onChange?: (p: Prog
   }
 }
 
+// Kept from the app's first name, so saved progress carries over.
 const KEY = 'boogie-buddy:progress:v1'
 
 /** Same as the memory store, but saved to localStorage on every change. Falls back to memory if storage is unavailable. */
