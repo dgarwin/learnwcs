@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useModalState } from '../analytics/setup'
 import { FINALE, STAGES, WEEKS } from '../content/curriculum'
 import { stageKey, useProgress, useStore } from '../state/store'
 
@@ -20,6 +21,7 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
   const { role } = useProgress()
   const { finished } = useWeekProgress()
   const [sure, setSure] = useState(false)
+  useModalState('menu', open)
   const go = (f: () => void) => () => {
     setOpen(false)
     f()

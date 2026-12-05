@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { note, provideState } from './analytics/analytics'
 import { FINALE, GAME_ORDER, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role, Step } from './content/types'
@@ -73,6 +74,12 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
   const [moment, setMoment] = useState(-1)
   const [run, setRun] = useState(0)
   const [finished, setFinished] = useState(false)
+  // The page around the game: which part, which moment, whether it is finished, how many restarts.
+  useEffect(() => provideState('page', () => ({ week, moment, finished, run })), [week, moment, finished, run])
+  // Noted once the page shows it, so the event's state is the finished page.
+  useEffect(() => {
+    if (finished) note('part.complete', { week })
+  }, [finished, week])
   // A moment you have played through counts its stage as done.
   const restart = () => {
     setFinished(false)

@@ -68,3 +68,25 @@ Three research passes (West Coast Swing, learning science, learning platforms) s
 ## Not done yet
 
 Real-phone testing (iOS silent switch), voice prompts, accessibility review, offline install, and any real video of dancers.
+
+## Analytics and replays
+
+Every player action (a game button, a key, a click on the page) sends one event with the whole state of the
+site: saved progress, the open screen and pop-ups, the game (stage, text, menu, where you and your partner stand),
+and the sound (is it playing, which beat, and the browser's audio state). Free text the player types is never
+recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `setup.ts` turns it on.
+
+- Events are kept in the browser (the last 2,000). From the browser console, `__eightbitwcs.download()` saves them
+  as a JSON file and `__eightbitwcs.snapshot()` shows the state right now.
+- To also send them to a collector, build with `VITE_ANALYTICS_URL=https://…`. Events are POSTed as JSON arrays.
+- The feedback email includes the session ID, so a report can be matched to its events.
+
+To replay a journey from a log (needs Playwright with Chromium, and the site served, e.g. on port 4180):
+
+```bash
+npm run replay -- events.json --session SESSION_ID --shots replay-shots --strict
+```
+
+The replay loads the player's saved progress, screen size and shuffle seed, then presses what they pressed, on
+the same beat of the music while it plays. Before each action it compares the live state with the player's and
+lists any drift; `--strict` exits with 1 if the journey went another way, so a recorded journey works as a test.

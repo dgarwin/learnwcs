@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Role, Week } from '../content/types'
+import { useModalState } from '../analytics/setup'
 
 /** An "i" button that opens this part's details: what it is for, its goals, its words and its patterns. */
 export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
@@ -7,6 +8,7 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
   const words = week.terms.filter((t) => !t.pattern)
   const patterns = week.terms.filter((t) => t.pattern)
   const close = () => setOpen(false)
+  useModalState('details', open)
   return (
     <>
       <button className="icon-btn" onClick={() => setOpen(true)} aria-label={`About part ${week.n}`} title={`About part ${week.n}`}>

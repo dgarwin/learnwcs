@@ -43,12 +43,28 @@ class Groove {
       this.master.gain.value = this.muted ? 0 : 0.9
       this.master.connect(comp).connect(this.ctx.destination)
       const len = this.ctx.sampleRate
+      this.ctx.onstatechange = () => this.onState?.(this.ctx!.state)
       this.noise = this.ctx.createBuffer(1, len, len)
       const d = this.noise.getChannelData(0)
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {})
   }
+
+  /** For analytics: everything about the sound right now. `ctx` is the browser's audio state ("running", "suspended", "interrupted"). */
+  status() {
+    return {
+      ctx: this.ctx?.state ?? 'none',
+      playing: this.playing,
+      muted: this.muted,
+      bpm: this.bpm,
+      run: this.run,
+      beat: Math.round(this.position() * 1000) / 1000,
+      latencyMs: Math.round(this.latency() * 1000),
+    }
+  }
+  /** Called whenever the browser changes the audio state, e.g. iOS interrupting it. */
+  onState: ((state: string) => void) | null = null
 
   get spb() {
     return 60 / this.bpm

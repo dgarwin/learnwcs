@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/publish.mjs",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "replay": "node scripts/replay.cjs"
   },
   "dependencies": {
     "react": "^19.3.1",

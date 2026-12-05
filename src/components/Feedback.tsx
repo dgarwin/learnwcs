@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { session } from '../analytics/analytics'
+import { useModalState } from '../analytics/setup'
 
 // Split up so simple address-scraping bots don't pick it out of the page.
 const TO = ['davidgarwin', 'gmail.com'].join('@')
@@ -12,6 +14,7 @@ export function Feedback({ context }: { context: string }) {
   const [text, setText] = useState('')
   const [sent, setSent] = useState(false)
   const left = MIN - text.trim().length
+  useModalState('feedback', open)
   const close = () => {
     setOpen(false)
     setSent(false)
@@ -19,7 +22,7 @@ export function Feedback({ context }: { context: string }) {
   const send = (e: React.FormEvent) => {
     e.preventDefault()
     if (left > 0) return
-    const body = [text.trim(), '', `Name: ${name.trim() || '(not given)'}`, `Contact: ${contact.trim() || '(not given)'}`, `Where: ${context}`].join('\n')
+    const body = [text.trim(), '', `Name: ${name.trim() || '(not given)'}`, `Contact: ${contact.trim() || '(not given)'}`, `Where: ${context}`, `Session: ${session}`].join('\n')
     window.location.href = `mailto:${TO}?subject=${encodeURIComponent('8 Bit WCS feedback')}&body=${encodeURIComponent(body)}`
     setSent(true)
   }

@@ -2,6 +2,7 @@
 // (weeks, focus areas, seven stages, social cues, vocabulary) is the
 // teacher's. The wording has been rewritten for learners, with his go-ahead.
 import type { Question, Stage, Term, Week } from './types'
+import { random } from '../analytics/analytics'
 
 export const TEACHING_STRATEGY = [
   'Give students games to teach desired behaviors through exploration.',
@@ -254,7 +255,7 @@ export function vocabQuiz(week: Week): Question[] {
 export function shuffle<T>(xs: T[]): T[] {
   const a = [...xs]
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(random() * (i + 1))
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a

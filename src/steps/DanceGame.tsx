@@ -8,6 +8,8 @@
 // with the beat, lead or follow that week's patterns, speeds or arm heights.
 import { useEffect, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
+import { note, provideState, track } from '../analytics/analytics'
+import { setGameInput } from '../analytics/setup'
 import { useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import type { StepProps } from './basic'
 import { GAME_ORDER, SEEN_WORDS, STAGES, WEEKS, shuffle } from '../content/curriculum'
@@ -392,6 +394,8 @@ class Game {
   fade = 0
   held: Dir | null = null
   dead = false
+  /** Tracked input: set by the component, so every press is recorded before it is applied. */
+  input: (kind: string, arg?: unknown, via?: string) => void = () => {}
   ui: Ui = { ...EMPTY_UI }
   push: (ui: Ui) => void
   private aWaiters: (() => void)[] = []
@@ -565,6 +569,33 @@ class Game {
   }
   face(a: Actor, d: Dir) {
     a.dir = d
+  }
+
+  /** Everything about the game right now, for analytics. Small on purpose: the script's progress shows in the UI. */
+  state() {
+    const d = this.dialog
+    const at = (a: Actor) => ({ x: a.x, y: a.y, dir: a.dir, steps: a.steps })
+    return {
+      week: this.week,
+      leader: this.isLeader,
+      stage: this.ui.banner,
+      title: this.ui.title,
+      end: this.ui.end,
+      text: d ? d.pages[d.page].slice(0, 120) : '',
+      page: d ? `${d.page + 1}/${d.pages.length}` : '',
+      typed: d ? d.shown >= d.pages[d.page].length : true,
+      menu: this.ui.menu,
+      cursor: this.ui.cursor,
+      hint: this.ui.hint,
+      toast: this.ui.toast,
+      player: at(this.player),
+      partner: at(this.partner),
+      held: this.held,
+      free: this.free,
+      following: this.following,
+      holding: this.holding,
+      armsUp: this.armsUp,
+    }
   }
 
   // ---- input
@@ -1717,7 +1748,10 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
   // Tell the page which of the seven moments is on screen.
   const moment = ui.banner ? String(GAME_ORDER.findIndex((st) => STAGES[st].name === ui.banner) + 1) : undefined
   useEffect(() => {
-    if (moment) onMoment?.(Number(moment) - 1)
+    if (moment) {
+      note('game.stage', { stage: ui.banner })
+      onMoment?.(Number(moment) - 1)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moment])
 
@@ -1725,6 +1759,19 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
     const g = new Game(canvas.current!, step.role === 'leader', step.week, setUi)
     if (onRole) g.askRole = onRole
     game.current = g
+    const stopState = provideState('game', () => g.state())
+    // Every game input goes through here, so it is tracked with the state the player saw, then applied.
+    const input = (kind: string, arg?: unknown, via = 'replay') => {
+      if (g.dead) return
+      track(`game.${kind}`, arg === undefined ? { via } : { arg, via })
+      if (kind === 'press') g.press(arg as Dir)
+      else if (kind === 'release') g.release(arg as Dir | undefined)
+      else if (kind === 'A') g.pressA()
+      else if (kind === 'B') g.pressB()
+      else if (kind === 'pick') g.pick(arg as number)
+    }
+    g.input = input
+    setGameInput(input)
     let alive = true
     void g.run(step.week, step.moments, bpm).then(() => {
       if (alive && !g.dead) {
@@ -1739,20 +1786,23 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
       if (typing(e)) return
       if (KEYS[e.key]) {
         e.preventDefault()
-        g.press(KEYS[e.key])
+        // Holding a key is one press: the game keeps you walking while it is held, as on the touch pad.
+        if (!e.repeat) input('press', KEYS[e.key], 'key')
       } else if (e.key === 'x' || e.key === 'Backspace') {
         e.preventDefault()
-        if (!e.repeat) g.pressB()
+        if (!e.repeat) input('B', undefined, 'key')
       } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'z') {
         e.preventDefault()
-        if (!e.repeat) g.pressA()
+        if (!e.repeat) input('A', undefined, 'key')
       }
     }
-    const up = (e: KeyboardEvent) => KEYS[e.key] && g.release(KEYS[e.key])
+    const up = (e: KeyboardEvent) => KEYS[e.key] && input('release', KEYS[e.key], 'key')
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     return () => {
       alive = false
+      stopState()
+      setGameInput(null)
       g.destroy()
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
@@ -1761,19 +1811,22 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
   }, [])
 
   const g = () => game.current
+  const send = (kind: string, arg?: unknown) => g()?.input(kind, arg, 'touch')
+  // A release only counts when that direction is held, so sliding a finger off the pad is not an event.
+  const off = (d: Dir) => () => g()?.held === d && send('release', d)
   const pad = (d: Dir) => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault()
-      g()?.press(d)
+      send('press', d)
     },
-    onPointerUp: () => g()?.release(d),
-    onPointerLeave: () => g()?.release(d),
-    onPointerCancel: () => g()?.release(d),
+    onPointerUp: off(d),
+    onPointerLeave: off(d),
+    onPointerCancel: off(d),
   })
   const a = {
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault()
-      g()?.pressA()
+      send('A')
     },
   }
 
@@ -1793,7 +1846,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
         {ui.menu && (
           <ul className="gb-menu" role="listbox">
             {ui.menu.map((o, i) => (
-              <li key={o} role="option" aria-selected={ui.cursor === i} onPointerDown={() => g()?.pick(i)}>
+              <li key={o} role="option" aria-selected={ui.cursor === i} onPointerDown={() => send('pick', i)}>
                 <span>{ui.cursor === i ? '▶' : ''}</span>
                 {o}
               </li>
@@ -1818,7 +1871,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
         )}
       </div>
       {ui.end && (
-        <button className="btn primary big gb-finish" onClick={() => g()?.pressA()}>
+        <button className="btn primary big gb-finish" onClick={() => send('A')}>
           Finish part {step.week}
         </button>
       )}
@@ -1833,7 +1886,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
         <div className="ab">
           <button className="b" aria-label="B" onPointerDown={(e) => {
             e.preventDefault()
-            g()?.pressB()
+            send('B')
           }}>
             B
           </button>
