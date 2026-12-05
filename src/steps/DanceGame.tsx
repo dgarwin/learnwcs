@@ -129,6 +129,21 @@ function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: 
   const k = ease((t - t0) / (t1 - t0))
   return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, half }
 }
+/**
+ * Steps start on their count: at each key's time the dancer starts moving to that key's spot, quickly at
+ * first, and its foot takes the weight at that same moment. `from` is where the step before key 0 began
+ * (the last pattern's 5&), already in this pattern's frame.
+ */
+function step6(keys: Key6[], t: number, from: [number, number]): { x: number; u: number; n: number; half: boolean } {
+  let i = 0
+  while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
+  const [x0, u0] = i ? [keys[i - 1][1], keys[i - 1][2]] : from
+  const [ti, x1, u1] = keys[i]
+  const dur = (keys[i + 1]?.[0] ?? 6) - ti
+  const x = Math.min(1, Math.max(0, (t - ti) / dur))
+  const k = 1 - (1 - x) * (1 - x)
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, half: [3, 3.5, 5, 5.5].includes(ti) }
+}
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
 
@@ -741,10 +756,19 @@ class Game {
       const sh = SHAPES[name]
       // A pass swaps the two ends of the slot, so count the passes danced so far.
       const perLoop = seq.filter(swaps).length
-      const flip = (Math.floor(k / seq.length) * perLoop + seq.slice(0, k % seq.length).filter(swaps).length) % 2 === 1
+      const flipAt = (kk: number) => (Math.floor(kk / seq.length) * perLoop + seq.slice(0, kk % seq.length).filter(swaps).length) % 2 === 1
+      const flip = flipAt(k)
       const sgn = flip ? -1 : 1
-      const L = at6(sh.lead, t)
-      const F = at6(sh.fol, t)
+      // Patterns (from week 2) step on their counts; week 1 just glides between spots.
+      const stepped = this.week >= 2
+      const prev = SHAPES[seq[(k + seq.length - 1) % seq.length]]
+      const same = !k || flipAt(k - 1) === flip ? 1 : -1
+      const from = (keys: Key6[]): [number, number] => {
+        const kk = keys[keys.length - 2]
+        return [kk[1] * same, kk[2] * same]
+      }
+      const L = stepped ? step6(sh.lead, t, from(prev.lead)) : at6(sh.lead, t)
+      const F = stepped ? step6(sh.fol, t, from(prev.fol)) : at6(sh.fol, t)
       const lhop = 0
       const fhop = 0
       const toX = (x: number) => (lx + sgn * x) * T
@@ -765,9 +789,16 @@ class Game {
       const fdir: Dir = turning ? sideF : flip !== turnedF ? 'up' : 'down'
       const high = sh.high && t >= sh.high[0] && t < sh.high[1]
       // Legs change on every landing when the steps are on show; otherwise once a beat.
+      // Which foot has the weight: leaders step left on 1, followers right; then they alternate.
+      // On screen, a dancer facing up shows their left foot on the left; facing down, on the right.
+      const leadUp = flip === turnedL
+      const folUp = flip !== turnedF
+      const leftFoot = (n: number) => n % 2 === 1
+      const litL = leadUp ? leftFoot(L.n) : !leftFoot(L.n)
+      const litF = folUp ? !leftFoot(F.n) : leftFoot(F.n)
       // The free leg lifts; the lit box is the foot with the weight.
-      const lf = steps ? (L.n % 2 ? 2 : 1) : beat % 2 ? 2 : 1
-      const ff = steps ? (F.n % 2 ? 2 : 1) : beat % 2 ? 1 : 2
+      const lf = steps ? (litL ? 2 : 1) : beat % 2 ? 2 : 1
+      const ff = steps ? (litF ? 2 : 1) : beat % 2 ? 1 : 2
       const bob = steps ? 0 : beat % 2 ? -1 : 0
       const pl = n ? NPCS[0] : NPCS[3]
       const pf = n ? NPCS[2] : NPCS[1]
@@ -778,11 +809,10 @@ class Game {
         // Step n of a pattern is count 1, 2, 3, &, 4, 5, &, 6 for n = 1…8 (0 is the last pattern's 6).
         // The lit box simply swaps sides on every step, even through turns, so each step reads as a change
         // of foot. The partners mirror each other, so the same side lights for both.
-        for (const [who, at] of [
-          [lead, L],
-          [fol, F],
-        ] as [{ x: number; y: number }, { n: number; half: boolean }][]) {
-          const screenLeft = at.n % 2 === 1
+        for (const [who, at, screenLeft] of [
+          [lead, L, litL],
+          [fol, F, litF],
+        ] as [{ x: number; y: number }, { n: number; half: boolean }, boolean][]) {
           sprites.push({
             y: 999,
             f: () => {
