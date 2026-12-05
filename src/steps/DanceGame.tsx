@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
 import { useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import type { StepProps } from './basic'
-import { WEEKS, shuffle } from '../content/curriculum'
+import { GAME_ORDER, STAGES, WEEKS, shuffle } from '../content/curriculum'
 
 const T = 16
 const COLS = 15
@@ -22,6 +22,7 @@ const CPS = 48 // typewriter speed, characters per second
 
 type Dir = 'up' | 'down' | 'left' | 'right'
 const DXY: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+const DXY_LIST = Object.values(DXY)
 
 // W wall, D DJ booth, c carpet (waiting area), B bench, F floor, d door.
 // Each week you wait on a different side of the floor: left, top, right, bottom.
@@ -267,6 +268,8 @@ const EMPTY_UI: Ui = { title: true, end: false, banner: '', text: '', more: fals
 class Game {
   ctx: CanvasRenderingContext2D
   map: string[]
+  /** Where you stand once the room fills up. */
+  start: [number, number, Dir]
   room: HTMLCanvasElement
   player: Actor
   partner: Actor
@@ -275,6 +278,16 @@ class Game {
   following = false
   holding = false
   showBang = true
+  /** The solo half: just you, and one couple dancing in the far right slot. */
+  solo = true
+  /** Glowing spots to walk to in Solo Movement. */
+  targets: [number, number][] = []
+  lanes() {
+    return this.solo ? [12] : BUSY
+  }
+  people() {
+    return this.solo ? [this.player] : [this.player, this.partner, ...this.npcs]
+  }
   goalLane = false
   fade = 0
   held: Dir | null = null
@@ -306,7 +319,8 @@ class Game {
     this.map = makeMap(side)
     this.room = drawRoom(this.map)
     const st = START[side]
-    this.player = actor(st.you[0], st.you[1], st.you[2], isLeader ? LEAD : FOLLOW)
+    this.player = actor(7, 5, 'down', isLeader ? LEAD : FOLLOW)
+    this.start = st.you
     this.partner = actor(st.partner[0], st.partner[1], st.partner[2], isLeader ? FOLLOW : LEAD)
     this.npcs = st.others.map(([x, y, d, sit], i) => actor(x, y, d, NPCS[i + 1], sit))
     this.raf = requestAnimationFrame(this.loop)
@@ -490,8 +504,8 @@ class Game {
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return 'wall'
     const k = this.map[y][x]
     if (k !== 'F' && k !== 'c') return 'wall'
-    if (BUSY.includes(x) && y >= LANE_TOP && y <= LANE_BOT) return 'slot'
-    for (const a of [this.player, this.partner, ...this.npcs]) if (a !== who && a.x === x && a.y === y) return 'person'
+    if (this.lanes().includes(x) && y >= LANE_TOP && y <= LANE_BOT) return 'slot'
+    for (const a of this.people()) if (a !== who && a.x === x && a.y === y) return 'person'
     return null
   }
 
@@ -585,6 +599,14 @@ class Game {
       c.fillRect(3 * T, 2 * T, 12 * T, 7 * T)
     }
     // sparkle on the free slot while you are looking for it
+    for (const [tx, ty] of this.targets) {
+      const r = 3 + (Math.floor(now / 200) % 2)
+      c.fillStyle = 'rgba(255,201,74,0.35)'
+      c.fillRect(tx * T + 8 - r - 2, ty * T + 8 - r - 2, (r + 2) * 2, (r + 2) * 2)
+      c.fillStyle = '#fff6c4'
+      c.fillRect(tx * T + 8 - r, ty * T + 8 - 1, r * 2, 2)
+      c.fillRect(tx * T + 8 - 1, ty * T + 8 - r, 2, r * 2)
+    }
     if (this.goalLane) {
       for (let i = 0; i < 5; i++) {
         const tw = (Math.floor(now / 180) + i * 3) % 6
@@ -598,7 +620,8 @@ class Game {
     }
     // other couples dancing in their slots, in time with the music
     const sprites: { y: number; f: () => void }[] = []
-    BUSY.forEach((lx, n) => {
+    this.lanes().forEach((lx) => {
+      const n = BUSY.indexOf(lx)
       const phase = (((pos + n * 3) % 6) + 6) % 6
       const fy = (LANE_TOP + 0.6 + 1.6 * (1 - Math.cos((phase / 6) * Math.PI * 2)) / 2) * T
       const ly = (LANE_TOP + 3.4) * T
@@ -609,7 +632,7 @@ class Game {
       sprites.push({ y: ly, f: () => drawPerson(c, lx * T, ly + bob, 'up', beat % 2 ? 2 : 1, pb) })
       sprites.push({ y: -1, f: () => this.arm(lx * T + 8, fy + 10 + bob, lx * T + 8, ly + 9 + bob) })
     })
-    for (const a of [this.player, this.partner, ...this.npcs]) {
+    for (const a of this.people()) {
       const ax = px(a)
       const ay = py(a)
       const sp = this.speed.get(a)
@@ -647,7 +670,7 @@ class Game {
     drawPerson(c, 8 * T, T - 8 + (beat % 2 ? -1 : 0), 'down', 0, NPCS[0])
     drawBooth(c, beat)
     // "!" over the person you can ask
-    if (this.showBang) {
+    if (this.showBang && !this.solo) {
       const bx = px(this.partner) + 6
       const by = py(this.partner) - 14 + (Math.floor(now / 300) % 2)
       c.fillStyle = '#141018'
@@ -676,15 +699,15 @@ class Game {
 
   // ---- the story
   async run(week: number, moments: { name: string; line: string }[], bpm: number) {
-    // Each moment opens with any new words it needs, defined right there in the game.
-    const b = async (i: number) => {
-      this.set({ banner: `${i + 1}/7 ${moments[i].name}` })
-      for (const t of WEEKS[week - 1].terms.filter((t) => (t.game ?? t.at[0]) === i)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
+    // Moments follow GAME_ORDER: the three solo stages, then the four partnered ones.
+    // Each opens with any new words it needs, defined right there in the game.
+    const b = async (stage: number) => {
+      this.set({ banner: `${GAME_ORDER.indexOf(stage) + 1}/7 ${STAGES[stage].name}` })
+      for (const t of WEEKS[week - 1].terms.filter((t) => (t.game ?? t.at[0]) === stage)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
     }
     const p = this.player
     const q = this.partner
     await this.nextA()
-    groove.start(bpm)
     this.set({ title: false })
     if (this.dead) return
 
@@ -695,20 +718,73 @@ class Game {
     q.pal = pal
     this.showBang = week % 2 === 1
 
-    // 1. Waiting at the edge of the floor
+    // 1. Solo Mindfulness: the room is all yours
     await b(0)
     await this.say(moments[0].line)
-    if (week === 4)
-      await this.insist('Quick check before you ask anyone:', ['Fresh shirt, clean hands, mint', 'Straight off the floor, as is'], ['', 'Your partners will thank you for a quick freshen-up. Try again.'])
     await this.say(`One word for how ${wk.yours} feels right now?`)
     const feel = shuffle(wk.feel).slice(0, 4)
     const word = feel[await this.choose(feel)]
     await this.say(`“${word}.” Noticed. That’s all it takes.`)
 
-    // 2. Asking (weeks 1 and 3), or being asked by last week's partner (weeks 2 and 4)
+    // 2. Solo Movement: walk to each glowing spot, on purpose
+    await b(2)
+    await this.say(['Walk to each glowing spot, on purpose. You choose the order and the speed.', 'Walk to each glowing spot, letting your chest lead the way.', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
+    this.targets = [
+      [4, 4],
+      [10, 6],
+      [7, 7],
+    ]
+    this.set({ hint: 'Walk to each glowing spot.' })
+    this.free = true
+    await this.until(() => {
+      if (p.t >= 1) {
+        const before = this.targets.length
+        this.targets = this.targets.filter(([x, y]) => x !== p.x || y !== p.y)
+        if (this.targets.length < before) groove.blip(undefined, 1320)
+      }
+      return this.targets.length === 0
+    })
+    this.free = false
+    this.held = null
+    this.set({ hint: '' })
+    await this.say('Every step was your choice. That’s moving on purpose.')
+
+    // 3. Solo Dancing: add the music
+    await b(3)
+    groove.start(bpm)
+    await this.say(['Here comes the music. Listen for boom, tick. Let your body sink on the boom and rise on the tick.', 'Here comes the music. Listen for boom, tick. Let your torso sink on the boom and rise on the tick.', moments[3].line, moments[3].line][week - 1])
+    if (week === 3) await this.walkInPlace()
+    else await this.sinkRise()
+
+    // Take a seat; the room fills up.
+    await this.say('Warm-up done! Go sit on a bench and catch your breath.')
+    this.set({ hint: 'Walk next to a bench and press A to sit.' })
+    this.free = true
+    let bench: [number, number] | undefined
+    for (;;) {
+      await this.nextA()
+      bench = p.t >= 1 ? ([...DXY_LIST].map(([dx, dy]) => [p.x + dx, p.y + dy] as [number, number]).find(([x, y]) => this.map[y]?.[x] === 'B')) : undefined
+      if (bench) break
+    }
+    this.free = false
+    this.held = null
+    this.set({ hint: '' })
+    Object.assign(p, { x: bench[0], y: bench[1], fx: bench[0], fy: bench[1], t: 1, sit: true, dir: 'down' as Dir })
+    await this.wait(700)
+    await this.fadeTo(1)
+    await this.wait(900)
+    this.solo = false
+    const [sx, sy, sd] = this.start
+    Object.assign(p, { x: sx, y: sy, fx: sx, fy: sy, t: 1, sit: false, dir: sd })
+    await this.fadeTo(0)
+    await this.say('The room has filled up. Time to dance with someone!')
+    if (week === 4)
+      await this.insist('Quick check before you dance with anyone:', ['Fresh shirt, clean hands, mint', 'Straight off the floor, as is'], ['', 'Your partners will thank you for a quick freshen-up. Try again.'])
+
+    // 4. Partner Mindfulness: asking (weeks 1 and 3), or being asked by last week's partner (weeks 2 and 4)
+    await b(1)
     const iAsk = week % 2 === 1
     this.showBang = iAsk
-    this.set({ banner: `2/7 ${iAsk ? 'You ask someone to dance' : 'Someone asks you to dance'}` })
     await this.say(moments[1].line)
     if (iAsk) {
       this.set({ hint: 'Walk up to the dancer with the ! and press A.' })
@@ -754,8 +830,8 @@ class Game {
     if (week === 4)
       await this.insist('Offer your hand:', ['Relaxed arm, open hand', 'Stiff arm, straight out', 'Limp and floppy'], ['', 'Ease off. A relaxed arm feels friendlier.', 'Give it a little tone, like you mean it.'])
 
-    // 3. Walking out together
-    await b(2)
+    // 5. Partner Movement: walk out, find a slot, take hands
+    await b(4)
     await this.say(moments[2].line)
     this.following = true
     this.set({ hint: 'Walk onto the wooden dance floor. Your partner follows.' })
@@ -765,9 +841,7 @@ class Game {
     this.held = null
     this.set({ hint: '' })
 
-    // 4. Finding a spot
-    await b(3)
-    await this.say(week === 2 ? moments[3].line : 'First, find a spot with room to dance.')
+    await this.say(week === 2 ? moments[3].line : 'Now find a spot with room to dance.')
     this.goalLane = true
     this.set({ hint: 'Find the free slot, the sparkly lane in line with the other couples.' })
     this.free = true
@@ -781,16 +855,7 @@ class Game {
     await this.reset()
 
     if (week === 2) await this.say('Lined up with the couples next to you. Nobody’s paths will cross.')
-    else if (week === 3) {
-      await this.say(moments[3].line)
-      await this.walkInPlace()
-    } else {
-      await this.say(moments[3].line)
-      await this.sinkRise()
-    }
 
-    // 5. First touch
-    await b(4)
     this.holding = true
     groove.blip(undefined, 1320)
     await this.say(moments[4].line)
@@ -816,7 +881,7 @@ class Game {
       else await this.insist('Your arm feels…', ['Toned, ready', 'Floppy', 'Locked tight'], ['', 'Give it a little tone so you can feel the lead.', 'Soften it. Toned, not tense.'])
     }
 
-    // 6. Moving together: this week's thing
+    // 6. Partner Dancing: this week's thing
     await b(5)
     await this.say(moments[5].line)
     if (week === 1) await (this.isLeader ? this.lead1() : this.follow1())
@@ -825,7 +890,7 @@ class Game {
     if (week === 4) await (this.isLeader ? this.lead4() : this.follow4())
     this.set({ hint: '' })
 
-    // 7. Stretching away
+    // 7. West Coast Swing: stretch away
     await b(6)
     await this.say(moments[6].line)
     if (week === 2 && this.isLeader)

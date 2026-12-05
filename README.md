@@ -26,8 +26,8 @@ The page you edit is `app.html`; `index.html` is generated.
 Game-first. After you pick Leader or Follower once, the app opens on your current week's **dance game**: a small top-down pixel game (240×160, like a handheld) of one social dance in seven moments. Everything is drawn in code in `src/steps/DanceGame.tsx`.
 
 - Each week you wait on a different side of the floor (left, top, right, bottom). You ask in weeks 1 and 3; last week's partner comes back to ask you in weeks 2 and 4.
-- Each moment has you do that week's instruction: name a feeling, ask or answer, walk out, find a free slot lined up with the other couples, sink and rise with the beat, then lead or follow the week's moves (first steps, side passes and sugar pushes, step speed, underarm turns) and stretch away.
-- **Below the game** is just the stage that goes with the moment on screen (waiting = Solo Mindfulness, asking = Partner Mindfulness, walking out = Solo Movement, finding the beat = Solo Dancing, taking hands = Partner Movement, moving together = Partner Dancing, stretching away = West Coast Swing): its name and one line. New words are defined inside the game, in a text box, at the moment they come up.
+- The game plays the three solo stages first, alone in the room (only one couple dancing in the far right slot): Solo Mindfulness (name a feeling), Solo Movement (walk to glowing spots on purpose), Solo Dancing (sink and rise with the beat, or step in place in week 3). You sit on a bench, the screen fades, and the room fills up for the partnered four: Partner Mindfulness (ask or be asked), Partner Movement (walk out, find a slot, take hands), Partner Dancing (the week's moves) and West Coast Swing (stretch away).
+- **Below the game** is just the stage on screen: its number in the game, its name and one line. New words are defined inside the game, in a text box, at the moment they come up.
 - A **restart** button next to the ☰ menu starts the week's game over.
 - The **☰ menu** switches weeks, switches role, and starts over.
 

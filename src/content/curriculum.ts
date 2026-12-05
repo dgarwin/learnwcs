@@ -18,6 +18,9 @@ export const HOW_WCS_WORKS = [
 // A social dance, start to finish. Each week ends by walking through these
 // seven moments with that week's material. They line up one-to-one with the
 // seven stages (waiting at the edge = solo mindfulness ... stretching away = West Coast Swing).
+/** The game plays the stages solo first: Solo Mindfulness, Solo Movement, Solo Dancing, then the partnered four. */
+export const GAME_ORDER = [0, 2, 3, 1, 4, 5, 6]
+
 export const MOMENTS = [
   'You’re at the edge of the floor, waiting for a dance',
   'You ask someone to dance, or someone asks you',
@@ -74,7 +77,7 @@ export const WEEKS: Week[] = [
       q('You asked. They said “No, thank you.”', ['Say “No worries!” and move on', 'Ask them why not', 'Ask again every song until it is a yes'], 'A no is about this song, not about you. Take it lightly and ask someone else.'),
     ],
     dance: [
-      'Stand at the edge of the floor. Notice your body. Give it one word for how it feels.',
+      'The room is all yours for now. Stand still and notice your body.',
       'Pick someone and ask: “Would you like to dance?”',
       'Walk out together, on purpose. You decide how fast.',
       'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
@@ -112,7 +115,7 @@ export const WEEKS: Week[] = [
       q('You bump into someone anyway.', ['A quick “sorry!”, check everyone is fine, carry on', 'Ignore it', 'Explain whose fault it was'], 'Bumps happen on every floor. A quick apology from both sides settles it.'),
     ],
     dance: [
-      'While you wait, notice your torso. Tall? Twisted? Give it a word.',
+      'The room is all yours for now. Notice your torso. Tall? Twisted?',
       'Someone you danced with last week comes over to ask you. A clear yes and a kind “No, thank you” are both good answers. As you answer, notice how they are standing.',
       'Walk out together, mindful of where you and your partner are going as you move through the floor.',
       'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
@@ -149,7 +152,7 @@ export const WEEKS: Week[] = [
       q('Constant eye contact feels like a lot. What is a comfortable version?', ['Look at your partner often, glance away sometimes', 'Never look at them', 'Stare without blinking'], 'Aim for attention, not a staring contest. Face and shoulders both count.'),
     ],
     dance: [
-      'While you wait, feel your feet on the floor. Heavy? Springy? Give them a word.',
+      'The room is all yours for now. Feel your feet on the floor. Heavy? Springy?',
       'Ask someone new to dance, and look at the person, not the floor.',
       'Walk out and feel every step land.',
       'Find the boom and the tick, then step in place: walk, walk.',
@@ -185,7 +188,7 @@ export const WEEKS: Week[] = [
       q('After the social…', ['Wash your hands, and wash what you wore before next time', 'Leave the shirt in your bag for next week', 'Nothing, the dance is over'], 'You held a lot of hands tonight. Fresh kit next time is part of the same habit.'),
     ],
     dance: [
-      'While you wait: clean shirt, clean hands, fresh breath? Then notice your arms. Heavy? Loose? Give them a word.',
+      'The room is all yours for now. Notice your arms. Heavy? Loose?',
       'Your partner from last week comes over to ask you. Say yes and offer a hand with a relaxed arm.',
       'Walk out with your arms easy by your sides.',
       'Find the boom and the tick. Let your arms stay quiet while your body catches the beat.',

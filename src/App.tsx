@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FINALE, STAGES, WEEKS } from './content/curriculum'
+import { FINALE, GAME_ORDER, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role, Step } from './content/types'
 import { MuteButton, Runner, Stars } from './screens/Runner'
@@ -93,7 +93,10 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
   }
   const reach = (i: number) => {
     setMoment(i)
-    for (let k = 0; k < i; k++) if (stages[stageKey(week, STAGES[k].id)] === undefined) store.completeStage(stageKey(week, STAGES[k].id), 1)
+    for (let k = 0; k < i; k++) {
+      const id = STAGES[GAME_ORDER[k]].id
+      if (stages[stageKey(week, id)] === undefined) store.completeStage(stageKey(week, id), 1)
+    }
   }
   return (
     <div className="shell">
@@ -158,7 +161,8 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
 
 /** The stage that goes with the moment on screen: just its name and what it is about. */
 function Section({ index, now }: { index: number; now: boolean }) {
-  const s = STAGES[index]
+  // `index` is the moment in the game; the game plays the solo stages first.
+  const s = STAGES[GAME_ORDER[index]]
   return (
     <section className={`section ${now ? 'now' : ''}`} aria-live="polite">
       <span className="stop-n">{index + 1}</span>
