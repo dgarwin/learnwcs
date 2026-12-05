@@ -1120,11 +1120,11 @@ h2.moment {
   display: grid;
   gap: 10px;
 }
-.sections {
-  display: grid;
-  gap: 10px;
-}
 .section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
   border-radius: var(--r);
   background: var(--floor-2);
   border: 2px solid transparent;
@@ -1132,36 +1132,8 @@ h2.moment {
 .section.now {
   border-color: var(--up);
 }
-.section summary {
-  list-style: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-}
-.section summary::-webkit-details-marker {
-  display: none;
-}
-.section.done .stop-n {
-  background: var(--follow);
-  border-color: var(--follow);
-  color: var(--floor);
-}
 .section.now .stop-n {
   background: var(--up);
   border-color: var(--up);
   color: var(--floor);
-}
-.section-body {
-  display: grid;
-  gap: 12px;
-  padding: 0 14px 14px;
-}
-.section-step {
-  display: grid;
-  gap: 8px;
-}
-.section-step h4 {
-  font: 800 1.1rem/1.2 var(--display);
 }

@@ -8,6 +8,8 @@ export interface Term {
   pattern?: PatternId
   /** Where the word first comes up: [stage, step]. It is defined there. */
   at: [number, number]
+  /** The game moment (0-6) where it is defined, when that differs from its stage. */
+  game?: number
 }
 
 export interface Question {

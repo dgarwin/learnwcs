@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FINALE, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
 import type { Role, Step } from './content/types'
@@ -6,7 +6,6 @@ import { MuteButton, Runner, Stars } from './screens/Runner'
 import { Menu } from './screens/Menu'
 import { Ribbon } from './components/Ribbon'
 import { DanceGame } from './steps/DanceGame'
-import { NewWords } from './steps/basic'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 import logo from './assets/boogie-logo.jpg'
 import dancing from './assets/boogie-dance.gif'
@@ -74,11 +73,11 @@ export default function App() {
     )
   }
 
-  return <GamePage key={`${week}-${progress.role}`} week={week} role={progress.role} menu={menu(false)} onPractise={(stage) => setView({ name: 'lesson', week, stage, step: 0 })} onWeek={toGame} />
+  return <GamePage key={`${week}-${progress.role}`} week={week} role={progress.role} menu={menu(false)} onWeek={toGame} />
 }
 
 /** Home: this week's game, with the seven sections of the week below it. */
-function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role: Role; menu: React.ReactNode; onPractise: (stage: number) => void; onWeek: (n: number) => void }) {
+function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu: React.ReactNode; onWeek: (n: number) => void }) {
   const store = useStore()
   const { bpm, stages } = useProgress()
   const w = WEEKS[week - 1]
@@ -87,6 +86,11 @@ function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role
   const [run, setRun] = useState(0)
   const [finished, setFinished] = useState(false)
   // A moment you have played through counts its stage as done.
+  const restart = () => {
+    setFinished(false)
+    setMoment(-1)
+    setRun(run + 1)
+  }
   const reach = (i: number) => {
     setMoment(i)
     for (let k = 0; k < i; k++) if (stages[stageKey(week, STAGES[k].id)] === undefined) store.completeStage(stageKey(week, STAGES[k].id), 1)
@@ -95,6 +99,12 @@ function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role
     <div className="shell">
       <header className="runner-top">
         {menu}
+        <button className="icon-btn" onClick={restart} aria-label={`Restart week ${week}`} title={`Restart week ${week}`}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+            <path d="M4 4v4.5h4.5" />
+          </svg>
+        </button>
         <div className="runner-meta">
           <span>
             Week {week}: {w.title}
@@ -122,14 +132,7 @@ function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role
                   Play week {week + 1} 🕹️
                 </button>
               )}
-              <button
-                className="btn"
-                onClick={() => {
-                  setFinished(false)
-                  setMoment(-1)
-                  setRun(run + 1)
-                }}
-              >
+              <button className="btn" onClick={restart}>
                 Play week {week} again
               </button>
             </div>
@@ -147,95 +150,24 @@ function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role
             }}
           />
         )}
-        <section className="sections" aria-label={`Week ${week}, step by step`}>
-          <p className="eyebrow">Week {week}, step by step</p>
-          {STAGES.map((s, i) => (
-            <Section key={s.id} week={week} index={i} role={role} now={i === moment} done={stages[stageKey(week, s.id)] !== undefined} onPractise={() => onPractise(i)} />
-          ))}
-        </section>
+        {!finished && <Section index={Math.max(0, moment)} now={moment >= 0} />}
       </main>
     </div>
   )
 }
 
-/** One stage of the week, opened when the game reaches its moment. */
-function Section({ week, index, role, now, done, onPractise }: { week: number; index: number; role: Role; now: boolean; done: boolean; onPractise: () => void }) {
+/** The stage that goes with the moment on screen: just its name and what it is about. */
+function Section({ index, now }: { index: number; now: boolean }) {
   const s = STAGES[index]
-  const steps = useMemo(() => buildStage(WEEKS[week - 1], index, role), [week, index, role])
-  const [open, setOpen] = useState(now)
-  useEffect(() => {
-    if (now) setOpen(true)
-  }, [now])
   return (
-    <details className={`section ${now ? 'now' : ''} ${done ? 'done' : ''}`} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary>
-        <span className="stop-n">{done ? '✓' : index + 1}</span>
-        <span className="stop-text">
-          <b>{s.name}</b>
-          <small>{s.instruction}</small>
-        </span>
-        {now && <span className="stop-go">Now</span>}
-      </summary>
-      <div className="section-body">
-        {steps.map((st, k) => (
-          <SectionStep key={k} step={st} />
-        ))}
-        <button className="btn" onClick={onPractise}>
-          Practise {s.name}
-        </button>
-      </div>
-    </details>
+    <section className={`section ${now ? 'now' : ''}`} aria-live="polite">
+      <span className="stop-n">{index + 1}</span>
+      <span className="stop-text">
+        <b>{s.name}</b>
+        <small>{s.instruction}</small>
+      </span>
+    </section>
   )
-}
-
-/** A step from a stage, shown as something to read rather than to play through. */
-function SectionStep({ step }: { step: Step }) {
-  switch (step.kind) {
-    case 'info':
-      return (
-        <div className="section-step">
-          {/* The week's own intro is already in the header. */}
-          {!step.title.startsWith('Week ') && (
-            <>
-              <h4>{step.title}</h4>
-              {step.body.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-            </>
-          )}
-          <NewWords terms={step.terms} />
-        </div>
-      )
-    case 'word':
-      return (
-        <div className="section-step">
-          <p>{step.prompt}</p>
-          <p className="muted small">{step.hint}</p>
-          <NewWords terms={step.terms} />
-        </div>
-      )
-    case 'move':
-      return (
-        <div className="section-step">
-          <p>{step.instruction}</p>
-          <p className="criteria">
-            <b>You’ve got it when:</b> {step.success}
-          </p>
-          {step.solo && <p className="muted small">{step.solo}</p>}
-          <NewWords terms={step.terms} />
-        </div>
-      )
-    case 'quiz':
-      return (
-        <div className="section-step">
-          <p className="muted small">
-            Quiz: {step.title}, {step.questions.length} questions. Try it in Practise.
-          </p>
-        </div>
-      )
-    default:
-      return null
-  }
 }
 
 function Welcome({ onPick }: { onPick: (r: Role) => void }) {

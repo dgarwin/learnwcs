@@ -223,7 +223,22 @@ function drawBooth(c: CanvasRenderingContext2D, beat: number) {
 function pages(text: string, max = 88): string[] {
   const out: string[] = []
   let cur = ''
-  for (const s of text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) ?? [text]) {
+  const sentences = text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) ?? [text]
+  // A sentence too long for one box is split between words.
+  const parts = sentences.flatMap((s) => {
+    if (s.length <= max) return [s]
+    const bits: string[] = []
+    let b = ''
+    for (const w of s.split(/(?<=\s)/)) {
+      if (b && (b + w).length > max) {
+        bits.push(b)
+        b = ''
+      }
+      b += w
+    }
+    return b ? [...bits, b] : bits
+  })
+  for (const s of parts) {
     if (cur && (cur + s).length > max) {
       out.push(cur.trim())
       cur = ''
@@ -661,7 +676,11 @@ class Game {
 
   // ---- the story
   async run(week: number, moments: { name: string; line: string }[], bpm: number) {
-    const b = (i: number) => this.set({ banner: `${i + 1}/7 ${moments[i].name}` })
+    // Each moment opens with any new words it needs, defined right there in the game.
+    const b = async (i: number) => {
+      this.set({ banner: `${i + 1}/7 ${moments[i].name}` })
+      for (const t of WEEKS[week - 1].terms.filter((t) => (t.game ?? t.at[0]) === i)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
+    }
     const p = this.player
     const q = this.partner
     await this.nextA()
@@ -677,7 +696,7 @@ class Game {
     this.showBang = week % 2 === 1
 
     // 1. Waiting at the edge of the floor
-    b(0)
+    await b(0)
     await this.say(moments[0].line)
     if (week === 4)
       await this.insist('Quick check before you ask anyone:', ['Fresh shirt, clean hands, mint', 'Straight off the floor, as is'], ['', 'Your partners will thank you for a quick freshen-up. Try again.'])
@@ -736,7 +755,7 @@ class Game {
       await this.insist('Offer your hand:', ['Relaxed arm, open hand', 'Stiff arm, straight out', 'Limp and floppy'], ['', 'Ease off. A relaxed arm feels friendlier.', 'Give it a little tone, like you mean it.'])
 
     // 3. Walking out together
-    b(2)
+    await b(2)
     await this.say(moments[2].line)
     this.following = true
     this.set({ hint: 'Walk onto the wooden dance floor. Your partner follows.' })
@@ -747,7 +766,7 @@ class Game {
     this.set({ hint: '' })
 
     // 4. Finding a spot
-    b(3)
+    await b(3)
     await this.say(week === 2 ? moments[3].line : 'First, find a spot with room to dance.')
     this.goalLane = true
     this.set({ hint: 'Find the free slot, the sparkly lane in line with the other couples.' })
@@ -771,7 +790,7 @@ class Game {
     }
 
     // 5. First touch
-    b(4)
+    await b(4)
     this.holding = true
     groove.blip(undefined, 1320)
     await this.say(moments[4].line)
@@ -798,7 +817,7 @@ class Game {
     }
 
     // 6. Moving together: this week's thing
-    b(5)
+    await b(5)
     await this.say(moments[5].line)
     if (week === 1) await (this.isLeader ? this.lead1() : this.follow1())
     if (week === 2) await (this.isLeader ? this.lead2() : this.follow2())
@@ -807,7 +826,7 @@ class Game {
     this.set({ hint: '' })
 
     // 7. Stretching away
-    b(6)
+    await b(6)
     await this.say(moments[6].line)
     if (week === 2 && this.isLeader)
       await this.insist('Before you send them back:', ['Glance past them: is the slot clear?', 'Send them back without looking'], ['', 'Look first. Someone could be dancing behind them.'])

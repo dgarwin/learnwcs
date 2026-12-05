@@ -27,7 +27,8 @@ Game-first. After you pick Leader or Follower once, the app opens on your curren
 
 - Each week you wait on a different side of the floor (left, top, right, bottom). You ask in weeks 1 and 3; last week's partner comes back to ask you in weeks 2 and 4.
 - Each moment has you do that week's instruction: name a feeling, ask or answer, walk out, find a free slot lined up with the other couples, sink and rise with the beat, then lead or follow the week's moves (first steps, side passes and sugar pushes, step speed, underarm turns) and stretch away.
-- **Below the game** are the week's seven sections. Each matches a moment (waiting = Solo Mindfulness, asking = Partner Mindfulness, walking out = Solo Movement, finding the beat = Solo Dancing, taking hands = Partner Movement, moving together = Partner Dancing, stretching away = West Coast Swing). The section for the moment on screen opens as you reach it. Each has its drills, success criteria and new words, and a **Practise** button for the full stage with timers, word picking and quizzes.
+- **Below the game** is just the stage that goes with the moment on screen (waiting = Solo Mindfulness, asking = Partner Mindfulness, walking out = Solo Movement, finding the beat = Solo Dancing, taking hands = Partner Movement, moving together = Partner Dancing, stretching away = West Coast Swing): its name and one line. New words are defined inside the game, in a text box, at the moment they come up.
+- A **restart** button next to the ☰ menu starts the week's game over.
 - The **☰ menu** switches weeks, switches role, and starts over.
 
 The music is synthesised in the browser (a swung 12-bar blues), so there are no audio files and no licensing questions.
