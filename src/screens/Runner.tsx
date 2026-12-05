@@ -1,3 +1,4 @@
+import { Credit } from '../components/Credit'
 import { useState, type ReactNode } from 'react'
 import { groove } from '../audio/engine'
 import { useProgress, useStore } from '../state/store'
@@ -57,6 +58,7 @@ export function Runner({ title, steps, bpm, menu, startAt = 0, onStep, onFinish,
         {step.kind === 'move' && <MoveStep step={step} {...common} />}
         {step.kind === 'social' && <DanceGame step={step} {...common} />}
         {step.kind === 'quiz' && <QuizStep step={step} {...common} />}
+        <Credit />
       </main>
     </div>
   )

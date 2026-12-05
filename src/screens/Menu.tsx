@@ -73,12 +73,6 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
                 }} onBlur={() => setSure(false)}>
                 {sure ? 'Tap again to erase everything and start over' : 'Start over'}
               </button>
-              <p className="credit">
-                Vibe Coded by{' '}
-                <a href="https://makeuhot.dance/" target="_blank" rel="noopener">
-                  David Garwin
-                </a>
-              </p>
             </div>
           </nav>
         </div>

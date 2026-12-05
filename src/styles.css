@@ -239,7 +239,8 @@ button {
   margin-top: 8px;
 }
 .credit {
-  margin-top: -10px;
+  margin: 4px 0 12px;
+  text-align: center;
   font-size: 0.8rem;
   color: var(--muted);
 }
@@ -1112,9 +1113,6 @@ h2.moment {
   display: grid;
   gap: 8px;
   padding-top: 12px;
-}
-.menu .credit {
-  margin-top: 0;
 }
 
 /* Game home */

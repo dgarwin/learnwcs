@@ -5,6 +5,7 @@ import type { Role, Step } from './content/types'
 import { MuteButton, Runner, Stars } from './screens/Runner'
 import { Menu } from './screens/Menu'
 import { Feedback } from './components/Feedback'
+import { Credit } from './components/Credit'
 import { DanceGame } from './steps/DanceGame'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 
@@ -51,7 +52,8 @@ export default function App() {
               </button>
             </div>
           </div>
-        </main>
+          <Credit />
+      </main>
       </div>
     )
   }
@@ -147,6 +149,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
           />
         )}
         <Feedback context={`Part ${week}, ${role ?? 'no role yet'}, ${finished ? 'part done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
+        <Credit />
       </main>
     </div>
   )
