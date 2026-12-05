@@ -1152,9 +1152,16 @@ h2.moment {
 }
 
 /* Feedback */
-.feedback-btn {
-  display: block;
-  margin: 18px auto 8px;
+.page-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  margin-top: 12px;
+}
+.page-foot .credit {
+  margin: 0;
 }
 .feedback {
   position: absolute;

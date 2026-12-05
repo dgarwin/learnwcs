@@ -148,8 +148,10 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
             }}
           />
         )}
-        <Feedback context={`Part ${week}, ${role ?? 'no role yet'}, ${finished ? 'part done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
-        <Credit />
+        <footer className="page-foot">
+          <Feedback context={`Part ${week}, ${role ?? 'no role yet'}, ${finished ? 'part done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
+          <Credit />
+        </footer>
       </main>
     </div>
   )
