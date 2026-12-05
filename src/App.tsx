@@ -56,8 +56,8 @@ export default function App() {
     )
   }
 
-  // No role yet: straight into week 1, where the game asks whether you lead or follow.
-  if (!progress.role) return <GamePage key={1} week={1} role={null} menu={menu(false)} onWeek={toGame} />
+  // No role yet: the game asks whether you lead or follow, in whichever part you open.
+  if (!progress.role) return <GamePage key={week} week={week} role={null} menu={menu(false)} onWeek={toGame} />
   return <GamePage key={week} week={week} role={progress.role} menu={menu(false)} onWeek={toGame} />
 }
 
