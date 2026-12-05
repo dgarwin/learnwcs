@@ -58,48 +58,79 @@ const LANES = [6, 9, 12] // slots run up and down the room
 const BUSY = [6, 12] // lanes other couples are dancing in
 const FREE = 9
 
-// The couples next to you dance real patterns. One mixes them all; the other repeats this week's.
-type Pattern = 'SP' | 'LSP' | 'RSP' | 'LSU' | 'RSU'
-const MIX: Pattern[] = ['LSP', 'SP', 'RSP', 'LSU', 'SP', 'RSU']
-const SOLO_PATTERN: Pattern[] = ['SP', 'LSP', 'RSP', 'LSU']
-const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
-/**
- * Where a couple stands, in tiles, `phase` beats into a six-beat pattern.
- * fx and lx are offsets from the middle of the slot; fy and ly are rows.
- */
-function couplePose(p: Pattern, phase: number, flip: boolean) {
-  const top = LANE_TOP + 0.6
-  const bot = LANE_TOP + 3.4
-  let fy: number
-  let ly: number
-  let lx = 0
-  let spin = false
-  let high = false
-  if (p === 'SP') {
-    // In on 1, 2; touch on 3, 4; back out on 5, 6. The leader takes a small step back.
-    const inn = ease(phase / 2) - ease((phase - 4) / 2)
-    fy = top + (bot - top - 1) * inn
-    ly = bot + 0.3 * inn
-  } else {
-    // A pass: the leader steps aside, the follower travels past, and the two swap ends.
-    const side = p === 'LSP' || p === 'LSU' ? 1 : -1
-    lx = side * 0.8 * (ease(phase / 1.5) - ease((phase - 4.5) / 1.5))
-    fy = top + (bot - top) * ease((phase - 0.5) / 4.5)
-    ly = bot - (bot - top) * ease((phase - 1) / 4.5)
-    if (p === 'LSU' || p === 'RSU') {
-      high = phase > 1 && phase < 5
-      spin = phase > 2 && phase < 4
-    }
-  }
-  if (flip) {
-    fy = top + bot - fy
-    ly = top + bot - ly
-    lx = -lx
-  }
-  return { fx: 0, fy, lx, ly, spin, high }
-}
 const LANE_TOP = 3
 const LANE_BOT = 7
+
+// The couples next to you dance real six-count patterns, count by count.
+// A key is [beat, x, u]: where a foot lands. x is toward the leader's right; u runs along the slot,
+// toward the leader's back. Counts land on beats 1, 2, 3 & 4, 5 & 6; the start is the end of the last pattern.
+type Key6 = [number, number, number]
+interface Shape {
+  lead: Key6[]
+  fol: Key6[]
+  /** Beats where the leader and the follower turn to face the other way. */
+  leadTurn?: number
+  folTurn?: number
+  /** Which way the follower turns: 1 counterclockwise (to her left), -1 clockwise. */
+  folRot?: 1 | -1
+  /** Beats the joined hands are up, and the follower spins. */
+  high?: [number, number]
+  spin?: [number, number]
+}
+const L0 = 0.33
+const F0 = -1.4
+const mx = (k: Key6[]): Key6[] => k.map(([t, x, u]) => [t, -x, u])
+const passLead: Key6[] = [[0, 0, L0], [1, 0.35, 0.55], [2, 0.6, 0.45], [3, 0.45, 0.3], [3.5, 0.25, 0.1], [4, 0, -0.05], [5, 0, -0.4], [5.5, 0, -0.28], [6, 0, -L0]]
+const passFol: Key6[] = [[0, 0, F0], [1, 0, -0.9], [2, 0, -0.15], [3, 0, 0.6], [3.5, 0, 0.9], [4, 0, 1.15], [5, 0, 1.45], [5.5, 0, 1.3], [6, 0, -F0]]
+// Underarm turns: the leader stays closer in, stepping in place on 2 under the raised hands.
+const underLead: Key6[] = [[0, 0, L0], [1, 0.2, 0.5], [2, 0.35, 0.45], [3, 0.3, 0.25], [3.5, 0.15, 0.1], [4, 0, -0.05], [5, 0, -0.4], [5.5, 0, -0.28], [6, 0, -L0]]
+const underFol: Key6[] = [[0, 0, F0], [1, 0, -0.9], [2, -0.15, -0.15], [3, -0.15, 0.6], [3.5, 0, 0.9], [4, 0, 1.15], [5, 0, 1.45], [5.5, 0, 1.3], [6, 0, -F0]]
+const SHAPES: Record<string, Shape> = {
+  SP: {
+    lead: [[0, 0, L0], [1, 0, 0.5], [2, 0, L0], [3, 0, L0], [3.5, 0, L0], [4, 0, L0], [5, 0, 0.45], [5.5, 0, 0.3], [6, 0, L0]],
+    fol: [[0, 0, F0], [1, 0, -1.0], [2, 0, -0.6], [3, 0, -0.5], [3.5, 0, -0.75], [4, 0, -1.15], [5, 0, -1.45], [5.5, 0, -1.33], [6, 0, F0]],
+  },
+  LSP: { lead: passLead, fol: passFol, leadTurn: 3.5, folTurn: 3.25, folRot: 1 },
+  RSP: { lead: mx(passLead), fol: mx(passFol), leadTurn: 3.5, folTurn: 3.25, folRot: -1 },
+  LSU: { lead: underLead, fol: underFol, leadTurn: 3.5, folTurn: 3.6, high: [0.6, 4], spin: [2, 3.6], folRot: -1 },
+  RSU: { lead: mx(underLead), fol: mx(underFol), leadTurn: 3.5, folTurn: 3.6, high: [0.6, 4], spin: [2, 3.6], folRot: 1 },
+  // Week 1: no patterns yet, just moving together. Side to side, back, forward, and pushing together.
+  side: {
+    lead: [[0, 0, L0], [1, 0.3, L0], [2, 0, L0], [3, -0.3, L0], [4, 0, L0], [5, 0.3, L0], [6, 0, L0]],
+    fol: [[0, 0, F0], [1, -0.3, F0], [2, 0, F0], [3, 0.3, F0], [4, 0, F0], [5, -0.3, F0], [6, 0, F0]],
+  },
+  back: { lead: [[0, 0, L0], [6, 0, L0 + 0.8]], fol: [[0, 0, F0], [6, 0, F0 + 0.8]] },
+  fwd: { lead: [[0, 0, L0 + 0.8], [6, 0, L0]], fol: [[0, 0, F0 + 0.8], [6, 0, F0]] },
+  push: {
+    lead: [[0, 0, L0], [1, 0, 0.45], [2, 0, L0], [4, 0, L0], [5, 0, 0.45], [6, 0, L0]],
+    fol: [[0, 0, F0], [1, 0, -1.0], [2, 0, -0.55], [4, 0, -0.55], [5, 0, -1.0], [6, 0, F0]],
+  },
+}
+// One couple mixes everything it knows this week; the other repeats one pattern.
+const MIXES: string[][] = [
+  ['side', 'back', 'fwd', 'push'],
+  ['LSP', 'SP', 'RSP', 'SP'],
+  ['LSP', 'SP', 'RSP', 'SP'],
+  ['LSP', 'SP', 'RSP', 'LSU', 'SP', 'RSU'],
+]
+const REPEATS = ['push', 'LSP', 'SP', 'LSU']
+const swaps = (name: string) => !!SHAPES[name].leadTurn
+/**
+ * Where a foot is at beat `t`. Gliding moves evenly between landings; staccato (weeks 3 and 4)
+ * holds still, then moves quickly into each landing, so you can see every step.
+ */
+function at6(keys: Key6[], t: number, staccato: boolean): { x: number; u: number; n: number } {
+  let i = 0
+  while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
+  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i }
+  const [t0, x0, u0] = keys[i]
+  const [t1, x1, u1] = keys[i + 1]
+  const dur = staccato ? Math.min(0.28, t1 - t0) : t1 - t0
+  const k = ease((t - (t1 - dur)) / dur)
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i }
+}
+const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
+const SLOT_MID = 5.1
 
 interface Pal {
   skin: string
@@ -695,32 +726,56 @@ class Game {
     const sprites: { y: number; f: () => void }[] = []
     this.lanes().forEach((lx) => {
       const n = BUSY.indexOf(lx)
-      const seq = n ? MIX : [SOLO_PATTERN[(this.week - 1) % 4]]
-      const k = Math.max(0, Math.floor((pos + n * 3) / 6))
-      const phase = (pos + n * 3) - k * 6
-      const pat = seq[k % seq.length]
+      const wk = (this.week - 1) % 4
+      // The far-right couple, the one you watch while the room is empty, mixes it up.
+      const seq = lx === 12 ? MIXES[wk] : [REPEATS[wk]]
+      const staccato = this.week >= 3
+      // Count 1 lands on a BOOM.
+      const ph = pos + 1 + n * 2
+      const k = Math.max(0, Math.floor(ph / 6))
+      const t = ph - k * 6
+      const name = seq[k % seq.length]
+      const sh = SHAPES[name]
       // A pass swaps the two ends of the slot, so count the passes danced so far.
-      const passes = Math.floor(k / seq.length) * seq.filter((x) => x !== 'SP').length + seq.slice(0, k % seq.length).filter((x) => x !== 'SP').length
-      const pose = couplePose(pat, phase, passes % 2 === 1)
-      const bob = beat % 2 ? -1 : 0
+      const perLoop = seq.filter(swaps).length
+      const flip = (Math.floor(k / seq.length) * perLoop + seq.slice(0, k % seq.length).filter(swaps).length) % 2 === 1
+      const sgn = flip ? -1 : 1
+      const L = at6(sh.lead, t, staccato)
+      const F = at6(sh.fol, t, staccato)
+      const toX = (x: number) => (lx + sgn * x) * T
+      const toY = (u: number) => (SLOT_MID + sgn * u) * T - 8
+      const lead = { x: toX(L.x), y: toY(L.u) }
+      const fol = { x: toX(F.x), y: toY(F.u) }
+      const turnedL = sh.leadTurn !== undefined && t >= sh.leadTurn
+      const turnedF = sh.folTurn !== undefined && t >= sh.folTurn
+      // Out of the slot on a pass, the leader is a quarter turn round, side-on to it.
+      const sideOn = sh.leadTurn !== undefined && t >= 1.6 && t < sh.leadTurn
+      const offRight = (sh.lead[2]?.[1] ?? 0) > 0 !== flip
+      const ldir: Dir = sideOn ? (offRight ? 'left' : 'right') : flip !== turnedL ? 'down' : 'up'
+      // The follower's half turn: facing down the slot, then side-on, then back up it.
+      // Under the arch it is slower and more obvious; on a pass it is quick, on 3&.
+      const turnFrom = sh.spin ? sh.spin[0] : 2.8
+      const turning = sh.folRot !== undefined && t >= turnFrom && t < sh.folTurn!
+      const sideF: Dir = (sh.folRot === 1) !== flip ? 'right' : 'left'
+      const fdir: Dir = turning ? sideF : flip !== turnedF ? 'up' : 'down'
+      const high = sh.high && t >= sh.high[0] && t < sh.high[1]
+      // Legs change on every landing when the steps are on show; otherwise once a beat.
+      const lf = staccato ? (L.n % 2 ? 1 : 2) : beat % 2 ? 2 : 1
+      const ff = staccato ? (F.n % 2 ? 1 : 2) : beat % 2 ? 1 : 2
+      const bob = staccato ? 0 : beat % 2 ? -1 : 0
       const pl = n ? NPCS[0] : NPCS[3]
       const pf = n ? NPCS[2] : NPCS[1]
-      const fx = (lx + pose.fx) * T
-      const fy = pose.fy * T + bob
-      const lxx = (lx + pose.lx) * T
-      const ly = pose.ly * T + bob
-      const fdir: Dir = pose.spin ? (['down', 'left', 'up', 'right'] as Dir[])[Math.floor(now / 110) % 4] : pose.fy < pose.ly ? 'down' : 'up'
-      sprites.push({ y: fy, f: () => drawPerson(c, fx, fy, fdir, beat % 2 ? 1 : 2, pf) })
-      sprites.push({ y: ly, f: () => drawPerson(c, lxx, ly, pose.fy < pose.ly ? 'up' : 'down', beat % 2 ? 2 : 1, pl) })
+      sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob, fdir, ff, pf) })
+      sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob, ldir, lf, pl) })
       sprites.push({
         y: -1,
         f: () => {
-          const x1 = fx + 8
-          const y1 = fy + 8
-          const x2 = lxx + 8
-          const y2 = ly + 8
-          if (pose.high) {
-            const top = Math.min(y1, y2) - 14
+          const x1 = fol.x + 8
+          const y1 = fol.y + 8 + bob
+          const x2 = lead.x + 8
+          const y2 = lead.y + 8 + bob
+          if (high) {
+            const top = Math.min(y1, y2) - 12
             this.arm(x1, y1, (x1 + x2) / 2, top)
             this.arm((x1 + x2) / 2, top, x2, y2)
           } else this.arm(x1, y1, x2, y2)
@@ -810,7 +865,7 @@ class Game {
     // Moments follow GAME_ORDER: the three solo stages, then the four partnered ones.
     // Each opens with any new words it needs, defined right there in the game.
     const b = async (stage: number) => {
-      this.set({ banner: `${GAME_ORDER.indexOf(stage) + 1}/7 ${STAGES[stage].name}` })
+      this.set({ banner: STAGES[stage].name })
       for (const t of WEEKS[week - 1].terms.filter((t) => (t.game ?? t.at[0]) === stage)) await this.say(`${t.pattern ? 'NEW PATTERN' : 'NEW WORD'} · ${t.term}: ${t.def}`)
     }
     const p = this.player
@@ -1377,12 +1432,51 @@ class Game {
     }
   }
 
+  /**
+   * Right Side Under: the leader steps in place on 2 under raised hands, and the follower turns
+   * under them, passing on the leader's right.
+   */
+  async underRight() {
+    const lead = this.isLeader ? this.player : this.partner
+    const fol = this.isLeader ? this.partner : this.player
+    this.armHigh = true
+    this.sink(lead, 2)
+    lead.steps++
+    this.spinning = fol
+    await this.walk(fol, ['down', 'right', 'down', 'down', 'left'])
+    this.spinning = null
+    fol.dir = 'up'
+    lead.dir = 'down'
+    this.armHigh = false
+    await this.wait(400)
+  }
   async lead4() {
     const done = new Set<string>()
     while (done.size < 2 && !this.dead) {
-      const left = !done.has('left')
-      this.set({ hint: `${left ? 'Right Side Under' : 'Left Side Under'}: ${left ? '←' : '→'} on a BOOM to step off, then A to raise the hands.` })
-      const k = (await this.onBoom(['left', 'right'])) as Dir
+      if (!done.has('RSU')) {
+        this.set({ hint: 'Right Side Under: on a BOOM, press ↓ to step in place and A to raise the hands. Both!' })
+        const k = await this.onBoom(['down', 'A'])
+        const other: Key = k === 'A' ? 'down' : 'A'
+        let both = false
+        this.keyHandler = (x) => {
+          if (x === other) both = true
+        }
+        const end = performance.now() + 800
+        await this.until(() => both || performance.now() > end)
+        this.keyHandler = null
+        if (!both) {
+          this.toast('Both together: ↓ to step in place and A to raise the hands.')
+          continue
+        }
+        this.set({ hint: '' })
+        await this.underRight()
+        done.add('RSU')
+        await this.say('Right Side Under!')
+        await this.reset()
+        continue
+      }
+      this.set({ hint: 'Left Side Under: → on a BOOM to step off, then A to raise the hands.' })
+      const k = (await this.onBoom(['right'])) as Dir
       // Move first, then raise the hands while your partner comes through.
       await this.walk(this.player, [k])
       this.player.dir = 'up'
@@ -1399,8 +1493,8 @@ class Game {
       this.set({ hint: '' })
       await this.pass(k, high, true)
       if (high) {
-        done.add(k)
-        await this.say(k === 'left' ? 'Right Side Under!' : 'Left Side Under!')
+        done.add('LSU')
+        await this.say('Left Side Under!')
       } else await this.say('Hands stayed low, so they passed beside you. After you step off, press A to raise the hands.')
       await this.reset()
     }
@@ -1413,11 +1507,16 @@ class Game {
     ] as [Dir, boolean][]) {
       this.set({ hint: 'Watch the joined hands.' })
       await this.untilBoom()
-      await this.walk(this.partner, [side])
-      this.partner.dir = 'up'
+      // Right Side Under: they step in place on 2 and raise the hands. Otherwise they step off the slot.
+      const rsu = high && side === 'left'
+      if (rsu) this.sink(this.partner, 2)
+      else {
+        await this.walk(this.partner, [side])
+        this.partner.dir = 'up'
+      }
       await this.wait(350)
       this.armHigh = high
-      this.set({ hint: high ? 'They stepped off and raised the hands!' : 'They stepped off. Hands stayed low.' })
+      this.set({ hint: rsu ? 'They stepped in place and raised the hands!' : high ? 'They stepped off and raised the hands!' : 'They stepped off. Hands stayed low.' })
       let turn = false
       for (;;) {
         const k = await this.nextKey()
@@ -1430,6 +1529,14 @@ class Game {
           if (high && !turn) this.toast('Hands are high: press A to turn under first.')
           else break
         }
+      }
+      if (rsu) {
+        // Under the arch, round your leader's right side.
+        this.set({ hint: '' })
+        await this.underRight()
+        await this.say('Right Side Under!')
+        await this.reset()
+        continue
       }
       this.spinning = turn ? this.player : null
       this.step(this.player, 'down')
@@ -1483,7 +1590,7 @@ export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> &
   useStopGrooveOnUnmount()
   useWakeLock(!ui.title)
   // Tell the page which of the seven moments is on screen.
-  const moment = /^(\d)\/7/.exec(ui.banner)?.[1]
+  const moment = ui.banner ? String(GAME_ORDER.findIndex((st) => STAGES[st].name === ui.banner) + 1) : undefined
   useEffect(() => {
     if (moment) onMoment?.(Number(moment) - 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps

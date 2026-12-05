@@ -112,7 +112,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
           {moment >= 0 && !finished ? (
             <span className="meta-stage">
               <b>
-                {moment + 1} · {STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name}
+                {STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name}
               </b>
               <small>{STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].instruction}</small>
             </span>
@@ -124,11 +124,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
               <small>{w.tagline}</small>
             </span>
           )}
-          <div className="segments" aria-hidden="true">
-            {STAGES.map((s, i) => (
-              <i key={s.id} className={i < moment || finished ? 'done' : i === moment ? 'now' : ''} />
-            ))}
-          </div>
+
         </div>
         <MuteButton />
       </header>

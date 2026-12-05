@@ -19,7 +19,7 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
   const [open, setOpen] = useState(false)
   const store = useStore()
   const { role } = useProgress()
-  const { done, finished } = useWeekProgress()
+  const { finished } = useWeekProgress()
   const [sure, setSure] = useState(false)
   const go = (f: () => void) => () => {
     setOpen(false)
@@ -54,7 +54,7 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
                     <b>
                       Week {w.n}: {w.title}
                     </b>
-                    <small>{finished(w.n) ? 'Complete ✓' : `${done(w.n)} of ${STAGES.length}`}</small>
+                    {finished(w.n) && <small>Complete ✓</small>}
                   </button>
                 </li>
               ))}
