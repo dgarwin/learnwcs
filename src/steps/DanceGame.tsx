@@ -116,18 +116,18 @@ const MIXES: string[][] = [
 const REPEATS = ['push', 'LSP', 'SP', 'LSU']
 const swaps = (name: string) => !!SHAPES[name].leadTurn
 /**
- * Where a foot is at beat `t`. Gliding moves evenly between landings; staccato (weeks 3 and 4)
- * holds still, then moves quickly into each landing, so you can see every step.
+ * Where a dancer is at beat `t`, gliding between landings. `hop` rises and falls once per step,
+ * smaller on the quick steps of a triple, so the steps show while the movement stays smooth.
  */
-function at6(keys: Key6[], t: number, staccato: boolean): { x: number; u: number; n: number } {
+function at6(keys: Key6[], t: number): { x: number; u: number; n: number; hop: number } {
   let i = 0
   while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
-  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i }
+  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i, hop: 0 }
   const [t0, x0, u0] = keys[i]
   const [t1, x1, u1] = keys[i + 1]
-  const dur = staccato ? Math.min(0.28, t1 - t0) : t1 - t0
-  const k = ease((t - (t1 - dur)) / dur)
-  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i }
+  const lin = (t - t0) / (t1 - t0)
+  const k = ease(lin)
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, hop: Math.sin(Math.PI * lin) * Math.min(2, 1 + (t1 - t0)) }
 }
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
@@ -729,7 +729,8 @@ class Game {
       const wk = (this.week - 1) % 4
       // The far-right couple, the one you watch while the room is empty, mixes it up.
       const seq = lx === 12 ? MIXES[wk] : [REPEATS[wk]]
-      const staccato = this.week >= 3
+      // From week 3, footwork is on show: every step bounces.
+      const steps = this.week >= 3
       // Count 1 lands on a BOOM.
       const ph = pos + 1 + n * 2
       const k = Math.max(0, Math.floor(ph / 6))
@@ -740,8 +741,10 @@ class Game {
       const perLoop = seq.filter(swaps).length
       const flip = (Math.floor(k / seq.length) * perLoop + seq.slice(0, k % seq.length).filter(swaps).length) % 2 === 1
       const sgn = flip ? -1 : 1
-      const L = at6(sh.lead, t, staccato)
-      const F = at6(sh.fol, t, staccato)
+      const L = at6(sh.lead, t)
+      const F = at6(sh.fol, t)
+      const lhop = steps ? -Math.round(L.hop) : 0
+      const fhop = steps ? -Math.round(F.hop) : 0
       const toX = (x: number) => (lx + sgn * x) * T
       const toY = (u: number) => (SLOT_MID + sgn * u) * T - 8
       const lead = { x: toX(L.x), y: toY(L.u) }
@@ -760,20 +763,20 @@ class Game {
       const fdir: Dir = turning ? sideF : flip !== turnedF ? 'up' : 'down'
       const high = sh.high && t >= sh.high[0] && t < sh.high[1]
       // Legs change on every landing when the steps are on show; otherwise once a beat.
-      const lf = staccato ? (L.n % 2 ? 1 : 2) : beat % 2 ? 2 : 1
-      const ff = staccato ? (F.n % 2 ? 1 : 2) : beat % 2 ? 1 : 2
-      const bob = staccato ? 0 : beat % 2 ? -1 : 0
+      const lf = steps ? (L.n % 2 ? 1 : 2) : beat % 2 ? 2 : 1
+      const ff = steps ? (F.n % 2 ? 1 : 2) : beat % 2 ? 1 : 2
+      const bob = steps ? 0 : beat % 2 ? -1 : 0
       const pl = n ? NPCS[0] : NPCS[3]
       const pf = n ? NPCS[2] : NPCS[1]
-      sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob, fdir, ff, pf) })
-      sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob, ldir, lf, pl) })
+      sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob + fhop, fdir, ff, pf) })
+      sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob + lhop, ldir, lf, pl) })
       sprites.push({
         y: -1,
         f: () => {
           const x1 = fol.x + 8
-          const y1 = fol.y + 8 + bob
+          const y1 = fol.y + 8 + bob + fhop
           const x2 = lead.x + 8
-          const y2 = lead.y + 8 + bob
+          const y2 = lead.y + 8 + bob + lhop
           if (high) {
             const top = Math.min(y1, y2) - 12
             this.arm(x1, y1, (x1 + x2) / 2, top)
