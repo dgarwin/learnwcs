@@ -134,15 +134,29 @@ function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: 
  * first, and its foot takes the weight at that same moment. `from` is where the step before key 0 began
  * (the last pattern's 5&), already in this pattern's frame.
  */
+const quick = (k: Key6) => [3, 3.5, 5, 5.5].includes(k[0])
+/** Where step i really lands: quick steps (3, &, 5, &) travel a short way; the slow step after them covers the rest. */
+function spot6(keys: Key6[], i: number, from: [number, number]): [number, number] {
+  if (i < 0) return from
+  const k = keys[i]
+  if (!quick(k)) return [k[1], k[2]]
+  const [px, pu] = spot6(keys, i - 1, from)
+  return [px + (k[1] - px) * 0.35, pu + (k[2] - pu) * 0.35]
+}
 function step6(keys: Key6[], t: number, from: [number, number]): { x: number; u: number; n: number; half: boolean } {
+  const spot = (i: number) => spot6(keys, i, from)
   let i = 0
   while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
-  const [x0, u0] = i ? [keys[i - 1][1], keys[i - 1][2]] : from
-  const [ti, x1, u1] = keys[i]
+  const [x0, u0] = spot(i - 1)
+  const [x1, u1] = spot(i)
+  const ti = keys[i][0]
   const dur = (keys[i + 1]?.[0] ?? 6) - ti
   const x = Math.min(1, Math.max(0, (t - ti) / dur))
   const k = 1 - (1 - x) * (1 - x)
-  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, half: [3, 3.5, 5, 5.5].includes(ti) }
+  // The foot lights a hair before the body moves onto it.
+  let n = i
+  while (n < keys.length - 1 && keys[n + 1][0] <= t + 0.08) n++
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: n % (keys.length - 1), half: quick(keys[n]) }
 }
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
@@ -765,9 +779,10 @@ class Game {
       const stepped = this.week >= 2
       const prev = SHAPES[seq[(k + seq.length - 1) % seq.length]]
       const same = !k || flipAt(k - 1) === flip ? 1 : -1
+      // Where the last pattern's final quick step (5&) really landed, in this pattern's frame.
       const from = (keys: Key6[]): [number, number] => {
-        const kk = keys[keys.length - 2]
-        return [kk[1] * same, kk[2] * same]
+        const [x, u] = spot6(keys, keys.length - 2, [0, 0])
+        return [x * same, u * same]
       }
       const L = stepped ? step6(sh.lead, t, from(prev.lead)) : at6(sh.lead, t)
       const F = stepped ? step6(sh.fol, t, from(prev.fol)) : at6(sh.fol, t)
