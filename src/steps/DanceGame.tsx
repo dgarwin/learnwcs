@@ -48,9 +48,9 @@ function makeMap(side: Side): string[] {
 }
 /** Where everyone stands at the start: you, your partner, and the people waiting with you. */
 const START: Record<Side, { you: [number, number, Dir]; partner: [number, number, Dir]; others: [number, number, Dir, boolean][] }> = {
-  left: { you: [1, 5, 'up'], partner: [1, 2, 'down'], others: [[0, 3, 'right', true], [0, 7, 'right', true], [2, 8, 'up', false]] },
+  left: { you: [1, 6, 'up'], partner: [1, 3, 'down'], others: [[0, 4, 'right', true], [0, 7, 'right', true], [2, 8, 'up', false]] },
   top: { you: [2, 2, 'right'], partner: [10, 2, 'left'], others: [[0, 2, 'down', true], [14, 2, 'down', true], [12, 2, 'down', false]] },
-  right: { you: [13, 5, 'up'], partner: [13, 2, 'down'], others: [[14, 3, 'left', true], [14, 7, 'left', true], [14, 5, 'left', false]] },
+  right: { you: [13, 6, 'up'], partner: [13, 3, 'down'], others: [[14, 4, 'left', true], [14, 7, 'left', true], [14, 5, 'left', false]] },
   bottom: { you: [4, 8, 'right'], partner: [11, 8, 'left'], others: [[0, 8, 'up', true], [14, 8, 'up', true], [13, 8, 'left', false]] },
 }
 const LANES = [6, 9, 12] // slots run up and down the room
@@ -243,9 +243,11 @@ interface Ui {
   menu: string[] | null
   cursor: number
   hint: string
+  /** Show the hint at the bottom, when the top would cover you or the person to ask. */
+  hintLow: boolean
   toast: string
 }
-const EMPTY_UI: Ui = { title: true, end: false, banner: '', text: '', more: false, menu: null, cursor: 0, hint: '', toast: '' }
+const EMPTY_UI: Ui = { title: true, end: false, banner: '', text: '', more: false, menu: null, cursor: 0, hint: '', hintLow: false, toast: '' }
 
 class Game {
   ctx: CanvasRenderingContext2D
@@ -530,6 +532,8 @@ class Game {
       if (text !== this.ui.text || more !== this.ui.more) this.set({ text, more })
     }
     if (this.ui.toast && now > this.toastUntil) this.set({ toast: '' })
+    const low = this.player.y <= 3 || (this.showBang && this.partner.y <= 3)
+    if (low !== this.ui.hintLow) this.set({ hintLow: low })
     const ready = this.frameWaiters.filter((w) => w.test())
     if (ready.length) {
       this.frameWaiters = this.frameWaiters.filter((w) => !ready.includes(w))
@@ -670,6 +674,7 @@ class Game {
     const fol = this.isLeader ? q : p
     const { name: who, pal } = PARTNERS[week <= 2 ? 0 : 1]
     q.pal = pal
+    this.showBang = week % 2 === 1
 
     // 1. Waiting at the edge of the floor
     b(0)
@@ -683,6 +688,7 @@ class Game {
 
     // 2. Asking (weeks 1 and 3), or being asked by last week's partner (weeks 2 and 4)
     const iAsk = week % 2 === 1
+    this.showBang = iAsk
     this.set({ banner: `2/7 ${iAsk ? 'You ask someone to dance' : 'Someone asks you to dance'}` })
     await this.say(moments[1].line)
     if (iAsk) {
@@ -1202,7 +1208,7 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
         <canvas ref={canvas} width={W} height={H} aria-label="A pixel-art dance hall" />
         {ui.banner && <div className="gb-banner">{ui.banner}</div>}
         {ui.toast && <div className="gb-toast">{ui.toast}</div>}
-        {ui.hint && !ui.text && !ui.menu && <div className="gb-hint">{ui.hint}</div>}
+        {ui.hint && !ui.text && !ui.menu && <div className={`gb-hint ${ui.hintLow ? 'low' : ''}`}>{ui.hint}</div>}
         {ui.text && (
           <div className="gb-box" {...a} aria-live="polite">
             {ui.text}
