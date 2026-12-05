@@ -81,7 +81,7 @@ export const WEEKS: Week[] = [
       'Pick someone and ask: “Would you like to dance?”',
       'Walk out together. Make sure to be mindful of your partner and intentional with your speed.',
       'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
-      'Take hands. Check it is comfortable for both of you before anything else happens.',
+      'Take your partner’s hands, gently.',
       'Start moving together, gently. Leaders initiate movement on a boom. Followers, once you are moving, keep moving.',
       'Let the space between you grow, then settle. That is your first taste of West Coast Swing.',
     ],

@@ -859,14 +859,6 @@ class Game {
     this.holding = true
     groove.blip(undefined, 1320)
     await this.say(moments[4].line)
-    if (week === 1) {
-      if (this.isLeader) await this.insist('Before anything else:', ['“Is this comfortable?”', 'Squeeze tighter', 'Just start dancing'], ['', 'Gentle! Check in with them instead.', 'Check in first. It takes one second.'])
-      else {
-        await this.say(`${who}: Is this comfortable?`)
-        const i = await this.choose(['“Yes, feels good!”', '“A little lighter, please.”'])
-        await this.say(i ? `${who}: Sure! (Their grip softens.) Saying so is always welcome.` : `${who}: Great!`)
-      }
-    }
     if (week === 2) {
       p.dir = this.isLeader ? 'left' : 'right'
       const want: Dir = this.isLeader ? 'up' : 'down'
