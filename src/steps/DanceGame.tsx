@@ -729,6 +729,7 @@ class Game {
       ready.forEach((w) => w.done())
     }
     this.draw(now)
+    this.drawBeat()
     // Lets automated checks see where the player stands.
     this.ctx.canvas.dataset.player = `${this.player.x},${this.player.y}`
     this.ctx.canvas.dataset.partner = `${this.partner.x},${this.partner.y}`
@@ -739,6 +740,25 @@ class Game {
   free = false
   /** Set once the music starts, so it can come back if the phone pauses it. */
   musicBpm = 0
+  /** On during anything played to the beat: the BOOM / TICK badge lights up in time, for anyone who cannot hear it. */
+  beatCue = false
+  beatEl: HTMLElement | null = null
+  private beatShown = ''
+  /** Light BOOM on down beats and TICK on up beats, for the first part of each beat. */
+  private drawBeat() {
+    const el = this.beatEl
+    if (!el) return
+    let on = ''
+    if (this.beatCue && groove.playing) {
+      const pos = groove.position()
+      const beat = Math.floor(pos)
+      on = pos < 0 ? 'idle' : pos - beat < 0.4 ? (beat % 2 === 0 ? 'boom' : 'tick') : 'idle'
+    }
+    if (on === this.beatShown) return
+    this.beatShown = on
+    el.hidden = !on
+    el.dataset.on = on
+  }
   /** Which game is playing (see Week.as). Behaviour keys off this; `part` is what the player sees. */
   week = 1
   part = 1
@@ -1096,7 +1116,9 @@ class Game {
       await this.say('Up and down, on purpose. Let them hang easy now.')
     } else if (week === 3) {
       await this.say('Step to the music. Hold an arrow and you step slowly, once a beat. Tap it and you step as fast as you tap.')
+      this.beatCue = true
       await this.footwork()
+      this.beatCue = false
       await this.say('Walks, quads and triples. Your feet choose the speed.')
     } else {
       await this.say(['Walk to each glowing spot, on purpose. Be intentional with your speed.', '', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
@@ -1126,6 +1148,7 @@ class Game {
     if (week === 1) {
       // Boom, tick is taught once, in week 1.
       await this.say('Now listen to the music: boom, tick. Let your body sink on the boom and rise on the tick.')
+      await this.say('No sound? Watch the top corner: BOOM and TICK light up in time with the music.')
       await this.sinkRise()
     } else {
       await this.say(week === 2 ? 'Now dance to the music. Dance around the room however you like, and let your torso move with it.' : moments[3].line)
@@ -1271,6 +1294,8 @@ class Game {
       else await this.insist('Your arm feels…', ['Toned, ready', 'Floppy', 'Locked tight'], ['', 'Give it a little tone so you can feel the lead.', 'Soften it. Toned, not tense.'])
     }
 
+    // 6 and 7 are danced to the beat: show it as well as play it.
+    this.beatCue = true
     // 6. Partner Dancing: this week's thing
     await b(5)
     await this.say(moments[5].line)
@@ -1295,6 +1320,7 @@ class Game {
       this.set({ hint: '' })
     }
     await this.stretch(lead, fol)
+    this.beatCue = false
     if (week === 3) await this.insist('Still looking at your partner?', ['Yes, eyes up', 'Checking my feet'], ['', 'Eyes up! Your feet are doing fine.'])
     if (week === 4) {
       await this.insist('The song ends.', ['“Thank you!”', 'Walk off without a word'], ['', 'A quick thank you goes a long way.'])
@@ -1348,6 +1374,7 @@ class Game {
 
   /** Sink on the boom (A), rise on the tick (B), four in a row. */
   async sinkRise() {
+    this.beatCue = true
     let streak = 0
     const hint = () => this.set({ hint: `A on the BOOM to sink. B on the TICK to rise. ${4 - streak} to go.` })
     hint()
@@ -1362,11 +1389,12 @@ class Game {
         hint()
       } else {
         streak = 0
-        this.toast(!ok ? 'Listen for the beat, then press.' : boom ? 'That was the BOOM: A to sink.' : 'That was the TICK: B to rise.')
+        this.toast(!ok ? 'Listen, or watch BOOM and TICK light up, then press.' : boom ? 'That was the BOOM: A to sink.' : 'That was the TICK: B to rise.')
         hint()
       }
     }
     this.set({ hint: '' })
+    this.beatCue = false
   }
 
   /** Followers keep moving: the follower travels `tiles` along the slot. */
@@ -1776,6 +1804,7 @@ const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft:
 
 export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'social'> & { onMoment?: (i: number) => void; onRole?: (leader: boolean) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const beatBadge = useRef<HTMLDivElement>(null)
   const game = useRef<Game | null>(null)
   const [ui, setUi] = useState<Ui>(EMPTY_UI)
   useStopGrooveOnUnmount()
@@ -1793,6 +1822,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
   useEffect(() => {
     const g = new Game(canvas.current!, step.role === 'leader', step.week, setUi)
     if (onRole) g.askRole = onRole
+    g.beatEl = beatBadge.current
     game.current = g
     const stopState = provideState('game', () => g.state())
     // Every game input goes through here, so it is tracked with the state the player saw, then applied.
@@ -1870,6 +1900,10 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
       <div className="gba-screen">
         <canvas ref={canvas} width={W} height={H} aria-label="A pixel-art dance hall" />
         {ui.banner && <div className="gb-banner">{ui.banner}</div>}
+        <div className="gb-beat" ref={beatBadge} hidden aria-hidden="true">
+          <span className="boom">BOOM</span>
+          <span className="tick">TICK</span>
+        </div>
         {ui.toast && !ui.text && !ui.menu && <div className="gb-toast">{ui.toast}</div>}
         {ui.hint && !ui.text && !ui.menu && <div className={`gb-hint ${ui.hintLow ? 'low' : ''}`}>{ui.hint}</div>}
         {ui.text && (

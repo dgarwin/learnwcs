@@ -1257,3 +1257,33 @@ h2.moment {
 .details p + p {
   margin-top: 4px;
 }
+/* The beat you can see: BOOM lights gold on down beats, TICK teal on up beats. */
+.gb-beat {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 3px;
+  padding: 3px 4px;
+  font-size: clamp(7px, 2.2vw, 9px);
+  line-height: 1.5;
+  pointer-events: none;
+}
+.gb-beat[hidden] {
+  display: none;
+}
+.gb-beat span {
+  padding: 0 5px;
+  border: 2px solid #1a1424;
+  border-radius: 4px;
+  background: #3a3350;
+  color: #8a84a0;
+}
+.gb-beat[data-on='boom'] .boom {
+  background: #ffc94a;
+  color: #1a1424;
+}
+.gb-beat[data-on='tick'] .tick {
+  background: #3fd6c4;
+  color: #1a1424;
+}

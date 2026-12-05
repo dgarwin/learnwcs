@@ -43,7 +43,11 @@ class Groove {
       this.master.gain.value = this.muted ? 0 : 0.9
       this.master.connect(comp).connect(this.ctx.destination)
       const len = this.ctx.sampleRate
-      this.ctx.onstatechange = () => this.onState?.(this.ctx!.state)
+      this.ctx.onstatechange = () => {
+        // Sound came back (say, after a phone call): start the music again, in time with what it hears.
+        if (this.ctx!.state === 'running' && this.playing) this.start(this.bpm, this.bare)
+        this.onState?.(this.ctx!.state)
+      }
       this.noise = this.ctx.createBuffer(1, len, len)
       const d = this.noise.getChannelData(0)
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
@@ -55,6 +59,7 @@ class Groove {
   status() {
     return {
       ctx: this.ctx?.state ?? 'none',
+      silent: this.silent,
       playing: this.playing,
       muted: this.muted,
       bpm: this.bpm,
@@ -75,22 +80,38 @@ class Groove {
     return (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0)
   }
 
-  /** Position in beats of what the listener is hearing right now. Negative during lead-in. */
-  position(): number {
-    if (!this.ctx || !this.playing) return 0
-    return (this.ctx.currentTime - this.latency() - this.startTime) / this.spb
+  /** True while the beat is kept by the page's clock because the browser's audio is not running. */
+  get silent() {
+    return !this.ctx || this.ctx.state !== 'running'
   }
+
+  /**
+   * Position in beats of what the listener is hearing right now. Negative during lead-in.
+   * Without working audio (blocked, unsupported, interrupted) the beat still goes on, timed by the page's clock,
+   * so every exercise can be played by watching the beat instead of hearing it.
+   */
+  position(): number {
+    if (!this.playing) return 0
+    if (this.silent) return (performance.now() - this.wallStart) / 1000 / this.spb
+    return (this.ctx!.currentTime - this.latency() - this.startTime) / this.spb
+  }
+  private wallStart = 0
 
   /** `bare` plays only the boom and the tick, with no bass or hi-hat on top. */
   start(bpm?: number, bare = false) {
-    this.unlock()
-    if (!this.ctx) return
+    try {
+      this.unlock()
+    } catch {
+      /* no Web Audio at all: the beat still runs on the page's clock */
+    }
     this.stop()
     if (bpm) this.bpm = bpm
     this.bare = bare
     this.run++
     this.playing = true
     this.nextBeat = 0
+    this.wallStart = performance.now() + 120
+    if (!this.ctx) return
     this.startTime = this.ctx.currentTime + 0.12
     this.timer = window.setInterval(() => this.tick(), TICK_MS)
     this.tick()

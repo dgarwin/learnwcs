@@ -30,6 +30,7 @@ Game-first. After you pick Leader or Follower once, the app opens on your curren
 - Each game waits on a different side of the floor (left, top, right, bottom). You ask in Parts 2 and 4; your last partner comes back to ask you in Parts 3 and 5.
 - The game plays the three solo stages first, alone in the room (only one couple dancing in the far right slot): Solo Mindfulness (name a feeling), Solo Movement (walk to glowing spots on purpose), Solo Dancing (sink and rise with the beat, or step in place in week 3). You sit on a bench, the screen fades, and the room fills up for the partnered four: Partner Mindfulness (ask or be asked), Partner Movement (walk out, find a slot, take hands), Partner Dancing (the week's moves) and West Coast Swing (stretch away).
 - **Below the game** is just the stage on screen: its number in the game, its name and one line. New words are defined inside the game, in a text box, at the moment they come up.
+- Every exercise played to the beat shows a **BOOM / TICK** badge in the top corner that lights in time with the music, so it can be played without sound. If the browser's audio is blocked or missing, the beat keeps time on the page's clock instead.
 - A **restart** button next to the ☰ menu starts the week's game over.
 - The **☰ menu** switches weeks, switches role, and starts over.
 
