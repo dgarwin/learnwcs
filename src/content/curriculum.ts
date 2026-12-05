@@ -79,7 +79,7 @@ export const WEEKS: Week[] = [
     dance: [
       'The room is all yours for now. Stand still and notice your body.',
       'Pick someone and ask: “Would you like to dance?”',
-      'Walk out together, on purpose. You decide how fast.',
+      'Walk out together. Make sure to be mindful of your partner and intentional with your speed.',
       'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
       'Take hands. Check it is comfortable for both of you before anything else happens.',
       'Start moving together, gently. Leaders initiate movement on a boom. Followers, once you are moving, keep moving.',

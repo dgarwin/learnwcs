@@ -728,7 +728,7 @@ class Game {
 
     // 2. Solo Movement: walk to each glowing spot, on purpose
     await b(2)
-    await this.say(['Walk to each glowing spot, on purpose. You choose the order and the speed.', 'Walk to each glowing spot, letting your chest lead the way.', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
+    await this.say(['Walk to each glowing spot, on purpose. Be intentional with your speed.', 'Walk to each glowing spot, letting your chest lead the way.', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
     this.targets = [
       [4, 4],
       [10, 6],
