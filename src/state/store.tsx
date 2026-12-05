@@ -15,6 +15,8 @@ export interface SavedWord {
 /** Where the learner is. `step` is the step within a stage; -1 means its last step. */
 export type Place =
   | { name: 'learn' }
+  /** The game for a week, with that week's sections below it. */
+  | { name: 'game'; week: number }
   | { name: 'week'; week: number }
   | { name: 'lesson'; week: number; stage: number; step: number }
   | { name: 'done'; week: number; stage: number; score: number }

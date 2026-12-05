@@ -23,12 +23,12 @@ The page you edit is `app.html`; `index.html` is generated.
 
 ## What is in it
 
-One screen, **Learn**: the 4 × 7 path, with progress shown per week. Each stage mixes short on-screen steps (a word to pick, a quiz) with "phone down" practice on a timer, a self-check against the stage's success criteria, and its social cue.
+Game-first. After you pick Leader or Follower once, the app opens on your current week's **dance game**: a small top-down pixel game (240×160, like a handheld) of one social dance in seven moments. Everything is drawn in code in `src/steps/DanceGame.tsx`.
 
-- Mindfulness stages ask for a feeling word.
-- Movement and dancing stages are timed practice, with music from Solo Dancing onward. Partner stages show the leader game, the follower game, or both, depending on the role picked.
-- Each week ends with a **social dance run-through**, played as a small top-down pixel game (240×160, like a handheld). You walk your character from the side of the floor, ask or get asked, walk out, find a free slot lined up with the other couples (bumping into someone else's slot says so), take hands, press A on the boom to keep time, and stretch away. Each of the seven moments shows that week's prompt in a text box. Everything is drawn in code in `src/steps/DanceGame.tsx`.
-- Quizzes cover each week's social objective, leading and following, footwork, pattern naming (with a looping top-down animation) and vocabulary recall.
+- Each week you wait on a different side of the floor (left, top, right, bottom). You ask in weeks 1 and 3; last week's partner comes back to ask you in weeks 2 and 4.
+- Each moment has you do that week's instruction: name a feeling, ask or answer, walk out, find a free slot lined up with the other couples, sink and rise with the beat, then lead or follow the week's moves (first steps, side passes and sugar pushes, step speed, underarm turns) and stretch away.
+- **Below the game** are the week's seven sections. Each matches a moment (waiting = Solo Mindfulness, asking = Partner Mindfulness, walking out = Solo Movement, finding the beat = Solo Dancing, taking hands = Partner Movement, moving together = Partner Dancing, stretching away = West Coast Swing). The section for the moment on screen opens as you reach it. Each has its drills, success criteria and new words, and a **Practise** button for the full stage with timers, word picking and quizzes.
+- The **☰ menu** switches weeks, switches role, and starts over.
 
 The music is synthesised in the browser (a swung 12-bar blues), so there are no audio files and no licensing questions.
 
@@ -40,11 +40,11 @@ An earlier version had a Play tab of tapping and slot-simulator games and a Word
 - `src/content/lesson.ts`: builds a stage's steps. One builder serves all four weeks.
 - `src/state/store.tsx`: progress behind a `ProgressStore` interface, saved to localStorage.
 - `src/audio/engine.ts`: Web Audio groove with lookahead scheduling.
-- `src/steps/`: one component per step type. `src/screens/Runner.tsx` plays them in order.
+- `src/steps/`: one component per step type. `src/screens/Runner.tsx` plays a stage's steps in order; `src/screens/Menu.tsx` is the ☰ menu.
 
 ## Saved progress, and accounts later
 
-Progress (role, completed stages, chosen words, mute, and the step you are on) is saved in the browser's localStorage, so a refresh returns you to where you were. It stays on that one device and browser. To add accounts, write another `ProgressStore` backed by an API and keyed to a user, and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface. "Start over" at the bottom of the path erases saved progress.
+Progress (role, completed stages, chosen words, mute, and the step you are on) is saved in the browser's localStorage, so a refresh returns you to where you were. It stays on that one device and browser. To add accounts, write another `ProgressStore` backed by an API and keyed to a user, and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface. "Start over" in the ☰ menu erases saved progress.
 
 ## Research behind the design
 

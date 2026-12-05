@@ -1,17 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FINALE, STAGES, WEEKS } from './content/curriculum'
 import { buildStage } from './content/lesson'
-import type { Role } from './content/types'
-import { HomeIcon, Runner, Stars } from './screens/Runner'
+import type { Role, Step } from './content/types'
+import { MuteButton, Runner, Stars } from './screens/Runner'
+import { Menu } from './screens/Menu'
 import { Ribbon } from './components/Ribbon'
+import { DanceGame } from './steps/DanceGame'
+import { NewWords } from './steps/basic'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 import logo from './assets/boogie-logo.jpg'
 import dancing from './assets/boogie-dance.gif'
 
-type View = Place
-
-// What a week holds: the seven stages, then the social dance run-through.
-const PATH = [...STAGES, FINALE]
 const FINALE_I = STAGES.length
 
 const ROLES: { id: Role; label: string; blurb: string }[] = [
@@ -22,67 +21,51 @@ const ROLES: { id: Role; label: string; blurb: string }[] = [
 export default function App() {
   const store = useStore()
   const progress = useProgress()
-  // Where you are is part of saved progress, so a refresh brings you back here.
-  const view: View = progress.place
-  const setView = (v: View) => store.setPlace(v)
-  const home = () => setView({ name: 'learn' })
+  const setView = (v: Place) => store.setPlace(v)
 
-  // The activity before (week, stage): the previous stage, or last week's run-through.
-  const prevOf = (week: number, stage: number) => (stage > 0 ? { week, stage: stage - 1 } : week > 1 ? { week: week - 1, stage: FINALE_I } : null)
+  if (!progress.role)
+    return (
+      <Welcome
+        onPick={(r) => {
+          store.setRole(r)
+          setView({ name: 'game', week: 1 })
+        }}
+      />
+    )
 
-  if (view.name === 'lesson' && progress.role) {
-    const prev = prevOf(view.week, view.stage)
+  // The week you are on: the first whose game you have not finished.
+  const current = WEEKS.find((w) => progress.stages[stageKey(w.n, FINALE.id)] === undefined)?.n ?? WEEKS.length
+  const view = progress.place
+  const week = 'week' in view ? view.week : current
+  const toGame = (n = week) => setView({ name: 'game', week: n })
+  const menu = (inDrill: boolean) => <Menu week={week} onWeek={toGame} onBackToGame={inDrill ? () => toGame() : undefined} />
+
+  if (view.name === 'lesson') {
     return (
       <Lesson
         key={`${view.week}-${view.stage}`}
         week={view.week}
         stage={view.stage}
         startAt={view.step}
+        menu={menu(true)}
         onStep={(step) => setView({ name: 'lesson', week: view.week, stage: view.stage, step })}
-        onExit={home}
-        onBack={prev ? () => setView({ name: 'lesson', ...prev, step: -1 }) : () => setView({ name: 'week', week: view.week })}
         onFinish={(score) => setView({ name: 'done', week: view.week, stage: view.stage, score })}
       />
     )
   }
 
   if (view.name === 'done') {
-    // Stages of this week not done yet: the run-through only completes the week once they are.
-    const left = PATH.map((s, i) => ({ s, i })).filter(({ s }) => progress.stages[stageKey(view.week, s.id)] === undefined)
-    const finale = view.stage === FINALE_I && left.length === 0
-    const gap = view.stage === FINALE_I && left.length > 0 ? left[0] : null
-    const nextWeek = finale ? view.week + 1 : view.week
-    const hasNext = gap ? true : finale ? nextWeek <= WEEKS.length : true
     return (
       <div className="runner">
-        <header className="runner-top">
-          <button className="icon-btn" onClick={home} aria-label="Home: back to the path" title="Home">
-            <HomeIcon />
-          </button>
-          <button className="icon-btn" onClick={() => setView({ name: 'lesson', week: view.week, stage: view.stage, step: -1 })} aria-label={`Back to ${PATH[view.stage].name}`}>
-            ←
-          </button>
-        </header>
+        <header className="runner-top">{menu(true)}</header>
         <main className="runner-body">
           <div className="step finish">
-            <p className="eyebrow">{view.stage === FINALE_I ? `Week ${view.week} of ${WEEKS.length}` : `Week ${view.week} · stage ${view.stage + 1} of ${STAGES.length}`}</p>
-            <h2>{finale ? `Week ${view.week} complete` : gap ? 'Social dance done' : `${PATH[view.stage].name} done`}</h2>
+            <p className="eyebrow">Week {view.week} · practice</p>
+            <h2>{STAGES[view.stage]?.name ?? 'Practice'} done</h2>
             <Stars score={view.score} />
-            {finale && <p className="lede">You can now {WEEKS[view.week - 1].wcsObjective.replace(/^./, (c) => c.toLowerCase())}</p>}
-            {view.stage === FINALE_I - 1 && <p className="lede">All seven stages done. One thing left this week: put them together in a social dance.</p>}
-            {gap && (
-              <p className="lede">
-                To finish week {view.week}, you still have {left.length === 1 ? 'one stage' : `${left.length} stages`} to do: {left.map((x) => x.s.name).join(', ')}.
-              </p>
-            )}
             <div className="step-foot stack">
-              {hasNext && (
-                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: gap ? gap.i : finale ? 0 : view.stage + 1, step: 0 })}>
-                  {gap ? `Next: ${gap.s.name}` : finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
-                </button>
-              )}
-              <button className="btn" onClick={() => setView({ name: 'week', week: view.week })}>
-                Back to week {view.week}
+              <button className="btn primary" onClick={() => toGame(view.week)}>
+                Back to the game 🕹️
               </button>
             </div>
           </div>
@@ -91,46 +74,173 @@ export default function App() {
     )
   }
 
-  const open = (week: number, stage: number) => setView({ name: 'lesson', week, stage, step: 0 })
+  return <GamePage key={`${week}-${progress.role}`} week={week} role={progress.role} menu={menu(false)} onPractise={(stage) => setView({ name: 'lesson', week, stage, step: 0 })} onWeek={toGame} />
+}
 
-  if (view.name === 'week' && progress.role) {
-    return (
-      <div className="shell">
-        <header className="runner-top">
-          <button className="icon-btn" onClick={home} aria-label="Home: all weeks" title="Home">
-            <HomeIcon />
-          </button>
-        </header>
-        <main className="page" key={`week-${view.week}`}>
-          <WeekPage n={view.week} open={open} />
-        </main>
-      </div>
-    )
+/** Home: this week's game, with the seven sections of the week below it. */
+function GamePage({ week, role, menu, onPractise, onWeek }: { week: number; role: Role; menu: React.ReactNode; onPractise: (stage: number) => void; onWeek: (n: number) => void }) {
+  const store = useStore()
+  const { bpm, stages } = useProgress()
+  const w = WEEKS[week - 1]
+  const social = useMemo(() => buildStage(w, FINALE_I, role)[0] as Extract<Step, { kind: 'social' }>, [w, role])
+  const [moment, setMoment] = useState(-1)
+  const [run, setRun] = useState(0)
+  const [finished, setFinished] = useState(false)
+  // A moment you have played through counts its stage as done.
+  const reach = (i: number) => {
+    setMoment(i)
+    for (let k = 0; k < i; k++) if (stages[stageKey(week, STAGES[k].id)] === undefined) store.completeStage(stageKey(week, STAGES[k].id), 1)
   }
-
-  // Home: pick a role, and the four weeks appear below.
   return (
-    <div className="welcome" key="home">
-      <Welcome
-        role={progress.role}
-        onPick={(r) => {
-          const first = !progress.role
-          store.setRole(r)
-          if (first) setTimeout(() => document.getElementById('weeks')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
-        }}
-      />
-      {progress.role && (
-        <div id="weeks" className="weeks">
-          <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
+    <div className="shell">
+      <header className="runner-top">
+        {menu}
+        <div className="runner-meta">
+          <span>
+            Week {week}: {w.title}
+          </span>
+          <div className="segments" aria-hidden="true">
+            {STAGES.map((s, i) => (
+              <i key={s.id} className={i < moment || finished ? 'done' : i === moment ? 'now' : ''} />
+            ))}
+          </div>
         </div>
-      )}
+        <MuteButton />
+      </header>
+      <main className="page game-page">
+        {finished ? (
+          <section className="week-done">
+            <p className="eyebrow">
+              Week {week} of {WEEKS.length}
+            </p>
+            <h2>Week {week} complete!</h2>
+            <Stars score={1} />
+            <p className="lede">You can now {w.wcsObjective.replace(/^./, (c) => c.toLowerCase())}</p>
+            <div className="stack">
+              {week < WEEKS.length && (
+                <button className="btn primary big" onClick={() => onWeek(week + 1)}>
+                  Play week {week + 1} 🕹️
+                </button>
+              )}
+              <button
+                className="btn"
+                onClick={() => {
+                  setFinished(false)
+                  setMoment(-1)
+                  setRun(run + 1)
+                }}
+              >
+                Play week {week} again
+              </button>
+            </div>
+          </section>
+        ) : (
+          <DanceGame
+            key={run}
+            step={social}
+            bpm={bpm}
+            onMoment={reach}
+            onDone={() => {
+              reach(STAGES.length)
+              store.completeStage(stageKey(week, FINALE.id), 1)
+              setFinished(true)
+            }}
+          />
+        )}
+        <section className="sections" aria-label={`Week ${week}, step by step`}>
+          <p className="eyebrow">Week {week}, step by step</p>
+          {STAGES.map((s, i) => (
+            <Section key={s.id} week={week} index={i} role={role} now={i === moment} done={stages[stageKey(week, s.id)] !== undefined} onPractise={() => onPractise(i)} />
+          ))}
+        </section>
+      </main>
     </div>
   )
 }
 
-function Welcome({ role, onPick }: { role: Role | null; onPick: (r: Role) => void }) {
+/** One stage of the week, opened when the game reaches its moment. */
+function Section({ week, index, role, now, done, onPractise }: { week: number; index: number; role: Role; now: boolean; done: boolean; onPractise: () => void }) {
+  const s = STAGES[index]
+  const steps = useMemo(() => buildStage(WEEKS[week - 1], index, role), [week, index, role])
+  const [open, setOpen] = useState(now)
+  useEffect(() => {
+    if (now) setOpen(true)
+  }, [now])
   return (
-    <>
+    <details className={`section ${now ? 'now' : ''} ${done ? 'done' : ''}`} open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>
+        <span className="stop-n">{done ? '✓' : index + 1}</span>
+        <span className="stop-text">
+          <b>{s.name}</b>
+          <small>{s.instruction}</small>
+        </span>
+        {now && <span className="stop-go">Now</span>}
+      </summary>
+      <div className="section-body">
+        {steps.map((st, k) => (
+          <SectionStep key={k} step={st} />
+        ))}
+        <button className="btn" onClick={onPractise}>
+          Practise {s.name}
+        </button>
+      </div>
+    </details>
+  )
+}
+
+/** A step from a stage, shown as something to read rather than to play through. */
+function SectionStep({ step }: { step: Step }) {
+  switch (step.kind) {
+    case 'info':
+      return (
+        <div className="section-step">
+          {/* The week's own intro is already in the header. */}
+          {!step.title.startsWith('Week ') && (
+            <>
+              <h4>{step.title}</h4>
+              {step.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </>
+          )}
+          <NewWords terms={step.terms} />
+        </div>
+      )
+    case 'word':
+      return (
+        <div className="section-step">
+          <p>{step.prompt}</p>
+          <p className="muted small">{step.hint}</p>
+          <NewWords terms={step.terms} />
+        </div>
+      )
+    case 'move':
+      return (
+        <div className="section-step">
+          <p>{step.instruction}</p>
+          <p className="criteria">
+            <b>You’ve got it when:</b> {step.success}
+          </p>
+          {step.solo && <p className="muted small">{step.solo}</p>}
+          <NewWords terms={step.terms} />
+        </div>
+      )
+    case 'quiz':
+      return (
+        <div className="section-step">
+          <p className="muted small">
+            Quiz: {step.title}, {step.questions.length} questions. Try it in Practise.
+          </p>
+        </div>
+      )
+    default:
+      return null
+  }
+}
+
+function Welcome({ onPick }: { onPick: (r: Role) => void }) {
+  return (
+    <div className="welcome">
       <div className="brand">
         {/* The dancers shift pose every two seconds; people who ask for less motion get the still logo. */}
         <picture>
@@ -151,22 +261,22 @@ function Welcome({ role, onPick }: { role: Role | null; onPick: (r: Role) => voi
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">
         {ROLES.map((r) => (
-          <button key={r.id} className={`role-card ${r.id} ${role === r.id ? 'on' : ''}`} aria-pressed={role === r.id} onClick={() => onPick(r.id)}>
+          <button key={r.id} className={`role-card ${r.id}`} onClick={() => onPick(r.id)}>
             <b>{r.label}</b>
             <span>{r.blurb}</span>
           </button>
         ))}
       </div>
-      <p className="muted small">Anyone can dance either role. Tap the other one to switch at any time.</p>
-    </>
+      <p className="muted small">Anyone can dance either role. You can switch any time from the ☰ menu.</p>
+    </div>
   )
 }
 
-function Lesson({ week, stage, startAt, onStep, onExit, onBack, onFinish }: { week: number; stage: number; startAt: number; onStep: (step: number) => void; onExit: () => void; onBack?: () => void; onFinish: (score: number) => void }) {
+function Lesson({ week, stage, startAt, menu, onStep, onFinish }: { week: number; stage: number; startAt: number; menu: React.ReactNode; onStep: (step: number) => void; onFinish: (score: number) => void }) {
   const store = useStore()
   const { role, bpm } = useProgress()
   const w = WEEKS[week - 1]
-  const s = PATH[stage]
+  const s = STAGES[stage] ?? FINALE
   // Built once per visit so shuffled questions do not change mid-lesson.
   const steps = useMemo(() => buildStage(w, stage, role ?? 'leader'), [w, stage, role])
   return (
@@ -175,8 +285,7 @@ function Lesson({ week, stage, startAt, onStep, onExit, onBack, onFinish }: { we
       title={`Week ${week} · ${s.name}`}
       steps={steps}
       bpm={bpm}
-      onExit={onExit}
-      onBack={onBack}
+      menu={menu}
       startAt={startAt}
       onStep={onStep}
       onWords={(words) => store.addWords(words.map((word) => ({ week, stage: s.name, word })))}
@@ -185,127 +294,5 @@ function Lesson({ week, stage, startAt, onStep, onExit, onBack, onFinish }: { we
         onFinish(score)
       }}
     />
-  )
-}
-
-/** Erases saved progress. Asks for a second tap instead of a dialog. */
-function StartOver() {
-  const store = useStore()
-  const [sure, setSure] = useState(false)
-  return (
-    <div className="note">
-      <p className="muted small">Your progress is saved on this phone, in this browser. Every stage is open, in any order.</p>
-      <button className={`btn ghost small ${sure ? 'danger' : ''}`} onClick={() => (sure ? store.reset() : setSure(true))} onBlur={() => setSure(false)}>
-        {sure ? 'Tap again to erase everything and start over' : 'Start over'}
-      </button>
-    </div>
-  )
-}
-
-// The first stage of every week that is not done yet, in order.
-function useNext() {
-  const { stages } = useProgress()
-  const flat = WEEKS.flatMap((w) => PATH.map((s, i) => ({ w, s, i })))
-  const next = flat.find((x) => stages[stageKey(x.w.n, x.s.id)] === undefined)
-  const weekDone = (n: number) => STAGES.filter((s) => stages[stageKey(n, s.id)] !== undefined).length
-  const weekNext = (n: number) => PATH.findIndex((s) => stages[stageKey(n, s.id)] === undefined)
-  return { stages, next, weekDone, weekNext }
-}
-
-function WeekBar({ n }: { n: number }) {
-  const { stages } = useProgress()
-  return (
-    <div className="segments tall" aria-hidden="true">
-      {STAGES.map((s) => (
-        <i key={s.id} className={stages[stageKey(n, s.id)] !== undefined ? 'done' : ''} />
-      ))}
-    </div>
-  )
-}
-
-function Learn({ open, openWeek }: { open: (week: number, stage: number) => void; openWeek: (week: number) => void }) {
-  const { next, weekDone, weekNext } = useNext()
-  return (
-    <>
-      {!next && (
-        <section className="hero">
-          <h1>All {WEEKS.length} weeks complete. Go dance.</h1>
-        </section>
-      )}
-      {WEEKS.map((w) => {
-        const done = weekDone(w.n)
-        const finished = weekNext(w.n) === -1
-        return (
-          <section key={w.n} className="week-card">
-            <p className="eyebrow">
-              Week {w.n} · {done} of {STAGES.length}
-            </p>
-            <h2>{w.title}</h2>
-            <p className="muted">{w.tagline}</p>
-            <WeekBar n={w.n} />
-            <div className="card-actions">
-              <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
-                {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
-              </button>
-              <button className="btn" onClick={() => open(w.n, FINALE_I)}>
-                Play Game 🕹️
-              </button>
-            </div>
-          </section>
-        )
-      })}
-      <StartOver />
-    </>
-  )
-}
-
-function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) => void }) {
-  const { stages, weekDone, weekNext } = useNext()
-  const w = WEEKS[n - 1]
-  const upNext = weekNext(n)
-  return (
-    <>
-      <section className="week">
-        <header>
-          <p className="eyebrow">
-            Week {w.n} of {WEEKS.length} · {weekDone(w.n)} of {STAGES.length} stages complete
-          </p>
-          <h1>{w.title}</h1>
-          <p className="muted">{w.tagline}</p>
-        </header>
-        <WeekBar n={w.n} />
-        <div className="goals">
-          <h3>What you will be able to do</h3>
-          <ul>
-            <li>{w.movementObjective}</li>
-            <li>{w.wcsObjective}</li>
-            <li>{w.socialObjective}</li>
-          </ul>
-        </div>
-        {upNext !== -1 && (
-          <button className="btn primary big" onClick={() => open(w.n, upNext)}>
-            {upNext === FINALE_I ? 'Finish the week' : upNext === 0 ? 'Start' : 'Continue'}: {PATH[upNext].name}
-          </button>
-        )}
-        <ol className="path">
-          {PATH.map((s, i) => {
-            const score = stages[stageKey(w.n, s.id)]
-            const isNext = upNext === i
-            return (
-              <li key={s.id}>
-                <button className={`stop ${score !== undefined ? 'done' : ''} ${isNext ? 'next' : ''}`} onClick={() => open(w.n, i)}>
-                  <span className="stop-n">{score !== undefined ? '✓' : i === FINALE_I ? '♪' : i + 1}</span>
-                  <span className="stop-text">
-                    <b>{s.name}</b>
-                    <small>{s.instruction}</small>
-                  </span>
-                  {score !== undefined ? <Stars score={score} /> : isNext ? <span className="stop-go">Up next</span> : null}
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-    </>
   )
 }

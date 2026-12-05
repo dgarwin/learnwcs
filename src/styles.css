@@ -1027,3 +1027,141 @@ h2.moment {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* ☰ menu: a drawer from the left */
+.menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.55);
+}
+.menu {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(86vw, 360px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  background: var(--floor);
+  border-right: 2px solid var(--floor-3);
+}
+.menu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.menu-weeks {
+  display: grid;
+  gap: 8px;
+}
+.menu-week {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--floor-2);
+  border: 2px solid transparent;
+}
+.menu-week.now {
+  border-color: var(--up);
+}
+.menu-week small {
+  color: var(--muted);
+}
+.seg-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--floor-2);
+}
+.seg-toggle button {
+  padding: 10px;
+  border-radius: 999px;
+  background: none;
+  border: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.seg-toggle button.on {
+  background: var(--chalk);
+  color: var(--floor);
+}
+.menu-foot {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+}
+.menu .credit {
+  margin-top: 0;
+}
+
+/* Game home */
+.game-page {
+  gap: 20px;
+}
+.week-done {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  padding: 22px 16px;
+  border-radius: 18px;
+  background: var(--floor-2);
+}
+.week-done .stack {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.sections {
+  display: grid;
+  gap: 10px;
+}
+.section {
+  border-radius: var(--r);
+  background: var(--floor-2);
+  border: 2px solid transparent;
+}
+.section.now {
+  border-color: var(--up);
+}
+.section summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.section summary::-webkit-details-marker {
+  display: none;
+}
+.section.done .stop-n {
+  background: var(--follow);
+  border-color: var(--follow);
+  color: var(--floor);
+}
+.section.now .stop-n {
+  background: var(--up);
+  border-color: var(--up);
+  color: var(--floor);
+}
+.section-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+.section-step {
+  display: grid;
+  gap: 8px;
+}
+.section-step h4 {
+  font: 800 1.1rem/1.2 var(--display);
+}

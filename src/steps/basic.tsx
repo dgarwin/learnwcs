@@ -75,7 +75,7 @@ export function BeatDemo() {
 }
 
 /** Defines the words that first come up on this step. */
-function NewWords({ terms }: { terms?: Term[] }) {
+export function NewWords({ terms }: { terms?: Term[] }) {
   if (!terms?.length) return null
   const patterns = terms.every((t) => t.pattern)
   return (

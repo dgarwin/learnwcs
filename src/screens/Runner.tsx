@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { groove } from '../audio/engine'
 import { useProgress, useStore } from '../state/store'
 import type { Step } from '../content/types'
@@ -9,9 +9,8 @@ interface Props {
   title: string
   steps: Step[]
   bpm: number
-  onExit: () => void
-  /** Leave for the previous activity. Shown as the back button on the first step. */
-  onBack?: () => void
+  /** The ☰ menu, shown top left. */
+  menu: ReactNode
   /** Step to open on; -1 means the last step, as when coming back from the next activity. */
   startAt?: number
   /** Told whenever the current step changes, so it can be saved. */
@@ -21,7 +20,7 @@ interface Props {
 }
 
 /** Plays a list of steps one after another and reports the average score. */
-export function Runner({ title, steps, bpm, onExit, onBack, startAt = 0, onStep, onFinish, onWords }: Props) {
+export function Runner({ title, steps, bpm, menu, startAt = 0, onStep, onFinish, onWords }: Props) {
   const first = startAt < 0 ? steps.length - 1 : Math.min(startAt, steps.length - 1)
   const [i, setStep] = useState(first)
   // Steps skipped over by opening part-way through count as done.
@@ -37,23 +36,11 @@ export function Runner({ title, steps, bpm, onExit, onBack, startAt = 0, onStep,
     setScores(next)
     setI(i + 1)
   }
-  const back = () => {
-    if (i === 0) return onBack?.()
-    setScores(scores.slice(0, -1))
-    setI(i - 1)
-  }
   const common = { bpm, onDone: done, onWords }
   return (
     <div className="runner">
       <header className="runner-top">
-        <button className="icon-btn" onClick={onExit} aria-label="Home: back to the path" title="Home">
-          <HomeIcon />
-        </button>
-        {(i > 0 || onBack) && (
-          <button className="icon-btn" onClick={back} aria-label={i > 0 ? 'Go back one step' : 'Go back to the last activity'}>
-            ←
-          </button>
-        )}
+        {menu}
         <div className="runner-meta">
           <span>{title}</span>
           <div className="segments" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={i}>
@@ -87,15 +74,6 @@ export function Stars({ score }: { score: number }) {
         </i>
       ))}
     </span>
-  )
-}
-
-export function HomeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 11l9-7 9 7" />
-      <path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5" />
-    </svg>
   )
 }
 

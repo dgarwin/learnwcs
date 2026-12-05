@@ -1146,12 +1146,18 @@ class Game {
 
 const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' }
 
-export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
+export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> & { onMoment?: (i: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const game = useRef<Game | null>(null)
   const [ui, setUi] = useState<Ui>(EMPTY_UI)
   useStopGrooveOnUnmount()
   useWakeLock(!ui.title)
+  // Tell the page which of the seven moments is on screen.
+  const moment = /^(\d)\/7/.exec(ui.banner)?.[1]
+  useEffect(() => {
+    if (moment) onMoment?.(Number(moment) - 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moment])
 
   useEffect(() => {
     const g = new Game(canvas.current!, step.role === 'leader', step.week, setUi)
