@@ -768,6 +768,13 @@ h2.moment {
   user-select: none;
   -webkit-user-select: none;
 }
+.gb-finish {
+  width: 100%;
+  max-width: 480px;
+}
+.gba-controls[hidden] {
+  display: none;
+}
 .gba-screen {
   position: relative;
   width: 100%;

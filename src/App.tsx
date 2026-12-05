@@ -49,9 +49,12 @@ export default function App() {
   }
 
   if (view.name === 'done') {
-    const finale = view.stage === FINALE_I
+    // Stages of this week not done yet: the run-through only completes the week once they are.
+    const left = PATH.map((s, i) => ({ s, i })).filter(({ s }) => progress.stages[stageKey(view.week, s.id)] === undefined)
+    const finale = view.stage === FINALE_I && left.length === 0
+    const gap = view.stage === FINALE_I && left.length > 0 ? left[0] : null
     const nextWeek = finale ? view.week + 1 : view.week
-    const hasNext = nextWeek <= WEEKS.length
+    const hasNext = gap ? true : finale ? nextWeek <= WEEKS.length : true
     return (
       <div className="runner">
         <header className="runner-top">
@@ -64,15 +67,20 @@ export default function App() {
         </header>
         <main className="runner-body">
           <div className="step finish">
-            <p className="eyebrow">{finale ? `Week ${view.week} of ${WEEKS.length}` : `Week ${view.week} · stage ${view.stage + 1} of ${STAGES.length}`}</p>
-            <h2>{finale ? `Week ${view.week} complete` : `${PATH[view.stage].name} done`}</h2>
+            <p className="eyebrow">{view.stage === FINALE_I ? `Week ${view.week} of ${WEEKS.length}` : `Week ${view.week} · stage ${view.stage + 1} of ${STAGES.length}`}</p>
+            <h2>{finale ? `Week ${view.week} complete` : gap ? 'Social dance done' : `${PATH[view.stage].name} done`}</h2>
             <Stars score={view.score} />
             {finale && <p className="lede">You can now {WEEKS[view.week - 1].wcsObjective.replace(/^./, (c) => c.toLowerCase())}</p>}
             {view.stage === FINALE_I - 1 && <p className="lede">All seven stages done. One thing left this week: put them together in a social dance.</p>}
+            {gap && (
+              <p className="lede">
+                To finish week {view.week}, you still have {left.length === 1 ? 'one stage' : `${left.length} stages`} to do: {left.map((x) => x.s.name).join(', ')}.
+              </p>
+            )}
             <div className="step-foot stack">
               {hasNext && (
-                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: finale ? 0 : view.stage + 1, step: 0 })}>
-                  {finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
+                <button className="btn primary" onClick={() => setView({ name: 'lesson', week: nextWeek, stage: gap ? gap.i : finale ? 0 : view.stage + 1, step: 0 })}>
+                  {gap ? `Next: ${gap.s.name}` : finale ? `Start week ${nextWeek}` : `Next: ${PATH[view.stage + 1].name}`}
                 </button>
               )}
               <button className="btn" onClick={() => setView({ name: 'week', week: view.week })}>

@@ -3,12 +3,14 @@
 // Everything is drawn in code: no image files, no copied characters.
 //
 // The script walks through the seven moments of a social dance. Each one
-// shows that week's prompt in a text box and, where it fits, asks the player
-// to do the thing: talk to someone, walk out, find a free slot, keep time.
+// shows that week's prompt in a text box, then has the player do what the
+// prompt says: name a feeling, ask, walk out, find a free slot, sink and rise
+// with the beat, lead or follow that week's patterns, speeds or arm heights.
 import { useEffect, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
 import { useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import type { StepProps } from './basic'
+import { WEEKS, shuffle } from '../content/curriculum'
 
 const T = 16
 const COLS = 15
@@ -56,7 +58,12 @@ interface Actor {
   pal: Pal
   steps: number
   sit?: boolean
+  /** Pixels to sink (+) or rise (-) until `liftUntil`. */
+  lift?: number
+  liftUntil?: number
 }
+type Key = Dir | 'A' | 'B'
+const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right: '→' }
 
 const LEAD: Pal = { skin: '#f1c27d', hair: '#3a2418', shirt: '#ff7a66', pants: '#2b2d5c' }
 const FOLLOW: Pal = { skin: '#c68642', hair: '#1d1a2e', shirt: '#3fd6c4', pants: '#3b2a4a' }
@@ -233,6 +240,13 @@ class Game {
   ui: Ui = { ...EMPTY_UI }
   push: (ui: Ui) => void
   private aWaiters: (() => void)[] = []
+  private keyWaiters: ((k: Key) => void)[] = []
+  /** While set, gets every key press the script is not waiting on. */
+  keyHandler: ((k: Key) => void) | null = null
+  /** Steps per two beats, per dancer, while footwork is on show. */
+  speed = new Map<Actor, number>()
+  armHigh = false
+  spinning: Actor | null = null
   private frameWaiters: { test: () => boolean; done: () => void }[] = []
   private dialog: { pages: string[]; page: number; shown: number; done: () => void } | null = null
   private menuDone: ((i: number) => void) | null = null
@@ -265,6 +279,66 @@ class Game {
   // ---- script helpers
   nextA() {
     return new Promise<void>((r) => this.aWaiters.push(r))
+  }
+  nextKey() {
+    return new Promise<Key>((r) => this.keyWaiters.push(r))
+  }
+  private emit(k: Key) {
+    if (this.keyWaiters.length) this.keyWaiters.splice(0).forEach((r) => r(k))
+    else this.keyHandler?.(k)
+  }
+  /** Where the music is: is the nearest beat a boom, and is the press close enough to it? */
+  beat() {
+    const pos = groove.position()
+    const nb = Math.round(pos)
+    const off = Math.abs(pos - nb) * groove.spb * 1000
+    return { boom: ((nb % 2) + 2) % 2 === 0, ok: off < 200 }
+  }
+  /** Resolves on the next boom. */
+  untilBoom() {
+    const target = Math.floor(groove.position() / 2) * 2 + 2
+    return this.until(() => groove.position() >= target)
+  }
+  /** Waits for one of `keys` pressed on a boom. Anything off the boom gets a gentle note. */
+  async onBoom(keys: Key[]): Promise<Key> {
+    for (;;) {
+      const k = await this.nextKey()
+      if (!keys.includes(k)) continue
+      const { boom, ok } = this.beat()
+      if (boom && ok) return k
+      this.toast(!ok ? 'Wait for the BOOM, then go.' : 'That was the tick. Leaders go on the BOOM.')
+    }
+  }
+  /** The player keeps moving `d` for `tiles` while they hold it; letting go early gets a nudge. */
+  async hold(a: Actor, d: Dir, tiles: number, nag: string) {
+    for (let i = 0; i < tiles; i++) {
+      const start = performance.now()
+      let nagged = false
+      await this.until(() => {
+        if (a.t < 1) return false
+        if (this.held === d) return true
+        if (!nagged && i > 0 && performance.now() - start > 600) {
+          nagged = true
+          this.toast(nag)
+        }
+        return false
+      })
+      this.step(a, d)
+    }
+    await this.until(() => a.t >= 1)
+  }
+  /** Picks until the right answer, saying why the others miss. */
+  async insist(question: string, options: string[], why: string[]) {
+    for (;;) {
+      await this.say(question)
+      const i = await this.choose(options)
+      if (!why[i]) return i
+      await this.say(why[i])
+    }
+  }
+  sink(a: Actor, by: number) {
+    a.lift = by
+    a.liftUntil = performance.now() + 260
   }
   until(test: () => boolean) {
     return new Promise<void>((done) => this.frameWaiters.push({ test, done }))
@@ -309,6 +383,10 @@ class Game {
   }
 
   // ---- input
+  pressB() {
+    if (this.ui.title || this.ui.end || this.ui.menu || this.dialog) return this.pressA()
+    this.emit('B')
+  }
   pressA() {
     if (this.ui.title || this.ui.end) {
       this.aWaiters.splice(0).forEach((r) => r())
@@ -340,6 +418,7 @@ class Game {
       return
     }
     this.aWaiters.splice(0).forEach((r) => r())
+    this.emit('A')
   }
   pick(i: number) {
     if (!this.ui.menu) return
@@ -354,6 +433,7 @@ class Game {
       return
     }
     this.held = d
+    if (!this.dialog) this.emit(d)
   }
   release(d?: Dir) {
     if (!d || this.held === d) this.held = null
@@ -429,6 +509,7 @@ class Game {
     this.draw(now)
     // Lets automated checks see where the player stands.
     this.ctx.canvas.dataset.player = `${this.player.x},${this.player.y}`
+    this.ctx.canvas.dataset.beat = groove.playing ? groove.position().toFixed(3) : ''
     this.raf = requestAnimationFrame(this.loop)
   }
 
@@ -482,11 +563,37 @@ class Game {
     for (const a of [this.player, this.partner, ...this.npcs]) {
       const ax = px(a)
       const ay = py(a)
-      const frame = a.t < 1 ? (a.steps % 2 ? 1 : 2) : 0
-      sprites.push({ y: ay, f: () => drawPerson(c, ax, ay - 2, a.dir, frame, a.pal, a.sit) })
+      const sp = this.speed.get(a)
+      const frame = a.t < 1 ? (a.steps % 2 ? 1 : 2) : sp ? (Math.floor((pos * sp) / 2) % 2 ? 1 : 2) : 0
+      const lift = a.liftUntil && now < a.liftUntil ? (a.lift ?? 0) : 0
+      const dir = this.spinning === a ? (['down', 'left', 'up', 'right'] as Dir[])[Math.floor(now / 110) % 4] : a.dir
+      sprites.push({ y: ay, f: () => drawPerson(c, ax, ay - 2 + lift, dir, frame, a.pal, a.sit) })
+      if (sp)
+        sprites.push({
+          y: 999,
+          f: () => {
+            for (let i = 0; i < sp; i++) {
+              c.fillStyle = '#141018'
+              c.fillRect(ax + 8 - sp * 2 + i * 4 - 1, ay + 14, 4, 4)
+              c.fillStyle = '#ffc94a'
+              c.fillRect(ax + 8 - sp * 2 + i * 4, ay + 15, 2, 2)
+            }
+          },
+        })
     }
     sprites.sort((s1, s2) => s1.y - s2.y).forEach((s) => s.f())
-    if (this.holding) this.arm(px(this.player) + 8, py(this.player) + 7, px(this.partner) + 8, py(this.partner) + 7)
+    if (this.holding) {
+      const x1 = px(this.player) + 8
+      const y1 = py(this.player) + 7
+      const x2 = px(this.partner) + 8
+      const y2 = py(this.partner) + 7
+      if (this.armHigh) {
+        // hands joined up above the heads
+        const top = Math.min(y1, y2) - 14
+        this.arm(x1, y1, (x1 + x2) / 2, top)
+        this.arm((x1 + x2) / 2, top, x2, y2)
+      } else this.arm(x1, y1, x2, y2)
+    }
     // DJ behind the booth
     drawPerson(c, 8 * T, T - 8 + (beat % 2 ? -1 : 0), 'down', 0, NPCS[0])
     drawBooth(c, beat)
@@ -528,9 +635,19 @@ class Game {
     this.set({ title: false })
     if (this.dead) return
 
+    const wk = WEEKS[week - 1]
+    const lead = this.isLeader ? p : q
+    const fol = this.isLeader ? q : p
+
     // 1. Waiting at the edge of the floor
     b(0)
     await this.say(moments[0].line)
+    if (week === 4)
+      await this.insist('Quick check before you ask anyone:', ['Fresh shirt, clean hands, mint', 'Straight off the floor, as is'], ['', 'Your partners will thank you for a quick freshen-up. Try again.'])
+    await this.say(`One word for how ${wk.yours} feels right now?`)
+    const feel = shuffle(wk.feel).slice(0, 4)
+    const word = feel[await this.choose(feel)]
+    await this.say(`“${word}.” Noticed. That’s all it takes.`)
 
     // 2. Asking, or being asked
     b(1)
@@ -570,6 +687,15 @@ class Game {
       await this.say('LEADER: Great, let’s go!')
     }
 
+    if (week === 2) {
+      await this.say('How is your partner standing?')
+      await this.choose(['Tall', 'Leaning', 'Twisted', 'Relaxed'])
+      await this.say('Nice noticing. Torsos tell you a lot.')
+    }
+    if (week === 3) await this.insist('Where are you looking?', ['At them', 'At the floor'], ['', 'The floor will still be there. Look at the person.'])
+    if (week === 4)
+      await this.insist('Offer your hand:', ['Relaxed arm, open hand', 'Stiff arm, straight out', 'Limp and floppy'], ['', 'Ease off. A relaxed arm feels friendlier.', 'Give it a little tone, like you mean it.'])
+
     // 3. Walking out together
     b(2)
     await this.say(moments[2].line)
@@ -583,7 +709,7 @@ class Game {
 
     // 4. Finding a spot
     b(3)
-    await this.say(moments[3].line)
+    await this.say(week === 2 ? moments[3].line : 'First, find a spot with room to dance.')
     this.goalLane = true
     this.set({ hint: 'Find the free slot, the sparkly lane in line with the other couples.' })
     this.free = true
@@ -593,60 +719,357 @@ class Game {
     this.goalLane = false
     this.following = false
     this.set({ hint: '' })
-    await this.fadeTo(1)
-    const lead = this.isLeader ? p : q
-    const fol = this.isLeader ? q : p
-    Object.assign(lead, { x: FREE, y: 7, fx: FREE, fy: 7, t: 1, dir: 'up' as Dir })
-    Object.assign(fol, { x: FREE, y: 5, fx: FREE, fy: 5, t: 1, dir: 'down' as Dir })
-    await this.fadeTo(0)
+
+    await this.reset()
+
+    if (week === 2) await this.say('Lined up with the couples next to you. Nobody’s paths will cross.')
+    else if (week === 3) {
+      await this.say(moments[3].line)
+      await this.walkInPlace()
+    } else {
+      await this.say(moments[3].line)
+      await this.sinkRise()
+    }
 
     // 5. First touch
     b(4)
     this.holding = true
     groove.blip(undefined, 1320)
     await this.say(moments[4].line)
+    if (week === 1) {
+      if (this.isLeader) await this.insist('Before anything else:', ['“Is this comfortable?”', 'Squeeze tighter', 'Just start dancing'], ['', 'Gentle! Check in with them instead.', 'Check in first. It takes one second.'])
+      else {
+        await this.say('LEADER: Is this comfortable?')
+        const i = await this.choose(['“Yes, feels good!”', '“A little lighter, please.”'])
+        await this.say(i ? 'LEADER: Sure! (Their grip softens.) Saying so is always welcome.' : 'LEADER: Great!')
+      }
+    }
+    if (week === 2) {
+      p.dir = this.isLeader ? 'left' : 'right'
+      const want: Dir = this.isLeader ? 'up' : 'down'
+      this.set({ hint: `Turn chest to chest with your partner: press ${ARROW[want]}.` })
+      while ((await this.nextKey()) !== want) this.toast('Turn to face your partner.')
+      p.dir = want
+      this.set({ hint: '' })
+    }
+    if (week === 3) await this.insist('Eyes up. Where are you looking?', ['At my partner', 'At my feet'], ['', 'Your feet know the way. Eyes on your partner.'])
+    if (week === 4) {
+      if (this.isLeader) await this.insist('Where do the hands start?', ['Low, near the waist', 'High, above the head'], ['', 'Start low, near the waist. High comes later.'])
+      else await this.insist('Your arm feels…', ['Toned, ready', 'Floppy', 'Locked tight'], ['', 'Give it a little tone so you can feel the lead.', 'Soften it. Toned, not tense.'])
+    }
 
-    // 6. First steps together: keep time with the boom
+    // 6. Moving together: this week's thing
     b(5)
     await this.say(moments[5].line)
-    await this.say(this.isLeader ? 'Leaders initiate movement on the down beat. Press A on each BOOM to lead a step.' : 'Your leader initiates movement on the down beat. Press A on each BOOM to go with them.')
-    let hits = 0
-    let away = false
-    this.set({ hint: 'Press A on the BOOM. 3 to go.' })
-    while (hits < 3 && !this.dead) {
-      await this.nextA()
-      const pos = groove.position()
-      const nb = Math.round(pos)
-      const off = Math.abs(pos - nb) * groove.spb * 1000
-      if (nb % 2 === 0 && off < 180) {
-        hits++
-        groove.blip(undefined, 1500)
-        this.step(fol, away ? 'down' : 'up')
-        fol.dir = 'down'
-        away = !away
-        this.set({ hint: hits < 3 ? `Nice! ${3 - hits} to go.` : 'You’re dancing!' })
-      } else this.toast(nb % 2 ? 'That was the tick. Wait for the BOOM.' : 'Close! Right on the BOOM.')
-    }
-    await this.until(() => fol.t >= 1)
-    if (away) {
-      this.step(fol, 'down')
-      fol.dir = 'down'
-      await this.until(() => fol.t >= 1)
-    }
+    if (week === 1) await (this.isLeader ? this.lead1() : this.follow1())
+    if (week === 2) await (this.isLeader ? this.lead2() : this.follow2())
+    if (week === 3) await (this.isLeader ? this.lead3() : this.follow3())
+    if (week === 4) await (this.isLeader ? this.lead4() : this.follow4())
     this.set({ hint: '' })
 
     // 7. Stretching away
     b(6)
-    this.step(fol, 'up')
-    await this.until(() => fol.t >= 1)
-    this.step(fol, 'up')
-    fol.dir = 'down'
-    await this.until(() => fol.t >= 1)
-    fol.dir = 'down'
     await this.say(moments[6].line)
+    if (week === 2 && this.isLeader)
+      await this.insist('Before you send them back:', ['Glance past them: is the slot clear?', 'Send them back without looking'], ['', 'Look first. Someone could be dancing behind them.'])
+    if (week === 4) {
+      if (this.isLeader) {
+        this.armHigh = true
+        this.set({ hint: 'Lower the hands as you settle: press B.' })
+        while ((await this.nextKey()) !== 'B') this.toast('Press B to lower the hands.')
+      } else await this.wait(500)
+      this.armHigh = false
+      this.set({ hint: '' })
+    }
+    await this.stretch(lead, fol)
+    if (week === 3) await this.insist('Still looking at your partner?', ['Yes, eyes up', 'Checking my feet'], ['', 'Eyes up! Your feet are doing fine.'])
+    if (week === 4) {
+      await this.insist('The song ends.', ['“Thank you!”', 'Walk off without a word'], ['', 'A quick thank you goes a long way.'])
+      await this.insist('Before the next dance:', ['Grab my towel', 'Straight on, dripping'], ['', 'Towel off first. Your next partner will notice.'])
+    }
+    this.holding = false
     await this.say(`That’s a whole social dance. Week ${week}, done!`)
     this.set({ end: true, banner: '' })
     await this.nextA()
+  }
+
+  /** Puts the couple at the two ends of the free slot, leader at the bottom. */
+  async reset() {
+    await this.fadeTo(1)
+    const lead = this.isLeader ? this.player : this.partner
+    const fol = this.isLeader ? this.partner : this.player
+    Object.assign(lead, { x: FREE, y: 7, fx: FREE, fy: 7, t: 1, dir: 'up' as Dir })
+    Object.assign(fol, { x: FREE, y: 5, fx: FREE, fy: 5, t: 1, dir: 'down' as Dir })
+    this.armHigh = false
+    this.spinning = null
+    await this.fadeTo(0)
+  }
+
+  /** Sink on the boom (A), rise on the tick (B), four in a row. */
+  async sinkRise() {
+    let streak = 0
+    const hint = () => this.set({ hint: `A on the BOOM to sink. B on the TICK to rise. ${4 - streak} to go.` })
+    hint()
+    while (streak < 4 && !this.dead) {
+      const k = await this.nextKey()
+      if (k !== 'A' && k !== 'B') continue
+      const { boom, ok } = this.beat()
+      if (ok && (k === 'A') === boom) {
+        streak++
+        for (const a of [this.player, this.partner]) this.sink(a, k === 'A' ? 2 : -2)
+        groove.blip(undefined, k === 'A' ? 700 : 1500)
+        hint()
+      } else {
+        streak = 0
+        this.toast(!ok ? 'Listen for the beat, then press.' : boom ? 'That was the BOOM: A to sink.' : 'That was the TICK: B to rise.')
+        hint()
+      }
+    }
+    this.set({ hint: '' })
+  }
+
+  /** Walk, walk: one step in place on every beat, boom or tick. */
+  async walkInPlace() {
+    let n = 0
+    const hint = () => this.set({ hint: `Step in place on every beat: press A on each BOOM and TICK. ${6 - n} to go.` })
+    hint()
+    while (n < 6 && !this.dead) {
+      if ((await this.nextKey()) !== 'A') continue
+      if (this.beat().ok) {
+        n++
+        this.player.steps++
+        this.sink(this.player, 1)
+        hint()
+      } else {
+        n = 0
+        this.toast('Step on the beat. Listen: boom, tick.')
+        hint()
+      }
+    }
+    this.set({ hint: '' })
+  }
+
+  /** Followers keep moving: the follower travels `tiles` along the slot. */
+  async travel(fol: Actor, d: Dir, tiles: number) {
+    if (fol === this.player) {
+      this.set({ hint: `Hold ${ARROW[d]} and keep moving until something changes it.` })
+      await this.hold(fol, d, tiles, 'Keep moving! Followers keep going until something changes it.')
+    } else await this.walk(fol, Array(tiles).fill(d))
+    fol.dir = fol.y < (this.isLeader ? this.player : this.partner).y ? 'down' : 'up'
+  }
+
+  // Week 1: leaders initiate on a boom, followers keep moving.
+  async lead1() {
+    const q = this.partner
+    this.set({ hint: 'Press ↓ on a BOOM to draw your partner toward you.' })
+    await this.onBoom(['down'])
+    this.sink(this.player, 2)
+    await this.travel(q, 'down', 1)
+    this.set({ hint: 'They keep moving until you change it. Press ↑ on a BOOM to send them back.' })
+    await this.onBoom(['up'])
+    await this.travel(q, 'up', 2)
+  }
+  async follow1() {
+    const lead = this.partner
+    this.set({ hint: 'Wait for your leader. They go on a BOOM.' })
+    await this.untilBoom()
+    this.sink(lead, 2)
+    this.toast('Your leader draws you in!')
+    await this.travel(this.player, 'down', 1)
+    this.set({ hint: 'Here you are. Wait for the next lead.' })
+    await this.untilBoom()
+    this.toast('They send you back!')
+    await this.travel(this.player, 'up', 2)
+  }
+
+  // Week 2: step off the slot or stay in it.
+  async pass(side: Dir | null, under: boolean) {
+    const lead = this.isLeader ? this.player : this.partner
+    const fol = this.isLeader ? this.partner : this.player
+    if (!side) {
+      // Sugar push: in toward the leader, then back out.
+      await this.travel(fol, 'down', 1)
+      if (fol === this.player) this.set({ hint: 'Your leader stayed in the slot. Wait for them to send you back.' })
+      await this.untilBoom()
+      await this.travel(fol, 'up', 1)
+      return
+    }
+    await this.walk(lead, [side])
+    lead.dir = 'up'
+    if (under) this.armHigh = true
+    if (under) this.spinning = fol
+    await this.travel(fol, 'down', 3)
+    this.spinning = null
+    fol.dir = 'up'
+    await this.walk(lead, [side === 'left' ? 'right' : 'left'])
+    lead.dir = 'down'
+    await this.wait(400)
+  }
+  async lead2() {
+    const names: Record<string, string> = { right: 'Left Side Pass', left: 'Right Side Pass', A: 'Sugar Push' }
+    const left = new Set(['right', 'left', 'A'])
+    while (left.size && !this.dead) {
+      const opts = [left.has('right') && '→ step off right', left.has('left') && '← step off left', left.has('A') && 'A stay in the slot'].filter(Boolean)
+      this.set({ hint: `On a BOOM: ${opts.join(' · ')}` })
+      const k = await this.onBoom(['right', 'left', 'A'])
+      this.set({ hint: '' })
+      await this.pass(k === 'A' ? null : (k as Dir), false)
+      await this.say(`${names[k]}!${left.has(k) ? '' : ' (You did that one already.)'}`)
+      left.delete(k)
+      await this.reset()
+    }
+  }
+  async follow2() {
+    for (const side of shuffle<Dir | null>(['right', 'left', null])) {
+      this.set({ hint: 'Watch your leader. Take whichever path they leave open.' })
+      await this.untilBoom()
+      if (side) {
+        this.toast(`They stepped off to the ${side === 'right' ? 'right' : 'left'}: the slot is open!`)
+        await this.pass(side, false)
+        await this.say(side === 'right' ? 'Left Side Pass!' : 'Right Side Pass!')
+      } else {
+        this.toast('They stayed in the slot: come in, then back out.')
+        await this.pass(null, false)
+        await this.say('Sugar Push!')
+      }
+      await this.reset()
+    }
+  }
+
+  // Week 3: change step speed (leaders), match it (followers).
+  async lead3() {
+    const lead = this.player
+    const fol = this.partner
+    this.speed.set(lead, 2)
+    this.speed.set(fol, 2)
+    for (const [target, label] of [
+      [3, 'Speed up to a triple'],
+      [4, 'Speed up to a quad'],
+      [3, 'Slow back to a triple'],
+      [2, 'Back to walks'],
+    ] as [number, string][]) {
+      this.set({ hint: `${label}: press ${target > this.speed.get(lead)! ? '↑' : '↓'} on a BOOM.` })
+      const want: Dir = target > this.speed.get(lead)! ? 'up' : 'down'
+      await this.onBoom([want])
+      this.speed.set(lead, target)
+      await this.untilBoom()
+      this.speed.set(fol, target)
+      this.toast('Your partner felt it and matched you.')
+      await this.wait(600)
+    }
+    this.speed.clear()
+  }
+  async follow3() {
+    const lead = this.partner
+    const me = this.player
+    this.speed.set(lead, 2)
+    this.speed.set(me, 2)
+    for (const target of [3, 2, 4, 2]) {
+      this.set({ hint: 'Keep the speed you have. Watch your leader’s feet.' })
+      this.keyHandler = (k) => (k === 'up' || k === 'down') && this.toast('Hold your speed until you feel theirs change.')
+      await this.untilBoom()
+      await this.untilBoom()
+      this.keyHandler = null
+      this.speed.set(lead, target)
+      while (this.speed.get(me) !== target && !this.dead) {
+        const want: Dir = target > this.speed.get(me)! ? 'up' : 'down'
+        this.set({ hint: `Their speed changed! Match it: ${want === 'up' ? '↑ faster' : '↓ slower'}.` })
+        const k = await this.nextKey()
+        if (k === want) this.speed.set(me, this.speed.get(me)! + (want === 'up' ? 1 : -1))
+        else if (k === 'up' || k === 'down') this.toast('Look at their feet: count the dots.')
+      }
+      groove.blip(undefined, 1500)
+      this.toast('Matched!')
+    }
+    this.speed.clear()
+  }
+
+  // Week 4: hands high means pass under, low means pass beside.
+  async lead4() {
+    const done = new Set<string>()
+    while (done.size < 2 && !this.dead) {
+      const need = ['left', 'right'].filter((d) => !done.has(d))
+      this.set({ hint: `${need.includes('left') ? 'Right Side Under' : 'Left Side Under'}: A lifts the hands high, then ${need.includes('left') ? '←' : '→'} on a BOOM.` })
+      for (;;) {
+        const k = await this.nextKey()
+        if (k === 'A' || k === 'B') {
+          this.armHigh = k === 'A'
+          continue
+        }
+        if (k !== 'left' && k !== 'right') continue
+        const { boom, ok } = this.beat()
+        if (!boom || !ok) {
+          this.toast('Wait for the BOOM, then step off.')
+          continue
+        }
+        this.set({ hint: '' })
+        const high = this.armHigh
+        await this.pass(k, high)
+        if (high) {
+          done.add(k)
+          await this.say(k === 'left' ? 'Right Side Under!' : 'Left Side Under!')
+        } else await this.say('Hands stayed low, so they passed beside you. Press A to lift them high first.')
+        break
+      }
+      await this.reset()
+    }
+  }
+  async follow4() {
+    for (const [side, high] of [
+      ['left', true],
+      ['right', false],
+      ['right', true],
+    ] as [Dir, boolean][]) {
+      this.set({ hint: 'Watch the joined hands.' })
+      await this.untilBoom()
+      this.armHigh = high
+      await this.walk(this.partner, [side])
+      this.partner.dir = 'up'
+      this.set({ hint: high ? 'Hands went high!' : 'Hands stayed low.' })
+      let turn = false
+      for (;;) {
+        const k = await this.nextKey()
+        if (k === 'A') {
+          if (high) {
+            turn = true
+            this.toast('Ready to turn under. Now go: ↓')
+          } else this.toast('Hands are low: just pass beside them with ↓.')
+        } else if (k === 'down') {
+          if (high && !turn) this.toast('Hands are high: press A to turn under first.')
+          else break
+        }
+      }
+      this.spinning = turn ? this.player : null
+      this.step(this.player, 'down')
+      await this.travel(this.player, 'down', 2)
+      this.spinning = null
+      this.player.dir = 'up'
+      await this.walk(this.partner, [side === 'left' ? 'right' : 'left'])
+      this.partner.dir = 'down'
+      await this.say(high ? (side === 'left' ? 'Right Side Under!' : 'Left Side Under!') : 'Left Side Pass, beside the hands.')
+      await this.reset()
+    }
+  }
+
+  /** Let the space between you grow, then settle. */
+  async stretch(lead: Actor, fol: Actor) {
+    if (this.isLeader) {
+      this.set({ hint: 'Press ↓ on a BOOM to stretch away.' })
+      await this.onBoom(['down'])
+      this.step(lead, 'down')
+      await this.walk(fol, ['up'])
+      lead.dir = 'up'
+    } else {
+      await this.untilBoom()
+      this.step(lead, 'down')
+      await this.until(() => lead.t >= 1)
+      lead.dir = 'up'
+      await this.travel(fol, 'up', 1)
+    }
+    fol.dir = 'down'
+    this.set({ hint: '' })
+    this.toast('Stretched apart. Settle.')
+    await this.wait(900)
   }
 
   faceEachOther() {
@@ -682,7 +1105,10 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
       if (KEYS[e.key]) {
         e.preventDefault()
         g.press(KEYS[e.key])
-      } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'z' || e.key === 'x') {
+      } else if (e.key === 'x' || e.key === 'Backspace') {
+        e.preventDefault()
+        if (!e.repeat) g.pressB()
+      } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'z') {
         e.preventDefault()
         if (!e.repeat) g.pressA()
       }
@@ -750,11 +1176,16 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
           <div className="gb-title" {...a}>
             <b>DANCE COMPLETE!</b>
             <span>★ ★ ★</span>
-            <i>PRESS A</i>
+            <i>PRESS A TO FINISH WEEK {step.week}</i>
           </div>
         )}
       </div>
-      <div className="gba-controls">
+      {ui.end && (
+        <button className="btn primary big gb-finish" onClick={() => g()?.pressA()}>
+          Finish week {step.week}
+        </button>
+      )}
+      <div className="gba-controls" hidden={ui.end}>
         <div className="dpad" aria-label="Direction pad">
           <button className="up" aria-label="Up" {...pad('up')} />
           <button className="left" aria-label="Left" {...pad('left')} />
@@ -763,7 +1194,10 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
           <i />
         </div>
         <div className="ab">
-          <button className="b" aria-label="B" {...a}>
+          <button className="b" aria-label="B" onPointerDown={(e) => {
+            e.preventDefault()
+            g()?.pressB()
+          }}>
             B
           </button>
           <button className="a" aria-label="A" {...a}>
@@ -771,7 +1205,7 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
           </button>
         </div>
       </div>
-      <p className="gba-help">Arrows to walk. A to talk and continue.</p>
+      {!ui.end && <p className="gba-help">Arrows to move. A to talk and continue. Follow the hint at the top.</p>}
     </div>
   )
 }
