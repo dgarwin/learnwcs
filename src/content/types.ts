@@ -39,6 +39,8 @@ export interface Week {
   title: string
   /** One line on what the week gets you. */
   tagline: string
+  /** What this week's dance game is about. */
+  game: string
   focus: string
   /** The focus area as the learner would say it: "your feet". */
   yours: string

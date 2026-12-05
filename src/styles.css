@@ -238,6 +238,14 @@ button {
 .welcome h2 {
   margin-top: 8px;
 }
+.credit {
+  margin-top: -10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.credit a {
+  color: var(--chalk);
+}
 .role-cards {
   display: grid;
   gap: 10px;
@@ -380,6 +388,13 @@ button {
 }
 .week-card h2 {
   font-size: 1.6rem;
+}
+.card-game {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--floor);
 }
 .card-actions {
   display: grid;
@@ -911,6 +926,11 @@ h2.moment {
   font-size: clamp(12px, 4.4vw, 20px);
   color: #ffc94a;
   text-shadow: 2px 2px 0 #e63946;
+}
+.gb-title .gb-blurb {
+  max-width: 85%;
+  line-height: 1.6;
+  color: #fff6c4;
 }
 .gb-title span {
   font-size: clamp(8px, 2.4vw, 10px);

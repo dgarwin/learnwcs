@@ -48,6 +48,7 @@ export const WEEKS: Week[] = [
   {
     n: 1,
     title: 'Partner Dance Fundamentals',
+    game: 'Start on the left of the floor. Ask Sam to dance and take your first steps together.',
     tagline: 'Go from zero to dancing West Coast Swing in one day!',
     focus: 'Whole Body',
     vocabLine: 'Mindful · Intentional · Beat (up, down) · West Coast Swing',
@@ -85,6 +86,7 @@ export const WEEKS: Week[] = [
   {
     n: 2,
     title: 'Our First Patterns',
+    game: 'Start at the top of the floor. Sam asks you back! Dance a Left Side Pass, a Right Side Pass and a Sugar Push.',
     tagline: 'Turn intentional movement into common West Coast Swing patterns!',
     focus: 'Torso',
     vocabLine: 'Position (left, right, center) · Collaborative (same, opposite)',
@@ -112,7 +114,7 @@ export const WEEKS: Week[] = [
     dance: [
       'While you wait, notice your torso. Tall? Twisted? Give it a word.',
       'Someone you danced with last week comes over to ask you. A clear yes and a kind “No, thank you” are both good answers. As you answer, notice how they are standing.',
-      'Walk out with your chest pointed where you want to go.',
+      'Walk out together, mindful of where you and your partner are going as you move through the floor.',
       'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
       'Take hands and face each other, chest to chest.',
       'Leaders, step off the slot or stay in it. Followers, keep travelling and take the open path.',
@@ -122,6 +124,7 @@ export const WEEKS: Week[] = [
   {
     n: 3,
     title: 'West Coast Swing Footwork',
+    game: 'Start on the right of the floor. Ask Jo to dance and play with walks, triples and quads.',
     tagline: 'Refine your patterns by changing your step speed!',
     focus: 'Feet',
     vocabLine: 'Footwork (walk, quad, triple)',
@@ -158,6 +161,7 @@ export const WEEKS: Week[] = [
   {
     n: 4,
     title: 'Arm Day',
+    game: 'Start at the bottom of the floor. Jo asks you back! Lift the hands for underarm turns.',
     tagline: 'Add more patterns and variations by moving your arms!',
     focus: 'Arms',
     vocabLine: 'Height (high, low)',

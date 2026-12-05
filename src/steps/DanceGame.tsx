@@ -23,19 +23,36 @@ const CPS = 48 // typewriter speed, characters per second
 type Dir = 'up' | 'down' | 'left' | 'right'
 const DXY: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 
-// W wall, D DJ booth, c carpet (waiting area), B bench, F floor, d door
-const MAP = [
-  'WWWWWWWWWWWWWWW',
-  'WWWWWWWDDDWWWWW',
-  'cccFFFFFFFFFFFF',
-  'BccFFFFFFFFFFFF',
-  'BccFFFFFFFFFFFF',
-  'cccFFFFFFFFFFFF',
-  'BccFFFFFFFFFFFF',
-  'BccFFFFFFFFFFFF',
-  'cccFFFFFFFFFFFF',
-  'WdWWWWWWWWWWWWW',
-]
+// W wall, D DJ booth, c carpet (waiting area), B bench, F floor, d door.
+// Each week you wait on a different side of the floor: left, top, right, bottom.
+type Side = 'left' | 'top' | 'right' | 'bottom'
+const SIDES: Side[] = ['left', 'top', 'right', 'bottom']
+const BENCHES: Record<Side, [number, number][]> = {
+  left: [[0, 3], [0, 4], [0, 6], [0, 7]],
+  top: [[0, 2], [14, 2]],
+  right: [[14, 3], [14, 4], [14, 6], [14, 7]],
+  bottom: [[0, 8], [14, 8]],
+}
+function makeMap(side: Side): string[] {
+  const rows = ['WWWWWWWWWWWWWWW', 'WWWWWWWDDDWWWWW']
+  for (let y = 2; y <= 8; y++) {
+    let r = ''
+    for (let x = 0; x < 15; x++) {
+      const carpet = side === 'left' ? x <= 2 : side === 'right' ? x >= 13 : side === 'top' ? y === 2 : y === 8
+      r += BENCHES[side].some(([bx, by]) => bx === x && by === y) ? 'B' : carpet ? 'c' : 'F'
+    }
+    rows.push(r)
+  }
+  rows.push('WdWWWWWWWWWWWWW')
+  return rows
+}
+/** Where everyone stands at the start: you, your partner, and the people waiting with you. */
+const START: Record<Side, { you: [number, number, Dir]; partner: [number, number, Dir]; others: [number, number, Dir, boolean][] }> = {
+  left: { you: [1, 5, 'up'], partner: [1, 2, 'down'], others: [[0, 3, 'right', true], [0, 7, 'right', true], [2, 8, 'up', false]] },
+  top: { you: [2, 2, 'right'], partner: [10, 2, 'left'], others: [[0, 2, 'down', true], [14, 2, 'down', true], [12, 2, 'down', false]] },
+  right: { you: [13, 5, 'up'], partner: [13, 2, 'down'], others: [[14, 3, 'left', true], [14, 7, 'left', true], [14, 5, 'left', false]] },
+  bottom: { you: [4, 8, 'right'], partner: [11, 8, 'left'], others: [[0, 8, 'up', true], [14, 8, 'up', true], [13, 8, 'left', false]] },
+}
 const LANES = [6, 9, 12] // slots run up and down the room
 const BUSY = [6, 12] // lanes other couples are dancing in
 const FREE = 9
@@ -125,7 +142,7 @@ function drawPerson(c: CanvasRenderingContext2D, x: number, y: number, dir: Dir,
 }
 
 /** The room, drawn once. */
-function drawRoom(): HTMLCanvasElement {
+function drawRoom(MAP: string[]): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = W
   cv.height = H
@@ -167,15 +184,17 @@ function drawRoom(): HTMLCanvasElement {
       }
     }
   // slot lanes, so lining up with the other couples is visible
-  for (const lx of LANES) {
-    c.fillStyle = 'rgba(255,255,255,0.07)'
-    c.fillRect(lx * T, 2 * T, T, 7 * T)
-    c.fillStyle = 'rgba(255,255,255,0.18)'
-    for (let yy = 2 * T; yy < 9 * T; yy += 4) {
-      c.fillRect(lx * T, yy, 1, 2)
-      c.fillRect(lx * T + 15, yy, 1, 2)
+  for (const lx of LANES)
+    for (let ty = 2; ty <= 8; ty++) {
+      if (MAP[ty][lx] !== 'F') continue
+      c.fillStyle = 'rgba(255,255,255,0.07)'
+      c.fillRect(lx * T, ty * T, T, T)
+      c.fillStyle = 'rgba(255,255,255,0.18)'
+      for (let yy = ty * T; yy < (ty + 1) * T; yy += 4) {
+        c.fillRect(lx * T, yy, 1, 2)
+        c.fillRect(lx * T + 15, yy, 1, 2)
+      }
     }
-  }
   // string of lights along the top wall
   c.fillStyle = '#141018'
   for (let xx = 0; xx < W; xx++) c.fillRect(xx, 6 + Math.round(2 * Math.sin((xx / W) * Math.PI * 8)), 1, 1)
@@ -230,7 +249,8 @@ const EMPTY_UI: Ui = { title: true, end: false, banner: '', text: '', more: fals
 
 class Game {
   ctx: CanvasRenderingContext2D
-  room = drawRoom()
+  map: string[]
+  room: HTMLCanvasElement
   player: Actor
   partner: Actor
   npcs: Actor[]
@@ -261,13 +281,17 @@ class Game {
   private lastBonk = 0
   readonly isLeader: boolean
 
-  constructor(canvas: HTMLCanvasElement, isLeader: boolean, push: (ui: Ui) => void) {
+  constructor(canvas: HTMLCanvasElement, isLeader: boolean, week: number, push: (ui: Ui) => void) {
     this.ctx = canvas.getContext('2d')!
     this.isLeader = isLeader
     this.push = push
-    this.player = actor(1, 5, 'up', isLeader ? LEAD : FOLLOW)
-    this.partner = actor(1, 2, 'down', isLeader ? FOLLOW : LEAD)
-    this.npcs = [actor(0, 3, 'right', NPCS[1], true), actor(0, 7, 'right', NPCS[2], true), actor(2, 8, 'up', NPCS[3])]
+    const side = SIDES[(week - 1) % 4]
+    this.map = makeMap(side)
+    this.room = drawRoom(this.map)
+    const st = START[side]
+    this.player = actor(st.you[0], st.you[1], st.you[2], isLeader ? LEAD : FOLLOW)
+    this.partner = actor(st.partner[0], st.partner[1], st.partner[2], isLeader ? FOLLOW : LEAD)
+    this.npcs = st.others.map(([x, y, d, sit], i) => actor(x, y, d, NPCS[i + 1], sit))
     this.raf = requestAnimationFrame(this.loop)
   }
 
@@ -447,7 +471,7 @@ class Game {
   // ---- world
   blocked(x: number, y: number, who: Actor): 'wall' | 'slot' | 'person' | null {
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return 'wall'
-    const k = MAP[y][x]
+    const k = this.map[y][x]
     if (k !== 'F' && k !== 'c') return 'wall'
     if (BUSY.includes(x) && y >= LANE_TOP && y <= LANE_BOT) return 'slot'
     for (const a of [this.player, this.partner, ...this.npcs]) if (a !== who && a.x === x && a.y === y) return 'person'
@@ -514,6 +538,7 @@ class Game {
     this.draw(now)
     // Lets automated checks see where the player stands.
     this.ctx.canvas.dataset.player = `${this.player.x},${this.player.y}`
+    this.ctx.canvas.dataset.partner = `${this.partner.x},${this.partner.y}`
     this.ctx.canvas.dataset.beat = groove.playing ? groove.position().toFixed(3) : ''
     this.raf = requestAnimationFrame(this.loop)
   }
@@ -683,7 +708,7 @@ class Game {
       await this.say(`${who}: I’d love to!`)
     } else {
       this.showBang = false
-      await this.walk(q, ['down', 'down'])
+      while (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1) await this.walk(q, [q.x !== p.x && Math.abs(q.x - p.x) > (q.y === p.y ? 1 : 0) ? (p.x > q.x ? 'right' : 'left') : p.y > q.y ? 'down' : 'up'])
       this.faceEachOther()
       for (;;) {
         await this.say(`${who}: Hi again! I had so much fun with you last week, would you like to dance?`)
@@ -710,7 +735,7 @@ class Game {
     this.following = true
     this.set({ hint: 'Walk onto the wooden dance floor. Your partner follows.' })
     this.free = true
-    await this.until(() => p.t >= 1 && MAP[p.y][p.x] === 'F')
+    await this.until(() => p.t >= 1 && this.map[p.y][p.x] === 'F')
     this.free = false
     this.held = null
     this.set({ hint: '' })
@@ -895,9 +920,11 @@ class Game {
     const lead = this.isLeader ? this.player : this.partner
     const fol = this.isLeader ? this.partner : this.player
     if (!side) {
-      // Sugar push: in toward the leader, then back out.
+      // Sugar push: the leader walks backwards, drawing the follower in, then sends them back out.
+      this.step(lead, 'down')
+      lead.dir = 'up'
       await this.travel(fol, 'down', 1)
-      if (fol === this.player) this.set({ hint: 'Your leader stayed in the slot. Wait for them to send you back.' })
+      if (fol === this.player) this.set({ hint: 'Your leader walked back in the slot. Wait for them to send you back.' })
       await this.untilBoom()
       await this.travel(fol, 'up', 1)
       return
@@ -917,9 +944,28 @@ class Game {
     const names: Record<string, string> = { right: 'Left Side Pass', left: 'Right Side Pass', A: 'Sugar Push' }
     const left = new Set(['right', 'left', 'A'])
     while (left.size && !this.dead) {
-      const opts = [left.has('right') && '→ step off right', left.has('left') && '← step off left', left.has('A') && 'A stay in the slot'].filter(Boolean)
+      const opts = [left.has('right') && '→ step off right', left.has('left') && '← step off left', left.has('A') && 'A then ↓ walk back in the slot'].filter(Boolean)
       this.set({ hint: `On a BOOM: ${opts.join(' · ')}` })
-      const k = await this.onBoom(['right', 'left', 'A'])
+      // A readies a Sugar Push; ↓ on the boom walks backwards to lead it.
+      let ready = false
+      let k: Key
+      for (;;) {
+        k = await this.nextKey()
+        if (k === 'A') {
+          ready = true
+          this.toast('Sugar Push ready: ↓ on a BOOM to walk backwards.')
+          continue
+        }
+        if (k === 'down' && !ready) {
+          this.toast('Press A first to stay in the slot, then ↓ to walk back.')
+          continue
+        }
+        if (k !== 'left' && k !== 'right' && k !== 'down') continue
+        const { boom, ok } = this.beat()
+        if (boom && ok) break
+        this.toast(!ok ? 'Wait for the BOOM, then go.' : 'That was the tick. Leaders go on the BOOM.')
+      }
+      if (k === 'down') k = 'A'
       this.set({ hint: '' })
       await this.pass(k === 'A' ? null : (k as Dir), false)
       await this.say(`${names[k]}!${left.has(k) ? '' : ' (You did that one already.)'}`)
@@ -936,7 +982,7 @@ class Game {
         await this.pass(side, false)
         await this.say(side === 'right' ? 'Left Side Pass!' : 'Right Side Pass!')
       } else {
-        this.toast('They stayed in the slot: come in, then back out.')
+        this.toast('They walked backwards in the slot: come in, then back out.')
         await this.pass(null, false)
         await this.say('Sugar Push!')
       }
@@ -1100,7 +1146,7 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
   useWakeLock(!ui.title)
 
   useEffect(() => {
-    const g = new Game(canvas.current!, step.role === 'leader', setUi)
+    const g = new Game(canvas.current!, step.role === 'leader', step.week, setUi)
     game.current = g
     let alive = true
     void g.run(step.week, step.moments, bpm).then(() => {
@@ -1176,7 +1222,10 @@ export function DanceGame({ step, bpm, onDone }: StepProps<'social'>) {
         {ui.title && (
           <div className="gb-title" {...a}>
             <b>BOOGIE BUDDY</b>
-            <span>Social dance · Week {step.week}</span>
+            <span>
+              Week {step.week} · {WEEKS[step.week - 1].title}
+            </span>
+            <span className="gb-blurb">{WEEKS[step.week - 1].game}</span>
             <i>PRESS A</i>
           </div>
         )}

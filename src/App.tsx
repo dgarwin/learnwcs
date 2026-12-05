@@ -142,6 +142,12 @@ function Welcome({ role, onPick }: { role: Role | null; onPick: (r: Role) => voi
       <h1>Learn West Coast Swing!</h1>
       <Ribbon count={0} live={false} />
       <p className="lede">Learn West Coast Swing in 4 Weeks, no experience necessary!</p>
+      <p className="credit">
+        Vibe Coded by{' '}
+        <a href="https://makeuhot.dance/" target="_blank" rel="noopener">
+          David Garwin
+        </a>
+      </p>
       <h2>Who are you on the floor?</h2>
       <div className="role-cards">
         {ROLES.map((r) => (
@@ -237,6 +243,7 @@ function Learn({ open, openWeek }: { open: (week: number, stage: number) => void
             <h2>{w.title}</h2>
             <p className="muted">{w.tagline}</p>
             <WeekBar n={w.n} />
+            <p className="card-game">🕹️ {w.game}</p>
             <div className="card-actions">
               <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
                 {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
