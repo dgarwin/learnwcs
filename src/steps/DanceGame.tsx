@@ -765,8 +765,9 @@ class Game {
       const fdir: Dir = turning ? sideF : flip !== turnedF ? 'up' : 'down'
       const high = sh.high && t >= sh.high[0] && t < sh.high[1]
       // Legs change on every landing when the steps are on show; otherwise once a beat.
-      const lf = steps ? (L.n % 2 ? 1 : 2) : beat % 2 ? 2 : 1
-      const ff = steps ? (F.n % 2 ? 1 : 2) : beat % 2 ? 1 : 2
+      // The free leg lifts; the lit box is the foot with the weight.
+      const lf = steps ? (L.n % 2 ? 2 : 1) : beat % 2 ? 2 : 1
+      const ff = steps ? (F.n % 2 ? 2 : 1) : beat % 2 ? 1 : 2
       const bob = steps ? 0 : beat % 2 ? -1 : 0
       const pl = n ? NPCS[0] : NPCS[3]
       const pf = n ? NPCS[2] : NPCS[1]
@@ -775,13 +776,13 @@ class Game {
       if (steps)
         // Every step changes feet: leaders go left, right, left, right…; followers mirror them.
         // Step n of a pattern is count 1, 2, 3, &, 4, 5, &, 6 for n = 1…8 (0 is the last pattern's 6).
-        for (const [who, at, dir, leader] of [
-          [lead, L, ldir, true],
-          [fol, F, fdir, false],
-        ] as [{ x: number; y: number }, { n: number; half: boolean }, Dir, boolean][]) {
-          const onLeft = (at.n % 2 === 1) === leader
-          // Seen from behind (facing up) the left foot is on screen left; seen from the front it is on the right.
-          const screenLeft = dir === 'up' || dir === 'right' ? onLeft : !onLeft
+        // The lit box simply swaps sides on every step, even through turns, so each step reads as a change
+        // of foot. The partners mirror each other, so the same side lights for both.
+        for (const [who, at] of [
+          [lead, L],
+          [fol, F],
+        ] as [{ x: number; y: number }, { n: number; half: boolean }][]) {
+          const screenLeft = at.n % 2 === 1
           sprites.push({
             y: 999,
             f: () => {
