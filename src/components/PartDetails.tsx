@@ -20,19 +20,15 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
         <div className="menu-scrim" onClick={close}>
           <section className="feedback details" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`Part ${week.n} details`}>
             <div className="menu-head">
-              <div>
-                <p className="eyebrow">
-                  Part {week.n} · {week.focus}
-                </p>
-                <h2>{week.title}</h2>
-              </div>
+              <h2>
+                Part {week.n} {week.title}
+              </h2>
               <button type="button" className="icon-btn" onClick={close} aria-label="Close">
                 ✕
               </button>
             </div>
-            <p className="muted">{week.tagline}</p>
             <div>
-              <h3>What you will be able to do</h3>
+              <h3>Learning Objectives</h3>
               <ul>
                 <li>{week.movementObjective}</li>
                 <li>{week.wcsObjective}</li>
@@ -40,7 +36,7 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
               </ul>
             </div>
             <div>
-              <h3>Your goal when you dance</h3>
+              <h3>When you dance</h3>
               {role !== 'follower' && (
                 <p>
                   <b>Leaders:</b> {week.leaderGame}
@@ -52,35 +48,23 @@ export function PartDetails({ week, role }: { week: Week; role: Role | null }) {
                 </p>
               )}
             </div>
-            {words.length > 0 && (
-              <div>
-                <h3>Words</h3>
-                <dl className="terms">
-                  {words.map((t) => (
-                    <div key={t.term}>
-                      <dt>{t.term}</dt>
-                      <dd>{t.def}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+            {[
+              ['Words', words],
+              ['Patterns', patterns],
+            ].map(([label, list]) =>
+              (list as typeof words).length ? (
+                <div key={label as string}>
+                  <h3>{label as string}</h3>
+                  <ul className="defs">
+                    {(list as typeof words).map((t) => (
+                      <li key={t.term}>
+                        <b>{t.term}:</b> {t.def}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null,
             )}
-            {patterns.length > 0 && (
-              <div>
-                <h3>Patterns</h3>
-                <dl className="terms">
-                  {patterns.map((t) => (
-                    <div key={t.term}>
-                      <dt>{t.term}</dt>
-                      <dd>{t.def}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-            <button type="button" className="btn primary" onClick={close}>
-              Back to the game
-            </button>
           </section>
         </div>
       )}

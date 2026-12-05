@@ -1224,23 +1224,36 @@ h2.moment {
 .feedback .btn[disabled] {
   opacity: 0.45;
 }
+.details {
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.details h2 {
+  font-size: 1.05rem;
+}
 .details h3 {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 .details ul {
   list-style: disc;
   margin: 0;
-  padding-left: 1.2em;
+  padding-left: 1.1em;
   display: grid;
-  gap: 4px;
+  gap: 2px;
+}
+.details ul.defs {
+  list-style: none;
+  padding-left: 0;
+}
+.details p {
+  margin: 0;
 }
 .details p + p {
-  margin-top: 6px;
-}
-.details .terms dd {
-  margin: 2px 0 0;
-}
-.details .eyebrow {
-  margin: 0;
+  margin-top: 4px;
 }
