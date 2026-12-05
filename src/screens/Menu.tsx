@@ -45,13 +45,13 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
                 Back to the game 🕹️
               </button>
             )}
-            <p className="eyebrow">Weeks</p>
+            <p className="eyebrow">Parts</p>
             <ul className="menu-weeks">
               {WEEKS.map((w) => (
                 <li key={w.n}>
                   <button className={`menu-week ${w.n === week ? 'now' : ''}`} onClick={go(() => onWeek(w.n))} aria-current={w.n === week}>
                     <b>
-                      Week {w.n}: {w.title}
+                      Part {w.n}: {w.title}
                     </b>
                     {finished(w.n) && <small>Complete ✓</small>}
                   </button>

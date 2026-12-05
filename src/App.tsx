@@ -42,7 +42,7 @@ export default function App() {
         <header className="runner-top">{menu(true)}</header>
         <main className="runner-body">
           <div className="step finish">
-            <p className="eyebrow">Week {view.week} · practice</p>
+            <p className="eyebrow">Part {view.week} · practice</p>
             <h2>{STAGES[view.stage]?.name ?? 'Practice'} done</h2>
             <Stars score={view.score} />
             <div className="step-foot stack">
@@ -87,7 +87,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
     <div className="shell">
       <header className="runner-top">
         {menu}
-        <button className="icon-btn" onClick={restart} aria-label={`Restart week ${week}`} title={`Restart week ${week}`}>
+        <button className="icon-btn" onClick={restart} aria-label={`Restart part ${week}`} title={`Restart part ${week}`}>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 12a8 8 0 1 0 2.4-5.7" />
             <path d="M4 4v4.5h4.5" />
@@ -104,7 +104,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
           ) : (
             <span className="meta-stage">
               <b>
-                Week {week}: {w.title}
+                Part {week}: {w.title}
               </b>
             </span>
           )}
@@ -116,19 +116,19 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
         {finished ? (
           <section className="week-done">
             <p className="eyebrow">
-              Week {week} of {WEEKS.length}
+              Part {week} of {WEEKS.length}
             </p>
-            <h2>Week {week} complete!</h2>
+            <h2>Part {week} complete!</h2>
             <Stars score={1} />
             <p className="lede">You can now {w.wcsObjective.replace(/^./, (c) => c.toLowerCase())}</p>
             <div className="stack">
               {week < WEEKS.length && (
                 <button className="btn primary big" onClick={() => onWeek(week + 1)}>
-                  Play week {week + 1} 🕹️
+                  Play part {week + 1} 🕹️
                 </button>
               )}
               <button className="btn" onClick={restart}>
-                Play week {week} again
+                Play part {week} again
               </button>
             </div>
           </section>
@@ -146,7 +146,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
             }}
           />
         )}
-        <Feedback context={`Week ${week}, ${role ?? 'no role yet'}, ${finished ? 'week done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
+        <Feedback context={`Part ${week}, ${role ?? 'no role yet'}, ${finished ? 'part done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
       </main>
     </div>
   )
@@ -162,7 +162,7 @@ function Lesson({ week, stage, startAt, menu, onStep, onFinish }: { week: number
   return (
     <Runner
       key={`${week}-${stage}`}
-      title={`Week ${week} · ${s.name}`}
+      title={`Part ${week} · ${s.name}`}
       steps={steps}
       bpm={bpm}
       menu={menu}

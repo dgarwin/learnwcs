@@ -5,7 +5,7 @@ import type { Question, Stage, Term, Week } from './types'
 
 export const TEACHING_STRATEGY = [
   'Give students games to teach desired behaviors through exploration.',
-  'Use the same structure each week to build muscle memory and intuition.',
+  'Use the same structure each part to build muscle memory and intuition.',
 ]
 
 // How leading and following work. Introduced at the start of the West Coast
@@ -185,11 +185,11 @@ export const WEEKS: Week[] = [
     social: [
       q('Before a social dance, you…', ['Shower, use deodorant, put on a clean shirt, brush your teeth', 'Put on extra cologne', 'Come straight from the gym'], 'You dance at arm’s length from many people. Clean and lightly scented beats strongly scented.'),
       q('Five songs in, your shirt is soaked.', ['Towel off and change into a spare shirt', 'Keep dancing, everyone sweats', 'Stand by a fan for one song'], 'Regular dancers pack a spare shirt and a small towel.'),
-      q('After the social…', ['Wash your hands, and wash what you wore before next time', 'Leave the shirt in your bag for next week', 'Nothing, the dance is over'], 'You held a lot of hands tonight. Fresh kit next time is part of the same habit.'),
+      q('After the social…', ['Wash your hands, and wash what you wore before next time', 'Leave the shirt in your bag for next time', 'Nothing, the dance is over'], 'You held a lot of hands tonight. Fresh kit next time is part of the same habit.'),
     ],
     dance: [
       'The room is all yours for now. Notice your arms. Heavy? Loose?',
-      'Your partner from last week comes over to ask you. Say yes and offer a hand with a relaxed arm.',
+      'Your partner from last time comes over to ask you. Say yes and offer a hand with a relaxed arm.',
       'Walk out with your arms easy by your sides.',
       'Dance around the room however you like, and let your arms move with the music.',
       'Take hands low, near the waist. Toned, not tense.',

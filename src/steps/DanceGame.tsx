@@ -1051,7 +1051,7 @@ class Game {
       while (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1) await this.walk(q, [q.x !== p.x && Math.abs(q.x - p.x) > (q.y === p.y ? 1 : 0) ? (p.x > q.x ? 'right' : 'left') : p.y > q.y ? 'down' : 'up'])
       this.faceEachOther()
       for (;;) {
-        await this.say(`${who}: Hi again! I had so much fun with you last week, would you like to dance?`)
+        await this.say(`${who}: Hi again! I had so much fun with you last time, would you like to dance?`)
         const i = await this.choose(['“Yes, I’d love to!”', '“No, thank you.”'])
         if (i === 0) break
         await this.say(`${who}: No worries! Enjoy your night.`)
@@ -1145,7 +1145,7 @@ class Game {
       await this.insist('Before the next dance:', ['Grab my towel', 'Straight on, dripping'], ['', 'Towel off first. Your next partner will notice.'])
     }
     this.holding = false
-    await this.say(`That’s a whole social dance. Week ${week}, done!`)
+    await this.say(`That’s a whole social dance. Part ${week}, done!`)
     this.set({ end: true, banner: '' })
     await this.nextA()
   }
@@ -1708,9 +1708,8 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
           <div className="gb-title" {...a}>
             <b>8 BIT WCS</b>
             <span>
-              Week {step.week} · {WEEKS[step.week - 1].title}
+              Part {step.week} · {WEEKS[step.week - 1].title}
             </span>
-            <span className="gb-blurb">{WEEKS[step.week - 1].game}</span>
             <i>PRESS A</i>
           </div>
         )}
@@ -1718,13 +1717,13 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
           <div className="gb-title" {...a}>
             <b>DANCE COMPLETE!</b>
             <span>★ ★ ★</span>
-            <i>PRESS A TO FINISH WEEK {step.week}</i>
+            <i>PRESS A TO FINISH PART {step.week}</i>
           </div>
         )}
       </div>
       {ui.end && (
         <button className="btn primary big gb-finish" onClick={() => g()?.pressA()}>
-          Finish week {step.week}
+          Finish part {step.week}
         </button>
       )}
       <div className="gba-controls" hidden={ui.end}>
