@@ -118,14 +118,16 @@ const MIXES: string[][] = [
 const REPEATS = ['push', 'LSP', 'SP', 'LSU']
 const swaps = (name: string) => !!SHAPES[name].leadTurn
 /** Where a dancer is at beat `t`, gliding between landings. `n` counts the steps taken. */
-function at6(keys: Key6[], t: number): { x: number; u: number; n: number } {
+function at6(keys: Key6[], t: number): { x: number; u: number; n: number; half: boolean } {
   let i = 0
   while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
-  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i }
+  // The last step taken: on a half beat (the & of 3&4 and 5&6), or on a beat.
+  const half = keys[i][0] % 1 !== 0
+  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i, half }
   const [t0, x0, u0] = keys[i]
   const [t1, x1, u1] = keys[i + 1]
   const k = ease((t - t0) / (t1 - t0))
-  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i }
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, half }
 }
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
@@ -771,10 +773,15 @@ class Game {
       sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob + fhop, fdir, ff, pf) })
       sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob + lhop, ldir, lf, pl) })
       if (steps)
-        for (const [who, st] of [
-          [lead, L.n],
-          [fol, F.n],
-        ] as [{ x: number; y: number }, number][])
+        // Every step changes feet: leaders go left, right, left, right…; followers mirror them.
+        // Step n of a pattern is count 1, 2, 3, &, 4, 5, &, 6 for n = 1…8 (0 is the last pattern's 6).
+        for (const [who, at, dir, leader] of [
+          [lead, L, ldir, true],
+          [fol, F, fdir, false],
+        ] as [{ x: number; y: number }, { n: number; half: boolean }, Dir, boolean][]) {
+          const onLeft = (at.n % 2 === 1) === leader
+          // Seen from behind (facing up) the left foot is on screen left; seen from the front it is on the right.
+          const screenLeft = dir === 'up' || dir === 'right' ? onLeft : !onLeft
           sprites.push({
             y: 999,
             f: () => {
@@ -783,11 +790,13 @@ class Game {
               for (const [i, ox] of [4, 9].entries()) {
                 c.fillStyle = '#141018'
                 c.fillRect(fx + ox - 1, fy - 1, 4, 4)
-                c.fillStyle = i === st % 2 ? '#ffc94a' : '#3a3350'
+                // Gold on a beat, teal on a half beat.
+                c.fillStyle = (i === 0) === screenLeft ? (at.half ? '#3fd6c4' : '#ffc94a') : '#3a3350'
                 c.fillRect(fx + ox, fy, 2, 2)
               }
             },
           })
+        }
       sprites.push({
         y: -1,
         f: () => {
