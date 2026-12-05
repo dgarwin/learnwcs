@@ -60,7 +60,7 @@ export const WEEKS: Week[] = [
     leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, initiating movement on down beats.',
     followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
     movementObjective: 'Move mindfully and on purpose, with a partner, to music.',
-    wcsObjective: 'Dance your first West Coast Swing.',
+    wcsObjective: 'Dance West Coast Swing with a partner.',
     socialObjective: 'Ask someone to dance, and say yes or no when you are asked.',
     feel: ['heavy', 'light', 'tall', 'wobbly', 'loose', 'stiff', 'warm', 'buzzy', 'calm', 'grounded'],
     soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
