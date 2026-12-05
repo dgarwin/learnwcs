@@ -118,7 +118,7 @@ export default function App() {
         </label>
       </header>
       <main className="page" key="learn">
-        <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
+        <Learn openWeek={(week) => setView({ name: 'week', week })} />
       </main>
     </div>
   )
@@ -213,29 +213,15 @@ function WeekBar({ n }: { n: number }) {
   )
 }
 
-function Learn({ open, openWeek }: { open: (week: number, stage: number) => void; openWeek: (week: number) => void }) {
-  const { stages, next, weekDone, weekNext } = useNext()
-  const doneCount = Object.keys(stages).length
+function Learn({ openWeek }: { openWeek: (week: number) => void }) {
+  const { next, weekDone, weekNext } = useNext()
   return (
     <>
-      <section className="hero">
-        {next ? (
-          <>
-            <p className="eyebrow">
-              Week {next.w.n} of {WEEKS.length}
-            </p>
-            <h1>
-              {weekDone(next.w.n)} of {STAGES.length} stages complete
-            </h1>
-            <WeekBar n={next.w.n} />
-            <button className="btn primary big" onClick={() => open(next.w.n, next.i)}>
-              {next.i === FINALE_I ? 'Finish the week' : doneCount === 0 ? 'Start' : 'Continue'}: {next.s.name}
-            </button>
-          </>
-        ) : (
+      {!next && (
+        <section className="hero">
           <h1>All {WEEKS.length} weeks complete. Go dance.</h1>
-        )}
-      </section>
+        </section>
+      )}
       {WEEKS.map((w) => {
         const done = weekDone(w.n)
         const finished = weekNext(w.n) === -1
