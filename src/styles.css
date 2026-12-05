@@ -366,7 +366,10 @@ button {
 .week-card h2 {
   font-size: 1.6rem;
 }
-.week-card .btn {
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
   margin-top: 6px;
 }
 /* The path is drawn as a slot: one lane, seven stops. */

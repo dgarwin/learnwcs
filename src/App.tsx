@@ -126,7 +126,7 @@ export default function App() {
         </label>
       </header>
       <main className="page" key="learn">
-        <Learn openWeek={(week) => setView({ name: 'week', week })} />
+        <Learn open={open} openWeek={(week) => setView({ name: 'week', week })} />
       </main>
     </div>
   )
@@ -221,7 +221,7 @@ function WeekBar({ n }: { n: number }) {
   )
 }
 
-function Learn({ openWeek }: { openWeek: (week: number) => void }) {
+function Learn({ open, openWeek }: { open: (week: number, stage: number) => void; openWeek: (week: number) => void }) {
   const { next, weekDone, weekNext } = useNext()
   return (
     <>
@@ -241,9 +241,14 @@ function Learn({ openWeek }: { openWeek: (week: number) => void }) {
             <h2>{w.title}</h2>
             <p className="muted">{w.tagline}</p>
             <WeekBar n={w.n} />
-            <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
-              {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
-            </button>
+            <div className="card-actions">
+              <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
+                {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
+              </button>
+              <button className="btn" onClick={() => open(w.n, FINALE_I)}>
+                Play Game 🕹️
+              </button>
+            </div>
           </section>
         )
       })}
@@ -280,9 +285,6 @@ function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) 
             {upNext === FINALE_I ? 'Finish the week' : upNext === 0 ? 'Start' : 'Continue'}: {PATH[upNext].name}
           </button>
         )}
-        <button className="btn" onClick={() => open(w.n, FINALE_I)}>
-          Play Game 🕹️
-        </button>
         <ol className="path">
           {PATH.map((s, i) => {
             const score = stages[stageKey(w.n, s.id)]
