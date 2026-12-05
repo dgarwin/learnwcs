@@ -1637,7 +1637,10 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
         onDone(1)
       }
     })
+    // Typing in a form (like feedback) is not a game control.
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select')
     const down = (e: KeyboardEvent) => {
+      if (typing(e)) return
       if (KEYS[e.key]) {
         e.preventDefault()
         g.press(KEYS[e.key])

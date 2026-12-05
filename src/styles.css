@@ -1152,3 +1152,59 @@ h2.moment {
   border-color: var(--up);
   color: var(--floor);
 }
+
+/* Feedback */
+.feedback-btn {
+  display: block;
+  margin: 18px auto 8px;
+}
+.feedback {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: var(--floor-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.feedback h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.feedback label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.feedback input,
+.feedback textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--chalk);
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  resize: vertical;
+}
+.feedback input:focus,
+.feedback textarea:focus {
+  outline: 2px solid var(--up);
+  border-color: transparent;
+}
+.feedback .ok {
+  color: var(--good);
+}
+.feedback p {
+  margin: 0;
+}
+.feedback .btn[disabled] {
+  opacity: 0.45;
+}

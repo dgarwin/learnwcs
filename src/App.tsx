@@ -4,6 +4,7 @@ import { buildStage } from './content/lesson'
 import type { Role, Step } from './content/types'
 import { MuteButton, Runner, Stars } from './screens/Runner'
 import { Menu } from './screens/Menu'
+import { Feedback } from './components/Feedback'
 import { DanceGame } from './steps/DanceGame'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
 
@@ -146,6 +147,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
             }}
           />
         )}
+        <Feedback context={`Week ${week}, ${role ?? 'no role yet'}, ${finished ? 'week done' : moment >= 0 ? STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name : 'title screen'}`} />
       </main>
     </div>
   )
