@@ -982,6 +982,9 @@ class Game {
     await this.nextA()
     this.set({ title: false })
     if (this.dead) return
+    // The music starts the moment you press A, and plays for the whole part.
+    groove.start(bpm)
+    this.musicBpm = bpm
     if (this.askRole) {
       await this.say('Welcome to 8 Bit WCS! Anyone can dance either role.')
       await this.say('Leaders suggest where the two of you go. Followers carry the movement through. Which will you dance?')
@@ -1038,9 +1041,7 @@ class Game {
       this.set({ hint: '' })
       await this.say('Up and down, on purpose. Let them hang easy now.')
     } else if (week === 3) {
-      groove.start(bpm)
-      this.musicBpm = bpm
-      await this.say('Here comes the music. Hold an arrow and you step slowly, once a beat. Tap it and you step as fast as you tap.')
+      await this.say('Step to the music. Hold an arrow and you step slowly, once a beat. Tap it and you step as fast as you tap.')
       await this.footwork()
       await this.say('Walks, quads and triples. Your feet choose the speed.')
     } else {
@@ -1066,16 +1067,14 @@ class Game {
       await this.say('Every step was your choice. That’s moving on purpose.')
     }
 
-    // 3. Solo Dancing: add the music
+    // 3. Solo Dancing: dance to the music
     await b(3)
-    if (!groove.playing) groove.start(bpm)
-    this.musicBpm = bpm
     if (week === 1) {
       // Boom, tick is taught once, in week 1.
-      await this.say('Here comes the music. Listen for boom, tick. Let your body sink on the boom and rise on the tick.')
+      await this.say('Now listen to the music: boom, tick. Let your body sink on the boom and rise on the tick.')
       await this.sinkRise()
     } else {
-      await this.say(week === 2 ? 'Here comes the music. Dance around the room however you like, and let your torso move with it.' : moments[3].line)
+      await this.say(week === 2 ? 'Now dance to the music. Dance around the room however you like, and let your torso move with it.' : moments[3].line)
       this.set({ hint: 'Dance around however you like. Press A when you’re done.' })
       this.free = true
       await this.nextA()
