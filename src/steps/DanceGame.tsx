@@ -609,7 +609,7 @@ class Game {
     // 6. First steps together: keep time with the boom
     b(5)
     await this.say(moments[5].line)
-    await this.say(this.isLeader ? 'Leaders ask on the down beat. Press A on each BOOM to lead a step.' : 'Your leader asks on the down beat. Press A on each BOOM to go with them.')
+    await this.say(this.isLeader ? 'Leaders initiate movement on the down beat. Press A on each BOOM to lead a step.' : 'Your leader initiates movement on the down beat. Press A on each BOOM to go with them.')
     let hits = 0
     let away = false
     this.set({ hint: 'Press A on the BOOM. 3 to go.' })

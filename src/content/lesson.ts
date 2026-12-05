@@ -52,7 +52,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
       return [
         check,
         { kind: 'quiz', title: 'Words so far', intro: 'Which word matches the meaning?', questions: vocabQuiz(week) },
-        { kind: 'move', title: stage.name, instruction: `Dance with both rules switched on. Leaders ask on down beats. Followers stay in motion until something changes them. ${week.wcsObjective}`, success: stage.success(week.yours), seconds: 90, music: true, check: 'Did you keep to both rules?', solo: NO_PARTNER },
+        { kind: 'move', title: stage.name, instruction: `Dance with both rules switched on. Leaders initiate movement on down beats. Followers stay in motion until something changes them. ${week.wcsObjective}`, success: stage.success(week.yours), seconds: 90, music: true, check: 'Did you keep to both rules?', solo: NO_PARTNER },
       ]
     }
   }
