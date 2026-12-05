@@ -4,6 +4,8 @@ export type PatternId = 'LSP' | 'RSP' | 'SP' | 'RSU' | 'LSU'
 export interface Term {
   term: string
   def: string
+  /** Set when the term is a pattern rather than a word. */
+  pattern?: PatternId
 }
 
 export interface Question {
@@ -31,9 +33,14 @@ export interface Stage {
 
 export interface Week {
   n: number
+  /** The week's name, e.g. "Arm Day". */
+  title: string
+  /** One line on what the week gets you. */
+  tagline: string
   focus: string
   /** The focus area as the learner would say it: "your feet". */
   yours: string
+  /** The week's words, for the week page. Patterns are listed separately. */
   vocabLine: string
   terms: Term[]
   leaderGame: string

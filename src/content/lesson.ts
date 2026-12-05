@@ -17,7 +17,7 @@ export function buildStage(week: Week, stageIndex: number, role: Role): Step[] {
   switch (stageIndex) {
     case 0:
       return [
-        { kind: 'info', title: `Week ${week.n}: ${week.focus}`, body: [week.movementObjective, week.wcsObjective], beats: week.n === 1, terms: week.terms },
+        { kind: 'info', title: `Week ${week.n}: ${week.title}`, body: [week.tagline], beats: week.n === 1, terms: week.terms },
         { kind: 'word', title: stage.name, prompt: `Stand still and put your attention on your ${focus}. What is it like right now?`, chips: week.feel, hint: 'Name the sensation. There is no right answer.' },
       ]
     case 1:

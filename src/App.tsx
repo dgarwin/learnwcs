@@ -230,8 +230,8 @@ function Learn({ openWeek }: { openWeek: (week: number) => void }) {
             <p className="eyebrow">
               Week {w.n} · {done} of {STAGES.length}
             </p>
-            <h2>{w.focus}</h2>
-            <p className="muted">{w.vocabLine}</p>
+            <h2>{w.title}</h2>
+            <p className="muted">{w.tagline}</p>
             <WeekBar n={w.n} />
             <button className={`btn ${next?.w.n === w.n ? 'primary' : ''}`} onClick={() => openWeek(w.n)}>
               {finished ? 'Review' : done > 0 ? 'Continue' : 'Start'} week {w.n}
@@ -255,10 +255,22 @@ function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) 
           <p className="eyebrow">
             Week {w.n} of {WEEKS.length} · {weekDone(w.n)} of {STAGES.length} stages complete
           </p>
-          <h1>{w.focus}</h1>
-          <p className="muted">{w.vocabLine}</p>
+          <h1>{w.title}</h1>
+          <p className="muted">{w.tagline}</p>
         </header>
         <WeekBar n={w.n} />
+        <dl className="vocab">
+          <div>
+            <dt>Words</dt>
+            <dd>{w.vocabLine}</dd>
+          </div>
+          {w.terms.some((t) => t.pattern) && (
+            <div>
+              <dt>Patterns</dt>
+              <dd>{w.terms.filter((t) => t.pattern).map((t) => t.term).join(' · ')}</dd>
+            </div>
+          )}
+        </dl>
         <div className="goals">
           <h3>What you will be able to do</h3>
           <ul>

@@ -342,6 +342,22 @@ button {
 .week header h1 {
   font-size: 2.2rem;
 }
+.vocab {
+  display: grid;
+  gap: 6px;
+}
+.vocab div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 8px;
+}
+.vocab dt {
+  font-weight: 700;
+}
+.vocab dd {
+  margin: 0;
+  color: var(--muted);
+}
 .goals {
   color: var(--muted);
 }

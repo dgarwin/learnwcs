@@ -47,6 +47,8 @@ const q = (prompt: string, options: string[], why: string): Question => ({ promp
 export const WEEKS: Week[] = [
   {
     n: 1,
+    title: 'Partner Dance Fundamentals',
+    tagline: 'Go from zero to dancing West Coast Swing in one day!',
     focus: 'Whole Body',
     vocabLine: 'Mindful · Intentional · Beat (up, down) · West Coast Swing',
     terms: [
@@ -82,20 +84,22 @@ export const WEEKS: Week[] = [
   },
   {
     n: 2,
+    title: 'Our First Patterns',
+    tagline: 'Turn intentional movement into common West Coast Swing patterns!',
     focus: 'Torso',
-    vocabLine: 'Position (left, right, center) · Collaborative (same, opposite) · LSP, RSP, SP',
+    vocabLine: 'Position (left, right, center) · Collaborative (same, opposite)',
     terms: [
       { term: 'Position', def: 'Where your partner is compared with you: to your left, to your right, or center, straight in front.' },
       { term: 'Collaborative', def: 'How you travel together: in the same direction, or in opposite directions.' },
-      { term: 'LSP', def: 'Left side pass. The follower travels down the slot past the leader’s left side.' },
-      { term: 'RSP', def: 'Right side pass. The follower travels down the slot past the leader’s right side.' },
-      { term: 'SP', def: 'Sugar push. The follower comes toward the leader, then goes back to where they started.' },
+      { term: 'Left Side Pass', pattern: 'LSP', def: 'The follower travels down the slot past the leader’s left side.' },
+      { term: 'Right Side Pass', pattern: 'RSP', def: 'The follower travels down the slot past the leader’s right side.' },
+      { term: 'Sugar Push', pattern: 'SP', def: 'The follower comes toward the leader, then goes back to where they started.' },
     ],
     yours: 'your torso',
     leaderGame: 'Send your partner to your left, to your right, and toward you. Use your body, not your arms.',
     followerGame: 'Keep travelling down the slot and take whichever path your partner leaves open: past their left, past their right, or in and back out.',
     movementObjective: 'Move as a team with your partner.',
-    wcsObjective: 'Dance a left side pass, a right side pass and a sugar push.',
+    wcsObjective: 'Dance a Left Side Pass, a Right Side Pass and a Sugar Push.',
     socialObjective: 'Dance a whole song without bumping into anyone.',
     feel: ['tall', 'twisted', 'open', 'closed', 'tight', 'soft', 'leaning', 'centered', 'wide', 'steady'],
     soloMove: 'Walk a straight line. Point your chest left, then right, then back to center, and let your feet follow your chest.',
@@ -112,11 +116,13 @@ export const WEEKS: Week[] = [
       'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
       'Take hands and face each other, chest to chest.',
       'Leaders, step off the slot or stay in it. Followers, keep travelling and take the open path.',
-      'Finish a left side pass, a right side pass or a sugar push stretched apart. Leaders, check the slot behind your partner is still clear.',
+      'Finish a Left Side Pass, a Right Side Pass or a Sugar Push stretched apart. Leaders, check the slot behind your partner is still clear.',
     ],
   },
   {
     n: 3,
+    title: 'West Coast Swing Footwork',
+    tagline: 'Refine your patterns by changing your step speed!',
     focus: 'Feet',
     vocabLine: 'Footwork (walk, quad, triple)',
     terms: [
@@ -151,18 +157,20 @@ export const WEEKS: Week[] = [
   },
   {
     n: 4,
+    title: 'Arm Day',
+    tagline: 'Add more patterns and variations by moving your arms!',
     focus: 'Arms',
-    vocabLine: 'Height (high, low) · RSU, LSU',
+    vocabLine: 'Height (high, low)',
     terms: [
       { term: 'Height', def: 'Where the joined hands are: high, above the follower’s head, or low, near the waist.' },
-      { term: 'RSU', def: 'Right side underarm. A right side pass with the hands high, so the follower turns under the arm.' },
-      { term: 'LSU', def: 'Left side underarm. A left side pass with the hands high, so the follower turns under the arm.' },
+      { term: 'Right Side Under', pattern: 'RSU', def: 'A Right Side Pass with the hands high, so the follower turns under the arm.' },
+      { term: 'Left Side Under', pattern: 'LSU', def: 'A Left Side Pass with the hands high, so the follower turns under the arm.' },
     ],
     yours: 'your arms',
     leaderGame: 'Send your partner left, right and toward you again, this time changing your arm height.',
     followerGame: 'Keep travelling down the slot. If your joined hands go high, pass under them. If they stay low, pass beside them.',
     movementObjective: 'Use your arms on purpose while you are connected.',
-    wcsObjective: 'Dance both underarm turns.',
+    wcsObjective: 'Dance a Right Side Under and a Left Side Under.',
     socialObjective: 'Stay fresh before, during and after a social dance.',
     feel: ['heavy', 'floppy', 'toned', 'stretched', 'tense', 'loose', 'long', 'springy', 'quiet', 'ready'],
     soloMove: 'Lift one hand high, above your head, then lower it to your waist. Keep your shoulders down. Swap arms.',
@@ -189,11 +197,11 @@ export const SEEN_WORDS = ['relaxed', 'bouncy', 'smooth', 'sharp', 'upright', 'g
 export const MOVE_WORDS = ['gliding', 'bouncing', 'swaying', 'rolling', 'sinking', 'rising', 'twisting', 'reaching', 'quick', 'slow']
 
 export const PATTERN_NAMES: Record<string, string> = {
-  LSP: 'Left side pass',
-  RSP: 'Right side pass',
-  SP: 'Sugar push',
-  RSU: 'Right side underarm',
-  LSU: 'Left side underarm',
+  LSP: 'Left Side Pass',
+  RSP: 'Right Side Pass',
+  SP: 'Sugar Push',
+  RSU: 'Right Side Under',
+  LSU: 'Left Side Under',
 }
 
 export const RULES_QUIZ: Question[] = [
@@ -217,7 +225,7 @@ export function patternQuiz(ids: string[]): Question[] {
       prompt: 'Watch the two dancers. Which pattern is this?',
       options: shuffled,
       answer: shuffled.indexOf(PATTERN_NAMES[id]),
-      why: WEEKS.flatMap((w) => w.terms).find((t) => t.term === id)!.def,
+      why: WEEKS.flatMap((w) => w.terms).find((t) => t.pattern === id)!.def,
       pattern: id as Question['pattern'],
     }
   })

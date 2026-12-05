@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
 import { shuffle } from '../content/curriculum'
-import type { Question, Step } from '../content/types'
+import type { Question, Step, Term } from '../content/types'
 import { useFrame, useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import { PatternLoop } from './PatternSim'
 
@@ -74,6 +74,23 @@ export function BeatDemo() {
   )
 }
 
+function TermList({ title, terms }: { title: string; terms: Term[] }) {
+  if (terms.length === 0) return null
+  return (
+    <>
+      <h3>{title}</h3>
+      <dl className="terms">
+        {terms.map((t) => (
+          <div key={t.term}>
+            <dt>{t.term}</dt>
+            <dd>{t.def}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
+
 export function InfoStep({ step, onDone }: StepProps<'info'>) {
   return (
     <div className="step">
@@ -84,19 +101,8 @@ export function InfoStep({ step, onDone }: StepProps<'info'>) {
         </p>
       ))}
       {step.beats && <BeatDemo />}
-      {step.terms && (
-        <>
-          <h3>This week’s words</h3>
-          <dl className="terms">
-            {step.terms.map((t) => (
-              <div key={t.term}>
-                <dt>{t.term}</dt>
-                <dd>{t.def}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
+      {step.terms && <TermList title="This week’s words" terms={step.terms.filter((t) => !t.pattern)} />}
+      {step.terms && <TermList title="This week’s patterns" terms={step.terms.filter((t) => t.pattern)} />}
       <div className="step-foot">
         <button className="btn primary" onClick={() => onDone(1)}>
           Start
