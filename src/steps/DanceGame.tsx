@@ -792,12 +792,10 @@ class Game {
       const high = sh.high && t >= sh.high[0] && t < sh.high[1]
       // Legs change on every landing when the steps are on show; otherwise once a beat.
       // Which foot has the weight: leaders step left on 1, followers right; then they alternate.
-      // On screen, a dancer facing up shows their left foot on the left; facing down, on the right.
-      const leadUp = flip === turnedL
-      const folUp = flip !== turnedF
-      const leftFoot = (n: number) => n % 2 === 1
-      const litL = leadUp ? leftFoot(L.n) : !leftFoot(L.n)
-      const litF = folUp ? !leftFoot(F.n) : leftFoot(F.n)
+      // The lit box swaps sides on every step, even when a dancer turns or the couple swaps ends, so both
+      // quick steps of a triple show as two lights. Partners mirror each other, so they light the same side.
+      const litL = L.n % 2 === 1
+      const litF = litL
       // The free leg lifts; the lit box is the foot with the weight.
       const lf = steps ? (litL ? 2 : 1) : beat % 2 ? 2 : 1
       const ff = steps ? (litF ? 2 : 1) : beat % 2 ? 1 : 2
