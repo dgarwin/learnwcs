@@ -280,6 +280,9 @@ function WeekPage({ n, open }: { n: number; open: (week: number, stage: number) 
             {upNext === FINALE_I ? 'Finish the week' : upNext === 0 ? 'Start' : 'Continue'}: {PATH[upNext].name}
           </button>
         )}
+        <button className="btn" onClick={() => open(w.n, FINALE_I)}>
+          Play Game 🕹️
+        </button>
         <ol className="path">
           {PATH.map((s, i) => {
             const score = stages[stageKey(w.n, s.id)]

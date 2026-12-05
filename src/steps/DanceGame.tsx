@@ -67,6 +67,11 @@ const ARROW: Record<Dir, string> = { up: '↑', down: '↓', left: '←', right:
 
 const LEAD: Pal = { skin: '#f1c27d', hair: '#3a2418', shirt: '#ff7a66', pants: '#2b2d5c' }
 const FOLLOW: Pal = { skin: '#c68642', hair: '#1d1a2e', shirt: '#3fd6c4', pants: '#3b2a4a' }
+// Your partner: the same person in weeks 1 and 2, someone new in weeks 3 and 4.
+const PARTNERS: { name: string; pal: Pal }[] = [
+  { name: 'SAM', pal: { skin: '#f1c27d', hair: '#c0392b', shirt: '#4cc9f0', pants: '#1b263b' } },
+  { name: 'JO', pal: { skin: '#8d5524', hair: '#2d1b12', shirt: '#f15bb5', pants: '#2b2d42' } },
+]
 const NPCS: Pal[] = [
   { skin: '#e0ac69', hair: '#a0522d', shirt: '#b38cff', pants: '#333344' },
   { skin: '#8d5524', hair: '#111111', shirt: '#ffd166', pants: '#264653' },
@@ -638,6 +643,8 @@ class Game {
     const wk = WEEKS[week - 1]
     const lead = this.isLeader ? p : q
     const fol = this.isLeader ? q : p
+    const { name: who, pal } = PARTNERS[week <= 2 ? 0 : 1]
+    q.pal = pal
 
     // 1. Waiting at the edge of the floor
     b(0)
@@ -649,10 +656,11 @@ class Game {
     const word = feel[await this.choose(feel)]
     await this.say(`“${word}.” Noticed. That’s all it takes.`)
 
-    // 2. Asking, or being asked
-    b(1)
+    // 2. Asking (weeks 1 and 3), or being asked by last week's partner (weeks 2 and 4)
+    const iAsk = week % 2 === 1
+    this.set({ banner: `2/7 ${iAsk ? 'You ask someone to dance' : 'Someone asks you to dance'}` })
     await this.say(moments[1].line)
-    if (this.isLeader) {
+    if (iAsk) {
       this.set({ hint: 'Walk up to the dancer with the ! and press A.' })
       this.free = true
       // Talk by pressing A while standing next to them.
@@ -669,22 +677,22 @@ class Game {
         const opts = ['“Would you like to dance?”', 'Grab their hand and go', 'Hover nearby and hope']
         const i = await this.choose(opts)
         if (i === 0) break
-        await this.say(i === 1 ? 'PARTNER: Whoa! Ask me first?' : 'PARTNER: …? (They have no idea you want to dance.)')
+        await this.say(i === 1 ? `${who}: Whoa! Ask me first?` : `${who}: …? (They have no idea you want to dance.)`)
       }
       this.showBang = false
-      await this.say('PARTNER: I’d love to!')
+      await this.say(`${who}: I’d love to!`)
     } else {
       this.showBang = false
       await this.walk(q, ['down', 'down'])
       this.faceEachOther()
       for (;;) {
-        await this.say('LEADER: Hi! Would you like to dance?')
+        await this.say(`${who}: Hi again! I had so much fun with you last week, would you like to dance?`)
         const i = await this.choose(['“Yes, I’d love to!”', '“No, thank you.”'])
         if (i === 0) break
-        await this.say('LEADER: No worries! Enjoy your night.')
+        await this.say(`${who}: No worries! Enjoy your night.`)
         await this.say('A kind no is always fine, and you never owe a reason. Let’s say yes this time so you can practise.')
       }
-      await this.say('LEADER: Great, let’s go!')
+      await this.say(`${who}: Yay! Let’s go!`)
     }
 
     if (week === 2) {
@@ -739,9 +747,9 @@ class Game {
     if (week === 1) {
       if (this.isLeader) await this.insist('Before anything else:', ['“Is this comfortable?”', 'Squeeze tighter', 'Just start dancing'], ['', 'Gentle! Check in with them instead.', 'Check in first. It takes one second.'])
       else {
-        await this.say('LEADER: Is this comfortable?')
+        await this.say(`${who}: Is this comfortable?`)
         const i = await this.choose(['“Yes, feels good!”', '“A little lighter, please.”'])
-        await this.say(i ? 'LEADER: Sure! (Their grip softens.) Saying so is always welcome.' : 'LEADER: Great!')
+        await this.say(i ? `${who}: Sure! (Their grip softens.) Saying so is always welcome.` : `${who}: Great!`)
       }
     }
     if (week === 2) {

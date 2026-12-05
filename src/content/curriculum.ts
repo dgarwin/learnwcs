@@ -74,7 +74,7 @@ export const WEEKS: Week[] = [
     ],
     dance: [
       'Stand at the edge of the floor. Notice your body. Give it one word for how it feels.',
-      'Pick someone and ask: “Would you like to dance?” If you are the one asked, a clear yes and a kind “No, thank you” are both good answers.',
+      'Pick someone and ask: “Would you like to dance?”',
       'Walk out together, on purpose. You decide how fast.',
       'Stop. Listen for boom, tick. Let your body sink on the boom and rise on the tick.',
       'Take hands. Check it is comfortable for both of you before anything else happens.',
@@ -111,7 +111,7 @@ export const WEEKS: Week[] = [
     ],
     dance: [
       'While you wait, notice your torso. Tall? Twisted? Give it a word.',
-      'Ask, or say yes. As you do, notice how your partner is standing.',
+      'Someone you danced with last week comes over to ask you. A clear yes and a kind “No, thank you” are both good answers. As you answer, notice how they are standing.',
       'Walk out with your chest pointed where you want to go.',
       'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
       'Take hands and face each other, chest to chest.',
@@ -147,7 +147,7 @@ export const WEEKS: Week[] = [
     ],
     dance: [
       'While you wait, feel your feet on the floor. Heavy? Springy? Give them a word.',
-      'Ask, or say yes, and look at the person, not the floor.',
+      'Ask someone new to dance, and look at the person, not the floor.',
       'Walk out and feel every step land.',
       'Find the boom and the tick, then step in place: walk, walk.',
       'Take hands. Eyes up, on your partner.',
@@ -182,7 +182,7 @@ export const WEEKS: Week[] = [
     ],
     dance: [
       'While you wait: clean shirt, clean hands, fresh breath? Then notice your arms. Heavy? Loose? Give them a word.',
-      'Ask, or say yes, and offer a hand with a relaxed arm.',
+      'Your partner from last week comes over to ask you. Say yes and offer a hand with a relaxed arm.',
       'Walk out with your arms easy by your sides.',
       'Find the boom and the tick. Let your arms stay quiet while your body catches the beat.',
       'Take hands low, near the waist. Toned, not tense.',
