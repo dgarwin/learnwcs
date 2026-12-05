@@ -60,7 +60,7 @@ Three research passes (West Coast Swing, learning science, learning platforms) s
 ## Decisions confirmed by the teacher
 
 - Leaders initiate movement on **down beats** (the original doc said up beats by mistake). Leading and following are introduced at the start of each week's West Coast Swing stage, not as headline rules.
-- Patterns are always spelled out: Left Side Pass, Right Side Pass, Sugar Push, Right Side Under, Left Side Under.
+- Patterns are always spelled out: Left Side Pass, Half Whip, Sugar Push, Right Side Pass, Passing Tuck.
 - A quad is four steps in two beats, counted "& 1 & 2".
 - Stepping right opens the slot on the leader's left (left side pass), and the reverse.
 - Each week has its own follower game wording, and the doc's phrasing was rewritten throughout to speak to the learner.

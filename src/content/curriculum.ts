@@ -89,7 +89,7 @@ export const WEEKS: Week[] = [
   {
     n: 2,
     title: 'Our First Patterns',
-    game: 'Start at the top of the floor. Sam asks you back! Dance a Left Side Pass, a Right Side Pass and a Sugar Push.',
+    game: 'Start at the top of the floor. Sam asks you back! Dance a Left Side Pass, a Half Whip and a Sugar Push.',
     tagline: 'Turn intentional movement into common West Coast Swing patterns!',
     focus: 'Torso',
     vocabLine: 'Position (left, right, center) · Collaborative (same, opposite)',
@@ -97,14 +97,14 @@ export const WEEKS: Week[] = [
       { term: 'Position', at: [4, 0], def: 'Where your partner is: to your left, to your right, or center.' },
       { term: 'Collaborative', at: [4, 0], def: 'How you travel together: the same way, or opposite ways.' },
       { term: 'Left Side Pass', at: [6, 0], game: 5, pattern: 'LSP', def: 'The follower passes the leader’s left side.' },
-      { term: 'Right Side Pass', at: [6, 0], game: 5, pattern: 'RSP', def: 'The follower passes the leader’s right side.' },
+      { term: 'Half Whip', at: [6, 0], game: 5, pattern: 'RSP', def: 'The follower passes the leader’s right side.' },
       { term: 'Sugar Push', at: [6, 0], game: 5, pattern: 'SP', def: 'The follower comes in toward the leader, then back out.' },
     ],
     yours: 'your torso',
     leaderGame: 'Send your partner to your left, to your right, and toward you. Use your body, not your arms.',
     followerGame: 'Keep travelling down the slot and take whichever path your partner leaves open: past their left, past their right, or in and back out.',
     movementObjective: 'Move as a team with your partner.',
-    wcsObjective: 'Dance a Left Side Pass, a Right Side Pass and a Sugar Push.',
+    wcsObjective: 'Dance a Left Side Pass, a Half Whip and a Sugar Push.',
     socialObjective: 'Dance a whole song without bumping into anyone.',
     feel: ['tall', 'twisted', 'open', 'closed', 'tight', 'soft', 'leaning', 'centered', 'wide', 'steady'],
     soloMove: 'Walk a straight line. Point your chest left, then right, then back to center, and let your feet follow your chest.',
@@ -121,7 +121,7 @@ export const WEEKS: Week[] = [
       'Look around before you settle. Line your slot up with the couples next to you so nobody’s paths cross.',
       'Take hands and face each other, chest to chest.',
       'Your partner keeps on moving. Leaders, step right, step left, or stay put. Followers, keep travelling and take the open path.',
-      'Finish a Left Side Pass, a Right Side Pass or a Sugar Push stretched apart. Leaders, check the slot behind your partner is still clear.',
+      'Finish a Left Side Pass, a Half Whip or a Sugar Push stretched apart. Leaders, check the slot behind your partner is still clear.',
     ],
   },
   {
@@ -170,14 +170,14 @@ export const WEEKS: Week[] = [
     vocabLine: 'Height (high, low)',
     terms: [
       { term: 'Height', at: [2, 0], game: 4, def: 'Where the joined hands are: high, over the follower’s head, or low.' },
-      { term: 'Right Side Under', at: [6, 0], game: 5, pattern: 'RSU', def: 'A Right Side Pass, turning under the raised hands.' },
-      { term: 'Left Side Under', at: [6, 0], game: 5, pattern: 'LSU', def: 'A Left Side Pass, turning under the raised hands.' },
+      { term: 'Right Side Pass', at: [6, 0], game: 5, pattern: 'RSU', def: 'The follower turns under the raised hands, passing the leader’s right side.' },
+      { term: 'Passing Tuck', at: [6, 0], game: 5, pattern: 'LSU', def: 'The follower turns under the raised hands, passing the leader’s left side.' },
     ],
     yours: 'your arms',
     leaderGame: 'Send your partner left, right and toward you again, this time changing your arm height.',
     followerGame: 'Keep travelling down the slot. If your joined hands go high, pass under them. If they stay low, pass beside them.',
     movementObjective: 'Use your arms on purpose while you are connected.',
-    wcsObjective: 'Dance a Right Side Under and a Left Side Under.',
+    wcsObjective: 'Dance a Right Side Pass and a Passing Tuck.',
     socialObjective: 'Stay fresh before, during and after a social dance.',
     feel: ['heavy', 'floppy', 'toned', 'stretched', 'tense', 'loose', 'long', 'springy', 'quiet', 'ready'],
     soloMove: 'Lift one hand high, above your head, then lower it to your waist. Keep your shoulders down. Swap arms.',
@@ -205,10 +205,10 @@ export const MOVE_WORDS = ['gliding', 'bouncing', 'swaying', 'rolling', 'sinking
 
 export const PATTERN_NAMES: Record<string, string> = {
   LSP: 'Left Side Pass',
-  RSP: 'Right Side Pass',
+  RSP: 'Half Whip',
   SP: 'Sugar Push',
-  RSU: 'Right Side Under',
-  LSU: 'Left Side Under',
+  RSU: 'Right Side Pass',
+  LSU: 'Passing Tuck',
 }
 
 export const RULES_QUIZ: Question[] = [

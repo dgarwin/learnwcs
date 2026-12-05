@@ -1276,12 +1276,12 @@ class Game {
   async lead2(who: string) {
     const lead = this.player
     const fol = this.partner
-    const names: Record<string, string> = { right: 'Left Side Pass', left: 'Right Side Pass', stay: 'Sugar Push' }
+    const names: Record<string, string> = { right: 'Left Side Pass', left: 'Half Whip', stay: 'Sugar Push' }
     const todo = new Set(['right', 'left', 'stay'])
     await this.say(`${who} is an impatient dancer: they keep on moving! Step → and they pass on your left. Step ← and they pass on your right. Stay put for a Sugar Push.`)
     while (todo.size && !this.dead) {
       await this.reset(LANE_TOP)
-      const opts = [todo.has('right') && '→ Left Side Pass', todo.has('left') && '← Right Side Pass', todo.has('stay') && 'stay put: Sugar Push'].filter(Boolean)
+      const opts = [todo.has('right') && '→ Left Side Pass', todo.has('left') && '← Half Whip', todo.has('stay') && 'stay put: Sugar Push'].filter(Boolean)
       this.set({ hint: `Here comes ${who}! ${opts.join(' · ')}` })
       let choice: Dir | null = null
       this.keyHandler = (k) => {
@@ -1328,7 +1328,7 @@ class Game {
       if (side) {
         this.toast(`They stepped off to the ${side === 'right' ? 'right' : 'left'}: the slot is open!`)
         await this.pass(side, false)
-        await this.say(side === 'right' ? 'Left Side Pass!' : 'Right Side Pass!')
+        await this.say(side === 'right' ? 'Left Side Pass!' : 'Half Whip!')
       } else {
         this.toast('They walked backwards in the slot: come in, then back out.')
         await this.pass(null, false)
@@ -1440,7 +1440,7 @@ class Game {
         ],
       ],
       ['Left Side Pass', pass('right')],
-      ['Right Side Pass', pass('left')],
+      ['Half Whip', pass('left')],
     ]
     for (const [name, moves] of patterns) {
       for (let i = 0; i < KEYS.length && !this.dead; i++) {
@@ -1462,7 +1462,7 @@ class Game {
   }
 
   /**
-   * Right Side Under: the leader steps in place on 2 under raised hands, and the follower turns
+   * Right Side Pass: the leader steps in place on 2 under raised hands, and the follower turns
    * under them, passing on the leader's right.
    */
   async underRight() {
@@ -1483,7 +1483,7 @@ class Game {
     const done = new Set<string>()
     while (done.size < 2 && !this.dead) {
       if (!done.has('RSU')) {
-        this.set({ hint: 'Right Side Under: on a BOOM, press ↓ to step in place and A to raise the hands. Both!' })
+        this.set({ hint: 'Right Side Pass: on a BOOM, press ↓ to step in place and A to raise the hands. Both!' })
         const k = await this.onBoom(['down', 'A'])
         const other: Key = k === 'A' ? 'down' : 'A'
         let both = false
@@ -1500,11 +1500,11 @@ class Game {
         this.set({ hint: '' })
         await this.underRight()
         done.add('RSU')
-        await this.say('Right Side Under!')
+        await this.say('Right Side Pass!')
         await this.reset()
         continue
       }
-      this.set({ hint: 'Left Side Under: → on a BOOM to step off, then A to raise the hands.' })
+      this.set({ hint: 'Passing Tuck: → on a BOOM to step off, then A to raise the hands.' })
       const k = (await this.onBoom(['right'])) as Dir
       // Move first, then raise the hands while your partner comes through.
       await this.walk(this.player, [k])
@@ -1523,7 +1523,7 @@ class Game {
       await this.pass(k, high, true)
       if (high) {
         done.add('LSU')
-        await this.say('Left Side Under!')
+        await this.say('Passing Tuck!')
       } else await this.say('Hands stayed low, so they passed beside you. After you step off, press A to raise the hands.')
       await this.reset()
     }
@@ -1536,7 +1536,7 @@ class Game {
     ] as [Dir, boolean][]) {
       this.set({ hint: 'Watch the joined hands.' })
       await this.untilBoom()
-      // Right Side Under: they step in place on 2 and raise the hands. Otherwise they step off the slot.
+      // Right Side Pass: they step in place on 2 and raise the hands. Otherwise they step off the slot.
       const rsu = high && side === 'left'
       if (rsu) this.sink(this.partner, 2)
       else {
@@ -1563,7 +1563,7 @@ class Game {
         // Under the arch, round your leader's right side.
         this.set({ hint: '' })
         await this.underRight()
-        await this.say('Right Side Under!')
+        await this.say('Right Side Pass!')
         await this.reset()
         continue
       }
@@ -1574,7 +1574,7 @@ class Game {
       this.player.dir = 'up'
       await this.walk(this.partner, [side === 'left' ? 'right' : 'left'])
       this.partner.dir = 'down'
-      await this.say(high ? (side === 'left' ? 'Right Side Under!' : 'Left Side Under!') : 'Left Side Pass, beside the hands.')
+      await this.say(high ? (side === 'left' ? 'Right Side Pass!' : 'Passing Tuck!') : 'Left Side Pass, beside the hands.')
       await this.reset()
     }
   }
