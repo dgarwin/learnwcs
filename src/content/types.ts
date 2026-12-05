@@ -37,7 +37,7 @@ export interface Stage {
 
 export interface Week {
   n: number
-  /** The week's name, e.g. "Arm Day". */
+  /** The week's name, e.g. "Using Your Arms". */
   title: string
   /** One line on what the week gets you. */
   tagline: string

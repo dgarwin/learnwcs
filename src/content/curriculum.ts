@@ -163,7 +163,7 @@ export const WEEKS: Week[] = [
   },
   {
     n: 4,
-    title: 'Arm Day',
+    title: 'Using Your Arms',
     game: 'Start at the bottom of the floor. Jo asks you back! Lift the hands for underarm turns.',
     tagline: 'Add more patterns and variations by moving your arms!',
     focus: 'Arms',
