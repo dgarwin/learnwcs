@@ -99,7 +99,7 @@ const SHAPES: Record<string, Shape> = {
   // Week 1: no patterns yet, just moving together. Side to side, back, forward, and pushing together.
   side: {
     lead: [[0, 0, L0], [1, 0.3, L0], [2, 0, L0], [3, -0.3, L0], [4, 0, L0], [5, 0.3, L0], [6, 0, L0]],
-    fol: [[0, 0, F0], [1, -0.3, F0], [2, 0, F0], [3, 0.3, F0], [4, 0, F0], [5, -0.3, F0], [6, 0, F0]],
+    fol: [[0, 0, F0], [1, 0.3, F0], [2, 0, F0], [3, -0.3, F0], [4, 0, F0], [5, 0.3, F0], [6, 0, F0]],
   },
   back: { lead: [[0, 0, L0], [6, 0, L0 + 0.8]], fol: [[0, 0, F0], [6, 0, F0 + 0.8]] },
   fwd: { lead: [[0, 0, L0 + 0.8], [6, 0, L0]], fol: [[0, 0, F0 + 0.8], [6, 0, F0]] },
@@ -677,7 +677,7 @@ class Game {
       if (text !== this.ui.text || more !== this.ui.more) this.set({ text, more })
     }
     if (this.ui.toast && now > this.toastUntil) this.set({ toast: '' })
-    const low = this.player.y <= 3 || (this.showBang && this.partner.y <= 3)
+    const low = this.player.y <= 3 || ((this.showBang || !this.solo) && this.partner.y <= 3)
     if (low !== this.ui.hintLow) this.set({ hintLow: low })
     const ready = this.frameWaiters.filter((w) => w.test())
     if (ready.length) {
@@ -696,6 +696,8 @@ class Game {
   /** Set once the music starts, so it can come back if the phone pauses it. */
   musicBpm = 0
   week = 1
+  /** Which way a turning follower spins: 1 to their left (Right Side Pass), -1 to their right (Passing Tuck). */
+  spinRot: 1 | -1 = -1
   /** Week 4's solo drill: your arms above your head. */
   armsUp = false
 
@@ -849,8 +851,23 @@ class Game {
       const sp = this.speed.get(a)
       const frame = a.t < 1 ? (a.steps % 2 ? 1 : 2) : sp ? (Math.floor((pos * sp) / 2) % 2 ? 1 : 2) : 0
       const lift = a.liftUntil && now < a.liftUntil ? (a.lift ?? 0) : 0
-      const dir = this.spinning === a ? (['down', 'left', 'up', 'right'] as Dir[])[Math.floor(now / 110) % 4] : a.dir
+      const dir = this.spinning === a ? ((this.spinRot === 1 ? ['down', 'right', 'up', 'left'] : ['down', 'left', 'up', 'right']) as Dir[])[Math.floor(now / 110) % 4] : a.dir
       sprites.push({ y: ay, f: () => drawPerson(c, ax, ay - 2 + lift, dir, frame, a.pal, a.sit) })
+      // A little arrow over your head, so you can find yourself in a busy room.
+      if (a === this.player && !this.solo)
+        sprites.push({
+          y: 998,
+          f: () => {
+            const mx = Math.round(ax) + 8
+            const my = Math.round(ay) - 9 + (Math.floor(now / 400) % 2)
+            c.fillStyle = '#141018'
+            c.fillRect(mx - 4, my - 1, 9, 4)
+            c.fillRect(mx - 2, my + 3, 5, 2)
+            c.fillStyle = '#fff6c4'
+            c.fillRect(mx - 3, my, 7, 2)
+            c.fillRect(mx - 1, my + 2, 3, 2)
+          },
+        })
       if (a === this.player && this.armsUp)
         sprites.push({
           y: ay + 0.1,
@@ -1097,7 +1114,7 @@ class Game {
         const i = await this.choose(['“Yes, I’d love to!”', '“No, thank you.”'])
         if (i === 0) break
         await this.say(`${who}: No worries! Enjoy your night.`)
-        await this.say('A kind no is always fine, and you never owe a reason. Let’s say yes this time so you can practise.')
+        await this.say('A kind no is always fine, and you never owe a reason. Let’s say yes this time so you can practice.')
       }
       await this.say(`${who}: Yay! Let’s go!`)
     }
@@ -1117,6 +1134,7 @@ class Game {
     this.set({ hint: '' })
 
     await this.say(week === 2 ? moments[3].line : 'Now find a spot with room to dance.')
+    if (week === 1) await this.say('NEW WORD · Slot: The long, narrow lane a couple dances in, one after another across the floor.')
     this.goalLane = true
     this.set({ hint: 'Find the free slot, the sparkly lane in line with the other couples.' })
     this.free = true
@@ -1206,15 +1224,18 @@ class Game {
     p.dir = ({ right: 'left', left: 'right', up: 'down', down: 'up' } as Record<Dir, Dir>)[h.dir]
     await this.say('A hooded figure shuffles up, much too close…')
     for (;;) {
-      await this.say('???: heyyy… I’ve been watching you all night. You’re dancing with me.')
+      await this.say('STRANGER: heyyy… I’ve been watching you all night. You’re dancing with me.')
       const i = await this.choose(['“No, thank you.”', '“Um… okay, I guess.”'])
       if (i === 0) break
       await this.say('Trust that feeling. You never owe anyone a dance. Try a clear “No, thank you.”')
     }
-    await this.say('???: …fine.')
+    await this.say('STRANGER: …fine.')
+    // Out the way they came, through the door.
     await this.walk(h, Array<Dir>(Math.max(0, 8 - h.y)).fill('down'))
+    await this.walk(h, Array<Dir>(Math.max(0, h.x - 1)).fill('left'))
+    await this.walk(h, ['down'])
     this.npcs = this.npcs.filter((n) => n !== h)
-    await this.say('Well done. A clear no is all it takes. If someone makes you uncomfortable, tell the organisers.')
+    await this.say('Well done. A clear no is all it takes. If someone makes you uncomfortable, tell the organizers.')
   }
 
   /** Puts the couple at the two ends of the free slot, leader at the bottom. */
@@ -1368,11 +1389,11 @@ class Game {
       this.set({ hint: 'Watch your leader. Take whichever path they leave open.' })
       await this.untilBoom()
       if (side) {
-        this.toast(`They stepped off to the ${side === 'right' ? 'right' : 'left'}: the slot is open!`)
+        this.toast('They stepped out of the slot: the path is open. Keep going!')
         await this.pass(side, false)
         await this.say(side === 'right' ? 'Left Side Pass!' : 'Half Whip!')
       } else {
-        this.toast('They walked backwards in the slot: come in, then back out.')
+        this.toast('They stayed in the slot and stepped back: come all the way in, then back out.')
         await this.pass(null, false)
         await this.say('Sugar Push!')
       }
@@ -1389,7 +1410,7 @@ class Game {
     const goals: [number, string, string][] = [
       [2, 'Walk, walk', 'hold an arrow, one step on every beat'],
       [4, 'Quad', 'tap an arrow twice on every beat'],
-      [3, 'Triple', 'tap tap on the BOOM, then one step on the tick'],
+      [3, 'Triple', 'tap on the BOOM, tap halfway, tap on the tick'],
     ]
     const NAMES = ['', 'one step', 'a walk', 'a triple', 'a quad']
     let lastStep = -9
@@ -1484,6 +1505,7 @@ class Game {
       ['Left Side Pass', pass('right')],
       ['Half Whip', pass('left')],
     ]
+    await this.say('Every pattern is six beats: walk 1, walk 2, triple 3&4, anchor 5&6. Press ↓ ↓, then A A A, then ↑ ↑ ↑.')
     for (const [name, moves] of patterns) {
       for (let i = 0; i < KEYS.length && !this.dead; i++) {
         this.set({ hint: `${name}: ${KEYS.map((k, j) => (j < i ? '✓' : LABEL[k])).join(' ')}` })
@@ -1514,8 +1536,10 @@ class Game {
     this.sink(lead, 2)
     lead.steps++
     this.spinning = fol
+    this.spinRot = 1
     await this.walk(fol, ['down', 'right', 'down', 'down', 'left'])
     this.spinning = null
+    this.spinRot = -1
     fol.dir = 'up'
     lead.dir = 'down'
     this.armHigh = false
@@ -1728,7 +1752,7 @@ export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'so
       <div className="gba-screen">
         <canvas ref={canvas} width={W} height={H} aria-label="A pixel-art dance hall" />
         {ui.banner && <div className="gb-banner">{ui.banner}</div>}
-        {ui.toast && <div className="gb-toast">{ui.toast}</div>}
+        {ui.toast && !ui.text && !ui.menu && <div className="gb-toast">{ui.toast}</div>}
         {ui.hint && !ui.text && !ui.menu && <div className={`gb-hint ${ui.hintLow ? 'low' : ''}`}>{ui.hint}</div>}
         {ui.text && (
           <div className="gb-box" {...a} aria-live="polite">

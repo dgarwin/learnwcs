@@ -142,6 +142,8 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | nul
             onMoment={reach}
             onRole={role === null ? (leader) => store.setRole(leader ? 'leader' : 'follower') : undefined}
             onDone={() => {
+              // Stay on this part: finishing it changes which part is current.
+              store.setPlace({ name: 'game', week })
               reach(STAGES.length)
               store.completeStage(stageKey(week, FINALE.id), 1)
               setFinished(true)
