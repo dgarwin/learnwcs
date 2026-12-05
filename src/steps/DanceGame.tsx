@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { groove } from '../audio/engine'
 import { useStopGrooveOnUnmount, useWakeLock } from '../components/hooks'
 import type { StepProps } from './basic'
-import { GAME_ORDER, STAGES, WEEKS, shuffle } from '../content/curriculum'
+import { GAME_ORDER, SEEN_WORDS, STAGES, WEEKS, shuffle } from '../content/curriculum'
 
 const T = 16
 const COLS = 15
@@ -57,6 +57,47 @@ const START: Record<Side, { you: [number, number, Dir]; partner: [number, number
 const LANES = [6, 9, 12] // slots run up and down the room
 const BUSY = [6, 12] // lanes other couples are dancing in
 const FREE = 9
+
+// The couples next to you dance real patterns. One mixes them all; the other repeats this week's.
+type Pattern = 'SP' | 'LSP' | 'RSP' | 'LSU' | 'RSU'
+const MIX: Pattern[] = ['LSP', 'SP', 'RSP', 'LSU', 'SP', 'RSU']
+const SOLO_PATTERN: Pattern[] = ['SP', 'LSP', 'RSP', 'LSU']
+const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
+/**
+ * Where a couple stands, in tiles, `phase` beats into a six-beat pattern.
+ * fx and lx are offsets from the middle of the slot; fy and ly are rows.
+ */
+function couplePose(p: Pattern, phase: number, flip: boolean) {
+  const top = LANE_TOP + 0.6
+  const bot = LANE_TOP + 3.4
+  let fy: number
+  let ly: number
+  let lx = 0
+  let spin = false
+  let high = false
+  if (p === 'SP') {
+    // In on 1, 2; touch on 3, 4; back out on 5, 6. The leader takes a small step back.
+    const inn = ease(phase / 2) - ease((phase - 4) / 2)
+    fy = top + (bot - top - 1) * inn
+    ly = bot + 0.3 * inn
+  } else {
+    // A pass: the leader steps aside, the follower travels past, and the two swap ends.
+    const side = p === 'LSP' || p === 'LSU' ? 1 : -1
+    lx = side * 0.8 * (ease(phase / 1.5) - ease((phase - 4.5) / 1.5))
+    fy = top + (bot - top) * ease((phase - 0.5) / 4.5)
+    ly = bot - (bot - top) * ease((phase - 1) / 4.5)
+    if (p === 'LSU' || p === 'RSU') {
+      high = phase > 1 && phase < 5
+      spin = phase > 2 && phase < 4
+    }
+  }
+  if (flip) {
+    fy = top + bot - fy
+    ly = top + bot - ly
+    lx = -lx
+  }
+  return { fx: 0, fy, lx, ly, spin, high }
+}
 const LANE_TOP = 3
 const LANE_BOT = 7
 
@@ -96,6 +137,9 @@ const NPCS: Pal[] = [
   { skin: '#ffdbac', hair: '#e6c35c', shirt: '#7bd389', pants: '#3d3d5c' },
   { skin: '#c68642', hair: '#5a3825', shirt: '#ef476f', pants: '#22223b' },
 ]
+
+/** A hood up and a face in shadow. */
+const HOOD: Pal = { skin: '#3d3438', hair: '#1f1b26', shirt: '#1f1b26', pants: '#141018' }
 
 const actor = (x: number, y: number, dir: Dir, pal: Pal, sit = false): Actor => ({ x, y, fx: x, fy: y, t: 1, dir, pal, steps: 0, sit })
 const px = (a: Actor) => (a.fx + (a.x - a.fx) * a.t) * T
@@ -315,6 +359,7 @@ class Game {
     this.ctx = canvas.getContext('2d')!
     this.isLeader = isLeader
     this.push = push
+    this.week = week
     const side = SIDES[(week - 1) % 4]
     this.map = makeMap(side)
     this.room = drawRoom(this.map)
@@ -356,8 +401,30 @@ class Game {
   }
   /** Resolves on the next boom. */
   untilBoom() {
-    const target = Math.floor(groove.position() / 2) * 2 + 2
-    return this.until(() => groove.position() >= target)
+    // If the music restarts (say, after the phone locks), aim for the next boom of the new run.
+    let run = groove.run
+    let target = Math.floor(groove.position() / 2) * 2 + 2
+    return this.until(() => {
+      if (!groove.playing) return false
+      if (groove.run !== run) {
+        run = groove.run
+        target = Math.floor(groove.position() / 2) * 2 + 2
+      }
+      return groove.position() >= target
+    })
+  }
+  /** Resolves on the next beat, boom or tick. */
+  nextBeat() {
+    let run = groove.run
+    let target = Math.floor(groove.position()) + 1
+    return this.until(() => {
+      if (!groove.playing) return false
+      if (groove.run !== run) {
+        run = groove.run
+        target = Math.floor(groove.position()) + 1
+      }
+      return groove.position() >= target
+    })
   }
   /** Waits for one of `keys` pressed on a boom. Anything off the boom gets a gentle note. */
   async onBoom(keys: Key[]): Promise<Key> {
@@ -547,6 +614,7 @@ class Game {
 
   loop = (now: number) => {
     if (this.dead) return
+    if (this.musicBpm && !groove.playing && !document.hidden) groove.start(this.musicBpm)
     const dt = Math.min(64, now - this.last)
     this.last = now
     for (const a of [this.player, this.partner, ...this.npcs]) if (a.t < 1) a.t = Math.min(1, a.t + dt / STEP_MS)
@@ -577,6 +645,11 @@ class Game {
   }
 
   free = false
+  /** Set once the music starts, so it can come back if the phone pauses it. */
+  musicBpm = 0
+  week = 1
+  /** Week 4's solo drill: your arms above your head. */
+  armsUp = false
 
   draw(now: number) {
     const c = this.ctx
@@ -618,19 +691,41 @@ class Game {
         c.fillRect(sx - 1, sy, 3, 1)
       }
     }
-    // other couples dancing in their slots, in time with the music
+    // other couples dancing West Coast Swing in their slots, in time with the music
     const sprites: { y: number; f: () => void }[] = []
     this.lanes().forEach((lx) => {
       const n = BUSY.indexOf(lx)
-      const phase = (((pos + n * 3) % 6) + 6) % 6
-      const fy = (LANE_TOP + 0.6 + 1.6 * (1 - Math.cos((phase / 6) * Math.PI * 2)) / 2) * T
-      const ly = (LANE_TOP + 3.4) * T
+      const seq = n ? MIX : [SOLO_PATTERN[(this.week - 1) % 4]]
+      const k = Math.max(0, Math.floor((pos + n * 3) / 6))
+      const phase = (pos + n * 3) - k * 6
+      const pat = seq[k % seq.length]
+      // A pass swaps the two ends of the slot, so count the passes danced so far.
+      const passes = Math.floor(k / seq.length) * seq.filter((x) => x !== 'SP').length + seq.slice(0, k % seq.length).filter((x) => x !== 'SP').length
+      const pose = couplePose(pat, phase, passes % 2 === 1)
       const bob = beat % 2 ? -1 : 0
-      const pa = n ? NPCS[0] : NPCS[3]
-      const pb = n ? NPCS[2] : NPCS[1]
-      sprites.push({ y: fy, f: () => drawPerson(c, lx * T, fy + bob, 'down', beat % 2 ? 1 : 2, pa) })
-      sprites.push({ y: ly, f: () => drawPerson(c, lx * T, ly + bob, 'up', beat % 2 ? 2 : 1, pb) })
-      sprites.push({ y: -1, f: () => this.arm(lx * T + 8, fy + 10 + bob, lx * T + 8, ly + 9 + bob) })
+      const pl = n ? NPCS[0] : NPCS[3]
+      const pf = n ? NPCS[2] : NPCS[1]
+      const fx = (lx + pose.fx) * T
+      const fy = pose.fy * T + bob
+      const lxx = (lx + pose.lx) * T
+      const ly = pose.ly * T + bob
+      const fdir: Dir = pose.spin ? (['down', 'left', 'up', 'right'] as Dir[])[Math.floor(now / 110) % 4] : pose.fy < pose.ly ? 'down' : 'up'
+      sprites.push({ y: fy, f: () => drawPerson(c, fx, fy, fdir, beat % 2 ? 1 : 2, pf) })
+      sprites.push({ y: ly, f: () => drawPerson(c, lxx, ly, pose.fy < pose.ly ? 'up' : 'down', beat % 2 ? 2 : 1, pl) })
+      sprites.push({
+        y: -1,
+        f: () => {
+          const x1 = fx + 8
+          const y1 = fy + 8
+          const x2 = lxx + 8
+          const y2 = ly + 8
+          if (pose.high) {
+            const top = Math.min(y1, y2) - 14
+            this.arm(x1, y1, (x1 + x2) / 2, top)
+            this.arm((x1 + x2) / 2, top, x2, y2)
+          } else this.arm(x1, y1, x2, y2)
+        },
+      })
     })
     for (const a of this.people()) {
       const ax = px(a)
@@ -640,6 +735,19 @@ class Game {
       const lift = a.liftUntil && now < a.liftUntil ? (a.lift ?? 0) : 0
       const dir = this.spinning === a ? (['down', 'left', 'up', 'right'] as Dir[])[Math.floor(now / 110) % 4] : a.dir
       sprites.push({ y: ay, f: () => drawPerson(c, ax, ay - 2 + lift, dir, frame, a.pal, a.sit) })
+      if (a === this.player && this.armsUp)
+        sprites.push({
+          y: ay + 0.1,
+          f: () => {
+            const yy = Math.round(ay - 2 + lift)
+            for (const xx of [Math.round(ax) + 2, Math.round(ax) + 12]) {
+              c.fillStyle = '#141018'
+              c.fillRect(xx - 1, yy - 4, 3, 13)
+              c.fillStyle = a.pal.skin
+              c.fillRect(xx, yy - 3, 1, 11)
+            }
+          },
+        })
       if (sp)
         sprites.push({
           y: 999,
@@ -726,32 +834,69 @@ class Game {
     const word = feel[await this.choose(feel)]
     await this.say(`“${word}.” Noticed. That’s all it takes.`)
 
-    // 2. Solo Movement: walk to each glowing spot, on purpose
+    // 2. Solo Movement: walk to each glowing spot, on purpose (week 2: go left, right, forward)
     await b(2)
-    await this.say(['Walk to each glowing spot, on purpose. Be intentional with your speed.', 'Walk to each glowing spot, letting your chest lead the way.', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
-    this.targets = [
-      [4, 4],
-      [10, 6],
-      [7, 7],
-    ]
-    this.set({ hint: 'Walk to each glowing spot.' })
-    this.free = true
-    await this.until(() => {
-      if (p.t >= 1) {
-        const before = this.targets.length
-        this.targets = this.targets.filter(([x, y]) => x !== p.x || y !== p.y)
-        if (this.targets.length < before) groove.blip(undefined, 1320)
+    if (week === 2) {
+      await this.say('Go left, go right, then go forward. Move on purpose, one direction at a time.')
+      for (const [d, label] of [
+        ['left', 'Go left'],
+        ['right', 'Go right'],
+        ['up', 'Go forward'],
+      ] as [Dir, string][]) {
+        this.set({ hint: `${label}: hold ${ARROW[d]}.` })
+        await this.hold(p, d, 2, `Keep going: ${label.toLowerCase()}.`)
+        groove.blip(undefined, 1320)
       }
-      return this.targets.length === 0
-    })
-    this.free = false
-    this.held = null
-    this.set({ hint: '' })
-    await this.say('Every step was your choice. That’s moving on purpose.')
+      this.held = null
+      this.set({ hint: '' })
+      await this.say('Left, right, forward. Every direction was your choice.')
+    } else if (week === 4) {
+      await this.say('Raise your arms slowly, then lower them. Notice how they feel on the way up and on the way down.')
+      for (let i = 3; i > 0; i--) {
+        this.set({ hint: `Raise your arms: press ↑. ${i} to go.` })
+        while ((await this.nextKey()) !== 'up') this.toast('Press ↑ to raise your arms.')
+        this.armsUp = true
+        groove.blip(undefined, 1320)
+        this.set({ hint: `Lower your arms: press ↓. ${i} to go.` })
+        while ((await this.nextKey()) !== 'down') this.toast('Press ↓ to lower your arms.')
+        this.armsUp = false
+        groove.blip(undefined, 700)
+      }
+      this.set({ hint: '' })
+      await this.say('Up and down, on purpose. Let them hang easy now.')
+    } else if (week === 3) {
+      groove.start(bpm)
+      this.musicBpm = bpm
+      await this.say('Here comes the music. Hold an arrow and you step slowly, once a beat. Tap it and you step as fast as you tap.')
+      await this.footwork()
+      await this.say('Walks, quads and triples. Your feet choose the speed.')
+    } else {
+      await this.say(['Walk to each glowing spot, on purpose. Be intentional with your speed.', '', 'Walk to each glowing spot and feel every step land.', 'Walk to each glowing spot with your arms easy by your sides.'][week - 1])
+      this.targets = [
+        [4, 4],
+        [10, 6],
+        [7, 7],
+      ]
+      this.set({ hint: 'Walk to each glowing spot.' })
+      this.free = true
+      await this.until(() => {
+        if (p.t >= 1) {
+          const before = this.targets.length
+          this.targets = this.targets.filter(([x, y]) => x !== p.x || y !== p.y)
+          if (this.targets.length < before) groove.blip(undefined, 1320)
+        }
+        return this.targets.length === 0
+      })
+      this.free = false
+      this.held = null
+      this.set({ hint: '' })
+      await this.say('Every step was your choice. That’s moving on purpose.')
+    }
 
     // 3. Solo Dancing: add the music
     await b(3)
-    groove.start(bpm)
+    if (!groove.playing) groove.start(bpm)
+    this.musicBpm = bpm
     await this.say(['Here comes the music. Listen for boom, tick. Let your body sink on the boom and rise on the tick.', 'Here comes the music. Listen for boom, tick. Let your torso sink on the boom and rise on the tick.', moments[3].line, moments[3].line][week - 1])
     if (week === 3) await this.walkInPlace()
     else await this.sinkRise()
@@ -809,6 +954,7 @@ class Game {
       await this.say(`${who}: I’d love to!`)
     } else {
       this.showBang = false
+      if (week === 2) await this.stranger()
       while (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 1) await this.walk(q, [q.x !== p.x && Math.abs(q.x - p.x) > (q.y === p.y ? 1 : 0) ? (p.x > q.x ? 'right' : 'left') : p.y > q.y ? 'down' : 'up'])
       this.faceEachOther()
       for (;;) {
@@ -821,17 +967,11 @@ class Game {
       await this.say(`${who}: Yay! Let’s go!`)
     }
 
-    if (week === 2) {
-      await this.say('How is your partner standing?')
-      await this.choose(['Tall', 'Leaning', 'Twisted', 'Relaxed'])
-      await this.say('Nice noticing. Torsos tell you a lot.')
-    }
     if (week === 3) await this.insist('Where are you looking?', ['At them', 'At the floor'], ['', 'The floor will still be there. Look at the person.'])
     if (week === 4)
       await this.insist('Offer your hand:', ['Relaxed arm, open hand', 'Stiff arm, straight out', 'Limp and floppy'], ['', 'Ease off. A relaxed arm feels friendlier.', 'Give it a little tone, like you mean it.'])
 
-    // 5. Partner Movement: walk out, find a slot, take hands
-    await b(4)
+    // Walk out and find a slot
     await this.say(moments[2].line)
     this.following = true
     this.set({ hint: 'Walk onto the wooden dance floor. Your partner follows.' })
@@ -856,6 +996,15 @@ class Game {
 
     if (week === 2) await this.say('Lined up with the couples next to you. Nobody’s paths will cross.')
 
+    // On the floor, before you take hands: pay attention to your partner.
+    const focus = wk.focus.toLowerCase()
+    await this.say(`Look at ${who}. What do you notice about their ${focus}?`)
+    await this.choose(shuffle(SEEN_WORDS).slice(0, 4).map((w) => w[0].toUpperCase() + w.slice(1)))
+    await this.say('Nice noticing. Describe what you see, not what they should fix.')
+
+    // 5. Partner Movement: take hands
+    await b(4)
+
     this.holding = true
     groove.blip(undefined, 1320)
     await this.say(moments[4].line)
@@ -877,8 +1026,8 @@ class Game {
     await b(5)
     await this.say(moments[5].line)
     if (week === 1) await (this.isLeader ? this.lead1() : this.follow1())
-    if (week === 2) await (this.isLeader ? this.lead2() : this.follow2())
-    if (week === 3) await (this.isLeader ? this.lead3() : this.follow3())
+    if (week === 2) await (this.isLeader ? this.lead2(who) : this.follow2())
+    if (week === 3) await this.footworkPatterns()
     if (week === 4) await (this.isLeader ? this.lead4() : this.follow4())
     this.set({ hint: '' })
 
@@ -908,13 +1057,38 @@ class Game {
     await this.nextA()
   }
 
+  /** Week 2: someone gives you a bad feeling. You can always say no. */
+  async stranger() {
+    const p = this.player
+    const h = actor(1, 8, 'up', HOOD)
+    this.npcs.push(h)
+    const toward = () => (h.x !== p.x && Math.abs(h.x - p.x) > (h.y === p.y ? 1 : 0) ? (p.x > h.x ? 'right' : 'left') : p.y > h.y ? 'down' : 'up') as Dir
+    while (Math.abs(p.x - h.x) + Math.abs(p.y - h.y) > 1 && !this.dead) {
+      await this.walk(h, [toward()])
+      await this.wait(120)
+    }
+    h.dir = (p.x > h.x ? 'right' : p.x < h.x ? 'left' : p.y > h.y ? 'down' : 'up') as Dir
+    p.dir = ({ right: 'left', left: 'right', up: 'down', down: 'up' } as Record<Dir, Dir>)[h.dir]
+    await this.say('A hooded figure shuffles up, much too close…')
+    for (;;) {
+      await this.say('???: heyyy… I’ve been watching you all night. You’re dancing with me.')
+      const i = await this.choose(['“No, thank you.”', '“Um… okay, I guess.”'])
+      if (i === 0) break
+      await this.say('Trust that feeling. You never owe anyone a dance. Try a clear “No, thank you.”')
+    }
+    await this.say('???: …fine.')
+    await this.walk(h, Array<Dir>(Math.max(0, 8 - h.y)).fill('down'))
+    this.npcs = this.npcs.filter((n) => n !== h)
+    await this.say('Well done. A clear no is all it takes. If someone makes you uncomfortable, tell the organisers.')
+  }
+
   /** Puts the couple at the two ends of the free slot, leader at the bottom. */
-  async reset() {
+  async reset(folY = 5) {
     await this.fadeTo(1)
     const lead = this.isLeader ? this.player : this.partner
     const fol = this.isLeader ? this.partner : this.player
     Object.assign(lead, { x: FREE, y: 7, fx: FREE, fy: 7, t: 1, dir: 'up' as Dir })
-    Object.assign(fol, { x: FREE, y: 5, fx: FREE, fy: 5, t: 1, dir: 'down' as Dir })
+    Object.assign(fol, { x: FREE, y: folY, fx: FREE, fy: folY, t: 1, dir: 'down' as Dir })
     this.armHigh = false
     this.spinning = null
     await this.fadeTo(0)
@@ -1002,13 +1176,15 @@ class Game {
     const lead = this.isLeader ? this.player : this.partner
     const fol = this.isLeader ? this.partner : this.player
     if (!side) {
-      // Sugar push: the leader walks backwards, drawing the follower in, then sends them back out.
+      // Sugar push: the leader takes a step back; the follower travels further, all the way in, then back out.
       this.step(lead, 'down')
       lead.dir = 'up'
-      await this.travel(fol, 'down', 1)
-      if (fol === this.player) this.set({ hint: 'Your leader walked back in the slot. Wait for them to send you back.' })
+      await this.travel(fol, 'down', 2)
+      if (fol === this.player) this.set({ hint: 'You came all the way in. Wait for your leader to send you back.' })
+      this.sink(lead, 2)
+      this.sink(fol, 2)
       await this.untilBoom()
-      await this.travel(fol, 'up', 1)
+      await this.travel(fol, 'up', 2)
       return
     }
     if (!stepped) {
@@ -1024,38 +1200,54 @@ class Game {
     lead.dir = 'down'
     await this.wait(400)
   }
-  async lead2() {
-    const names: Record<string, string> = { right: 'Left Side Pass', left: 'Right Side Pass', A: 'Sugar Push' }
-    const left = new Set(['right', 'left', 'A'])
-    while (left.size && !this.dead) {
-      const opts = [left.has('right') && '→ step off right', left.has('left') && '← step off left', left.has('A') && 'A then ↓ walk back in the slot'].filter(Boolean)
-      this.set({ hint: `On a BOOM: ${opts.join(' · ')}` })
-      // A readies a Sugar Push; ↓ on the boom walks backwards to lead it.
-      let ready = false
-      let k: Key
-      for (;;) {
-        k = await this.nextKey()
-        if (k === 'A') {
-          ready = true
-          this.toast('Sugar Push ready: ↓ on a BOOM to walk backwards.')
-          continue
-        }
-        if (k === 'down' && !ready) {
-          this.toast('Press A first to stay in the slot, then ↓ to walk back.')
-          continue
-        }
-        if (k !== 'left' && k !== 'right' && k !== 'down') continue
-        const { boom, ok } = this.beat()
-        if (boom && ok) break
-        this.toast(!ok ? 'Wait for the BOOM, then go.' : 'That was the tick. Leaders go on the BOOM.')
+  /** Week 2, leading: an impatient partner runs at you. Step aside to let them pass, or stay put for a push. */
+  async lead2(who: string) {
+    const lead = this.player
+    const fol = this.partner
+    const names: Record<string, string> = { right: 'Left Side Pass', left: 'Right Side Pass', stay: 'Sugar Push' }
+    const todo = new Set(['right', 'left', 'stay'])
+    await this.say(`${who} is an impatient dancer: they keep on moving! Step → and they pass on your left. Step ← and they pass on your right. Stay put for a Sugar Push.`)
+    while (todo.size && !this.dead) {
+      await this.reset(LANE_TOP)
+      const opts = [todo.has('right') && '→ Left Side Pass', todo.has('left') && '← Right Side Pass', todo.has('stay') && 'stay put: Sugar Push'].filter(Boolean)
+      this.set({ hint: `Here comes ${who}! ${opts.join(' · ')}` })
+      let choice: Dir | null = null
+      this.keyHandler = (k) => {
+        if (choice || lead.t < 1 || (k !== 'left' && k !== 'right')) return
+        choice = k
+        this.step(lead, k)
+        lead.dir = 'up'
       }
-      if (k === 'down') k = 'A'
+      await this.nextBeat()
+      await this.nextBeat()
+      // One tile a beat, until they reach you or you get out of the way.
+      while (!this.dead && !choice && fol.y + 1 < lead.y) {
+        this.step(fol, 'down')
+        await this.nextBeat()
+      }
+      this.keyHandler = null
+      const got: string = choice ?? 'stay'
+      if (choice) {
+        // They run straight past and the two of you swap ends.
+        while (!this.dead && fol.y < 8) {
+          if (fol.t >= 1) this.step(fol, 'down')
+          await this.until(() => fol.t >= 1)
+        }
+        fol.dir = 'up'
+        await this.walk(lead, [choice === 'left' ? 'right' : 'left'])
+        lead.dir = 'down'
+      } else {
+        this.sink(lead, 2)
+        this.sink(fol, 2)
+        await this.untilBoom()
+        await this.walk(fol, ['up', 'up'])
+        fol.dir = 'down'
+      }
       this.set({ hint: '' })
-      await this.pass(k === 'A' ? null : (k as Dir), false)
-      await this.say(`${names[k]}!${left.has(k) ? '' : ' (You did that one already.)'}`)
-      left.delete(k)
-      await this.reset()
+      await this.say(`${names[got]}!${todo.has(got) ? '' : ' (You did that one already. Try another!)'}`)
+      todo.delete(got)
     }
+    await this.reset()
   }
   async follow2() {
     for (const side of shuffle<Dir | null>(['right', 'left', null])) {
@@ -1074,55 +1266,129 @@ class Game {
     }
   }
 
-  // Week 3: change step speed (leaders), match it (followers).
-  async lead3() {
-    const lead = this.player
-    const fol = this.partner
-    this.speed.set(lead, 2)
-    this.speed.set(fol, 2)
-    for (const [target, label] of [
-      [3, 'Speed up to a triple'],
-      [4, 'Speed up to a quad'],
-      [3, 'Slow back to a triple'],
-      [2, 'Back to walks'],
-    ] as [number, string][]) {
-      this.set({ hint: `${label}: press ${target > this.speed.get(lead)! ? '↑' : '↓'} on a BOOM.` })
-      const want: Dir = target > this.speed.get(lead)! ? 'up' : 'down'
-      await this.onBoom([want])
-      this.speed.set(lead, target)
-      await this.untilBoom()
-      this.speed.set(fol, target)
-      this.toast('Your partner felt it and matched you.')
-      await this.wait(600)
+  /**
+   * Week 3, solo: holding an arrow steps once a beat; each tap is a step of its own.
+   * Steps are counted from one BOOM to the next: two is a walk, three a triple, four a quad.
+   */
+  async footwork() {
+    const p = this.player
+    const goals: [number, string, string][] = [
+      [2, 'Walk, walk', 'hold an arrow, one step on every beat'],
+      [4, 'Quad', 'tap an arrow twice on every beat'],
+      [3, 'Triple', 'tap tap on the BOOM, then one step on the tick'],
+    ]
+    const NAMES = ['', 'one step', 'a walk', 'a triple', 'a quad']
+    let lastStep = -9
+    const counts = new Map<number, number>()
+    const stepNow = (d: Dir) => {
+      const pos = groove.position()
+      lastStep = pos
+      if (p.t < 1) p.t = 1
+      if (this.blocked(p.x + DXY[d][0], p.y + DXY[d][1], p)) {
+        p.dir = d
+        p.steps++
+        this.sink(p, 1)
+      } else this.step(p, d)
+      const w = Math.floor(Math.round(pos) / 2)
+      counts.set(w, (counts.get(w) ?? 0) + 1)
     }
-    this.speed.clear()
-  }
-  async follow3() {
-    const lead = this.partner
-    const me = this.player
-    this.speed.set(lead, 2)
-    this.speed.set(me, 2)
-    for (const target of [3, 2, 4, 2]) {
-      this.set({ hint: 'Keep the speed you have. Watch your leader’s feet.' })
-      this.keyHandler = (k) => (k === 'up' || k === 'down') && this.toast('Hold your speed until you feel theirs change.')
-      await this.untilBoom()
-      await this.untilBoom()
-      this.keyHandler = null
-      this.speed.set(lead, target)
-      while (this.speed.get(me) !== target && !this.dead) {
-        const want: Dir = target > this.speed.get(me)! ? 'up' : 'down'
-        this.set({ hint: `Their speed changed! Match it: ${want === 'up' ? '↑ faster' : '↓ slower'}.` })
-        const k = await this.nextKey()
-        if (k === want) this.speed.set(me, this.speed.get(me)! + (want === 'up' ? 1 : -1))
-        else if (k === 'up' || k === 'down') this.toast('Look at their feet: count the dots.')
-      }
-      groove.blip(undefined, 1500)
-      this.toast('Matched!')
+    this.keyHandler = (k) => {
+      if (k === 'up' || k === 'down' || k === 'left' || k === 'right') stepNow(k)
     }
-    this.speed.clear()
+    for (const [want, label, how] of goals) {
+      let got = 0
+      this.set({ hint: `${label}: ${how}. ${2 - got} to go.` })
+      let beatSeen = Math.floor(groove.position())
+      let windowSeen = Math.floor((groove.position() + 0.5) / 2)
+      counts.clear()
+      await this.until(() => {
+        if (this.dead) return true
+        const pos = groove.position()
+        // Holding the arrow takes one step on each beat.
+        if (Math.floor(pos) !== beatSeen) {
+          beatSeen = Math.floor(pos)
+          if (this.held && pos - lastStep > 0.6) stepNow(this.held)
+        }
+        // Steps belong to their nearest beat; a BOOM-to-BOOM window closes once its tick has passed.
+        const w = Math.floor((pos + 0.5) / 2)
+        if (w > windowSeen) {
+          for (let x = windowSeen; x < w; x++) {
+            const n = counts.get(x) ?? 0
+            if (!n) continue
+            if (n === want) {
+              got++
+              groove.blip(undefined, 1320)
+              this.toast(`${label}! ${n} steps in two beats.`)
+            } else this.toast(`That was ${NAMES[n] ?? `${n} steps`} (${n} steps). ${label} is ${want}.`)
+            this.set({ hint: got < 2 ? `${label}: ${how}. ${2 - got} to go.` : '' })
+          }
+          windowSeen = w
+        }
+        return got >= 2
+      })
+    }
+    this.keyHandler = null
+    this.held = null
+    this.set({ hint: '' })
   }
 
-  // Week 4: hands high means pass under, low means pass beside.
+  /** Week 3, partnered: walk, walk (↓ ↓), triple step (A A A), triple step (↑ ↑ ↑) through each of the three patterns. */
+  async footworkPatterns() {
+    const lead = this.isLeader ? this.player : this.partner
+    const fol = this.isLeader ? this.partner : this.player
+    // walk, walk, tri-ple-step, tri-ple-step
+    const KEYS: Key[] = ['down', 'down', 'A', 'A', 'A', 'up', 'up', 'up']
+    const LABEL: Record<string, string> = { down: '↓', A: 'A', up: '↑' }
+    const both = () => {
+      this.sink(lead, 2)
+      this.sink(fol, 2)
+    }
+    const pass = (side: Dir): (() => void)[] => [
+      () => (this.step(fol, 'down'), this.sink(lead, 2)),
+      () => (this.step(lead, side), (lead.dir = 'up')),
+      () => this.step(fol, 'down'),
+      () => this.step(fol, 'down'),
+      () => ((fol.dir = 'up'), this.step(lead, side === 'left' ? 'right' : 'left'), (lead.dir = 'down')),
+      both,
+      both,
+      both,
+    ]
+    const patterns: [string, (() => void)[]][] = [
+      [
+        'Sugar Push',
+        [
+          () => (this.step(lead, 'down'), (lead.dir = 'up')),
+          () => this.step(fol, 'down'),
+          () => this.step(fol, 'down'),
+          both,
+          both,
+          () => (this.step(fol, 'up'), (fol.dir = 'down')),
+          () => (this.step(fol, 'up'), (fol.dir = 'down')),
+          () => this.step(lead, 'up'),
+        ],
+      ],
+      ['Left Side Pass', pass('right')],
+      ['Right Side Pass', pass('left')],
+    ]
+    for (const [name, moves] of patterns) {
+      for (let i = 0; i < KEYS.length && !this.dead; i++) {
+        this.set({ hint: `${name}: ${KEYS.map((k, j) => (j < i ? '✓' : LABEL[k])).join(' ')}` })
+        for (;;) {
+          const k = await this.nextKey()
+          if (k === KEYS[i]) break
+          if (k in LABEL) this.toast(`Next is ${LABEL[KEYS[i]]}.`)
+        }
+        await this.until(() => lead.t >= 1 && fol.t >= 1)
+        moves[i]()
+        groove.blip(undefined, KEYS[i] === 'A' ? 1500 : 700)
+      }
+      await this.until(() => lead.t >= 1 && fol.t >= 1)
+      this.set({ hint: '' })
+      await this.say(`${name}, with footwork!`)
+      await this.reset()
+    }
+  }
+
   async lead4() {
     const done = new Set<string>()
     while (done.size < 2 && !this.dead) {
@@ -1241,6 +1507,7 @@ export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> &
     let alive = true
     void g.run(step.week, step.moments, bpm).then(() => {
       if (alive && !g.dead) {
+        g.musicBpm = 0
         groove.stop()
         onDone(1)
       }
@@ -1352,7 +1619,6 @@ export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> &
           </button>
         </div>
       </div>
-      {!ui.end && <p className="gba-help">Arrows to move. A to talk and continue. Follow the hint at the top.</p>}
     </div>
   )
 }

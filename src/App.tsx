@@ -108,10 +108,22 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
             <path d="M4 4v4.5h4.5" />
           </svg>
         </button>
-        <div className="runner-meta">
-          <span>
-            Week {week}: {w.title}
-          </span>
+        <div className="runner-meta" aria-live="polite">
+          {moment >= 0 && !finished ? (
+            <span className="meta-stage">
+              <b>
+                {moment + 1} · {STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].name}
+              </b>
+              <small>{STAGES[GAME_ORDER[Math.min(moment, GAME_ORDER.length - 1)]].instruction}</small>
+            </span>
+          ) : (
+            <span className="meta-stage">
+              <b>
+                Week {week}: {w.title}
+              </b>
+              <small>{w.tagline}</small>
+            </span>
+          )}
           <div className="segments" aria-hidden="true">
             {STAGES.map((s, i) => (
               <i key={s.id} className={i < moment || finished ? 'done' : i === moment ? 'now' : ''} />
@@ -153,24 +165,8 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
             }}
           />
         )}
-        {!finished && <Section index={Math.max(0, moment)} now={moment >= 0} />}
       </main>
     </div>
-  )
-}
-
-/** The stage that goes with the moment on screen: just its name and what it is about. */
-function Section({ index, now }: { index: number; now: boolean }) {
-  // `index` is the moment in the game; the game plays the solo stages first.
-  const s = STAGES[GAME_ORDER[index]]
-  return (
-    <section className={`section ${now ? 'now' : ''}`} aria-live="polite">
-      <span className="stop-n">{index + 1}</span>
-      <span className="stop-text">
-        <b>{s.name}</b>
-        <small>{s.instruction}</small>
-      </span>
-    </section>
   )
 }
 
