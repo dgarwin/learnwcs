@@ -115,19 +115,15 @@ const MIXES: string[][] = [
 ]
 const REPEATS = ['push', 'LSP', 'SP', 'LSU']
 const swaps = (name: string) => !!SHAPES[name].leadTurn
-/**
- * Where a dancer is at beat `t`, gliding between landings. `hop` rises and falls once per step,
- * smaller on the quick steps of a triple, so the steps show while the movement stays smooth.
- */
-function at6(keys: Key6[], t: number): { x: number; u: number; n: number; hop: number } {
+/** Where a dancer is at beat `t`, gliding between landings. `n` counts the steps taken. */
+function at6(keys: Key6[], t: number): { x: number; u: number; n: number } {
   let i = 0
   while (i < keys.length - 1 && keys[i + 1][0] <= t) i++
-  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i, hop: 0 }
+  if (i >= keys.length - 1) return { x: keys[i][1], u: keys[i][2], n: i }
   const [t0, x0, u0] = keys[i]
   const [t1, x1, u1] = keys[i + 1]
-  const lin = (t - t0) / (t1 - t0)
-  const k = ease(lin)
-  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i, hop: Math.sin(Math.PI * lin) * Math.min(2, 1 + (t1 - t0)) }
+  const k = ease((t - t0) / (t1 - t0))
+  return { x: x0 + (x1 - x0) * k, u: u0 + (u1 - u0) * k, n: i }
 }
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.cos(x * Math.PI)) / 2)
 const SLOT_MID = 5.1
@@ -384,7 +380,9 @@ class Game {
   private toastUntil = 0
   private raf = 0
   private lastBonk = 0
-  readonly isLeader: boolean
+  isLeader: boolean
+  /** Set when you have not picked a role yet: the game asks, then reports your answer. */
+  askRole: ((leader: boolean) => void) | null = null
 
   constructor(canvas: HTMLCanvasElement, isLeader: boolean, week: number, push: (ui: Ui) => void) {
     this.ctx = canvas.getContext('2d')!
@@ -729,7 +727,7 @@ class Game {
       const wk = (this.week - 1) % 4
       // The far-right couple, the one you watch while the room is empty, mixes it up.
       const seq = lx === 12 ? MIXES[wk] : [REPEATS[wk]]
-      // From week 3, footwork is on show: every step bounces.
+      // From week 3, footwork is on show: two little lights under each dancer show which foot has the weight.
       const steps = this.week >= 3
       // Count 1 lands on a BOOM.
       const ph = pos + 1 + n * 2
@@ -743,8 +741,8 @@ class Game {
       const sgn = flip ? -1 : 1
       const L = at6(sh.lead, t)
       const F = at6(sh.fol, t)
-      const lhop = steps ? -Math.round(L.hop) : 0
-      const fhop = steps ? -Math.round(F.hop) : 0
+      const lhop = 0
+      const fhop = 0
       const toX = (x: number) => (lx + sgn * x) * T
       const toY = (u: number) => (SLOT_MID + sgn * u) * T - 8
       const lead = { x: toX(L.x), y: toY(L.u) }
@@ -770,6 +768,24 @@ class Game {
       const pf = n ? NPCS[2] : NPCS[1]
       sprites.push({ y: fol.y, f: () => drawPerson(c, fol.x, fol.y + bob + fhop, fdir, ff, pf) })
       sprites.push({ y: lead.y, f: () => drawPerson(c, lead.x, lead.y + bob + lhop, ldir, lf, pl) })
+      if (steps)
+        for (const [who, st] of [
+          [lead, L.n],
+          [fol, F.n],
+        ] as [{ x: number; y: number }, number][])
+          sprites.push({
+            y: 999,
+            f: () => {
+              const fx = Math.round(who.x)
+              const fy = Math.round(who.y) + 16
+              for (const [i, ox] of [4, 9].entries()) {
+                c.fillStyle = '#141018'
+                c.fillRect(fx + ox - 1, fy - 1, 4, 4)
+                c.fillStyle = i === st % 2 ? '#ffc94a' : '#3a3350'
+                c.fillRect(fx + ox, fy, 2, 2)
+              }
+            },
+          })
       sprites.push({
         y: -1,
         f: () => {
@@ -876,6 +892,16 @@ class Game {
     await this.nextA()
     this.set({ title: false })
     if (this.dead) return
+    if (this.askRole) {
+      await this.say('Welcome to Boogie Buddy! Anyone can dance either role.')
+      await this.say('Leaders suggest where the two of you go. Followers carry the movement through. Which will you dance?')
+      const leader = (await this.choose(['Lead', 'Follow'])) === 0
+      this.isLeader = leader
+      p.pal = leader ? LEAD : FOLLOW
+      q.pal = leader ? FOLLOW : LEAD
+      this.askRole(leader)
+      this.askRole = null
+    }
 
     const wk = WEEKS[week - 1]
     const lead = this.isLeader ? p : q
@@ -1586,7 +1612,7 @@ class Game {
 
 const KEYS: Record<string, Dir> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' }
 
-export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> & { onMoment?: (i: number) => void }) {
+export function DanceGame({ step, bpm, onDone, onMoment, onRole }: StepProps<'social'> & { onMoment?: (i: number) => void; onRole?: (leader: boolean) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const game = useRef<Game | null>(null)
   const [ui, setUi] = useState<Ui>(EMPTY_UI)
@@ -1601,6 +1627,7 @@ export function DanceGame({ step, bpm, onDone, onMoment }: StepProps<'social'> &
 
   useEffect(() => {
     const g = new Game(canvas.current!, step.role === 'leader', step.week, setUi)
+    if (onRole) g.askRole = onRole
     game.current = g
     let alive = true
     void g.run(step.week, step.moments, bpm).then(() => {

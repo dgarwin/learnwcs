@@ -4,33 +4,15 @@ import { buildStage } from './content/lesson'
 import type { Role, Step } from './content/types'
 import { MuteButton, Runner, Stars } from './screens/Runner'
 import { Menu } from './screens/Menu'
-import { Ribbon } from './components/Ribbon'
 import { DanceGame } from './steps/DanceGame'
 import { stageKey, useProgress, useStore, type Place } from './state/store'
-import logo from './assets/boogie-logo.jpg'
-import dancing from './assets/boogie-dance.gif'
 
 const FINALE_I = STAGES.length
-
-const ROLES: { id: Role; label: string; blurb: string }[] = [
-  { id: 'leader', label: 'Leader', blurb: 'You suggest where the two of you go.' },
-  { id: 'follower', label: 'Follower', blurb: 'You carry the movement through.' },
-]
 
 export default function App() {
   const store = useStore()
   const progress = useProgress()
   const setView = (v: Place) => store.setPlace(v)
-
-  if (!progress.role)
-    return (
-      <Welcome
-        onPick={(r) => {
-          store.setRole(r)
-          setView({ name: 'game', week: 1 })
-        }}
-      />
-    )
 
   // The week you are on: the first whose game you have not finished.
   const current = WEEKS.find((w) => progress.stages[stageKey(w.n, FINALE.id)] === undefined)?.n ?? WEEKS.length
@@ -73,15 +55,17 @@ export default function App() {
     )
   }
 
-  return <GamePage key={`${week}-${progress.role}`} week={week} role={progress.role} menu={menu(false)} onWeek={toGame} />
+  // No role yet: straight into week 1, where the game asks whether you lead or follow.
+  if (!progress.role) return <GamePage key={1} week={1} role={null} menu={menu(false)} onWeek={toGame} />
+  return <GamePage key={week} week={week} role={progress.role} menu={menu(false)} onWeek={toGame} />
 }
 
 /** Home: this week's game, with the seven sections of the week below it. */
-function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu: React.ReactNode; onWeek: (n: number) => void }) {
+function GamePage({ week, role, menu, onWeek }: { week: number; role: Role | null; menu: React.ReactNode; onWeek: (n: number) => void }) {
   const store = useStore()
   const { bpm, stages } = useProgress()
   const w = WEEKS[week - 1]
-  const social = useMemo(() => buildStage(w, FINALE_I, role)[0] as Extract<Step, { kind: 'social' }>, [w, role])
+    const social = useMemo(() => buildStage(w, FINALE_I, role ?? 'leader')[0] as Extract<Step, { kind: 'social' }>, [w, role])
   const [moment, setMoment] = useState(-1)
   const [run, setRun] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -154,6 +138,7 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
             step={social}
             bpm={bpm}
             onMoment={reach}
+            onRole={role === null ? (leader) => store.setRole(leader ? 'leader' : 'follower') : undefined}
             onDone={() => {
               reach(STAGES.length)
               store.completeStage(stageKey(week, FINALE.id), 1)
@@ -162,40 +147,6 @@ function GamePage({ week, role, menu, onWeek }: { week: number; role: Role; menu
           />
         )}
       </main>
-    </div>
-  )
-}
-
-function Welcome({ onPick }: { onPick: (r: Role) => void }) {
-  return (
-    <div className="welcome">
-      <div className="brand">
-        {/* The dancers shift pose every two seconds; people who ask for less motion get the still logo. */}
-        <picture>
-          <source srcSet={logo} media="(prefers-reduced-motion: reduce)" />
-          <img src={dancing} alt="Boogie: two dancers outlined in white neon" width="96" height="96" />
-        </picture>
-        <span className="wordmark big">Boogie Buddy</span>
-      </div>
-      <h1>Learn West Coast Swing!</h1>
-      <Ribbon count={0} live={false} />
-      <p className="lede">Learn West Coast Swing in 4 Weeks, no experience necessary!</p>
-      <p className="credit">
-        Vibe Coded by{' '}
-        <a href="https://makeuhot.dance/" target="_blank" rel="noopener">
-          David Garwin
-        </a>
-      </p>
-      <h2>Who are you on the floor?</h2>
-      <div className="role-cards">
-        {ROLES.map((r) => (
-          <button key={r.id} className={`role-card ${r.id}`} onClick={() => onPick(r.id)}>
-            <b>{r.label}</b>
-            <span>{r.blurb}</span>
-          </button>
-        ))}
-      </div>
-      <p className="muted small">Anyone can dance either role. You can switch any time from the ☰ menu.</p>
     </div>
   )
 }

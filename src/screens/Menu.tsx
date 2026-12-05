@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { FINALE, STAGES, WEEKS } from '../content/curriculum'
-import type { Role } from '../content/types'
 import { stageKey, useProgress, useStore } from '../state/store'
 
 /** How many of a week's seven stages are done. */
@@ -59,17 +58,19 @@ export function Menu({ week, onWeek, onBackToGame }: { week: number; onWeek: (n:
                 </li>
               ))}
             </ul>
-            <p className="eyebrow">Dancing as</p>
-            <div className="seg-toggle" role="group" aria-label="Role">
-              {(['leader', 'follower'] as Role[]).map((r) => (
-                <button key={r} aria-pressed={role === r} className={role === r ? 'on' : ''} onClick={() => store.setRole(r)}>
-                  {r === 'leader' ? 'Leader' : 'Follower'}
-                </button>
-              ))}
-            </div>
+            {role && (
+              <p className="muted small">
+                Dancing as {role === 'leader' ? 'a leader' : 'a follower'}. To switch roles, start over.
+              </p>
+            )}
             <div className="menu-foot">
               <p className="muted small">Your progress is saved on this phone, in this browser.</p>
-              <button className={`btn ghost small ${sure ? 'danger' : ''}`} onClick={() => (sure ? store.reset() : setSure(true))} onBlur={() => setSure(false)}>
+              <button className={`btn ghost small ${sure ? 'danger' : ''}`} onClick={() => {
+                  if (!sure) return setSure(true)
+                  store.reset()
+                  // A fresh start: the game asks your role again.
+                  location.reload()
+                }} onBlur={() => setSure(false)}>
                 {sure ? 'Tap again to erase everything and start over' : 'Start over'}
               </button>
               <p className="credit">
