@@ -1,7 +1,9 @@
-import { Link, useParams } from 'react-router'
-import type { EventDoc, SpriteLook, WithId } from '@8bit/shared'
+import { Link, useNavigate, useParams } from 'react-router'
+import type { EventDoc, ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useAddPlace, useCircuits, useEvent, useFriends, useItems, useWorld } from '../../data/hooks.ts'
 import { StudioContents } from '../studio/StudioRoom.tsx'
+import { studioFill } from '../studio/slots.ts'
+import { itemHref } from '../content/format.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -13,10 +15,21 @@ import { CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
 const GUEST_SPOTS = ['8%', '30%', '62%']
 
 /** The event's room with its mascot, and friends who are here tonight dancing in it. */
-export function EventStage({ event, guests = [] }: { event: WithId<EventDoc>; guests?: SpriteLook[] }) {
+export function EventStage({ event, guests = [], items = [] }: { event: WithId<EventDoc>; guests?: SpriteLook[]; items?: readonly WithId<ItemDoc>[] }) {
+  const navigate = useNavigate()
+  const fill = studioFill(items)
   return (
     <div className="event-stage">
-      <Studio room="loft" owner={event.sprite ? { look: event.sprite, pose: 'dance' } : undefined} aria-label={`${event.name}’s studio`} />
+      <Studio
+        room="loft"
+        owner={event.sprite ? { look: event.sprite, pose: 'dance' } : undefined}
+        items={fill.items}
+        onItemTap={(slot) => {
+          const id = fill.ids[slot]
+          if (id) void navigate(itemHref(id))
+        }}
+        aria-label={`${event.name}’s studio`}
+      />
       {guests.slice(0, GUEST_SPOTS.length).map((g, i) => (
         <span key={i} className="guest" style={{ left: GUEST_SPOTS[i] }}>
           <Sprite look={g} height={56} pose={i % 2 ? 'dance' : 'stand'} flip={i % 2 === 1} />
@@ -66,7 +79,7 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
         <span className="kicker kicker-coral">{occ ? (occ.start.getTime() <= now.getTime() ? 'On now' : `Tonight at ${clock(e.startTime)}`) : next ? `Next: ${next}` : 'Event'}</span>
         <p className="muted" data-testid="event-when">{when(e)} · {e.venue}</p>
       </div>
-      <EventStage event={e} guests={guests} />
+      <EventStage event={e} guests={guests} items={items.data} />
 
       {notes.map((n) => (
         <div key={n.id} className="note-card"><b>From the organizers</b><span>{n.text}</span></div>
