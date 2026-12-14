@@ -34,7 +34,7 @@ The **social butterfly**, someone who enjoys meeting people in the scene. The ga
 1. **Character:** role (lead/follow/both), plus 3–4 choices like skin tone, hair, outfit colour. More unlocks later.
 2. **Catchphrase:** one line, with a few silly presets to pick from.
 3. **Studio:** pick one of 3 starter rooms. Add **one** thing to share: a favourite dance video, a song or a short note. All optional and skippable.
-4. **First drill:** one minute of a guided drill, to show what training feels like and to earn the first achievement.
+4. **First visit:** you're taken to the studio of the person who brought you in (the friend from J1, or the event from J2), or to a starter studio if you came in some other way. A short tutorial shows how to open each kind of content: a drill, a video, a song, a note. Nothing has to be done. The first achievement is for that first visit, not for training.
 5. **Share prompt:** "Your dance card is ready", with a share card image plus link, and your QR code shown full-screen for in-person scanning.
 
 ### J4. Sharing (any time)
@@ -48,7 +48,7 @@ The home screen answers "what's new since last time?" in one glance:
 2. **Today's drills:** one tap to start. It's either your smart-drills queue or your chosen circuit, and the default is one minute.
 3. **New from your world:** friends who joined, content people added, new events you've unlocked.
 4. **Leaderboard nudge:** e.g. "You passed Maya this week".
-After training: an achievement, the freshness meter refills, and a share prompt.
+After training: an achievement, the freshness meter refills, and a share prompt. Drills are offered, never forced: until someone does their first drill, the freshness meter stays hidden and "Today's drills" is an invitation, not a task.
 
 ### J6. Creating training
 1. **Library:** everything you've unlocked from people and events, which you can tag and organise (e.g. "triples", "styling", "musicality").
