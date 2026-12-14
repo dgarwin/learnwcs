@@ -1,0 +1,144 @@
+/* Design tokens from the canvas mockups ("8 Bit WCS screens"). Screens use these
+   variables and helper classes, never raw hex values. */
+:root {
+  /* colours */
+  --floor: #0b0b0d; /* page background */
+  --bar: #111114; /* tab bar, inputs, map overlays */
+  --card: #18181d;
+  --line: #3b3b45; /* card and button borders */
+  --line-soft: #27272e; /* dividers, empty progress */
+  --chalk: #f5f0e6; /* main text */
+  --muted: #b2b2bd; /* secondary text */
+  --dim: #8a8a96; /* inactive tab */
+  --ink: #1a1408; /* text on gold */
+  --gold: #ffc94a; /* primary, active */
+  --gold-shadow: #a87a14;
+  --coral: #ff7a66; /* lead */
+  --teal: #3fd6c4; /* follow */
+  --purple: #8a7bff;
+  --wall: #2b2350; /* studio wall */
+  --wood: #6b4a32; /* studio floor */
+
+  /* type */
+  --font-head: 'Pixelify Sans', ui-monospace, system-ui, sans-serif;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* radii */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+
+  /* spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+
+  /* sizes */
+  --tap: 44px; /* smallest tap target */
+  --tabbar-h: 76px;
+  --screen-max: 480px;
+
+  /* safe areas (notch, home indicator) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  color-scheme: dark;
+}
+
+/* ---- pixel helpers ---- */
+.pixelated,
+.pixelated img,
+.pixelated canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+svg.pixel {
+  shape-rendering: crispEdges;
+}
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  box-sizing: border-box;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--chalk);
+  font: 700 15px/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  color: var(--chalk);
+}
+.btn-primary {
+  min-height: 54px;
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 4px 0 var(--gold-shadow);
+  font: 700 20px/1 var(--font-head);
+}
+.btn-primary:hover {
+  color: var(--ink);
+}
+.btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--gold-shadow);
+}
+.btn-block {
+  display: flex;
+  width: 100%;
+}
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---- chips (filters, segmented controls) ---- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--s-3);
+  box-sizing: border-box;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--line);
+  background: var(--bar);
+  color: var(--chalk);
+  font: 700 14px/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.chip[aria-pressed='true'],
+.chip[aria-current='page'] {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* ---- cards ---- */
+.card {
+  border-radius: var(--r-md);
+  background: var(--card);
+  padding: var(--s-3) 14px;
+}
+.card-outline {
+  border: 2px solid var(--line);
+}

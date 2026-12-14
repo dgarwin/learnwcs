@@ -25,3 +25,8 @@ dist-ssr
 
 # Sub-agent worktrees
 .claude/worktrees/
+
+# Playwright
+e2e/screenshots/
+e2e/test-results/
+playwright-report/

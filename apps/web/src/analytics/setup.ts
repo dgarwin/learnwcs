@@ -1,5 +1,5 @@
 // Turns analytics on for the site: sinks, the always-on state (audio, screen), and the page-wide listeners
-// for clicks, visibility and errors. Game inputs are tracked where they happen, in DanceGame.
+// for clicks, visibility and errors. Screens that have their own inputs (a game, a drill player) track them where they happen.
 import { useEffect } from 'react'
 import { groove } from '../audio/engine'
 import { addSink, describe, find, flush, httpSink, localSink, note, provideState, replay, seed, session, snapshot, track } from './analytics'

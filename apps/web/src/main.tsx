@@ -1,22 +1,29 @@
+import '@fontsource/pixelify-sans/500.css'
+import '@fontsource/pixelify-sans/700.css'
+import '@fontsource/figtree/400.css'
+import '@fontsource/figtree/600.css'
+import '@fontsource/figtree/700.css'
+import './styles/tokens.css'
+import './styles/app.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
-import { groove } from './audio/engine.ts'
-import { StoreProvider, createLocalStore } from './state/store.tsx'
-import './styles.css'
+import { RouterProvider } from 'react-router/dom'
 import { provideState } from './analytics/analytics.ts'
 import { startAnalytics } from './analytics/setup.ts'
+import { AppErrorBoundary } from './app/AppErrorBoundary.tsx'
+import { Providers } from './app/Providers.tsx'
+import { createAppRouter } from './app/routes.tsx'
 
-// Progress is saved in this browser. Swap in an account-backed store later.
-const store = createLocalStore()
-groove.setMuted(store.get().muted)
-provideState('progress', store.get)
+const router = createAppRouter()
+provideState('route', () => router.state.location.pathname)
 startAnalytics()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider store={store}>
-      <App />
-    </StoreProvider>
+    <AppErrorBoundary>
+      <Providers>
+        <RouterProvider router={router} />
+      </Providers>
+    </AppErrorBoundary>
   </StrictMode>,
 )

@@ -1,0 +1,70 @@
+// Every route in TECH_DESIGN.md section 5. Routes in a tabbed area sit under
+// TabLayout and name their tab in `handle`; the rest are full-screen.
+import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router'
+import { Home } from '../features/home/Home.tsx'
+import { Library } from '../features/library/Library.tsx'
+import { LibraryAdd } from '../features/library/LibraryAdd.tsx'
+import { MapScreen } from '../features/map/MapScreen.tsx'
+import { MapSearch } from '../features/map/MapSearch.tsx'
+import { Landing } from '../features/onboarding/Landing.tsx'
+import { Start } from '../features/onboarding/Start.tsx'
+import { Ranks } from '../features/ranks/Ranks.tsx'
+import { RanksMe } from '../features/ranks/RanksMe.tsx'
+import { Reminders } from '../features/reminders/Reminders.tsx'
+import { Share } from '../features/share/Share.tsx'
+import { EventScreen } from '../features/social/EventScreen.tsx'
+import { FindOthers } from '../features/social/FindOthers.tsx'
+import { Scan } from '../features/social/Scan.tsx'
+import { StudioScreen } from '../features/studio/StudioScreen.tsx'
+import { CircuitNew } from '../features/training/CircuitNew.tsx'
+import { DrillPlay } from '../features/training/DrillPlay.tsx'
+import { Train } from '../features/training/Train.tsx'
+import { BareLayout, TabLayout, type RouteHandle } from './Layouts.tsx'
+import { NotFound } from './NotFound.tsx'
+import { RouteError } from './RouteError.tsx'
+
+const tab = (t: RouteHandle['tab']): RouteHandle => ({ tab: t })
+
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    errorElement: <RouteError />,
+    children: [
+      {
+        element: <TabLayout />,
+        children: [
+          { index: true, element: <Home />, handle: tab('home') },
+          { path: 'map', element: <MapScreen />, handle: tab('map') },
+          { path: 'find', element: <FindOthers />, handle: tab('map') },
+          { path: 's/:uid', element: <StudioScreen />, handle: tab('map') },
+          { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
+          { path: 'train', element: <Train />, handle: tab('train') },
+          { path: 'library', element: <Library />, handle: tab('train') },
+          { path: 'ranks', element: <Ranks />, handle: tab('ranks') },
+          { path: 'ranks/me', element: <RanksMe />, handle: tab('ranks') },
+        ],
+      },
+      {
+        element: <BareLayout />,
+        children: [
+          { path: 'u/:handle', element: <Landing /> },
+          { path: 'start', element: <Start /> },
+          { path: 'start/:step', element: <Start /> },
+          { path: 'scan', element: <Scan /> },
+          { path: 'train/play', element: <DrillPlay /> },
+          { path: 'map/search', element: <MapSearch /> },
+          { path: 'library/add', element: <LibraryAdd /> },
+          { path: 'circuits/new', element: <CircuitNew /> },
+          { path: 'share/:kind', element: <Share /> },
+          { path: 'settings/reminders', element: <Reminders /> },
+        ],
+      },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]
+
+export const createAppRouter = () => createBrowserRouter(routes)
+
+/** For tests: the same routes in memory, starting at `path`. */
+export const createTestRouter = (path = '/') => createMemoryRouter(routes, { initialEntries: [path] })
