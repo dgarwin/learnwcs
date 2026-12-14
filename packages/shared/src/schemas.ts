@@ -57,6 +57,8 @@ export const UserDoc = z.strictObject({
   studio: z.strictObject({ room: Room }),
   homeScene: z.string().regex(/^[a-z0-9-]{2,20}$/),
   createdAt: IsoTime,
+  /** Set by admins only (rules deny clients setting it). Coaches get their own map pin. */
+  coach: z.boolean().optional(),
 })
 
 /** users/{uid}/private/settings */
@@ -366,6 +368,11 @@ export const ReportReq = z.strictObject({
   block: z.boolean().optional(),
 })
 
+/** GET /world: the roads between people in your world. Rules hide other people's friendships, so the API builds this. */
+export const WorldEdgesRes = z.strictObject({
+  edges: z.array(z.strictObject({ from: Id, to: Id })),
+})
+
 export const HealthRes = z.strictObject({ ok: z.literal(true), service: z.string(), version: z.string() })
 
 /** The API's routes. The api service registers exactly these, and openapi.json lists them. */
@@ -382,6 +389,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/unfurl', auth: true, req: UnfurlReq, res: UnfurlResult },
   { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
+  { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
 ] as const
 
 // ---------- types, inferred from the schemas (same names) ----------
@@ -433,3 +441,4 @@ export type NearbyRes = z.infer<typeof NearbyRes>
 export type PokeRes = z.infer<typeof PokeRes>
 export type UnfurlResult = z.infer<typeof UnfurlResult>
 export type ReportReq = z.infer<typeof ReportReq>
+export type WorldEdgesRes = z.infer<typeof WorldEdgesRes>

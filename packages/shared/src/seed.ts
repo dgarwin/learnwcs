@@ -26,11 +26,13 @@ const person = (
   room: UserDoc['studio']['room'] = 'den', homeScene = 'dc',
 ): UserDoc => ({ handle, displayName, role, sprite, catchphrase, studio: { room }, homeScene, createdAt: T0 })
 
+const coach = (u: UserDoc): UserDoc => ({ ...u, coach: true })
+
 const users: Record<string, UserDoc> = {
   u_me: person('dani', 'Dani', 'both', look('#e0a878', '#4a2a17', '#ffc94a', '#26324f'), 'Anchor like you mean it', 'den'),
   u_maya: person('maya', 'Maya', 'follow', look('#8d5524', '#1b1b1f', '#3fd6c4', '#26324f', true), 'Stretch it out!', 'loft'),
-  u_rio: person('coach_rio', 'Coach Rio', 'lead', look('#c68642', '#2a1a10', '#ff7a66', '#1d1d22'), 'Lead the body, not the arm', 'rooftop'),
-  u_wren: person('coach_wren', 'Coach Wren', 'follow', look('#f1c27d', '#a0522d', '#8a7bff', '#26324f', true), 'Your anchor is your voice', 'loft'),
+  u_rio: coach(person('coach_rio', 'Coach Rio', 'lead', look('#c68642', '#2a1a10', '#ff7a66', '#1d1d22'), 'Lead the body, not the arm', 'rooftop')),
+  u_wren: coach(person('coach_wren', 'Coach Wren', 'follow', look('#f1c27d', '#a0522d', '#8a7bff', '#26324f', true), 'Your anchor is your voice', 'loft')),
   u_jun: person('jun', 'Jun', 'lead', look('#f1c27d', '#111111', '#ff7a66', '#3b3b45'), 'Sugar push forever'),
   u_priya: person('priya', 'Priya', 'follow', look('#a5694f', '#1b1b1f', '#ffc94a', '#1d1d22', true), 'Musicality first', 'garage'),
   u_theo: person('theo', 'Theo', 'both', look('#e0a878', '#d4a14a', '#3fd6c4', '#26324f'), 'One more song?', 'garage'),

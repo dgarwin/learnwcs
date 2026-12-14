@@ -58,7 +58,7 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 
 | Path | Who writes | Fields (main ones) |
 |---|---|---|
-| `users/{uid}` | owner | `handle`, `displayName`, `role` (lead/follow/both), `sprite` {skin, hair, hairLong, top}, `catchphrase` (≤40), `studio` {room}, `homeScene` (e.g. `dc`), `createdAt` |
+| `users/{uid}` | owner | `handle`, `displayName`, `role` (lead/follow/both), `sprite` {skin, hair, hairLong, top}, `catchphrase` (≤40), `studio` {room}, `homeScene` (e.g. `dc`), `createdAt`, `coach?` (admin-set only; rules deny clients setting it) |
 | `users/{uid}/private/settings` | owner | `email`, `pushTokens[]`, `reminders` {push, days[], time, tz}, `locationConsent` |
 | `users/{uid}/private/reminderState` | jobs only | `gapDays`, `nextAt`, `stopped`, `lastOpenAt` |
 | `users/{uid}/public/stats` | jobs only | `days28`, `minutes28`, `updatedAt` (feeds leaderboards) |
@@ -72,8 +72,8 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | `users/{uid}/drills/{itemId}` | owner | SM-2 fields: `ease`, `intervalDays`, `reps`, `due`, `lastRating` |
 | `users/{uid}/sessions/{id}` | owner | `startedAt`, `seconds`, `kind` (smart/circuit/item/log), `items[]` |
 | `users/{uid}/days/{yyyy-mm-dd}` | jobs (trigger on sessions) | `seconds` (credited up to 20 min per day) |
-| `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL) |
-| `nearby/{uid}` | api | `geohash6`, `eventId?`, `expiresAt` (TTL, 3 h) |
+| `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL; a Timestamp at rest) |
+| `nearby/{uid}` | api | `geohash6`, `eventId?`, `expiresAt` (TTL, 3 h; stored as a Timestamp at rest so the TTL policy fires) |
 | `pokes/{id}` | api | `from`, `to`, `eventId`, `createdAt` |
 | `leaderboards/{scope}` | jobs | `scope` (global, or scene:dc), `rows[]` top 100 {uid, handle, sprite, days28}, `updatedAt` |
 
@@ -101,6 +101,7 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /unfurl` {url} | Returns {provider, type, title, thumb, durationSec, embedUrl} (see WS-INT) |
 | `POST /push/register` {token} | Saves an FCM token |
 | `POST /reports` {targetKind, id, reason} | Report and block |
+| `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |
 
 `services/og` serves `GET /og/u/:handle` (HTML with OG tags that redirects to the app) and `GET /img/{card|studio|board}/:id.png`. Images are cached on a CDN and keyed by content hash.
 
