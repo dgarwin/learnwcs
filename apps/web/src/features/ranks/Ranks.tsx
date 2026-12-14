@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { BoardScope } from '../../data/client.ts'
 import { useLeaderboard, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 const SCOPES: { scope: BoardScope; label: string }[] = [
   { scope: 'friends', label: 'Friends' },
@@ -34,7 +34,7 @@ export function Ranks() {
           return (
             <li key={r.uid} className="list-row" style={isMe ? { color: 'var(--gold)' } : undefined}>
               <b style={{ width: 20, color: 'var(--muted)' }}>{i + 1}</b>
-              <SpriteBox look={r.sprite} size={32} />
+              <Sprite look={r.sprite} size={2} />
               <span className="grow">{isMe ? 'You' : r.displayName}</span>
               <span className="muted" style={{ fontSize: 14 }}>{r.days28} days</span>
             </li>

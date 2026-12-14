@@ -1,4 +1,4 @@
-import type { IconName } from '../ui/iconPaths.ts'
+import type { IconName } from '../pixel/icons.tsx'
 
 export type TabId = 'home' | 'map' | 'train' | 'ranks'
 

@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useProfile } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 const TYPE_LABEL: Record<string, [string, string]> = {
   video: ['video', 'videos'], song: ['song', 'songs'], playlist: ['playlist', 'playlists'], note: ['note', 'notes'], drill: ['drill', 'drills'],
@@ -32,7 +32,7 @@ export function Landing() {
         <Link to="/start/save" className="btn" style={{ border: 0, background: 'none', color: 'var(--muted)' }}>Sign in</Link>
       </div>
       <div className="stage pixelated">
-        <div className="stage-sprite"><SpriteBox look={p.sprite} size={106} /></div>
+        <div className="stage-sprite"><Sprite look={p.sprite} pose="dance" size={3} /></div>
         <div className="bubble" data-testid="catchphrase">{p.catchphrase}</div>
       </div>
       <div className="stack">

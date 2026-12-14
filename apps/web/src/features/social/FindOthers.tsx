@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useFriends, useNearby, useSinceLastTime } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 /** S12. Find others: nearby, tonight, new. WS-SOCIAL builds the nearby toggle and tabs. */
 export function FindOthers() {
@@ -22,7 +22,7 @@ export function FindOthers() {
         {feed.data?.map((e) => (
           <li key={e.id}>
             <Link to={e.href} className="list-row">
-              <SpriteBox look={e.who.sprite} size={36} />
+              <Sprite look={e.who.sprite} size={2} />
               <span className="grow"><b>{e.who.name}</b> {e.text}</span>
             </Link>
           </li>
@@ -34,7 +34,7 @@ export function FindOthers() {
         {friends.data?.map((f) => (
           <li key={f.id}>
             <Link to={`/s/${f.id}`} className="list-row">
-              <SpriteBox look={f.sprite} size={36} />
+              <Sprite look={f.sprite} size={2} />
               <span className="stack grow" style={{ gap: 0 }}>
                 <b>{f.displayName}</b>
                 <span className="muted" style={{ fontSize: 14 }}>“{f.catchphrase}”</span>
