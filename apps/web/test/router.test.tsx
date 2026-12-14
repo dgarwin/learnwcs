@@ -85,6 +85,12 @@ describe('screens show seed data from the fake client', () => {
 
   it('an event page shows the event', async () => {
     renderApp('/e/ev_bop')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Bop Night is in your world' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bop Night' })).toBeTruthy()
+    expect(await screen.findByText('Thursdays · 8 pm to 11:30 pm · Community hall, Bethesda')).toBeTruthy()
+  })
+  it('a poster code adds the event (S14)', async () => {
+    renderApp('/e/code/SUNSOC')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sunday Social is in your world' })).toBeTruthy()
+    expect(screen.getByText('New place on your map')).toBeTruthy()
   })
 })

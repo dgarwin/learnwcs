@@ -11,6 +11,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/map(\/search)?$/,
   /^\/s\/[^/]+$/,
   /^\/e\/[^/]+$/,
+  /^\/e\/code\/[^/]+$/,
   /^\/find$/,
   /^\/scan$/,
   /^\/train(\/play)?$/,

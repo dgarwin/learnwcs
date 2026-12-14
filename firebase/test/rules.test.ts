@@ -282,10 +282,17 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(as('u_maya'), 'pokes/pk_1')))
       await assertFails(getDoc(doc(as('u_omar'), 'pokes/pk_1')))
     })
-    it('denies reading nearby, check-ins and reports from the client', async () => {
+    it('denies reading nearby and reports from the client', async () => {
       await assertFails(getDoc(doc(as('u_priya'), 'nearby/u_priya')))
-      await assertFails(getDoc(doc(as('u_maya'), 'checkins/ev_bop_2026-12-10/people/u_maya')))
       await assertFails(getDocs(collection(as('u_me'), 'reports')))
+    })
+    it('lets you and your friends get your check-in, and no one list a night', async () => {
+      const p = 'checkins/ev_bop_2026-12-10/people/u_maya'
+      await assertSucceeds(getDoc(doc(as('u_maya'), p)))
+      await assertSucceeds(getDoc(doc(as('u_me'), p)))
+      await assertFails(getDoc(doc(as('u_omar'), p)))
+      await assertFails(getDoc(doc(anon(), p)))
+      await assertFails(getDocs(collection(as('u_me'), 'checkins/ev_bop_2026-12-10/people')))
     })
   })
 

@@ -125,6 +125,9 @@ describe('fake DataClient against the schemas', async () => {
 
   it('social', async () => {
     ok(S.CheckinRes, await c.checkin({ eventId: 'ev_bop', status: 'home' }))
+    // The seed's clock is a Monday afternoon: Bop Night (Thursdays) is not on, so "here" is refused.
+    await expect(c.checkin({ eventId: 'ev_bop', status: 'here', lat: 38.9847, lng: -77.0947 })).rejects.toMatchObject({ code: 'bad_request' })
+    expect((await (c as typeof raw).eventNight('ev_bop')).mine).toBe('home')
     ok(S.NearbyRes, await c.nearby())
     const on = await c.setNearby({ lat: 38.9847, lng: -77.0947, on: true })
     ok(S.NearbyRes, on)

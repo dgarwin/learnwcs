@@ -20,6 +20,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/map/search', testid: 'screen-map-search', tabbar: false },
   { path: '/s/u_maya', testid: 'screen-studio', tabbar: true },
   { path: '/e/ev_bop', testid: 'screen-event', tabbar: true },
+  { path: '/e/code/BOPNIGHT', testid: 'screen-event-added', tabbar: false },
   { path: '/find', testid: 'screen-find', tabbar: true },
   { path: '/scan', testid: 'screen-scan', tabbar: false },
   { path: '/train', testid: 'screen-train', tabbar: true },
