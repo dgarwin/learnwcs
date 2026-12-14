@@ -234,3 +234,134 @@ At most 4–5 agents run at once. Each works on its own branch (`ws/<name>`) and
 3. **Apple sign-in:** not in V1; on the backlog (`BACKLOG.md`).
 4. **Email reminders and an email provider:** not in V1; on the backlog. Reminders are push only.
 5. **Names:** stand-ins for now: **Coach Rio** (lead coach), **Coach Wren** (follow coach), **Bop Night** (the local weekly dance), and made-up townspeople. All names come from seed data in `scripts/seed/`, so swapping in real names later (with permission) is a data change, not a code change.
+
+## 10. Wave gates: validation by the main session
+
+After each wave, the main session checks the work itself before the next wave starts. Sub-agents' own test reports are not accepted as evidence.
+
+**How a gate runs:**
+
+1. Fresh clone of the integration branch, `npm ci`, the Firebase emulator started from scratch, and the seed data loaded.
+2. Run every check listed for this wave and for all earlier waves. Every gate is also a full regression.
+3. Write the results to `docs/gates/wave-N.md`: each check with the command run, pass or fail, and the evidence (test output, screenshots, numbers).
+4. **Any failure blocks the gate.** The fix goes back to the owning workstream as a task with the failing evidence attached, then the **whole** gate runs again. No "pass with known issues" unless you approve it.
+5. Share the gate report with you and stop for your feedback before the next wave.
+
+Checks marked **[device]** need a real phone. I'll ask you to do those and record what you saw.
+
+### Gate 0: foundation (WS-0, WS-FE, WS-INFRA)
+
+**Build and code health**
+- [ ] On a clean checkout, `npm ci && npm run lint && npm run typecheck && npm test && npm run build` exits 0, with no warnings treated as errors left switched off.
+- [ ] The old lesson game is gone: no `DanceGame`, `steps/` or `screens/Runner` in `apps/web`. The curriculum exists only in `scripts/seed/`.
+- [ ] The first-load JavaScript is at most 250 KB gzipped (checked with the build's size report).
+- [ ] A secrets scan (`gitleaks detect`) finds nothing, and no service-account keys are in the repo.
+
+**Contracts**
+- [ ] Every collection in section 3 has a type and a zod schema, and a test parses 100% of the seed fixtures with them.
+- [ ] A test calls every `DataClient` method on the fake client and checks the results against the schemas.
+- [ ] Every API route in section 4 exists. Stubs return 501 with the shared error format, and `openapi.json` lists them all.
+
+**Front-end shell**
+- [ ] Playwright opens every route in section 5 at 390×844 with the fake client: each returns 200, renders its shell, and logs **zero** console errors. Screenshots of each are attached to the report.
+- [ ] The tab bar moves between Home, Map, Train and Ranks, and back navigation works.
+
+**Infrastructure** (project `claude-code-484803`)
+- [ ] `terraform validate` passes. `terraform plan` shows no destroy or replace of anything that already exists, such as the OAuth branding.
+- [ ] After `apply`: the Hosting URL returns 200, and `api /healthz` and `og /healthz` return 200 over HTTPS.
+- [ ] The deploy workflow runs green on a test merge, and a PR gets a Hosting preview channel URL.
+- [ ] Checked with `gcloud`: Firestore TTL policies are set on `nearby.expiresAt` and `people.expiresAt`, a billing budget alert exists, and no service account has Owner or Editor.
+
+### Gate 1: core services (WS-BE-CORE, WS-PIXEL, WS-PWA, WS-INT)
+
+**Security rules** (emulator, `@firebase/rules-unit-testing`). At least these cases, each an allow or deny test:
+- [ ] Owners can write their own profile, library, drills and sessions. Another user is denied all four.
+- [ ] A friend can read items with `visibility: friends`. A non-friend is denied, and a signed-out user is denied everything.
+- [ ] Client writes to `friendships`, `handles`, `public/stats`, `reminderState`, `leaderboards`, `days`, `checkins` and `nearby` are all denied (these are API-only or jobs-only).
+- [ ] A catchphrase over 40 characters, an unknown field or a wrong type is denied.
+
+**API** (emulator, two or more test users)
+- [ ] `/friends` makes the friendship on both sides. Calling it again is idempotent (still one document). Friending yourself gives 400, an unknown handle 404, no token 401, and a bad token 401.
+- [ ] 20 concurrent claims of the same handle produce exactly one success.
+- [ ] `/u/:handle` returns only public fields. A test checks the response contains no email or settings.
+- [ ] API line coverage is at least 80%, and every error response matches the shared error schema.
+
+**Pixel kit**
+- [ ] Playwright visual snapshots of `Sprite` (every facing × pose × arms × legs) and `Studio` (every room, items on and off) at DPR 1, 2 and 3 differ from the approved baselines by at most 0.1% of pixels. You approve the baselines once, from the canvas.
+- [ ] No blurring: a test reads back pixels at a sprite edge and finds only palette colours, no blended ones.
+- [ ] Studio hotspots can be reached and opened with the keyboard and have accessible names.
+
+**PWA**
+- [ ] Lighthouse's installability checks pass, and the manifest has 192 and 512 px icons plus a maskable icon.
+- [ ] With Playwright's `context.setOffline(true)`, a reload shows the offline page and the app shell loads from cache.
+- [ ] Deploying a new build makes an open page show "Update available", and tapping it reloads into the new version.
+- [ ] **[device]** A test push arrives on Android Chrome and on an iPhone with the app installed to the home screen.
+
+**Integrations**
+- [ ] Recorded fixtures give the right normalised result for: a YouTube video, a YouTube short, a Spotify track, album and playlist, an Apple Music song, an Instagram post (link-out), a generic page with OG tags, and a page without them.
+- [ ] Rejected with 400: non-http(s) schemes, `localhost`, `127.0.0.1`, `169.254.169.254`, private IP ranges, redirects into any of those, and responses over 2 MB. This guards against the server fetching internal addresses (SSRF).
+- [ ] A second unfurl of the same URL hits the cache (no outbound request, checked with a mock).
+- [ ] Playwright: each provider's embed loads in the content view without console errors.
+
+### Gate 2: features (ONBOARD, OG, STUDIO, MAP, SOCIAL, TRAIN, RANKS, REMIND)
+
+**Journeys end to end** (Playwright, two or more browser contexts, emulator, 390×844)
+- [ ] **J1, from a friend's link:** A opens B's `/u/:handle` with a fresh browser. The landing shows B's actual sprite and catchphrase. A goes through character, catchphrase, studio and sign-in, lands in B's studio tour, and opens B's video.
+  - Pass if it takes at most 25 taps and the scripted run is under 2 minutes.
+  - Pass if the friendship exists on both sides.
+  - Pass if A's dance-card QR, decoded with `jsQR`, gives A's own `/u/` URL.
+- [ ] **J2, from an event poster:** scanning an event code adds the place. It appears on A's map and in search.
+- [ ] **J3, onboarding:** every step can be skipped except character and sign-in, and no step offers more than 6 choices.
+- [ ] **J5, coming back:** after B adds an item, A's home shows it under "Since last time". Home offers exactly three choices.
+- [ ] **J6, content and circuits:** A adds a YouTube link with tags, builds a 4-step circuit and publishes it. B finds it in A's studio and saves it to their library. A circuit's total time equals the sum of its steps.
+
+**Training**
+- [ ] SM-2 property tests over 10,000 random histories:
+  - Intervals order Easy ≥ Just right ≥ Hard for the same history.
+  - Ease never drops below 1.3.
+  - "Hard" never schedules beyond 1 day after a lapse.
+- [ ] With a fake clock, the due queue is ordered by due date and trimmed to the time budget. A 1-minute budget gives at least 1 drill.
+- [ ] Day credit: a 1-minute session counts that day. A day caps at 20 minutes. A session at 23:59 local time counts on that local day (tested in three timezones).
+- [ ] The drill player's beat badge stays in time within 30 ms of the audio clock over 60 s. With audio blocked it keeps time on the page clock.
+
+**Ranks**
+- [ ] The scoring job on fixture data gives exactly the expected `days28` and `minutes28` and board order, with ties sorted by name.
+- [ ] The friends board contains only friends. The DC board contains only `homeScene: dc` users.
+- [ ] Boards update within one scheduled run of a session being logged.
+
+**Map**
+- [ ] With 300 nodes and 30 wanderers under 4× CPU throttling, the p95 frame time over 5 s is under 20 ms. Wanderers pause when the tab is hidden.
+- [ ] The layout is deterministic: the same world gives the same positions every time, and adding one friend moves no existing node.
+- [ ] Search: typing two letters lists matching nodes, and tapping one centres it (camera position asserted).
+
+**Social and privacy**
+- [ ] Two contexts at the same mocked location see each other only while both have "Share my studio nearby" on. Turning it off, or moving the clock past the 3-hour TTL, removes them.
+- [ ] The stored `nearby` document holds only `geohash6`. A test asserts no `lat` or `lng` anywhere in Firestore.
+- [ ] A check-in outside the event's geofence, or outside event hours, is rejected as "here" (allowed as "home").
+- [ ] A second poke to the same friend on the same day gives 429.
+
+**Reminders**
+- [ ] Fake-clock run of 60 days with no app opens: reminders are sent on days 1, 3, 7, 15 and 31, then never again. An app open resets the schedule.
+- [ ] Reminders respect the chosen days, time and timezone. None are sent with push off.
+- [ ] Every message names something new (a friend, an item, an event). A test checks that no message mentions missed days, streaks or "you haven't".
+
+**Share images**
+- [ ] `curl /u/:handle` returns `og:title`, `og:image` and `og:description`. The images are valid PNGs at 1200×630 (link) and 1080×1920 (story).
+- [ ] **[device]** Pasting a dance-card link into iMessage and WhatsApp shows the card preview.
+
+**Across the app**
+- [ ] `axe-core` finds zero serious or critical violations on every screen, every tap target is at least 44×44 px, and text contrast is at least 4.5:1.
+- [ ] Zero console errors across all journeys.
+- [ ] A side-by-side of every screen next to its canvas mockup is in the report. You approve the match.
+
+### Gate 3: launch readiness (ANALYTICS, LAUNCH)
+
+- [ ] A scripted J1 run sends each funnel event exactly once, in order, to BigQuery, and the funnel query returns the expected counts.
+- [ ] The feedback prompt appears after the 3rd session, and never again after it's answered or dismissed.
+- [ ] Report and block: blocked people's content and sprites disappear for the blocker, they can't friend or poke them, and reports appear in the admin list.
+- [ ] Security: the rules suite reruns green, `npm audit` shows no high or critical issues, gitleaks is clean, and the API refuses requests without App Check in production mode.
+- [ ] Load: the reminders job handles 10,000 seeded users in under 5 minutes, and the leaderboard job handles 10,000 in under 2 minutes.
+- [ ] Lighthouse mobile scores at least 80 for performance and at least 95 for accessibility on Home, Map and Train.
+- [ ] The privacy page and terms are linked from onboarding and settings, and the QR posters print as working codes (decoded from the PDF).
+- [ ] Gates 0–2 all re-run and pass.
+- [ ] **[device]** You do one full J1 and one J2 on your own phone at a real dance night before launch.
