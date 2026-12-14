@@ -1,0 +1,30 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Never put the OAuth
+# client secret here: export TF_VAR_google_oauth_client_secret instead.
+
+project_id         = "claude-code-484803"
+region             = "us-east4"
+firestore_location = "us-east4"
+
+# gcloud billing projects describe claude-code-484803 --format='value(billingAccountName)'
+# gives billingAccounts/XXXXXX-XXXXXX-XXXXXX; use the part after the slash.
+billing_account_id  = "XXXXXX-XXXXXX-XXXXXX"
+budget_amount_usd   = 25
+budget_alert_emails = []
+
+custom_domain = "8bitwcs.com"
+redirect_www  = true
+
+# OAuth 2.0 *web* client for Google sign-in (APIs & Services > Credentials).
+# Leave empty to keep managing Google sign-in by hand in the Firebase console.
+google_oauth_client_id = ""
+
+github_repository = "dgarwin/learnwcs"
+
+# Written by scripts/preflight.sh into existing.auto.tfvars; shown here for
+# reference only.
+# existing = {
+#   firestore_database       = false
+#   identity_platform_config = false
+#   google_idp               = false
+#   web_app_id               = ""
+# }
