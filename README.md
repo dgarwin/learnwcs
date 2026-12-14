@@ -57,6 +57,14 @@ Build and deploy with the `VITE_FIREBASE_*` variables set. Then, for each phone:
 4. Pass if it appears on the lock screen and tapping it opens the app on `/s/u_maya`.
 
 Record what you saw (and screenshots) in the gate report.
+## Media
+
+Items are links, not uploads (YouTube, Spotify, Apple Music, Instagram, any page).
+
+- **`POST /unfurl`** (`services/api/src/unfurl/`) turns a link into the shared `UnfurlResult`: oEmbed for YouTube (videos and shorts, embedded from `youtube-nocookie.com`) and Spotify (track, album, playlist, episode), Open Graph for Apple Music, Instagram (link out only, "Instagram post" when the page is behind a login wall) and any other page (`og:title`, then `<title>`, then the hostname). Results are cached in `unfurlCache/{sha256(url)}` for 7 days, keyed after stripping `utm_*`, `si`, `fbclid` and similar.
+- **SSRF guard.** Every outbound fetch is http(s) on port 80/443 only, refuses localhost, private, link-local, CGNAT, IPv6 loopback/ULA/link-local and IPv4-mapped addresses in any encoding, resolves DNS and checks every address, follows at most 5 redirects by hand (re-checking each hop), caps bodies at 2 MB and times out after 5 s. In production the socket's own DNS lookup is pinned to vetted addresses (`createPinnedFetch`), so DNS rebinding can't slip through.
+- **Player.** `apps/web/src/media/`: `<MediaPlayer item />` (sandboxed, lazy iframes for YouTube, Spotify and Apple Music; a link-out card for Instagram; text for notes and drills) and `<PracticeTrack bpm />` (the synthesised groove at 80–120 BPM). `/dev/media` shows one of each.
+- **Tests.** `services/api/test/unfurl/` runs on recorded fixtures with a mock fetch and DNS, no network. `e2e/media.spec.ts` intercepts the embed hosts with `page.route` and serves a stub page, so it passes with the network blocked.
 
 ## The old lesson game
 
