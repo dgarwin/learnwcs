@@ -1,0 +1,161 @@
+// Gate 0: every DataClient method on the fake client, checked against the
+// shared schemas.
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import * as S from '@8bit/shared'
+import { DataError, type DataClient } from '../src/data/client.ts'
+import { createFakeClient } from '../src/data/fake.ts'
+
+const withId = <T extends z.ZodType>(s: T) => z.intersection(s, z.object({ id: z.string() }))
+const ok = <T extends z.ZodType>(schema: T, v: unknown) => {
+  const r = schema.safeParse(v)
+  expect(r.success, r.error?.message).toBe(true)
+}
+const SpriteOpt = S.SpriteLook.optional()
+const WorldNode = z.strictObject({
+  id: z.string(), kind: z.enum(['me', 'friend', 'coach', 'event', 'metro']), name: z.string(), sprite: SpriteOpt,
+  ref: S.OwnerRef.nullable(), scene: z.string(), isNew: z.boolean(),
+})
+const World = z.strictObject({ nodes: z.array(WorldNode), edges: z.array(z.strictObject({ from: z.string(), to: z.string() })) })
+const Feed = z.array(z.strictObject({
+  id: z.string(), kind: z.enum(['item', 'circuit', 'poke', 'friend', 'event']), at: S.IsoTime,
+  who: z.strictObject({ name: z.string(), sprite: SpriteOpt, ref: S.OwnerRef }), text: z.string(), href: z.string().startsWith('/'),
+}))
+
+// Every method of the interface must be exercised below; this list is checked against the object.
+const CALLED = new Set<string>()
+function track(c: DataClient): DataClient {
+  return new Proxy(c, {
+    get(t, k: string) {
+      const v = (t as unknown as Record<string, unknown>)[k]
+      if (typeof v === 'function') CALLED.add(k)
+      return v
+    },
+  })
+}
+
+describe('fake DataClient against the schemas', async () => {
+  const raw = createFakeClient()
+  const c = track(raw)
+  const me = { kind: 'user', id: 'u_me' } as const
+
+  it('people', async () => {
+    ok(withId(S.UserDoc).nullable(), await c.me())
+    ok(S.PublicProfile, await c.profile('maya'))
+    expect(await c.profile('nobody_here')).toBeNull()
+    ok(withId(S.UserDoc), await c.user('u_rio'))
+    const fr = await c.friends()
+    expect(fr.length).toBeGreaterThan(0)
+    for (const f of fr) ok(withId(S.UserDoc), f)
+    ok(S.ClaimHandleRes, await c.claimHandle('dani'))
+    await expect(c.claimHandle('maya')).rejects.toMatchObject({ code: 'conflict' })
+    ok(withId(S.UserDoc), await c.saveMe({ catchphrase: 'Stretch on 5' }))
+  })
+
+  it('friends are two-sided and idempotent', async () => {
+    const first = await c.addFriend({ handle: 'sam', via: 'qr' })
+    ok(S.AddFriendRes, first)
+    expect(first.created).toBe(true)
+    const again = await c.addFriend({ handle: 'sam', via: 'qr' })
+    expect(again.created).toBe(false)
+    expect(Object.keys(raw.db.friendships).filter((k) => k === S.friendshipId('u_me', 'u_sam'))).toHaveLength(1)
+    await expect(c.addFriend({ handle: 'dani', via: 'qr' })).rejects.toBeInstanceOf(DataError)
+    await expect(c.addFriend({ handle: 'nobody_here', via: 'qr' })).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('world, feed, events, places', async () => {
+    const w = await c.world()
+    ok(World, w)
+    expect(w.nodes.some((n) => n.kind === 'me')).toBe(true)
+    expect(w.nodes.some((n) => n.kind === 'coach')).toBe(true)
+    expect(w.nodes.some((n) => n.kind === 'event')).toBe(true)
+    const feed = await c.sinceLastTime()
+    ok(Feed, feed)
+    expect(feed.length).toBeGreaterThan(0)
+    ok(withId(S.EventDoc), await c.event('ev_bop'))
+    const p = await c.addPlace('SUNSOC')
+    ok(S.AddPlaceRes, p)
+    expect((await c.world()).nodes.some((n) => n.id === 'ev_sunday')).toBe(true)
+    await expect(c.addPlace('NOPE00')).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('content', async () => {
+    for (const it of await c.items({ kind: 'user', id: 'u_maya' })) ok(withId(S.ItemDoc), it)
+    ok(withId(S.ItemDoc), await c.item('it_maya_video'))
+    const mine = await c.saveItem({ type: 'note', title: 'Test note', text: 'hi', tags: ['t'], inStudio: true, visibility: 'friends' })
+    ok(withId(S.ItemDoc), mine)
+    await c.deleteItem(mine.id)
+    expect(await c.item(mine.id)).toBeNull()
+    for (const l of await c.library()) ok(withId(S.LibraryDoc), { ...l, item: undefined, circuit: undefined })
+    const saved = await c.saveToLibrary('item', 'it_maya_song', ['slow'])
+    expect(saved.item?.id).toBe('it_maya_song')
+    await c.removeFromLibrary('it_maya_song')
+    expect((await c.library()).some((l) => l.id === 'it_maya_song')).toBe(false)
+    for (const ci of await c.circuits({ kind: 'user', id: 'u_rio' })) ok(withId(S.CircuitDoc), ci)
+    ok(withId(S.CircuitDoc), await c.circuit('ci_rio_warmup'))
+    const ci = await c.saveCircuit({
+      name: 'Mine', published: false,
+      steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 90 }],
+    })
+    ok(withId(S.CircuitDoc), ci)
+    expect(ci.totalSec).toBe(150)
+    ok(S.UnfurlResult, await c.unfurl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'))
+    await expect(c.unfurl('ftp://x')).rejects.toMatchObject({ code: 'bad_request' })
+  })
+
+  it('training', async () => {
+    const q = await c.dueDrills(60)
+    expect(q.length).toBeGreaterThanOrEqual(1)
+    for (const d of q) {
+      ok(withId(S.ItemDoc), d.item)
+      ok(S.DrillStateDoc.optional(), d.state)
+    }
+    ok(S.DrillStateDoc, await c.rateDrill(q[0].item.id, 'right'))
+    const logged = await c.logSession({ startedAt: '2026-12-14T18:00:00.000Z', seconds: 60, kind: 'smart', items: [], tz: 'America/New_York' })
+    expect(logged.day).toBe('2026-12-14')
+    ok(S.DayDoc, logged.credit)
+    const prog = await c.myStats()
+    ok(S.StatsDoc, prog.stats)
+    for (const d of Object.values(prog.days)) ok(S.DayDoc, d)
+    for (const scope of ['friends', 'global', 'scene:dc'] as const) ok(S.LeaderboardDoc, await c.leaderboard(scope))
+    const friendsBoard = await c.leaderboard('friends')
+    const friendIds = new Set([me.id, ...(await c.friends()).map((f) => f.id)])
+    for (const r of friendsBoard.rows) expect(friendIds.has(r.uid)).toBe(true)
+  })
+
+  it('social', async () => {
+    ok(S.CheckinRes, await c.checkin({ eventId: 'ev_bop', status: 'home' }))
+    ok(S.NearbyRes, await c.nearby())
+    const on = await c.setNearby({ lat: 38.9847, lng: -77.0947, on: true })
+    ok(S.NearbyRes, on)
+    expect(on.people.some((p) => p.handle === 'priya')).toBe(true)
+    expect(Object.keys(raw.db.nearby.u_me)).toEqual(['geohash6', 'expiresAt'])
+    const off = await c.setNearby({ lat: 0, lng: 0, on: false })
+    expect(off.on).toBe(false)
+    ok(S.PokeRes, await c.poke('u_jun'))
+    await expect(c.poke('u_jun')).rejects.toMatchObject({ code: 'rate_limited' })
+  })
+
+  it('settings', async () => {
+    ok(S.SettingsDoc, await c.settings())
+    ok(S.SettingsDoc, await c.saveSettings({ locationConsent: true }))
+    await c.registerPush('tok')
+    expect((await c.settings()).pushTokens).toContain('tok')
+    await c.report({ targetKind: 'user', id: 'u_omar', reason: 'test', block: true })
+    expect(Object.keys(raw.db.reports)).toHaveLength(1)
+  })
+
+  it('every DataClient method was exercised', () => {
+    const all = Object.keys(raw).filter((k) => typeof (raw as unknown as Record<string, unknown>)[k] === 'function')
+    expect(all.filter((m) => !CALLED.has(m))).toEqual([])
+    expect(all.length).toBeGreaterThanOrEqual(33)
+  })
+
+  it('a brand-new visitor has no profile until they claim a handle and save', async () => {
+    const n = createFakeClient({ newUser: true })
+    expect(await n.me()).toBeNull()
+    await expect(n.saveMe({ displayName: 'New' })).rejects.toBeInstanceOf(DataError)
+    await n.claimHandle('newbie')
+    ok(withId(S.UserDoc), await n.saveMe({ handle: 'newbie', displayName: 'New' }))
+  })
+})

@@ -1,0 +1,203 @@
+// The seed world: stand-in names for the DC scene (TECH_DESIGN.md decision 5).
+// The fake DataClient, the emulator seed script and the contract tests all use
+// it. Swapping in real names later is a change here, not in code.
+//
+// Each collection maps a document key to a document. For subcollections the
+// key is "<parentId>/<docId>", e.g. drills["u_me/it_rio_anchor"].
+import * as scoring from './scoring.ts'
+import type {
+  BlockDoc, CheckinDoc, CircuitDoc, DayDoc, DrillStateDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
+  LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
+  SettingsDoc, SpriteLook, StatsDoc, UserDoc,
+} from './types.ts'
+
+/** "Now" for the seed world. Tests and the fake client use it as their clock start. */
+export const SEED_NOW = '2026-12-14T18:00:00.000Z'
+const TODAY = '2026-12-14'
+const TZ = 'America/New_York'
+const T0 = '2026-11-01T12:00:00.000Z'
+
+const look = (skin: string, hair: string, top: string, bottom: string, hairLong = false, shoes = '#f5f0e6'): SpriteLook => ({
+  skin, hair, hairLong, top, bottom, shoes,
+})
+
+const person = (
+  handle: string, displayName: string, role: UserDoc['role'], sprite: SpriteLook, catchphrase: string,
+  room: UserDoc['studio']['room'] = 'den', homeScene = 'dc',
+): UserDoc => ({ handle, displayName, role, sprite, catchphrase, studio: { room }, homeScene, createdAt: T0 })
+
+const users: Record<string, UserDoc> = {
+  u_me: person('dani', 'Dani', 'both', look('#e0a878', '#4a2a17', '#ffc94a', '#26324f'), 'Anchor like you mean it', 'den'),
+  u_maya: person('maya', 'Maya', 'follow', look('#8d5524', '#1b1b1f', '#3fd6c4', '#26324f', true), 'Stretch it out!', 'loft'),
+  u_rio: person('coach_rio', 'Coach Rio', 'lead', look('#c68642', '#2a1a10', '#ff7a66', '#1d1d22'), 'Lead the body, not the arm', 'rooftop'),
+  u_wren: person('coach_wren', 'Coach Wren', 'follow', look('#f1c27d', '#a0522d', '#8a7bff', '#26324f', true), 'Your anchor is your voice', 'loft'),
+  u_jun: person('jun', 'Jun', 'lead', look('#f1c27d', '#111111', '#ff7a66', '#3b3b45'), 'Sugar push forever'),
+  u_priya: person('priya', 'Priya', 'follow', look('#a5694f', '#1b1b1f', '#ffc94a', '#1d1d22', true), 'Musicality first', 'garage'),
+  u_theo: person('theo', 'Theo', 'both', look('#e0a878', '#d4a14a', '#3fd6c4', '#26324f'), 'One more song?', 'garage'),
+  u_lena: person('lena', 'Lena', 'follow', look('#ffdbac', '#6b3e26', '#ff7a66', '#26324f', true), 'Hips before feet'),
+  u_sam: person('sam', 'Sam', 'lead', look('#8d5524', '#2a1a10', '#8a7bff', '#1d1d22'), 'Here for the triples'),
+  u_omar: person('omar', 'Omar', 'lead', look('#c68642', '#111111', '#ffc94a', '#3b3b45'), 'Ask me to dance!', 'rooftop', 'nyc'),
+}
+
+const handles: Record<string, HandleDoc> = Object.fromEntries(Object.entries(users).map(([uid, u]) => [u.handle, { uid }]))
+
+const friendPairs: [string, string, FriendshipDoc['via']][] = [
+  ['u_me', 'u_maya', 'qr'], ['u_me', 'u_rio', 'link'], ['u_me', 'u_wren', 'link'], ['u_me', 'u_jun', 'qr'],
+  ['u_me', 'u_priya', 'nearby'], ['u_me', 'u_theo', 'qr'], ['u_me', 'u_lena', 'qr'],
+  ['u_maya', 'u_rio', 'qr'], ['u_maya', 'u_wren', 'qr'], ['u_jun', 'u_sam', 'qr'],
+]
+const friendships: Record<string, FriendshipDoc> = Object.fromEntries(
+  friendPairs.map(([x, y, via]) => {
+    const [a, b] = x < y ? [x, y] : [y, x]
+    return [`${a}_${b}`, { a, b, via, createdAt: T0 }]
+  }),
+)
+
+const events: Record<string, EventDoc> = {
+  ev_bop: {
+    name: 'Bop Night', schedule: 'FREQ=WEEKLY;BYDAY=TH', startTime: '20:00', endTime: '23:30', tz: TZ,
+    venue: 'Community hall, Bethesda', geo: { lat: 38.9847, lng: -77.0947, geohash: 'dqcjv8' }, scene: 'dc', code: 'BOPNIGHT',
+    sprite: look('#c68642', '#1b1b1f', '#ffc94a', '#1d1d22'),
+  },
+  ev_sunday: {
+    name: 'Sunday Social', schedule: 'FREQ=WEEKLY;BYDAY=SU', startTime: '18:00', endTime: '21:00', tz: TZ,
+    venue: 'Studio B, Arlington', geo: { lat: 38.8816, lng: -77.091, geohash: 'dqcjjy' }, scene: 'dc', code: 'SUNSOC',
+  },
+}
+
+const places: Record<string, PlaceDoc> = {
+  'u_me/ev_bop': { addedAt: '2026-11-06T01:00:00.000Z', via: 'qr' },
+  'u_maya/ev_bop': { addedAt: T0, via: 'qr' },
+}
+
+const item = (
+  ownerId: string, type: ItemDoc['type'], title: string, extra: Partial<ItemDoc> = {}, kind: 'user' | 'event' = 'user',
+): ItemDoc => ({
+  owner: { kind, id: ownerId }, type, title, tags: [], inStudio: true, visibility: 'friends', createdAt: T0, ...extra,
+})
+
+const items: Record<string, ItemDoc> = {
+  it_maya_video: item('u_maya', 'video', 'Stretch and anchor demo', {
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube', durationSec: 212, tags: ['anchor', 'stretch'],
+    createdAt: '2026-12-13T22:00:00.000Z',
+  }),
+  it_maya_song: item('u_maya', 'song', 'Slow groove for practice', {
+    url: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', provider: 'spotify', durationSec: 225, tags: ['slow'],
+  }),
+  it_maya_note: item('u_maya', 'note', 'Notes from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', tags: ['anchor'] }),
+  it_rio_anchor: item('u_rio', 'drill', 'Anchor triple, 8 counts', {
+    text: 'Triple in place on 5&6, keep your weight back.', durationSec: 60, tags: ['anchor', 'footwork'], visibility: 'public',
+  }),
+  it_rio_sugar: item('u_rio', 'drill', 'Sugar push stretch', {
+    text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], visibility: 'public',
+  }),
+  it_rio_video: item('u_rio', 'video', 'Leading from the body', {
+    url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', provider: 'youtube', durationSec: 300, tags: ['lead'], visibility: 'public',
+  }),
+  it_wren_walk: item('u_wren', 'drill', 'Walk-walk on the line', {
+    text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], visibility: 'public',
+  }),
+  it_wren_playlist: item('u_wren', 'playlist', 'Warm-up playlist', {
+    url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', provider: 'spotify', tags: ['music'], visibility: 'public',
+  }),
+  it_me_note: item('u_me', 'note', 'What I want to work on', { text: 'Anchors and keeping my frame.', tags: ['goals'] }),
+  it_bop_poster: item('ev_bop', 'note', 'Bop Night: lesson at 8, social at 9', { text: 'Every Thursday.', visibility: 'public' }, 'event'),
+}
+
+const circuits: Record<string, CircuitDoc> = {
+  ci_rio_warmup: {
+    owner: { kind: 'user', id: 'u_rio' }, name: 'Ten-minute warm-up',
+    steps: [{ itemId: 'it_wren_walk', seconds: 120 }, { itemId: 'it_rio_anchor', seconds: 180 }, { itemId: 'it_rio_sugar', seconds: 300 }],
+    published: true, totalSec: 600, createdAt: T0,
+  },
+}
+
+const library: Record<string, LibraryDoc> = {
+  'u_me/it_rio_anchor': { kind: 'item', id: 'it_rio_anchor', tags: ['anchor'], savedAt: '2026-11-10T12:00:00.000Z' },
+  'u_me/it_rio_sugar': { kind: 'item', id: 'it_rio_sugar', tags: [], savedAt: '2026-11-10T12:00:00.000Z' },
+  'u_me/it_wren_walk': { kind: 'item', id: 'it_wren_walk', tags: ['footwork'], savedAt: '2026-11-12T12:00:00.000Z' },
+  'u_me/it_maya_video': { kind: 'item', id: 'it_maya_video', tags: [], savedAt: '2026-12-14T01:00:00.000Z' },
+  'u_me/ci_rio_warmup': { kind: 'circuit', id: 'ci_rio_warmup', tags: [], savedAt: '2026-11-12T12:00:00.000Z' },
+}
+
+const drills: Record<string, DrillStateDoc> = {
+  'u_me/it_rio_anchor': { ease: 2.5, intervalDays: 3, reps: 2, due: '2026-12-13T18:00:00.000Z', lastRating: 'right' },
+  'u_me/it_rio_sugar': { ease: 2.36, intervalDays: 1, reps: 0, due: '2026-12-14T12:00:00.000Z', lastRating: 'hard' },
+  'u_me/it_wren_walk': { ease: 2.6, intervalDays: 5, reps: 2, due: '2026-12-17T18:00:00.000Z', lastRating: 'easy' },
+}
+
+// Practice histories over the last 28 days: [days ago, seconds].
+const histories: Record<string, [number, number][]> = {
+  u_me: [[0, 420], [1, 900], [3, 600], [4, 1500], [6, 300], [8, 1200], [10, 600], [13, 480], [15, 900], [20, 300]],
+  u_maya: [[0, 1200], [1, 1200], [2, 600], [3, 900], [5, 1200], [7, 600], [9, 900], [11, 1200], [14, 600], [16, 900], [18, 600], [21, 1200]],
+  u_rio: [[0, 1800], [2, 1200], [4, 1200], [6, 1200], [8, 1200], [10, 1200], [12, 1200], [14, 1200]],
+  u_wren: [[1, 1200], [3, 1200], [5, 1200], [7, 1200], [9, 1200], [11, 1200], [13, 1200], [15, 1200]],
+  u_jun: [[0, 300], [2, 600], [9, 600]],
+  u_priya: [[1, 900], [2, 900], [4, 900], [6, 900], [8, 900], [10, 900]],
+  u_theo: [[0, 600], [5, 600]],
+  u_lena: [[3, 1200], [4, 1200], [12, 600], [19, 600]],
+  u_sam: [[0, 900], [1, 900], [2, 900], [3, 900], [4, 900], [5, 900], [6, 900]],
+  u_omar: [[2, 600], [3, 600], [7, 600]],
+}
+
+const days: Record<string, DayDoc> = {}
+const sessions: Record<string, SessionDoc> = {}
+const stats: Record<string, StatsDoc> = {}
+for (const [uid, hist] of Object.entries(histories)) {
+  const mine: Record<string, DayDoc> = {}
+  hist.forEach(([ago, sec], i) => {
+    const day = scoring.addDays(TODAY, -ago)
+    mine[day] = scoring.creditDay(undefined, sec)
+    days[`${uid}/${day}`] = mine[day]
+    sessions[`${uid}/s${i}`] = { startedAt: `${day}T23:00:00.000Z`, seconds: sec, kind: i % 2 ? 'smart' : 'log', items: [], tz: TZ }
+  })
+  stats[uid] = { ...scoring.stats28(mine, TODAY), updatedAt: SEED_NOW }
+}
+
+const row = (uid: string) => {
+  const u = users[uid]
+  return { uid, handle: u.handle, displayName: u.displayName, sprite: u.sprite, days28: stats[uid].days28, minutes28: stats[uid].minutes28 }
+}
+const leaderboards: Record<string, LeaderboardDoc> = {
+  global: { scope: 'global', rows: scoring.sortBoard(Object.keys(users).map(row)), updatedAt: SEED_NOW },
+  'scene:dc': {
+    scope: 'scene:dc',
+    rows: scoring.sortBoard(Object.keys(users).filter((u) => users[u].homeScene === 'dc').map(row)),
+    updatedAt: SEED_NOW,
+  },
+}
+
+const settings: Record<string, SettingsDoc> = {
+  u_me: {
+    pushTokens: [], locationConsent: false,
+    reminders: { push: true, days: ['mon', 'wed', 'thu', 'sat'], time: '18:30', tz: TZ },
+  },
+}
+
+const reminderState: Record<string, ReminderStateDoc> = {
+  u_me: { gapDays: 1, nextAt: '2026-12-15T18:00:00.000Z', stopped: false, lastOpenAt: SEED_NOW, lastSentAt: null },
+}
+
+const checkins: Record<string, CheckinDoc> = {
+  'ev_bop_2026-12-10/u_maya': { status: 'here', expiresAt: '2026-12-11T05:00:00.000Z' },
+}
+
+const nearby: Record<string, NearbyDoc> = {
+  u_priya: { geohash6: 'dqcjv8', expiresAt: '2026-12-14T21:00:00.000Z' },
+  u_sam: { geohash6: 'dqcjv9', expiresAt: '2026-12-14T20:00:00.000Z' },
+}
+
+const pokes: Record<string, PokeDoc> = {
+  pk_1: { from: 'u_maya', to: 'u_me', eventId: 'ev_bop', createdAt: '2026-12-14T16:00:00.000Z' },
+}
+
+const reports: Record<string, ReportDoc> = {}
+const blocks: Record<string, BlockDoc> = {}
+
+export const SEED = {
+  now: SEED_NOW,
+  me: 'u_me',
+  users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library, drills,
+  sessions, days, checkins, nearby, pokes, leaderboards, reports, blocks,
+  unfurlCache: {} as Record<string, never>,
+}

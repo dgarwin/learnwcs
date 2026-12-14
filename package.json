@@ -3,25 +3,19 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": ["packages/*", "apps/*", "services/*"],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/publish.mjs",
-    "lint": "oxlint",
-    "preview": "vite preview",
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
     "replay": "node scripts/replay.cjs"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vitest": "^5.1.2"
   }
 }

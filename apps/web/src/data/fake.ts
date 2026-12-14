@@ -1,0 +1,409 @@
+// In-memory DataClient over the seed world. Screens are built and tested
+// against it; it follows the same rules the real back end will (handles are
+// unique, friendships are two-sided and idempotent, one poke per friend per
+// day, nearby stores a geohash only).
+import {
+  AddFriendReq as AddFriendReqSchema, SEED, checkinId, friendshipId, geohash, scoring, sm2,
+} from '@8bit/shared'
+import type {
+  AddFriendReq, CheckinReq, CircuitDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  PublicProfile, Rating, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
+} from '@8bit/shared'
+import {
+  DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
+  type ProfilePatch, type World, type WorldNode,
+} from './client.ts'
+
+type Seed = typeof SEED
+
+export interface FakeOptions {
+  /** The clock. Defaults to the seed's "now", so screens look the same every run. */
+  now?: () => Date
+  /** Start with no profile, as a brand-new visitor before onboarding. */
+  newUser?: boolean
+  /** Simulated latency in ms. */
+  latency?: number
+}
+
+const COACHES = new Set(['u_rio', 'u_wren'])
+const NEARBY_TTL_MS = 3 * 3600_000
+
+export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: Seed; uid: string } {
+  const db: Seed = structuredClone(SEED)
+  const now = opts.now ?? (() => new Date(SEED.now))
+  const uid = SEED.me
+  if (opts.newUser) {
+    const h = db.users[uid].handle
+    delete (db.users as Record<string, UserDoc>)[uid]
+    delete (db.handles as Record<string, unknown>)[h]
+  }
+  let counter = 0
+  const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}`
+  const iso = () => now().toISOString()
+  const wait = <T>(v: T): Promise<T> =>
+    opts.latency ? new Promise((r) => setTimeout(() => r(v), opts.latency)) : Promise.resolve(v)
+
+  const withId = <T>(id: string, doc: T): WithId<T> => ({ ...structuredClone(doc), id })
+  const requireMe = (): UserDoc => {
+    const u = db.users[uid]
+    if (!u) throw new DataError('unauthenticated', 'no profile yet')
+    return u
+  }
+  const isFriend = (a: string, b: string) => a !== b && friendshipId(a, b) in db.friendships
+  const friendIds = (of: string) =>
+    Object.values(db.friendships).flatMap((f) => (f.a === of ? [f.b] : f.b === of ? [f.a] : []))
+  const canSeeItem = (it: ItemDoc) =>
+    it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
+    it.owner.kind === 'event'
+
+  const publicProfile = (id: string, u: UserDoc): PublicProfile => {
+    const counts = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
+    for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio) counts[it.type]++
+    const { handle, displayName, role, sprite, catchphrase, studio, homeScene } = u
+    return { uid: id, handle, displayName, role, sprite, catchphrase, studio, homeScene, counts }
+  }
+  const uidOfHandle = (h: string) => db.handles[h]?.uid
+
+  const libraryEntry = (refId: string, l: LibraryDoc): LibraryEntry => ({
+    ...withId(refId, l),
+    item: l.kind === 'item' && db.items[l.id] ? withId(l.id, db.items[l.id]) : undefined,
+    circuit: l.kind === 'circuit' && db.circuits[l.id] ? withId(l.id, db.circuits[l.id]) : undefined,
+  })
+  const myDays = () => {
+    const out: Record<string, (typeof db.days)[string]> = {}
+    for (const [k, d] of Object.entries(db.days)) if (k.startsWith(`${uid}/`)) out[k.slice(uid.length + 1)] = d
+    return out
+  }
+  const lastOpen = () => db.reminderState[uid]?.lastOpenAt ?? SEED.now
+
+  const client: DataClient & { db: Seed; uid: string } = {
+    db,
+    uid,
+
+    async me() {
+      return wait(db.users[uid] ? withId(uid, db.users[uid]) : null)
+    },
+    async saveMe(patch: ProfilePatch & { handle?: string }) {
+      const prev = db.users[uid]
+      if (!prev) {
+        if (!patch.handle || uidOfHandle(patch.handle) !== uid) throw new DataError('bad_request', 'claim a handle first')
+      }
+      const next: UserDoc = {
+        handle: prev?.handle ?? patch.handle!,
+        displayName: patch.displayName ?? prev?.displayName ?? patch.handle!,
+        role: patch.role ?? prev?.role ?? 'both',
+        sprite: patch.sprite ?? prev?.sprite ?? SEED.users.u_me.sprite,
+        catchphrase: patch.catchphrase ?? prev?.catchphrase ?? '',
+        studio: patch.studio ?? prev?.studio ?? { room: 'den' },
+        homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
+        createdAt: prev?.createdAt ?? iso(),
+      }
+      ;(db.users as Record<string, UserDoc>)[uid] = next
+      return wait(withId(uid, next))
+    },
+    async claimHandle(handle) {
+      const owner = uidOfHandle(handle)
+      if (owner && owner !== uid) throw new DataError('conflict', 'that handle is taken')
+      db.handles[handle] = { uid }
+      return wait({ handle })
+    },
+    async profile(handle) {
+      const id = uidOfHandle(handle)
+      return wait(id && db.users[id] ? publicProfile(id, db.users[id]) : null)
+    },
+    async user(id) {
+      return wait(db.users[id] ? withId(id, db.users[id]) : null)
+    },
+    async friends() {
+      return wait(friendIds(uid).filter((f) => db.users[f]).map((f) => withId(f, db.users[f])))
+    },
+    async addFriend(req: AddFriendReq) {
+      AddFriendReqSchema.parse(req)
+      requireMe()
+      const other = req.handle ? uidOfHandle(req.handle) : req.code ? uidOfHandle(req.code.toLowerCase()) : undefined
+      if (!other || !db.users[other]) throw new DataError('not_found', 'no one with that handle')
+      if (other === uid) throw new DataError('bad_request', 'you cannot befriend yourself')
+      const id = friendshipId(uid, other)
+      const created = !(id in db.friendships)
+      if (created) {
+        const [a, b] = uid < other ? [uid, other] : [other, uid]
+        db.friendships[id] = { a, b, via: req.via, createdAt: iso() }
+      }
+      return wait({ friendshipId: id, friend: publicProfile(other, db.users[other]), created })
+    },
+
+    async world(): Promise<World> {
+      const me = requireMe()
+      const since = Date.parse(lastOpen())
+      const newFrom = new Set(
+        Object.values(db.items).filter((i) => Date.parse(i.createdAt) > since).map((i) => i.owner.id),
+      )
+      const node = (id: string, u: UserDoc): WorldNode => ({
+        id, kind: id === uid ? 'me' : COACHES.has(id) ? 'coach' : 'friend', name: id === uid ? 'You' : u.displayName,
+        sprite: u.sprite, ref: { kind: 'user', id }, scene: u.homeScene, isNew: newFrom.has(id),
+      })
+      const people = [uid, ...friendIds(uid)].filter((id) => db.users[id])
+      const nodes: WorldNode[] = people.map((id) => node(id, db.users[id]))
+      for (const key of Object.keys(db.places)) {
+        const [owner, ev] = key.split('/')
+        if (owner !== uid || !db.events[ev]) continue
+        const e = db.events[ev]
+        nodes.push({ id: ev, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: ev }, scene: e.scene, isNew: newFrom.has(ev) })
+      }
+      nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
+      const inWorld = new Set(nodes.map((n) => n.id))
+      const edges = Object.values(db.friendships)
+        .filter((f) => inWorld.has(f.a) && inWorld.has(f.b))
+        .map((f) => ({ from: f.a, to: f.b }))
+      for (const n of nodes) if (n.kind === 'event' || n.kind === 'metro') edges.push({ from: uid, to: n.id })
+      return wait({ nodes, edges })
+    },
+    async sinceLastTime() {
+      requireMe()
+      const since = Date.parse(lastOpen()) - 86_400_000
+      const out: FeedEntry[] = []
+      const who = (ref: OwnerRef) => {
+        if (ref.kind === 'user') {
+          const u = db.users[ref.id]
+          return { name: u?.displayName ?? 'Someone', sprite: u?.sprite, ref }
+        }
+        const e = db.events[ref.id]
+        return { name: e?.name ?? 'An event', sprite: e?.sprite, ref }
+      }
+      const href = (ref: OwnerRef) => (ref.kind === 'user' ? `/s/${ref.id}` : `/e/${ref.id}`)
+      for (const [id, it] of Object.entries(db.items)) {
+        if (it.owner.id === uid || Date.parse(it.createdAt) < since || !canSeeItem(it)) continue
+        if (it.owner.kind === 'user' && !isFriend(uid, it.owner.id)) continue
+        out.push({ id, kind: 'item', at: it.createdAt, who: who(it.owner), text: `added “${it.title}”`, href: href(it.owner) })
+      }
+      for (const [id, p] of Object.entries(db.pokes)) {
+        if (p.to !== uid || Date.parse(p.createdAt) < since) continue
+        const ref: OwnerRef = { kind: 'user', id: p.from }
+        const ev = p.eventId ? db.events[p.eventId]?.name : undefined
+        out.push({ id, kind: 'poke', at: p.createdAt, who: who(ref), text: ev ? `poked you from ${ev}` : 'poked you', href: href(ref) })
+      }
+      return wait(out.sort((a, b) => b.at.localeCompare(a.at)))
+    },
+    async event(id) {
+      return wait(db.events[id] ? withId(id, db.events[id]) : null)
+    },
+    async addPlace(code) {
+      requireMe()
+      const found = Object.entries(db.events).find(([, e]) => e.code === code)
+      if (!found) throw new DataError('not_found', 'no event with that code')
+      const [eventId, event] = found
+      const key = `${uid}/${eventId}`
+      const created = !(key in db.places)
+      if (created) db.places[key] = { addedAt: iso(), via: 'qr' }
+      return wait({ eventId, event: structuredClone(event), created })
+    },
+
+    async items(owner) {
+      const out = Object.entries(db.items)
+        .filter(([, it]) => it.owner.kind === owner.kind && it.owner.id === owner.id && canSeeItem(it))
+        .map(([id, it]) => withId(id, it))
+      return wait(out)
+    },
+    async item(id) {
+      const it = db.items[id]
+      return wait(it && canSeeItem(it) ? withId(id, it) : null)
+    },
+    async saveItem(input: ItemInput, itemId?: string) {
+      requireMe()
+      const id = itemId ?? newId('it')
+      const prev = db.items[id]
+      if (prev && (prev.owner.kind !== 'user' || prev.owner.id !== uid)) throw new DataError('forbidden', 'not your item')
+      const doc: ItemDoc = { ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso() }
+      db.items[id] = doc
+      return wait(withId(id, doc))
+    },
+    async deleteItem(id) {
+      const prev = db.items[id]
+      if (!prev) return wait(undefined)
+      if (prev.owner.kind !== 'user' || prev.owner.id !== uid) throw new DataError('forbidden', 'not your item')
+      delete db.items[id]
+      return wait(undefined)
+    },
+    async library() {
+      const out = Object.entries(db.library)
+        .filter(([k]) => k.startsWith(`${uid}/`))
+        .map(([k, l]) => libraryEntry(k.slice(uid.length + 1), l))
+        .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+      return wait(out)
+    },
+    async saveToLibrary(kind, id, tags = []) {
+      requireMe()
+      if (kind === 'item' ? !db.items[id] : !db.circuits[id]) throw new DataError('not_found', `no ${kind} ${id}`)
+      const doc: LibraryDoc = { kind, id, tags, savedAt: iso() }
+      db.library[`${uid}/${id}`] = doc
+      return wait(libraryEntry(id, doc))
+    },
+    async removeFromLibrary(refId) {
+      delete db.library[`${uid}/${refId}`]
+      return wait(undefined)
+    },
+    async circuits(owner) {
+      const out = Object.entries(db.circuits)
+        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && (c.published || c.owner.id === uid))
+        .map(([id, c]) => withId(id, c))
+      return wait(out)
+    },
+    async circuit(id) {
+      return wait(db.circuits[id] ? withId(id, db.circuits[id]) : null)
+    },
+    async saveCircuit(input: CircuitInput, circuitId?: string) {
+      requireMe()
+      const id = circuitId ?? newId('ci')
+      const prev = db.circuits[id]
+      if (prev && prev.owner.id !== uid) throw new DataError('forbidden', 'not your circuit')
+      const doc: CircuitDoc = {
+        ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
+        totalSec: input.steps.reduce((s, x) => s + x.seconds, 0),
+      }
+      db.circuits[id] = doc
+      return wait(withId(id, doc))
+    },
+    async unfurl(url) {
+      let u: URL
+      try {
+        u = new URL(url)
+      } catch {
+        throw new DataError('bad_request', 'not a link')
+      }
+      if (!/^https?:$/.test(u.protocol)) throw new DataError('bad_request', 'only http and https links')
+      const host = u.hostname.replace(/^www\./, '')
+      const yt = host === 'youtube.com' || host === 'youtu.be' || host === 'm.youtube.com'
+      const sp = host === 'open.spotify.com'
+      const vid = yt ? (u.searchParams.get('v') ?? u.pathname.split('/').pop() ?? '') : ''
+      return wait({
+        provider: yt ? 'youtube' : sp ? 'spotify' : host.endsWith('instagram.com') ? 'instagram' : host === 'music.apple.com' ? 'apple' : 'web',
+        type: yt ? 'video' : sp ? (u.pathname.startsWith('/playlist') ? 'playlist' : 'song') : 'note',
+        title: yt ? 'A YouTube video' : sp ? 'A Spotify track' : host,
+        thumb: yt ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : null,
+        durationSec: null,
+        embedUrl: yt ? `https://www.youtube-nocookie.com/embed/${vid}` : sp ? `https://open.spotify.com/embed${u.pathname}` : null,
+        url,
+      } as const)
+    },
+
+    async dueDrills(budgetSec) {
+      requireMe()
+      const cands = Object.entries(db.library)
+        .filter(([k, l]) => k.startsWith(`${uid}/`) && l.kind === 'item' && db.items[l.id]?.type === 'drill')
+        .map(([, l]) => ({
+          itemId: l.id,
+          state: db.drills[`${uid}/${l.id}`],
+          durationSec: db.items[l.id].durationSec,
+        }))
+      const q = sm2.dueQueue(cands, budgetSec, now())
+      return wait(q.map((d) => ({ item: withId(d.itemId, db.items[d.itemId]), state: d.state && structuredClone(d.state) })))
+    },
+    async rateDrill(itemId, rating: Rating) {
+      requireMe()
+      const key = `${uid}/${itemId}`
+      const next = sm2.rate(db.drills[key] ?? sm2.newDrillState(now()), rating, now())
+      db.drills[key] = next
+      return wait(structuredClone(next))
+    },
+    async logSession(s: SessionDoc) {
+      requireMe()
+      db.sessions[`${uid}/${newId('s')}`] = structuredClone(s)
+      const day = scoring.localDay(s.startedAt, s.tz)
+      const key = `${uid}/${day}`
+      const credit = scoring.creditDay(db.days[key], s.seconds)
+      db.days[key] = credit
+      db.stats[uid] = { ...scoring.stats28(myDays(), scoring.localDay(now(), s.tz)), updatedAt: iso() }
+      return wait({ day, credit: { ...credit } })
+    },
+    async myStats() {
+      requireMe()
+      const stats = db.stats[uid] ?? { days28: 0, minutes28: 0, updatedAt: iso() }
+      return wait({ stats: { ...stats }, days: structuredClone(myDays()) })
+    },
+    async leaderboard(scope: BoardScope): Promise<LeaderboardDoc> {
+      if (scope !== 'friends') {
+        const b = db.leaderboards[scope]
+        return wait(b ? structuredClone(b) : { scope, rows: [], updatedAt: iso() })
+      }
+      requireMe()
+      const rows = [uid, ...friendIds(uid)]
+        .filter((id) => db.users[id] && db.stats[id])
+        .map((id) => {
+          const u = db.users[id]
+          return { uid: id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, days28: db.stats[id].days28, minutes28: db.stats[id].minutes28 }
+        })
+      return wait({ scope: 'friends', rows: scoring.sortBoard(rows), updatedAt: iso() })
+    },
+
+    async checkin(req: CheckinReq) {
+      requireMe()
+      const e = db.events[req.eventId]
+      if (!e) throw new DataError('not_found', 'no such event')
+      const day = scoring.localDay(now(), e.tz)
+      const expiresAt = new Date(now().getTime() + 6 * 3600_000).toISOString()
+      db.checkins[`${checkinId(req.eventId, day)}/${uid}`] = { status: req.status, expiresAt }
+      return wait({ status: req.status, expiresAt })
+    },
+    async nearby(): Promise<NearbyRes> {
+      requireMe()
+      const mine = db.nearby[uid]
+      const live = (d?: { expiresAt: string }) => !!d && Date.parse(d.expiresAt) > now().getTime()
+      if (!live(mine)) return wait({ on: false, expiresAt: null, people: [] })
+      const people = Object.entries(db.nearby)
+        .filter(([id, d]) => id !== uid && live(d) && db.users[id] && d.geohash6.slice(0, 5) === mine!.geohash6.slice(0, 5))
+        .map(([id, d]) => {
+          const u = db.users[id]
+          return {
+            uid: id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, catchphrase: u.catchphrase,
+            isFriend: isFriend(uid, id), where: d.geohash6 === mine!.geohash6 ? ('here' as const) : ('close' as const),
+          }
+        })
+      return wait({ on: true, expiresAt: mine!.expiresAt, people })
+    },
+    async setNearby(req: NearbyReq) {
+      requireMe()
+      if (!req.on) delete db.nearby[uid]
+      else db.nearby[uid] = { geohash6: geohash.encode(req.lat, req.lng, 6), expiresAt: new Date(now().getTime() + NEARBY_TTL_MS).toISOString() }
+      return client.nearby()
+    },
+    async poke(to, eventId) {
+      requireMe()
+      if (!isFriend(uid, to)) throw new DataError('forbidden', 'you can only poke friends')
+      const today = scoring.localDay(now(), 'UTC')
+      const dup = Object.values(db.pokes).some((p) => p.from === uid && p.to === to && scoring.localDay(p.createdAt, 'UTC') === today)
+      if (dup) throw new DataError('rate_limited', 'one poke per friend per day')
+      const id = newId('pk')
+      db.pokes[id] = { from: uid, to, ...(eventId ? { eventId } : {}), createdAt: iso() }
+      return wait({ id })
+    },
+
+    async settings() {
+      return wait(structuredClone(db.settings[uid] ?? defaultSettings()))
+    },
+    async saveSettings(patch: Partial<SettingsDoc>) {
+      const next = { ...(db.settings[uid] ?? defaultSettings()), ...patch }
+      db.settings[uid] = next
+      return wait(structuredClone(next))
+    },
+    async registerPush(token) {
+      const s = db.settings[uid] ?? defaultSettings()
+      if (!s.pushTokens.includes(token)) s.pushTokens = [...s.pushTokens, token].slice(-10)
+      db.settings[uid] = s
+      return wait(undefined)
+    },
+    async report(req: ReportReq) {
+      requireMe()
+      db.reports[newId('rp')] = { from: uid, targetKind: req.targetKind, targetId: req.id, reason: req.reason, createdAt: iso() }
+      if (req.block && req.targetKind === 'user') db.blocks[`${uid}/${req.id}`] = { createdAt: iso() }
+      return wait(undefined)
+    },
+  }
+  return client
+}
+
+function defaultSettings(): SettingsDoc {
+  return {
+    pushTokens: [], locationConsent: false,
+    reminders: { push: false, days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], time: '18:30', tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  }
+}
