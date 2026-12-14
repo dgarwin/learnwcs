@@ -19,6 +19,10 @@ describe('api route stubs', () => {
       expect(body.error.code).toBe('not_implemented')
     })
   }
+  it('routes also answer under /api', async () => {
+    expect((await app.request('/api/healthz')).status).toBe(200)
+    expect((await app.request('/api/friends', { method: 'POST', body: '{}' })).status).toBe(501)
+  })
   it('unknown routes are 404 in the shared format', async () => {
     const res = await app.request('/nope')
     expect(res.status).toBe(404)

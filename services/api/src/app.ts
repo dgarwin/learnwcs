@@ -32,10 +32,15 @@ export function createApp(version = process.env.K_REVISION ?? 'dev') {
     else app.post(r.path, handler)
   }
 
-  app.notFound((c) => fail(c, 'not_found', 'no such route'))
-  app.onError((err, c) => {
+  // Firebase Hosting rewrites /api/** to this service without stripping the
+  // prefix, so every route answers both with and without /api.
+  const root = new Hono()
+  root.route('/api', app)
+  root.route('/', app)
+  root.notFound((c) => fail(c, 'not_found', 'no such route'))
+  root.onError((err, c) => {
     console.error(JSON.stringify({ severity: 'ERROR', message: err.message, stack: err.stack }))
     return fail(c, 'internal', 'something went wrong')
   })
-  return app
+  return root
 }
