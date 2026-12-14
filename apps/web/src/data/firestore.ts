@@ -6,11 +6,11 @@
 // Sign-in itself is the onboarding screens' job: this client uses whoever is
 // signed in to the Firebase Auth instance it is given.
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, where,
+  collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, runTransaction, setDoc, where,
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
 import type { Auth, User } from 'firebase/auth'
-import { ApiError, scoring, sm2 } from '@8bit/shared'
+import { ApiError, SettingsDoc as SettingsDocSchema, scoring, sm2 } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
@@ -445,11 +445,20 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const { id: _id, ...rest } = s
       return rest
     },
+    // Read and write in one transaction, so a push token the api saves at the
+    // same moment (POST /push/register) is never overwritten. The jobs
+    // trigger on this document starts or parks the reminder schedule.
     async saveSettings(patch: Partial<SettingsDoc>) {
       const uid = await myUid()
-      const next = { ...(await client.settings()), ...patch }
-      await fs(() => setDoc(mine(uid, 'private', 'settings'), next))
-      return next
+      const ref = mine(uid, 'private', 'settings')
+      return fs(() => runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref)
+        const prev = snap.exists() ? (snap.data() as SettingsDoc) : defaultSettings()
+        const parsed = SettingsDocSchema.safeParse({ ...prev, ...patch })
+        if (!parsed.success) throw new DataError('bad_request', parsed.error.issues[0]?.message ?? 'invalid settings')
+        tx.set(ref, parsed.data)
+        return parsed.data
+      }))
     },
     async registerPush(token) {
       await api('POST', '/push/register', { token })

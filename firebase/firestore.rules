@@ -330,5 +330,23 @@ service cloud.firestore {
       return kind == 'item' ? studioCanSeeItem(id) : studioCanSeeCircuit(id);
     }
     // ---- end WS-STUDIO ----
+    // ---- WS-REMIND ----
+    // users/{uid}/private/settings: the owner writes it directly (validSettings
+    // above); a jobs trigger reacts to reminder changes. reminderState stays
+    // jobs-only. presence is the "app opened" signal: the owner writes the
+    // server time, at most once every 50 minutes, and a jobs trigger turns it
+    // into a fresh reminder schedule.
+    match /users/{uid}/private/presence {
+      allow read: if isMe(uid);
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time;
+      allow update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time
+        && request.time > resource.data.openedAt + duration.value(50, 'm');
+      allow delete: if false;
+    }
+    // ---- end WS-REMIND ----
   }
 }

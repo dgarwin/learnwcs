@@ -133,6 +133,17 @@ Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `Da
   - Rules: `firebase/test/studio.rules.test.ts`.
   - Emulator: `services/api/test/studio.emu.test.ts`. A friend reads and saves a friends-only item; a non-friend can't.
   - E2E: `e2e/studio.spec.ts`, with axe, tap targets and zero console errors. Screenshots go to `docs/screens/studio/`. Run it on your own port with `PW_PORT=4391 npx playwright test e2e/studio.spec.ts`.
+## Gentle reminders (WS-REMIND)
+
+- **Settings (S25, `/settings/reminders`):** push on or off (the only place the app asks for notification permission), the days, the time and the time zone (the phone's by default, one tap to switch back to it). Email and text are shown as coming later. Every change saves straight to `users/{uid}/private/settings` through `saveSettings` (a transaction, so a push token saved by the api at the same moment is kept).
+- **The job** (`services/jobs`, `@8bit/jobs`, Cloud Functions 2nd gen): `remindersRun` is a private HTTP function that Cloud Scheduler calls every 15 minutes (`reminders-every-15m` in `infra/modules/scheduler`, created paused). It pages through `reminderState` documents whose `nextAt` has passed, 500 at a time, and for each person:
+  - push off, no days or no device: parks the schedule until push is turned on or the app is opened;
+  - not their day or time yet (in their time zone): moves `nextAt` to the next chosen day and time;
+  - nothing new in their world since the last open or reminder: sends nothing and leaves the backoff alone;
+  - otherwise claims the send (a compare-and-set write, so overlapping runs never double-send), sends one push about the newest thing (a poke, then a friend's new item or circuit, then one of their places on tonight), prunes dead tokens, and doubles the gap (1, 2, 4, 8, 16 days, then stop). Days are counted in their local days, so sends land on days 1, 3, 7, 15 and 31 at their chosen time.
+- **App opens:** on open and on returning to the foreground, at most once an hour, the app writes `users/{uid}/private/presence {openedAt: server time}` (`apps/web/src/app/opened.ts`, Firestore builds only). The rules allow only the server time, at most every 50 minutes. The `remindersOnPresence` trigger resets the schedule; `remindersOnSettings` does the same when push is turned on or the days, time or zone change, and parks it when push is turned off. `reminderState` stays jobs-only.
+- **Tests:** `npm test` runs the pure job with a fake clock (the 60-day schedule, app opens, days/time/zones with DST, push off, nothing new, double runs, token pruning) and the copy test. `npm run test:jobs` (inside `npm run test:emulator`) runs the job against the Firestore emulator, plus a load run of 1,000 people; `REMIND_LOAD_N=10000 npm run test:jobs` runs the full 10,000.
+- **Deploy:** `npm run bundle -w services/jobs` writes `services/jobs/dist`, then `firebase deploy --config firebase/firebase.json --only functions:jobs`. Unpause the scheduler job with `reminders_paused = false`.
 
 ## The old lesson game
 

@@ -1,6 +1,7 @@
 # Cloud Scheduler jobs that call HTTP endpoints as jobs-runtime (OIDC token).
-# There are none yet; later workstreams add entries to var.scheduler_jobs.
-# New jobs start paused until someone turns them on.
+# Built-in jobs are defined below (WS-REMIND: reminders every 15 minutes);
+# more can come through var.jobs. New jobs start paused until someone turns
+# them on.
 
 variable "project_id" {
   type = string
@@ -27,8 +28,36 @@ variable "jobs" {
   default = {}
 }
 
+# The remindersRun Cloud Function (services/jobs, 2nd gen, HTTP, private).
+# Empty means "work it out from the region and project".
+variable "reminders_uri" {
+  type    = string
+  default = ""
+}
+
+variable "reminders_paused" {
+  type    = bool
+  default = true
+}
+
+locals {
+  builtin_jobs = {
+    # ---- WS-REMIND ----
+    "reminders-every-15m" = {
+      schedule    = "*/15 * * * *"
+      uri         = var.reminders_uri != "" ? var.reminders_uri : "https://${var.region}-${var.project_id}.cloudfunctions.net/remindersRun"
+      description = "Gentle reminders: sends to people whose reminderState.nextAt has passed (services/jobs remindersRun)."
+      http_method = "POST"
+      body        = "{}"
+      time_zone   = "Etc/UTC"
+      paused      = var.reminders_paused
+    }
+  }
+  all_jobs = merge(local.builtin_jobs, var.jobs)
+}
+
 resource "google_cloud_scheduler_job" "this" {
-  for_each = var.jobs
+  for_each = local.all_jobs
 
   project          = var.project_id
   region           = var.region

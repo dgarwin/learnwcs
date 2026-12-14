@@ -15,7 +15,7 @@ emulator (`cd firebase && npx firebase-tools emulators:start`).
 | `cloud-run-service` | Cloud Run `api` and `og`, public, scale to zero. Created from Google's hello image; CI owns the image after that. |
 | `github-wif` | Workload Identity Federation for GitHub Actions (only `dgarwin/learnwcs`) and `gh-deployer`. |
 | `secrets` | Placeholder secrets, with no values. |
-| `scheduler` | Cloud Scheduler jobs. There are none yet. |
+| `scheduler` | Cloud Scheduler jobs. `reminders-every-15m` (WS-REMIND) calls the `remindersRun` function every 15 minutes; it starts paused (`reminders_paused`). |
 | `budget` | Monthly budget (default 25 USD) with alerts at 50%, 90% and 100%. |
 
 No service account gets `roles/owner` or `roles/editor`. The project roles
