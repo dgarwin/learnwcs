@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Icon } from '../ui/icons.tsx'
+import { Icon } from '../pixel/icons.tsx'
 import { TABS, type TabId } from './tabs.ts'
 
 /** The bottom tab bar (canvas "Tab bar"). `active` is the tab whose area the current route is in. */

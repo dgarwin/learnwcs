@@ -2,7 +2,7 @@ import { useParams } from 'react-router'
 import { NotFound } from '../../app/NotFound.tsx'
 import { useMe } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 const KINDS: Record<string, { title: string; back: string }> = {
   card: { title: 'Your dance card is ready', back: '/' },
@@ -20,7 +20,7 @@ export function Share() {
   return (
     <Screen name="share" title={k.title} back={k.back}>
       <div className="card card-outline stack pixelated" style={{ alignItems: 'center', padding: 24 }} data-testid="share-preview">
-        <SpriteBox look={me.data?.sprite} size={96} />
+        <Sprite look={me.data?.sprite} size={3} />
         <b>{me.data?.displayName}</b>
         {me.data?.catchphrase && <span className="muted">“{me.data.catchphrase}”</span>}
         {me.data && <span className="muted" style={{ fontSize: 14 }}>8bitwcs.com/u/{me.data.handle}</span>}
