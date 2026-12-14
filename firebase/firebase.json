@@ -39,6 +39,14 @@
       }
     ]
   },
+  "functions": [
+    {
+      "codebase": "jobs",
+      "source": "../services/jobs/dist",
+      "runtime": "nodejs22",
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR/..\" run bundle"]
+    }
+  ],
   "firestore": {
     "database": "(default)",
     "rules": "firestore.rules",
