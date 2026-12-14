@@ -25,7 +25,6 @@ export interface FakeOptions {
   latency?: number
 }
 
-const COACHES = new Set(['u_rio', 'u_wren'])
 const NEARBY_TTL_MS = 3 * 3600_000
 
 export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: Seed; uid: string } {
@@ -97,6 +96,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
         studio: patch.studio ?? prev?.studio ?? { room: 'den' },
         homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
         createdAt: prev?.createdAt ?? iso(),
+        // Admin-set: kept as it is, never set from the client.
+        ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }
       ;(db.users as Record<string, UserDoc>)[uid] = next
       return wait(withId(uid, next))
@@ -133,23 +134,32 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     },
 
     async world(): Promise<World> {
+      // Nodes come in the order they joined your world (you first, then by
+      // friendship or place date), so the map's layout never moves anyone
+      // already there when someone new arrives. Coaches carry coach: true.
       const me = requireMe()
-      const since = Date.parse(lastOpen())
+      // The same window as "Since last time" (and the Firestore client's world()).
+      const since = Date.parse(lastOpen()) - 86_400_000
       const newFrom = new Set(
         Object.values(db.items).filter((i) => Date.parse(i.createdAt) > since).map((i) => i.owner.id),
       )
       const node = (id: string, u: UserDoc): WorldNode => ({
-        id, kind: id === uid ? 'me' : COACHES.has(id) ? 'coach' : 'friend', name: id === uid ? 'You' : u.displayName,
+        id, kind: id === uid ? 'me' : u.coach === true ? 'coach' : 'friend', name: id === uid ? 'You' : u.displayName,
         sprite: u.sprite, ref: { kind: 'user', id }, scene: u.homeScene, isNew: newFrom.has(id),
       })
-      const people = [uid, ...friendIds(uid)].filter((id) => db.users[id])
-      const nodes: WorldNode[] = people.map((id) => node(id, db.users[id]))
-      for (const key of Object.keys(db.places)) {
+      const joined: { at: string; node: WorldNode }[] = []
+      for (const f of Object.values(db.friendships)) {
+        const other = f.a === uid ? f.b : f.b === uid ? f.a : null
+        if (other && db.users[other]) joined.push({ at: f.createdAt, node: node(other, db.users[other]) })
+      }
+      for (const [key, p] of Object.entries(db.places)) {
         const [owner, ev] = key.split('/')
         if (owner !== uid || !db.events[ev]) continue
         const e = db.events[ev]
-        nodes.push({ id: ev, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: ev }, scene: e.scene, isNew: newFrom.has(ev) })
+        joined.push({ at: p.addedAt, node: { id: ev, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: ev }, scene: e.scene, isNew: newFrom.has(ev) } })
       }
+      joined.sort((x, y) => x.at.localeCompare(y.at) || x.node.id.localeCompare(y.node.id))
+      const nodes: WorldNode[] = [node(uid, me), ...joined.map((j) => j.node)]
       nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
       const inWorld = new Set(nodes.map((n) => n.id))
       const edges = Object.values(db.friendships)

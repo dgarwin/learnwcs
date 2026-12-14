@@ -9,7 +9,7 @@ import { handleFromCode } from '../src/routes/friends.ts'
 import { memoryUnfurlCache } from '../src/unfurl/index.ts'
 import { jsonRes, mockFetch, mockLookup } from './unfurl/helpers.ts'
 
-const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl'])
+const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/world'])
 const fakeAuth: TokenVerifier = {
   async verifyIdToken(token) {
     if (token.startsWith('good-')) return { uid: token.slice(5) }
@@ -49,7 +49,11 @@ describe('api routes', () => {
       await expectError(res, 501, 'not_implemented')
     })
   }
-  for (const r of API_ROUTES.filter((x) => x.auth && BUILT.has(x.path))) {
+  it('GET /world is 401 without a token, and with a bad one', async () => {
+    await expectError(await app.request('/world'), 401, 'unauthenticated')
+    await expectError(await app.request('/world', { headers: { authorization: 'Bearer garbage' } }), 401, 'unauthenticated')
+  })
+  for (const r of API_ROUTES.filter((x) => x.auth && BUILT.has(x.path) && x.method === 'POST')) {
     it(`${r.method} ${r.path} is 401 without a token, and with a bad one`, async () => {
       await expectError(await post(r.path, {}), 401, 'unauthenticated')
       await expectError(await post(r.path, {}, 'garbage'), 401, 'unauthenticated')

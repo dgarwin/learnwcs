@@ -17,12 +17,13 @@ import { placeRoutes } from './routes/places.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
+import { worldRoutes } from './routes/world.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
 
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/world'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -64,6 +65,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', placeRoutes)
   app.route('/', reportRoutes)
   app.route('/', pushRoutes)
+  app.route('/', worldRoutes)
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
   app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)
 

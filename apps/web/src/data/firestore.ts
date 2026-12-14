@@ -15,6 +15,7 @@ import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
   PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StatsDoc, UnfurlResult, UserDoc, WithId,
+  WorldEdgesRes,
 } from '@8bit/shared'
 import {
   DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
@@ -184,6 +185,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
         studio: patch.studio ?? prev?.studio ?? { room: 'den' },
         homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
         createdAt: prev?.createdAt ?? iso(),
+        // Admin-set: the rules keep it unchanged, so carry it over as it is.
+        ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }
       await fs(() => setDoc(userRef(uid), next))
       return { ...next, id: uid }
@@ -211,29 +214,52 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
 
     // ---- the world ----
     async world(): Promise<World> {
+      // Nodes come in the order they joined your world (friendship and place
+      // dates), so the map's layout never moves anyone when someone new
+      // arrives. Roads between friends come from GET /world, because the rules
+      // hide other people's friendships.
       const uid = await myUid()
       const me = await readOrNull<UserDoc>(userRef(uid))
       if (!me) throw new DataError('unauthenticated', 'no profile yet')
-      const [friends, places, feed] = await Promise.all([
-        friendProfiles(uid),
+      const col = collection(db, 'friendships')
+      const [as, bs, places, feed, roads] = await Promise.all([
+        fs(() => getDocs(query(col, where('a', '==', uid)))),
+        fs(() => getDocs(query(col, where('b', '==', uid)))),
         fs(() => getDocs(collection(db, 'users', uid, 'places'))),
         client.sinceLastTime().catch(() => [] as FeedEntry[]),
+        api<WorldEdgesRes>('GET', '/world').catch(() => null),
       ])
       const fresh = new Set(feed.map((f) => f.who.ref.id))
       const person = (u: WithId<UserDoc>): WorldNode => ({
         id: u.id,
-        kind: u.id === uid ? 'me' : u.handle.startsWith('coach') ? 'coach' : 'friend',
+        kind: u.id === uid ? 'me' : u.coach === true ? 'coach' : 'friend',
         name: u.id === uid ? 'You' : u.displayName,
         sprite: u.sprite, ref: { kind: 'user', id: u.id }, scene: u.homeScene, isNew: fresh.has(u.id),
       })
-      const nodes = [person(me), ...friends.map(person)]
-      const events = await Promise.all(places.docs.map((p) => readOrNull<EventDoc>(doc(db, 'events', p.id))))
-      for (const e of events) {
-        if (e) nodes.push({ id: e.id, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: e.id }, scene: e.scene, isNew: fresh.has(e.id) })
-      }
+      const links = [
+        ...as.docs.map((d) => ({ id: d.get('b') as string, at: String(d.get('createdAt') ?? '') })),
+        ...bs.docs.map((d) => ({ id: d.get('a') as string, at: String(d.get('createdAt') ?? '') })),
+      ]
+      const joined: { at: string; node: WorldNode }[] = []
+      await Promise.all([
+        ...links.map(async (l) => {
+          const u = await readOrNull<UserDoc>(userRef(l.id))
+          if (u) joined.push({ at: l.at, node: person(u) })
+        }),
+        ...places.docs.map(async (p) => {
+          const e = await readOrNull<EventDoc>(doc(db, 'events', p.id))
+          if (e) joined.push({ at: String(p.get('addedAt') ?? ''), node: { id: e.id, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: e.id }, scene: e.scene, isNew: fresh.has(e.id) } })
+        }),
+      ])
+      joined.sort((x, y) => x.at.localeCompare(y.at) || x.node.id.localeCompare(y.node.id))
+      const nodes = [person({ ...me, id: uid }), ...joined.map((j) => j.node)]
       nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
-      // The rules only show your own friendships, so roads run from you.
-      const edges = nodes.filter((n) => n.id !== uid).map((n) => ({ from: uid, to: n.id }))
+      const inWorld = new Set(nodes.map((n) => n.id))
+      // Without the api (offline, or an older server), roads run from you.
+      const edges = roads
+        ? roads.edges.filter((e) => inWorld.has(e.from) && inWorld.has(e.to))
+        : joined.map((j) => ({ from: uid, to: j.node.id }))
+      for (const n of nodes) if (n.kind === 'event' || n.kind === 'metro') edges.push({ from: uid, to: n.id })
       return { nodes, edges }
     },
     async sinceLastTime() {

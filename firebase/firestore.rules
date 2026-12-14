@@ -94,10 +94,23 @@ service cloud.firestore {
         && resource.data.owner.id == request.auth.uid;
     }
 
+    // ---- WS-MAP ----
+    // `coach` is admin-set only (Admin SDK). A client may not create a profile
+    // with it, nor add, change or remove it; an existing coach: true survives
+    // the owner's own updates.
+    function noCoachOnCreate() {
+      return !('coach' in request.resource.data);
+    }
+    function coachUnchanged() {
+      return request.resource.data.get('coach', null) == resource.data.get('coach', null);
+    }
+    // ---- end WS-MAP ----
+
     // ---------- users/{uid} ----------
 
     function validUser(d) {
-      return exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], [])
+      return exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach'])
+        && optional(d, 'coach', d.coach is bool)
         && d.handle is string && d.handle.matches('^[a-z0-9_]{3,20}$')
         && strLen(d.displayName, 1, 40) && d.displayName.matches('.*[^ ].*')
         && d.role in ['lead', 'follow', 'both']
@@ -114,9 +127,9 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if isMe(uid) || isFriend(uid);
-      allow create: if isMe(uid) && validUser(request.resource.data)
+      allow create: if isMe(uid) && validUser(request.resource.data) && noCoachOnCreate()
         && ownsHandle(uid, request.resource.data.handle);
-      allow update: if isMe(uid) && validUser(request.resource.data)
+      allow update: if isMe(uid) && validUser(request.resource.data) && coachUnchanged()
         && request.resource.data.handle == resource.data.handle
         && request.resource.data.createdAt == resource.data.createdAt
         && ownsHandle(uid, request.resource.data.handle);

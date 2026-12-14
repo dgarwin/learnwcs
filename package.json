@@ -25,6 +25,7 @@
     "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run seed\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "^26.6.6",

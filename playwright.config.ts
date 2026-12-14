@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // E2E for the web app: builds it, serves the build with `vite preview`, and
 // drives Chromium at the design size (390×844). Run with `npm run e2e`.
-const PORT = 4173
+const PORT = Number(process.env.PW_PORT ?? 4173)
 
 export default defineConfig({
   testDir: 'e2e',

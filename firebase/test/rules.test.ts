@@ -120,6 +120,33 @@ describe.skipIf(!host)('firestore.rules', () => {
     })
   })
 
+  // ---- WS-MAP: coach is admin-set only ----
+  describe('coach flag', () => {
+    it('denies creating a profile with coach set, true or false', async () => {
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('newbie', { coach: true })))
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('newbie', { coach: false })))
+    })
+    it('denies an owner making themselves a coach', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { coach: true }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me'), { ...SEED.users.u_me, coach: true }))
+    })
+    it('keeps coach: true through a coach\'s own updates, partial or whole', async () => {
+      await assertSucceeds(updateDoc(doc(as('u_rio'), 'users/u_rio'), { catchphrase: 'Frame first' }))
+      await assertSucceeds(setDoc(doc(as('u_rio'), 'users/u_rio'), { ...SEED.users.u_rio, catchphrase: 'Breathe' }))
+      let snap: unknown
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        snap = (await getDoc(doc(ctx.firestore() as unknown as Firestore, 'users/u_rio'))).data()
+      })
+      expect(snap).toMatchObject({ coach: true, catchphrase: 'Breathe' })
+    })
+    it('denies a coach removing or changing the flag', async () => {
+      const { coach: _c, ...noCoach } = SEED.users.u_rio
+      await assertFails(setDoc(doc(as('u_rio'), 'users/u_rio'), noCoach))
+      await assertFails(updateDoc(doc(as('u_rio'), 'users/u_rio'), { coach: false }))
+      await assertFails(updateDoc(doc(as('u_rio'), 'users/u_rio'), { coach: 'yes' }))
+    })
+  })
+
   describe('settings', () => {
     const settings = SEED.settings.u_me
     it('allows the owner to write and read settings', async () => {

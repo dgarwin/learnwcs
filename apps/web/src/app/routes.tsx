@@ -4,8 +4,6 @@ import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react
 import { Home } from '../features/home/Home.tsx'
 import { Library } from '../features/library/Library.tsx'
 import { LibraryAdd } from '../features/library/LibraryAdd.tsx'
-import { MapScreen } from '../features/map/MapScreen.tsx'
-import { MapSearch } from '../features/map/MapSearch.tsx'
 import { Landing } from '../features/onboarding/Landing.tsx'
 import { Start } from '../features/onboarding/Start.tsx'
 import { Ranks } from '../features/ranks/Ranks.tsx'
@@ -34,7 +32,7 @@ export const routes: RouteObject[] = [
         element: <TabLayout />,
         children: [
           { index: true, element: <Home />, handle: tab('home') },
-          { path: 'map', element: <MapScreen />, handle: tab('map') },
+          { path: 'map', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: tab('map') },
           { path: 'find', element: <FindOthers />, handle: tab('map') },
           { path: 's/:uid', element: <StudioScreen />, handle: tab('map') },
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
@@ -52,7 +50,7 @@ export const routes: RouteObject[] = [
           { path: 'start/:step', element: <Start /> },
           { path: 'scan', element: <Scan /> },
           { path: 'train/play', element: <DrillPlay /> },
-          { path: 'map/search', element: <MapSearch /> },
+          { path: 'map/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
           { path: 'library/add', element: <LibraryAdd /> },
           { path: 'circuits/new', element: <CircuitNew /> },
           { path: 'share/:kind', element: <Share /> },
