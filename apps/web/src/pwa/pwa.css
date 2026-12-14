@@ -1,0 +1,92 @@
+/* Update toast and install card. Pixel style from tokens.css. */
+.pwa-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--s-3) + var(--safe-bottom));
+  z-index: 20;
+  max-width: var(--screen-max);
+  margin: 0 auto;
+  padding: 0 calc(var(--s-3) + var(--safe-right)) 0 calc(var(--s-3) + var(--safe-left));
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.pwa-dock > * {
+  pointer-events: auto;
+}
+/* Above the tab bar on tabbed screens. */
+.pwa-dock-tabs {
+  bottom: calc(var(--tabbar-h) + var(--s-2) + var(--safe-bottom));
+}
+.pwa-dock-top {
+  top: calc(var(--s-3) + var(--safe-top));
+  bottom: auto;
+}
+
+.pwa-toast {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-4);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-md);
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--gold-shadow);
+  text-align: left;
+  cursor: pointer;
+}
+.pwa-toast-title {
+  font: 700 18px/1.1 var(--font-head);
+}
+.pwa-toast-sub {
+  font: 600 13px/1.2 var(--font-body);
+}
+
+.pwa-card {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3);
+  border: 2px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--chalk);
+  box-shadow: 0 4px 0 #000;
+}
+.pwa-card-icon {
+  border-radius: var(--r-sm);
+}
+.pwa-card-title {
+  margin: 0;
+  font: 700 16px/1.2 var(--font-head);
+}
+.pwa-card-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.pwa-card-sub b {
+  color: var(--chalk);
+}
+.pwa-share {
+  vertical-align: -2px;
+}
+.pwa-card-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+.pwa-btn-gold {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.pwa-btn-gold:hover {
+  color: var(--ink);
+}

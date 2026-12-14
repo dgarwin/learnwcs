@@ -12,6 +12,7 @@ import { provideState } from './analytics/analytics.ts'
 import { startAnalytics } from './analytics/setup.ts'
 import { AppErrorBoundary } from './app/AppErrorBoundary.tsx'
 import { Providers } from './app/Providers.tsx'
+import { PwaMount } from './app/PwaMount.tsx'
 import { createAppRouter } from './app/routes.tsx'
 
 const router = createAppRouter()
@@ -23,6 +24,7 @@ createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
       <Providers>
         <RouterProvider router={router} />
+        <PwaMount router={router} />
       </Providers>
     </AppErrorBoundary>
   </StrictMode>,
