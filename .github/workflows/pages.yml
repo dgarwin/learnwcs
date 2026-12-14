@@ -1,6 +1,7 @@
-# Builds the app and publishes dist/ to GitHub Pages.
-# Used when Settings > Pages > Source is "GitHub Actions". With "Deploy from a
-# branch", Pages serves the committed ./index.html instead; both are the same file.
+# Publishes the committed root index.html (the old lesson game, a single
+# self-contained file) and CNAME to GitHub Pages. It no longer builds the app:
+# the new app (apps/web) moves to Firebase Hosting, and the old game stays live
+# here until then. Used when Settings > Pages > Source is "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
@@ -22,16 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+      - name: Collect the site
+        run: |
+          mkdir -p _site
+          cp index.html CNAME _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: _site
 
   deploy:
     needs: build
