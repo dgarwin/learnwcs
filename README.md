@@ -22,6 +22,42 @@ npm run e2e          # Playwright: builds, serves with vite preview, visits ever
 - **E2E.** `npm run e2e` checks that each route returns 200 and renders its `screen-*` test id with zero console errors and 44×44 tap targets, and saves a screenshot to `e2e/screenshots/` (gitignored). It needs Chromium for `@playwright/test` 1.63.0 (`npx playwright install chromium` once, if your machine doesn't have it).
 - **CI.** `.github/workflows/ci.yml` runs all of the above on every push and pull request.
 
+## PWA and push
+
+The app installs to the home screen and works offline. The code is in `apps/web/src/pwa/`; `vite-plugin-pwa` (injectManifest) builds `src/pwa/sw.ts` into `dist/sw.js` and writes `dist/manifest.webmanifest`.
+
+- **Manifest and icons.** "8 Bit WCS", standalone, `#0b0b0d`, with 192 and 512 px icons, a 512 px maskable icon and a 180 px apple-touch-icon. They are pixel art drawn by `node scripts/icons/make-icons.mjs` into `apps/web/public/icons/`. The PNGs are committed, so rerun the script only after changing the design.
+- **Offline.** The service worker precaches the app shell (JS, CSS, `index.html`, `offline.html`, icons). Every app route in `TECH_DESIGN.md` section 5 (listed in `src/pwa/navigation.ts`) is served from that shell, online or offline. Any other navigation goes to the network and falls back to the pixel `offline.html`. Fonts are cached at runtime (cache first) and images too (stale while revalidate).
+- **Updates.** `registerType: 'prompt'`. When a new worker is waiting, an "Update available" toast appears. Tapping it sends `SKIP_WAITING` and reloads into the new version. Open pages check for a new version every hour. The build id is in `<html data-build>` and `<meta name="build-id">`; it comes from `VITE_BUILD_ID`, else the git commit.
+- **Install card.** It captures `beforeinstallprompt` and, from the second visit on, shows a dismissible "Add to home screen" card on Home, Train and Ranks. It never appears in onboarding or on `/u/:handle`. On iOS Safari the card shows Share → "Add to Home Screen" instead. A dismissal is remembered in localStorage (`8bit.install.dismissed`).
+- **Push (FCM web).** The service worker shows data-only FCM messages (`{title, body, url, tag}`). On `notificationclick` it focuses or opens `url`, which must be same-origin; anything else falls back to `/`. `enablePush()` in `src/pwa/push.ts` runs only when the Reminders push toggle is switched on. It asks for Notification permission, gets an FCM token with `VITE_FIREBASE_VAPID_KEY` against the app's own service worker, and saves the token with `registerPush` through `useRegisterPush`. Firebase is loaded with `import()` (about 16 kB gz, outside the first-load budget).
+- **Config.** Push needs these at build time: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` and `VITE_FIREBASE_VAPID_KEY`. `VITE_FIREBASE_AUTH_DOMAIN` and `VITE_FIREBASE_STORAGE_BUCKET` are optional. They come from `terraform output web_app_config`. The VAPID key is in Firebase console → Project settings → Cloud Messaging → Web Push certificates. If any required value is missing, push is off: the toggle says so and no permission is asked. The deploy workflow's `npm run build -w apps/web` step still needs these passed in as repository variables.
+- **Tests.** Unit tests are `apps/web/test/pwa-*.test.ts(x)` (install logic, push flow with mocks, navigation allowlist, notification routing, the Reminders toggle). `e2e/pwa.spec.ts` covers the manifest and icon sizes, the SW controlling the page, offline reloads of `/` and `/ranks`, the offline page for unknown paths, and the update flow (it builds versions A and B into its own served dir). It also covers the install card and checks that no notification permission is requested on any route. The Lighthouse installability result is in `docs/pwa/lighthouse.json` (Lighthouse 11, the last release with those audits).
+
+### Device push test (once Firebase is applied) **[device]**
+
+Build and deploy with the `VITE_FIREBASE_*` variables set. Then, for each phone:
+
+**Android (Chrome)**
+1. Open https://8bitwcs.com, finish onboarding, and add it to the home screen (from the install card or Chrome's menu → Install app).
+2. Open the installed app → Reminders (`/settings/reminders`) → turn on **Push notifications** → Allow.
+3. Get the token. `POST /push/register` saved it to `users/{uid}/private/settings.pushTokens` in Firestore (the last entry); copy it from the Firebase console.
+4. Send a data-only test message (replace `TOKEN`; this uses your gcloud login):
+   ```bash
+   curl -X POST "https://fcm.googleapis.com/v1/projects/claude-code-484803/messages:send" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+     -d '{"message":{"token":"TOKEN","data":{"title":"Maya added a video","body":"Sugar push stretch","url":"/s/u_maya"}}}'
+   ```
+5. Pass if the notification appears with the 8 Bit WCS icon with the app closed, and again with it open in the background. Tapping it must open or focus the app on Maya's studio.
+
+**iPhone (iOS 16.4 or later)**
+1. In Safari, open https://8bitwcs.com → Share → **Add to Home Screen**, and open the app from the home screen. Push only works there; in a Safari tab the toggle explains this instead of asking.
+2. Reminders → turn on **Push notifications** → Allow.
+3. Send the same message as step 4 above with the iPhone's token (the newest entry in `pushTokens`).
+4. Pass if it appears on the lock screen and tapping it opens the app on `/s/u_maya`.
+
+Record what you saw (and screenshots) in the gate report.
+
 ## The old lesson game
 
 The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.

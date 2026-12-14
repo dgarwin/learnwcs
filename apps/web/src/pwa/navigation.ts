@@ -19,6 +19,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/ranks(\/me)?$/,
   /^\/share\/[^/]+$/,
   /^\/settings\/reminders$/,
+  /^\/dev\/pixel$/,
 ]
 
 /** True for a path the SPA renders. A trailing slash is ignored; the query string is not part of `pathname`. */
