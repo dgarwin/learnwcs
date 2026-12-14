@@ -1,7 +1,7 @@
 // The DataProvider choice and the TanStack Query hooks over the fake client.
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Providers } from '../src/app/Providers.tsx'
 import { makeQueryClient } from '../src/app/queryClient.ts'
 import { createFakeClient } from '../src/data/fake.ts'
@@ -9,15 +9,11 @@ import { useAddPlace, useLibrary, useRemoveFromLibrary, useWorld } from '../src/
 import { createDataClient, dataKind } from '../src/data/select.ts'
 
 describe('VITE_DATA', () => {
-  it('defaults to fake, and firestore falls back to the fake until it exists', async () => {
+  it('defaults to fake; firestore gives the lazily loaded Firestore client', () => {
     expect(dataKind(undefined)).toBe('fake')
     expect(dataKind('fake')).toBe('fake')
     expect(dataKind('firestore')).toBe('firestore')
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const c = createDataClient('firestore')
-    expect(warn).toHaveBeenCalledOnce()
-    expect((await c.me())?.handle).toBe('dani')
-    warn.mockRestore()
+    expect(typeof createDataClient('firestore').me).toBe('function')
   })
 })
 

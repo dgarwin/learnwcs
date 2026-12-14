@@ -1,0 +1,443 @@
+// The Firestore DataClient (VITE_DATA=firestore). It reads Firestore directly
+// under the security rules, writes the signed-in user's own documents
+// directly, and sends every cross-user write to the api with the user's ID
+// token (TECH_DESIGN.md section 1). Loaded lazily by select.ts.
+//
+// Sign-in itself is the onboarding screens' job: this client uses whoever is
+// signed in to the Firebase Auth instance it is given.
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, where,
+  type DocumentReference, type Firestore, type QueryConstraint,
+} from 'firebase/firestore'
+import type { Auth, User } from 'firebase/auth'
+import { ApiError, scoring, sm2 } from '@8bit/shared'
+import type {
+  AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
+  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
+  PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StatsDoc, UnfurlResult, UserDoc, WithId,
+} from '@8bit/shared'
+import {
+  DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
+  type ProfilePatch, type World, type WorldNode,
+} from './client.ts'
+import { getFirebase } from './firebase.ts'
+
+export interface FirestoreClientOptions {
+  auth?: Auth
+  db?: Firestore
+  /** Where the api lives. Defaults to VITE_API_URL, else /api (the Hosting rewrite). */
+  apiBase?: string
+  fetch?: typeof fetch
+  now?: () => Date
+}
+
+const FS_CODES: Partial<Record<string, ApiErrorCode>> = {
+  'permission-denied': 'forbidden',
+  'not-found': 'not_found',
+  unauthenticated: 'unauthenticated',
+  'invalid-argument': 'bad_request',
+  'failed-precondition': 'bad_request',
+  'already-exists': 'conflict',
+  'resource-exhausted': 'rate_limited',
+}
+
+/** A Firestore error, by shape: FirestoreError instances can come from another copy of the SDK. */
+function fsCode(e: unknown): string | undefined {
+  const err = e as { name?: unknown; code?: unknown } | null
+  return err && err.name === 'FirebaseError' && typeof err.code === 'string' ? err.code : undefined
+}
+const denied = (e: unknown) => fsCode(e) === 'permission-denied'
+
+/** Runs a Firestore call and turns its errors into DataError. */
+async function fs<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof DataError) throw e
+    const code = fsCode(e)
+    if (code) throw new DataError(FS_CODES[code] ?? 'internal', (e as Error).message)
+    throw new DataError('internal', e instanceof Error ? e.message : String(e))
+  }
+}
+
+/** A read that is null when missing or when the rules say no (not a friend, not yours). */
+async function readOrNull<T>(ref: DocumentReference): Promise<WithId<T> | null> {
+  try {
+    const s = await getDoc(ref)
+    return s.exists() ? ({ ...(s.data() as T), id: s.id }) : null
+  } catch (e) {
+    if (denied(e)) return null
+    return fs(() => Promise.reject(e))
+  }
+}
+
+function defaultSettings(): SettingsDoc {
+  return {
+    pushTokens: [], locationConsent: false,
+    reminders: {
+      push: false, days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], time: '18:30',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+  }
+}
+
+const EMPTY_STATS = (at: string): StatsDoc => ({ days28: 0, minutes28: 0, updatedAt: at })
+
+export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataClient {
+  const fb = opts.auth && opts.db ? { auth: opts.auth, db: opts.db } : getFirebase()
+  const auth = opts.auth ?? fb.auth
+  const db = opts.db ?? fb.db
+  const apiBase = (opts.apiBase ?? (import.meta.env.VITE_API_URL as string | undefined) ?? '/api').replace(/\/$/, '')
+  const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
+  const now = opts.now ?? (() => new Date())
+  const iso = () => now().toISOString()
+
+  async function currentUser(): Promise<User | null> {
+    await auth.authStateReady()
+    return auth.currentUser
+  }
+  async function requireUser(): Promise<User> {
+    const u = await currentUser()
+    if (!u) throw new DataError('unauthenticated', 'sign in first')
+    return u
+  }
+  const myUid = async () => (await requireUser()).uid
+
+  async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown, signedIn = true): Promise<T> {
+    const headers: Record<string, string> = { accept: 'application/json' }
+    if (body !== undefined) headers['content-type'] = 'application/json'
+    if (signedIn) headers.authorization = `Bearer ${await (await requireUser()).getIdToken()}`
+    let res: Response
+    try {
+      res = await doFetch(`${apiBase}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    } catch (e) {
+      throw new DataError('internal', `could not reach the server: ${e instanceof Error ? e.message : String(e)}`)
+    }
+    const json = (await res.json().catch(() => null)) as unknown
+    if (!res.ok) {
+      const err = ApiError.safeParse(json)
+      if (err.success) throw new DataError(err.data.error.code, err.data.error.message)
+      throw new DataError(res.status === 404 ? 'not_found' : 'internal', `HTTP ${res.status}`)
+    }
+    return json as T
+  }
+
+  const userRef = (uid: string) => doc(db, 'users', uid)
+  const mine = (uid: string, sub: string, id: string) => doc(db, 'users', uid, sub, id)
+
+  async function friendIds(uid: string): Promise<string[]> {
+    const col = collection(db, 'friendships')
+    const [as, bs] = await fs(() => Promise.all([
+      getDocs(query(col, where('a', '==', uid))),
+      getDocs(query(col, where('b', '==', uid))),
+    ]))
+    return [...as.docs.map((d) => d.get('b') as string), ...bs.docs.map((d) => d.get('a') as string)]
+  }
+
+  async function friendProfiles(uid: string): Promise<WithId<UserDoc>[]> {
+    const ids = await friendIds(uid)
+    const users = await Promise.all(ids.map((id) => readOrNull<UserDoc>(userRef(id))))
+    return users.filter((u): u is WithId<UserDoc> => u !== null)
+  }
+
+  async function ownerItems(owner: OwnerRef, extra: QueryConstraint[] = []): Promise<WithId<ItemDoc>[]> {
+    const base = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id), ...extra]
+    const run = async (cs: QueryConstraint[]) =>
+      (await getDocs(query(collection(db, 'items'), ...cs))).docs.map((d) => ({ ...(d.data() as ItemDoc), id: d.id }))
+    try {
+      return await run(base)
+    } catch (e) {
+      // Not a friend (or an event): only the public items are readable.
+      if (!denied(e)) throw e
+      return fs(() => run([...base, where('visibility', '==', 'public')]))
+    }
+  }
+
+  async function libraryEntry(id: string, l: LibraryDoc): Promise<LibraryEntry> {
+    const target = l.kind === 'item'
+      ? { item: (await readOrNull<ItemDoc>(doc(db, 'items', l.id))) ?? undefined }
+      : { circuit: (await readOrNull<CircuitDoc>(doc(db, 'circuits', l.id))) ?? undefined }
+    return { ...l, id, ...target }
+  }
+
+  async function myDays(uid: string): Promise<Record<string, DayDoc>> {
+    const snap = await fs(() => getDocs(collection(db, 'users', uid, 'days')))
+    return Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as DayDoc]))
+  }
+
+  const client: DataClient = {
+    // ---- me and people ----
+    async me() {
+      const u = await currentUser()
+      return u ? readOrNull<UserDoc>(userRef(u.uid)) : null
+    },
+    async saveMe(patch: ProfilePatch & { handle?: string }) {
+      const uid = await myUid()
+      const prev = await readOrNull<UserDoc>(userRef(uid))
+      if (!prev && !patch.handle) throw new DataError('bad_request', 'claim a handle first')
+      const next: UserDoc = {
+        handle: prev?.handle ?? patch.handle!,
+        displayName: patch.displayName ?? prev?.displayName ?? patch.handle!,
+        role: patch.role ?? prev?.role ?? 'both',
+        sprite: patch.sprite ?? prev?.sprite ?? DEFAULT_SPRITE,
+        catchphrase: patch.catchphrase ?? prev?.catchphrase ?? '',
+        studio: patch.studio ?? prev?.studio ?? { room: 'den' },
+        homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
+        createdAt: prev?.createdAt ?? iso(),
+      }
+      await fs(() => setDoc(userRef(uid), next))
+      return { ...next, id: uid }
+    },
+    claimHandle(handle) {
+      return api<{ handle: string }>('POST', '/handles/claim', { handle })
+    },
+    async profile(handle) {
+      try {
+        return await api<PublicProfile>('GET', `/u/${encodeURIComponent(handle)}`, undefined, false)
+      } catch (e) {
+        if (e instanceof DataError && e.code === 'not_found') return null
+        throw e
+      }
+    },
+    user(uid) {
+      return readOrNull<UserDoc>(userRef(uid))
+    },
+    async friends() {
+      return friendProfiles(await myUid())
+    },
+    addFriend(req: AddFriendReq) {
+      return api<AddFriendRes>('POST', '/friends', req)
+    },
+
+    // ---- the world ----
+    async world(): Promise<World> {
+      const uid = await myUid()
+      const me = await readOrNull<UserDoc>(userRef(uid))
+      if (!me) throw new DataError('unauthenticated', 'no profile yet')
+      const [friends, places, feed] = await Promise.all([
+        friendProfiles(uid),
+        fs(() => getDocs(collection(db, 'users', uid, 'places'))),
+        client.sinceLastTime().catch(() => [] as FeedEntry[]),
+      ])
+      const fresh = new Set(feed.map((f) => f.who.ref.id))
+      const person = (u: WithId<UserDoc>): WorldNode => ({
+        id: u.id,
+        kind: u.id === uid ? 'me' : u.handle.startsWith('coach') ? 'coach' : 'friend',
+        name: u.id === uid ? 'You' : u.displayName,
+        sprite: u.sprite, ref: { kind: 'user', id: u.id }, scene: u.homeScene, isNew: fresh.has(u.id),
+      })
+      const nodes = [person(me), ...friends.map(person)]
+      const events = await Promise.all(places.docs.map((p) => readOrNull<EventDoc>(doc(db, 'events', p.id))))
+      for (const e of events) {
+        if (e) nodes.push({ id: e.id, kind: 'event', name: e.name, sprite: e.sprite, ref: { kind: 'event', id: e.id }, scene: e.scene, isNew: fresh.has(e.id) })
+      }
+      nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
+      // The rules only show your own friendships, so roads run from you.
+      const edges = nodes.filter((n) => n.id !== uid).map((n) => ({ from: uid, to: n.id }))
+      return { nodes, edges }
+    },
+    async sinceLastTime() {
+      const uid = await myUid()
+      const state = await readOrNull<ReminderStateDoc>(mine(uid, 'private', 'reminderState'))
+      const since = new Date(Date.parse(state?.lastOpenAt ?? iso()) - 86_400_000).toISOString()
+      const [friends, places] = await Promise.all([
+        friendProfiles(uid),
+        fs(() => getDocs(collection(db, 'users', uid, 'places'))),
+      ])
+      const out: FeedEntry[] = []
+      const recent = [where('createdAt', '>', since), orderBy('createdAt', 'desc')]
+      await Promise.all(friends.map(async (f) => {
+        const ref: OwnerRef = { kind: 'user', id: f.id }
+        for (const it of await ownerItems(ref, recent)) {
+          out.push({ id: it.id, kind: 'item', at: it.createdAt, who: { name: f.displayName, sprite: f.sprite, ref }, text: `added “${it.title}”`, href: `/s/${f.id}` })
+        }
+      }))
+      await Promise.all(places.docs.map(async (p) => {
+        const e = await readOrNull<EventDoc>(doc(db, 'events', p.id))
+        if (!e) return
+        const ref: OwnerRef = { kind: 'event', id: e.id }
+        for (const it of await ownerItems(ref, [where('visibility', '==', 'public'), ...recent])) {
+          out.push({ id: it.id, kind: 'item', at: it.createdAt, who: { name: e.name, sprite: e.sprite, ref }, text: `added “${it.title}”`, href: `/e/${e.id}` })
+        }
+      }))
+      const pokes = await fs(() => getDocs(query(collection(db, 'pokes'), where('to', '==', uid), ...recent)))
+      const byId = new Map(friends.map((f) => [f.id, f]))
+      for (const d of pokes.docs) {
+        const p = d.data() as PokeDoc
+        const f = byId.get(p.from)
+        const ref: OwnerRef = { kind: 'user', id: p.from }
+        out.push({ id: d.id, kind: 'poke', at: p.createdAt, who: { name: f?.displayName ?? 'Someone', sprite: f?.sprite, ref }, text: 'poked you', href: `/s/${p.from}` })
+      }
+      return out.sort((a, b) => b.at.localeCompare(a.at))
+    },
+    event(eventId) {
+      return readOrNull<EventDoc>(doc(db, 'events', eventId))
+    },
+    addPlace(eventCode) {
+      return api<AddPlaceRes>('POST', '/places', { eventCode })
+    },
+
+    // ---- content ----
+    async items(owner) {
+      await requireUser()
+      return fs(() => ownerItems(owner))
+    },
+    item(itemId) {
+      return readOrNull<ItemDoc>(doc(db, 'items', itemId))
+    },
+    async saveItem(input: ItemInput, itemId?: string) {
+      const uid = await myUid()
+      const ref = itemId ? doc(db, 'items', itemId) : doc(collection(db, 'items'))
+      const prev = itemId ? await readOrNull<ItemDoc>(ref) : null
+      const next: ItemDoc = { ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso() }
+      await fs(() => setDoc(ref, next))
+      return { ...next, id: ref.id }
+    },
+    async deleteItem(itemId) {
+      await requireUser()
+      await fs(() => deleteDoc(doc(db, 'items', itemId)))
+    },
+    async library() {
+      const uid = await myUid()
+      const snap = await fs(() => getDocs(query(collection(db, 'users', uid, 'library'), orderBy('savedAt', 'desc'))))
+      return Promise.all(snap.docs.map((d) => libraryEntry(d.id, d.data() as LibraryDoc)))
+    },
+    async saveToLibrary(kind, id, tags = []) {
+      const uid = await myUid()
+      const target = await readOrNull(doc(db, kind === 'item' ? 'items' : 'circuits', id))
+      if (!target) throw new DataError('not_found', `no ${kind} ${id}`)
+      const entry: LibraryDoc = { kind, id, tags, savedAt: iso() }
+      await fs(() => setDoc(mine(uid, 'library', id), entry))
+      return libraryEntry(id, entry)
+    },
+    async removeFromLibrary(refId) {
+      const uid = await myUid()
+      await fs(() => deleteDoc(mine(uid, 'library', refId)))
+    },
+    async circuits(owner) {
+      const uid = await myUid()
+      const cs = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id)]
+      if (!(owner.kind === 'user' && owner.id === uid)) cs.push(where('published', '==', true))
+      try {
+        const snap = await getDocs(query(collection(db, 'circuits'), ...cs))
+        return snap.docs.map((d) => ({ ...(d.data() as CircuitDoc), id: d.id }))
+      } catch (e) {
+        if (denied(e)) return []
+        return fs(() => Promise.reject(e))
+      }
+    },
+    circuit(circuitId) {
+      return readOrNull<CircuitDoc>(doc(db, 'circuits', circuitId))
+    },
+    async saveCircuit(input: CircuitInput, circuitId?: string) {
+      const uid = await myUid()
+      const ref = circuitId ? doc(db, 'circuits', circuitId) : doc(collection(db, 'circuits'))
+      const prev = circuitId ? await readOrNull<CircuitDoc>(ref) : null
+      const next: CircuitDoc = {
+        ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
+        totalSec: input.steps.reduce((s, x) => s + x.seconds, 0),
+      }
+      await fs(() => setDoc(ref, next))
+      return { ...next, id: ref.id }
+    },
+    unfurl(url) {
+      return api<UnfurlResult>('POST', '/unfurl', { url })
+    },
+
+    // ---- training ----
+    async dueDrills(budgetSec) {
+      const uid = await myUid()
+      const lib = await fs(() => getDocs(query(collection(db, 'users', uid, 'library'), where('kind', '==', 'item'))))
+      const cands = (await Promise.all(lib.docs.map(async (d) => {
+        const itemId = (d.data() as LibraryDoc).id
+        const [item, state] = await Promise.all([
+          readOrNull<ItemDoc>(doc(db, 'items', itemId)),
+          readOrNull<DrillStateDoc>(mine(uid, 'drills', itemId)),
+        ])
+        if (!item || item.type !== 'drill') return null
+        const { id: _id, ...s } = state ?? { id: '' }
+        return { itemId, item, state: state ? (s as DrillStateDoc) : undefined, durationSec: item.durationSec }
+      }))).filter((c) => c !== null)
+      return sm2.dueQueue(cands, budgetSec, now()).map((c) => ({ item: c.item, state: c.state }))
+    },
+    async rateDrill(itemId, rating: Rating) {
+      const uid = await myUid()
+      const ref = mine(uid, 'drills', itemId)
+      const prev = await readOrNull<DrillStateDoc>(ref)
+      const base = prev ? (({ id: _id, ...s }) => s as DrillStateDoc)(prev) : sm2.newDrillState(now())
+      const next = sm2.rate(base, rating, now())
+      await fs(() => setDoc(ref, next))
+      return next
+    },
+    async logSession(s: SessionDoc) {
+      const uid = await myUid()
+      await fs(() => setDoc(doc(collection(db, 'users', uid, 'sessions')), s))
+      // The jobs credit the day from the session; this is the same sum, shown straight away.
+      const day = scoring.localDay(s.startedAt, s.tz)
+      const prev = await readOrNull<DayDoc>(mine(uid, 'days', day))
+      const credit = scoring.creditDay(prev ? { seconds: prev.seconds, rawSeconds: prev.rawSeconds } : undefined, s.seconds)
+      return { day, credit }
+    },
+    async myStats() {
+      const uid = await myUid()
+      const [stats, days] = await Promise.all([readOrNull<StatsDoc>(doc(db, 'users', uid, 'public', 'stats')), myDays(uid)])
+      const s = stats ? { days28: stats.days28, minutes28: stats.minutes28, updatedAt: stats.updatedAt } : EMPTY_STATS(iso())
+      return { stats: s, days }
+    },
+    async leaderboard(scope: BoardScope): Promise<LeaderboardDoc> {
+      if (scope !== 'friends') {
+        await requireUser()
+        const b = await readOrNull<LeaderboardDoc>(doc(db, 'leaderboards', scope))
+        return b ? { scope: b.scope, rows: b.rows, updatedAt: b.updatedAt } : { scope, rows: [], updatedAt: iso() }
+      }
+      const uid = await myUid()
+      const me = await readOrNull<UserDoc>(userRef(uid))
+      const people = [...(me ? [me] : []), ...(await friendProfiles(uid))]
+      const rows = (await Promise.all(people.map(async (u) => {
+        const st = await readOrNull<StatsDoc>(doc(db, 'users', u.id, 'public', 'stats'))
+        return st ? { uid: u.id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, days28: st.days28, minutes28: st.minutes28 } : null
+      }))).filter((r) => r !== null)
+      return { scope: 'friends', rows: scoring.sortBoard(rows), updatedAt: iso() }
+    },
+
+    // ---- social (Wave 2 endpoints: 501 not_implemented until WS-SOCIAL lands) ----
+    checkin(req: CheckinReq) {
+      return api<CheckinRes>('POST', '/checkins', req)
+    },
+    nearby() {
+      return api<NearbyRes>('GET', '/nearby')
+    },
+    setNearby(req: NearbyReq) {
+      return api<NearbyRes>('POST', '/nearby', req)
+    },
+    poke(to, eventId) {
+      return api<PokeRes>('POST', '/pokes', eventId ? { to, eventId } : { to })
+    },
+
+    // ---- settings ----
+    async settings() {
+      const uid = await myUid()
+      const s = await readOrNull<SettingsDoc>(mine(uid, 'private', 'settings'))
+      if (!s) return defaultSettings()
+      const { id: _id, ...rest } = s
+      return rest
+    },
+    async saveSettings(patch: Partial<SettingsDoc>) {
+      const uid = await myUid()
+      const next = { ...(await client.settings()), ...patch }
+      await fs(() => setDoc(mine(uid, 'private', 'settings'), next))
+      return next
+    },
+    async registerPush(token) {
+      await api('POST', '/push/register', { token })
+    },
+    async report(req: ReportReq) {
+      await api('POST', '/reports', req)
+    },
+  }
+  return client
+}
+
+const DEFAULT_SPRITE: UserDoc['sprite'] = {
+  skin: '#e0a878', hair: '#4a2a17', hairLong: false, top: '#ffc94a', bottom: '#26324f', shoes: '#f5f0e6',
+}
