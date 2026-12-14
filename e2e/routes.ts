@@ -26,6 +26,8 @@ export const ROUTES: RouteCase[] = [
   { path: '/train/play', testid: 'screen-train-play', tabbar: false },
   { path: '/library', testid: 'screen-library', tabbar: true },
   { path: '/library/add', testid: 'screen-library-add', tabbar: false },
+  { path: '/library/add?edit=it_me_note', testid: 'screen-library-add', tabbar: false },
+  { path: '/c/it_maya_note', testid: 'screen-content', tabbar: false },
   { path: '/circuits/new', testid: 'screen-circuit-new', tabbar: false },
   { path: '/ranks', testid: 'screen-ranks', tabbar: true },
   { path: '/ranks/me', testid: 'screen-ranks-me', tabbar: true },

@@ -26,6 +26,7 @@
     "test:og": "vitest run --root services/og"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "^26.6.6",

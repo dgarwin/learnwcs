@@ -155,7 +155,8 @@ service cloud.firestore {
             && isTags(d.tags) && isIso(d.savedAt);
         }
         allow read: if isMe(uid);
-        allow create, update: if isMe(uid) && validLibrary(request.resource.data);
+        allow create, update: if isMe(uid) && validLibrary(request.resource.data)
+          && studioCanSee(request.resource.data.kind, request.resource.data.id);
         allow delete: if isMe(uid);
       }
 
@@ -294,5 +295,33 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if ownsExisting();
     }
+
+    // ---- WS-STUDIO ----
+    // Saving to your library (S7 "Save to my library", circuits in a studio):
+    // only something that exists and that the read rules above would show you.
+    // A library entry is a pointer, so this keeps people from collecting ids
+    // of things they can't see. Removing an entry is always allowed, even
+    // after the item is gone or the friendship has ended.
+    // Tests: firebase/test/studio.rules.test.ts.
+    function studioCanSeeItem(id) {
+      let path = /databases/$(database)/documents/items/$(id);
+      return exists(path) && (
+        get(path).data.visibility == 'public'
+        || (get(path).data.owner.kind == 'user'
+            && (get(path).data.owner.id == request.auth.uid || isFriend(get(path).data.owner.id))));
+    }
+
+    function studioCanSeeCircuit(id) {
+      let path = /databases/$(database)/documents/circuits/$(id);
+      return exists(path) && (
+        (get(path).data.owner.kind == 'user' && get(path).data.owner.id == request.auth.uid)
+        || (get(path).data.published == true
+            && (get(path).data.owner.kind == 'event' || isFriend(get(path).data.owner.id))));
+    }
+
+    function studioCanSee(kind, id) {
+      return kind == 'item' ? studioCanSeeItem(id) : studioCanSeeCircuit(id);
+    }
+    // ---- end WS-STUDIO ----
   }
 }

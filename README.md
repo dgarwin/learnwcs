@@ -107,6 +107,20 @@ Items are links, not uploads (YouTube, Spotify, Apple Music, Instagram, any page
 4. Repeat with an event link, `https://8bitwcs.com/e/ev_bop`.
 5. Change your catchphrase, then share the link again: the preview shows the new card (the `v=` hash changes). iMessage caches previews per link for a while; if it doesn't update, test in a new chat.
 6. Record what you saw, with screenshots, in the gate report.
+## Studios and content (WS-STUDIO)
+
+Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `DataClient`.
+
+- **Studio, `/s/:uid`** (`apps/web/src/features/studio/`): the owner's pixel room (`<Studio>`) with their sprite and their catchphrase in a speech bubble. Each slot (TV, record player, notebook, mat) shows the newest item of that kind marked "Show in my studio" (playlists share the record player) and opens it at `/c/:itemId`. Below the room is everything of theirs you can see, newest first, and their published circuits, each with a Save toggle. On your own studio, **Edit** changes the room (den, loft, garage, rooftop), the catchphrase (up to 40), the look (the character maker's palettes and long hair) and which items stand in the room. It saves through `saveMe` and `saveItem`.
+- **Event studio**: `/e/:eventId` embeds `<EventStudio>` (the event's mascot in the loft, plus its items and circuits). WS-SOCIAL owns the rest of that page.
+- **Content view, `/c/:itemId`** (`features/content/`, lazy-loaded): `<MediaPlayer>`, the title, type and length, the owner chip, the owner's comment and tags. It also has **Save to my library**, a toggle. For a drill, the button reads "Save to library and smart drills", because saving a drill is what puts it in your smart drills. **Share** uses `navigator.share` and falls back to copying the link. Owners get **Edit** and **Remove**; everyone else gets **Report** (`POST /reports`).
+- **Add content, `/library/add`** (`features/library/AddContent.tsx`, lazy-loaded; `?edit=<id>` edits your own item). It has a type picker, then a link field: a pasted link is unfurled straight away, a typed one when the field loses focus. The preview card prefills the title, type, provider, thumbnail and length, but never overwrites what you set yourself. Then come your words, a drill's length in seconds, tag chips (up to 10; lowercase, no `#`), "Show it in my studio" and who can see it. `addContentForm.ts` validates with the shared `ItemDoc` schema and adds what each type needs: a link for videos, songs and playlists, words for a note, and 5 s to 1 h for a drill.
+- **Data.** Both clients list items and circuits newest first. `deleteItem` also removes your own library entry. `saveToLibrary` only takes what you can see. The rules check that too: the `WS-STUDIO` block in `firebase/firestore.rules` lets a library entry point only at an existing item or circuit the read rules would show you, and removing an entry is always allowed.
+- **Tests.**
+  - Unit tests: `apps/web/test/studio-add-content.test.ts` covers validation, the unfurl prefill, tags, slots and share. `studio-screens.test.tsx` covers the three screens over the fake client.
+  - Rules: `firebase/test/studio.rules.test.ts`.
+  - Emulator: `services/api/test/studio.emu.test.ts`. A friend reads and saves a friends-only item; a non-friend can't.
+  - E2E: `e2e/studio.spec.ts`, with axe, tap targets and zero console errors. Screenshots go to `docs/screens/studio/`. Run it on your own port with `PW_PORT=4391 npx playwright test e2e/studio.spec.ts`.
 
 ## The old lesson game
 
