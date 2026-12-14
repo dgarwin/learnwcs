@@ -1,0 +1,134 @@
+locals {
+  hosting_site_id = var.hosting_site_id != "" ? var.hosting_site_id : var.project_id
+
+  # Domains that may receive Firebase Auth redirects and email links.
+  auth_domains = distinct(compact([
+    "localhost",
+    "${var.project_id}.firebaseapp.com",
+    "${var.project_id}.web.app",
+    "${local.hosting_site_id}.web.app",
+    var.custom_domain,
+    var.redirect_www ? "www.${var.custom_domain}" : "",
+  ]))
+}
+
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+module "project_services" {
+  source     = "./modules/project-services"
+  project_id = var.project_id
+}
+
+module "firebase" {
+  source          = "./modules/firebase"
+  project_id      = var.project_id
+  hosting_site_id = local.hosting_site_id
+  custom_domain   = var.custom_domain
+  redirect_www    = var.redirect_www
+
+  depends_on = [module.project_services]
+}
+
+module "auth" {
+  source                     = "./modules/auth"
+  project_id                 = var.project_id
+  authorized_domains         = local.auth_domains
+  google_oauth_client_id     = var.google_oauth_client_id
+  google_oauth_client_secret = var.google_oauth_client_secret
+
+  depends_on = [module.firebase]
+}
+
+module "firestore" {
+  source     = "./modules/firestore"
+  project_id = var.project_id
+  location   = var.firestore_location
+
+  depends_on = [module.firebase]
+}
+
+module "artifact_registry" {
+  source     = "./modules/artifact-registry"
+  project_id = var.project_id
+  location   = var.region
+
+  depends_on = [module.project_services]
+}
+
+module "service_accounts" {
+  source     = "./modules/service-accounts"
+  project_id = var.project_id
+
+  depends_on = [module.project_services]
+}
+
+module "run_api" {
+  source                = "./modules/cloud-run-service"
+  project_id            = var.project_id
+  location              = var.region
+  name                  = "api"
+  service_account_email = module.service_accounts.emails["api-runtime"]
+  env = {
+    GCP_PROJECT = var.project_id
+  }
+
+  depends_on = [module.project_services]
+}
+
+module "run_og" {
+  source                = "./modules/cloud-run-service"
+  project_id            = var.project_id
+  location              = var.region
+  name                  = "og"
+  service_account_email = module.service_accounts.emails["og-runtime"]
+  env = {
+    GCP_PROJECT = var.project_id
+  }
+
+  depends_on = [module.project_services]
+}
+
+module "github_wif" {
+  source             = "./modules/github-wif"
+  project_id         = var.project_id
+  github_repository  = var.github_repository
+  runtime_sa_ids     = module.service_accounts.ids
+  artifact_location  = var.region
+  artifact_repo_name = module.artifact_registry.repository_id
+
+  depends_on = [module.project_services]
+}
+
+module "secrets" {
+  source     = "./modules/secrets"
+  project_id = var.project_id
+  secrets = {
+    for id, runtimes in var.secret_ids :
+    id => [for r in runtimes : module.service_accounts.emails["${r}-runtime"]]
+  }
+
+  depends_on = [module.project_services]
+}
+
+module "scheduler" {
+  source                = "./modules/scheduler"
+  project_id            = var.project_id
+  region                = var.region
+  service_account_email = module.service_accounts.emails["jobs-runtime"]
+  jobs                  = var.scheduler_jobs
+
+  depends_on = [module.project_services]
+}
+
+module "budget" {
+  source             = "./modules/budget"
+  project_id         = var.project_id
+  project_number     = data.google_project.this.number
+  billing_account_id = var.billing_account_id
+  amount_usd         = var.budget_amount_usd
+  alert_emails       = var.budget_alert_emails
+
+  depends_on = [module.project_services]
+}

@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# The og service image. Build from the repo root so npm workspaces resolve:
+#   docker build -f services/og/Dockerfile -t og .
+# Stage 1 installs the workspace with npm ci and bundles the service with
+# esbuild into one dist/server.js (@8bit/shared's TypeScript source is
+# inlined). Stage 2 runs only that file on node:22-slim as a non-root user.
+
+FROM node:22-slim AS build
+WORKDIR /repo
+ENV npm_config_fund=false npm_config_audit=false npm_config_update_notifier=false
+COPY . .
+RUN npm ci --ignore-scripts
+RUN npm run bundle -w services/og
+
+FROM node:22-slim
+ENV NODE_ENV=production PORT=8080
+WORKDIR /app
+COPY --from=build --chown=node:node /repo/services/og/dist/ ./dist/
+USER node
+EXPOSE 8080
+CMD ["node", "--enable-source-maps", "dist/server.js"]
