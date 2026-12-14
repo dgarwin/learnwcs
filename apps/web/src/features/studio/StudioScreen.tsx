@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useCircuits, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 /** /s/:uid. Anyone's studio, or yours. WS-STUDIO builds the real room and hotspots. */
 export function StudioScreen() {
@@ -26,7 +26,7 @@ export function StudioScreen() {
   return (
     <Screen name="studio" title={mine ? 'Your studio' : `${u.displayName}’s studio`} back="/map">
       <div className="stage pixelated">
-        <div className="stage-sprite"><SpriteBox look={u.sprite} size={96} /></div>
+        <div className="stage-sprite"><Sprite look={u.sprite} size={3} /></div>
         {u.catchphrase && <div className="bubble">{u.catchphrase}</div>}
       </div>
       <h2>In the studio</h2>

@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { NotFound } from '../../app/NotFound.tsx'
 import { useItems, useMe, useProfile } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 import { CATCHPHRASE_PRESETS, START_STEPS, STARTER_HANDLE, type StartStepId } from './steps.ts'
 
 /** /start/* : first-time setup (J3). Shells only; WS-ONBOARD builds the real steps. */
@@ -64,7 +64,7 @@ function Dancer() {
   return (
     <div className="stack">
       <div className="stage pixelated" style={{ height: 180 }}>
-        <div className="stage-sprite"><SpriteBox look={me.data?.sprite} size={96} /></div>
+        <div className="stage-sprite"><Sprite look={me.data?.sprite} size={3} /></div>
       </div>
       <p className="label">I dance</p>
       <div className="row" role="group" aria-label="Role">
@@ -133,7 +133,7 @@ function Card() {
   return (
     <div className="stack">
       <div className="card card-outline row">
-        <SpriteBox look={me.data?.sprite} size={64} />
+        <Sprite look={me.data?.sprite} size={2} />
         <div className="grow">
           <b>{me.data?.displayName ?? 'You'}</b>
           <p className="muted">{me.data?.catchphrase}</p>

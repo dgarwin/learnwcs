@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { WorldNode } from '../../data/client.ts'
 import { useWorld } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 import { KIND_COLOR, nodeHref } from './nodeHref.ts'
 
 const FILTERS = [
@@ -35,7 +35,7 @@ export function MapScreen() {
         {world.data?.nodes.filter(test).map((n) => (
           <li key={n.id}>
             <Link to={nodeHref(n)} className={`map-node${n.isNew ? ' is-new' : ''}`}>
-              {n.sprite ? <SpriteBox look={n.sprite} size={44} /> : <span style={{ width: 32, height: 32, background: KIND_COLOR[n.kind], borderRadius: 4 }} />}
+              {n.sprite ? <Sprite look={n.sprite} size={2} /> : <span style={{ width: 32, height: 32, background: KIND_COLOR[n.kind], borderRadius: 4 }} />}
               {n.name}
             </Link>
           </li>

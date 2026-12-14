@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useEvent, useItems, useWorld } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 const DAY: Record<string, string> = { MO: 'Mondays', TU: 'Tuesdays', WE: 'Wednesdays', TH: 'Thursdays', FR: 'Fridays', SA: 'Saturdays', SU: 'Sundays' }
 
@@ -27,7 +27,7 @@ export function EventScreen() {
   return (
     <Screen name="event" title={inWorld ? `${e.name} is in your world` : e.name} back="/map">
       <div className="stage pixelated" style={{ background: 'linear-gradient(#3a1f2b 0 62%, #2a2a33 62% 100%)' }}>
-        <div className="stage-sprite"><SpriteBox look={e.sprite} size={96} /></div>
+        <div className="stage-sprite"><Sprite look={e.sprite} size={3} /></div>
       </div>
       <p className="muted">{[day, `${e.startTime}–${e.endTime}`, e.venue].filter(Boolean).join(' · ')}</p>
       <ul className="list" data-testid="event-items">

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import { useDueDrills, useMe, useNearby, useSinceLastTime } from '../../data/hooks.ts'
-import { Icon } from '../../ui/icons.tsx'
+import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { SpriteBox } from '../../ui/SpriteBox.tsx'
+import { Sprite } from '../../pixel/Sprite.tsx'
 
 /** S9. Home: your studio, "Since last time", and three equal choices (J5). Nothing here nags. */
 export function Home() {
@@ -36,7 +36,7 @@ export function Home() {
       </div>
 
       <div className="stage pixelated">
-        <div className="stage-sprite"><SpriteBox look={user.sprite} size={104} /></div>
+        <div className="stage-sprite"><Sprite look={user.sprite} pose="dance" size={3} /></div>
         {user.catchphrase && <div className="bubble">{user.catchphrase}</div>}
       </div>
 
