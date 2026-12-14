@@ -2,7 +2,7 @@
 
 ## In one paragraph
 
-8 Bit WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and a "smart drills" mode schedules them like flashcards. A minute of drills a day keeps your sprite in shape. Progress shows up on leaderboards that are made to be screenshotted and shared.
+8 Bit WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and a "smart drills" mode schedules them like flashcards. A minute of drills a day is the gentle goal, and your sprite shows off what you've practised. Progress shows up on leaderboards that are made to be screenshotted and shared.
 
 ## Who we build for first
 
@@ -43,12 +43,14 @@ The **social butterfly**, someone who enjoys meeting people in the scene. The ga
 - Every shared link lands on J1.
 
 ### J5. Coming back (2nd … Nth open)
-The home screen answers "what's new since last time?" in one glance:
-1. **Your sprite's shape:** a freshness meter that sags gently after days without training (see "Daily rhythm").
-2. **Today's drills:** one tap to start. It's either your smart-drills queue or your chosen circuit, and the default is one minute.
-3. **New from your world:** friends who joined, content people added, new events you've unlocked.
-4. **Leaderboard nudge:** e.g. "You passed Maya this week".
-After training: an achievement, the freshness meter refills, and a share prompt. Drills are offered, never forced: until someone does their first drill, the freshness meter stays hidden and "Today's drills" is an invitation, not a task.
+The home screen shows your sprite dancing happily in your studio and asks one question, "What do you feel like doing?", with three equal choices:
+1. **Do drills:** a suggestion, never a task. It offers your smart-drills queue or a circuit you like, one minute by default.
+2. **Find others:** who's new in your world, what people added, events you've unlocked, and **who's nearby** (see below).
+3. **Enhance your world:** tweak your character or studio, add something to share, build a circuit.
+
+A small "since last time" strip sits above the choices: new friends, new content, "you passed Maya this week". Nothing on this screen nags.
+
+**Nearby at a dance or event.** When you're at a dance and the app is open, you can turn on **"Share my studio nearby"**. Other players near the same spot who have it on can see each other's sprites and visit each other's studios, and then add each other with one tap and no QR code needed. It's opt-in each time, uses location only while the app is open, turns itself off when you leave or after a few hours, and shows people as "nearby", never an exact location.
 
 ### J6. Creating training
 1. **Library:** everything you've unlocked from people and events, which you can tag and organise (e.g. "triples", "styling", "musicality").
@@ -58,11 +60,11 @@ After training: an achievement, the freshness meter refills, and a share prompt.
 ### J7. Lapsed player
 Reminders use exponential backoff: if you don't respond or open the app, the gap doubles (e.g. 1, 2, 4, 8, 16 days), then they stop entirely. Opening the app resets the schedule. Channels are push, email and, possibly later, SMS. All are opt-in, and you choose your own times.
 
-## Daily rhythm (the gentle tamagotchi)
+## Daily rhythm (inspiring, not guilt)
 
-- **Goal:** at least one minute of drills a day. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
-- **Freshness, not punishment:** without training your sprite looks a little rusty or sleepy, and the skill shown on leaderboards fades slowly. One session brings it back. Nothing you've unlocked or created is ever lost.
-- **No streak anxiety:** a missed day doesn't reset anything to zero.
+- **Gentle goal:** a minute of drills a day, if you want it. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
+- **Your sprite grows; it never suffers.** Training gives your sprite something new to show: a move it now does in your studio, a bit of flair, a line like "That triple felt smooth!". A sprite you haven't trained in a while is never sad or sick. It's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
+- **Nothing decays and nothing resets.** No streak counter to lose. Missing days costs nothing; training just adds.
 
 ## Smart drills (spaced repetition)
 
@@ -73,7 +75,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 ## Achievements and leaderboards
 
 - **Achievements** for every session (small), milestones (first circuit, 7 training days, 10 friends) and seasonal ones (training during an event weekend).
-- **Score:** training minutes and sessions, weighted by freshness. It should reward showing up, not grinding.
+- **Score:** training days and minutes over a rolling window (e.g. the last 4 weeks), with each day capped, so it rewards showing up, not grinding.
 - **Leaderboards:** friends, local (by home scene, e.g. DC), global, and personal (your own chart over time).
 - Each leaderboard has a **share** button that renders a pixel-art image sized for Instagram stories and posts.
 
@@ -95,9 +97,9 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 
 1. **Character and studio, local only.** Character maker, catchphrase, starter studio with one shared item, home screen layout. No server yet.
 2. **Accounts and links.** Firebase project, sign-in, profiles saved to Firestore, your QR code and link, and the J1 landing page for someone else's link.
-3. **Friends and events.** Scanning creates two-way friendships. Event codes add an event space. Walk around a small world to visit friends' studios and events.
+3. **Friends and events.** Scanning creates two-way friendships. Event codes add an event space. Walk around a small world to visit friends' studios and events. Opt-in "Share my studio nearby" at dances.
 4. **Library and circuits.** Unlocked content in a library with tags. Build, play and publish circuits. Seed content from the current curriculum.
-5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, freshness meter, achievements.
+5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, sprite growth (new moves and flair), achievements.
 6. **Leaderboards and share images.** Friend, local, global and personal boards, plus share cards for dance card, studio, circuit and leaderboard.
 7. **Reminders.** Push and email opt-in, with exponential backoff.
 8. **Launch readiness.** Analytics funnels, feedback prompt, report and block, privacy page, a few real event QR posters for a soft launch in DC.
@@ -112,7 +114,6 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 ## Open questions
 
 1. **Real people and events.** Use real names with their OK, or lightly changed ones? This matters most for seed content and the first event posters.
-2. **How much skill fades.** Is cosmetic rust plus a slowly fading leaderboard score enough, or do you want something stronger?
-3. **The overworld.** In V1, is walking between studios central, or is a simpler list or map enough at first, with walking added later?
-4. **Moderation.** Who handles reports at launch? Probably you, at first.
-5. **Name.** Keep "8 Bit WCS"?
+2. **The overworld.** In V1, is walking between studios central, or is a simpler list or map enough at first, with walking added later?
+3. **Moderation.** Who handles reports at launch? Probably you, at first.
+4. **Name.** Keep "8 Bit WCS"?
