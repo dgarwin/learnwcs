@@ -1,69 +1,118 @@
-# Plan: 8 Bit WCS becomes a dance-scene life-sim
+# Plan: 8 Bit WCS becomes a social dance-training game
 
-## The idea in one paragraph
+## In one paragraph
 
-An original, cozy, top-down pixel game set in the real world of West Coast Swing. You start in a hometown loosely based on the DC metro scene, walk around, go to the weekly local dance, meet people and play dance mini-games when you choose to (no random challenges). The core mechanic is **making friends in real life**: everyone has a QR "dance card", and scanning a real person adds them to your town, where they say their silly catchphrase. Friends' houses are where you practice. When you open the game you see who in your circle is at a real dance tonight, or "dancing from home" in the in-game hall. Over time you earn money, buy clothes and private lessons, travel by train or plane to new regions, and attend seasonal events that follow the real calendar.
+8 Bit WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and a "smart drills" mode schedules them like flashcards. A minute of drills a day keeps your sprite in shape. Progress shows up on leaderboards that are made to be screenshotted and shared.
 
-## Who it's for
+## Who we build for first
 
-We build first for the **social butterfly** (makes friends IRL). Every other player type should be able to progress mostly through its own favourite activity:
+The **social butterfly**, someone who enjoys meeting people in the scene. The game spreads because using it means swapping QR codes with real people. Students, seasonal fans and decorators are served along the way. Competitors come after V1.
 
-- **Student:** coaching and practice cards
-- **Seasonal fan:** real-calendar events and regions
-- **Decorator:** outfits, home and, later, a studio
-- **Competitor:** routines, placements, trophy shelf
-- **Collector:** event stamps, outfits, regions
+## The five core mechanics (V1)
 
-## Decisions so far
+1. **Scan** people's and events' QR codes to add them to your world.
+2. **View** what people and events share: video, song, playlist, text.
+3. **Train** with circuits built from your own content and other people's, optionally scheduled by smart drills.
+4. **Compare** progress on friend, local, global and personal leaderboards, all easy to share.
+5. **Get reminded** to train, gently, with reminders that back off.
 
-- **Original game in the cozy life-sim / top-down adventure genre.** No copied names, characters or art from existing games.
-- **Stays a web app first.** A QR code is a plain link, so a scanned friend is playing in seconds with no download. It will be an installable PWA, then wrapped with Capacitor for Google Play, and later the App Store.
-- **Real backend on GCP:** Firebase Auth, Firestore, and Cloud Run only if we need custom server code.
-- **Friction to get your own dance card:** a few minutes of play (make a character and do one dance) before you have a QR code to share.
-- **Location only while the app is open,** and only shared with friends, only during an event.
-- **Practice cards:** each card has "Coach me now" and "I already did this". Both give the same reward.
-- **Existing curriculum is kept** and becomes the coaches' private lessons.
+## User journeys
 
-## Open questions (need your call)
+### J1. Discovery from a social post
+1. Maya posts her **share card** on Instagram: an image of her sprite in her studio, her catchphrase and a QR code / short link.
+2. Sam taps the link (or scans it). The web app opens straight away, with no install or sign-up wall, and shows Maya's sprite saying her catchphrase and a peek at her studio.
+3. "Add Maya to your world" asks Sam to make a character first. That's the deliberate friction: about two minutes.
+4. Sam makes an account (Google, Apple or email link), and the friendship is created on both sides. Sam starts with one friend and one piece of content: Maya's.
 
-1. **Real people.** Ask Anthony, Jeselle and the townspeople first? Use lightly changed names (e.g. Coach Anton, Coach Jess)?
-2. **Real events and venues.** Use real names (Boogie in Bethesda, SwingleBell, Santa Swing) with organizers' OK, or fictional stand-ins?
-3. **Name of the game.** Keep "8 Bit WCS"?
-4. **The current lesson game.** Retire it now, or keep it reachable from the menu until the coaches' lessons replace it?
-5. **Pokes.** In-app only at first, or real push notifications (needs the PWA to be installed on iPhone)?
+### J2. Discovery at a real dance
+1. At Boogie, a QR code is posted by the door or the DJ booth.
+2. Scanning it adds the **event** to your world. It appears as a building you can walk into, with its own space and nugget (e.g. a welcome video, the night's theme song, a note from the organizers).
+3. A new player follows the J1 flow: make a character first, then the event is added.
+4. Scanning is also the natural moment to swap codes with people you meet that night.
 
-## Phases
+### J3. First-time setup (kept short to avoid decision fatigue)
+1. **Character:** role (lead/follow/both), plus 3–4 choices like skin tone, hair, outfit colour. More unlocks later.
+2. **Catchphrase:** one line, with a few silly presets to pick from.
+3. **Studio:** pick one of 3 starter rooms. Add **one** thing to share: a favourite dance video, a song or a short note. All optional and skippable.
+4. **First drill:** one minute of a guided drill, to show what training feels like and to earn the first achievement.
+5. **Share prompt:** "Your dance card is ready", with a share card image plus link, and your QR code shown full-screen for in-person scanning.
 
-Each phase ends with something you can play. I stop after each one for your feedback before starting the next.
+### J4. Sharing (any time)
+- **In person:** open the app and show your QR code. The other person scans it with their phone camera.
+- **Online:** share your dance card, your studio, a training circuit or a leaderboard as an image plus a link, using the phone's native share sheet.
+- Every shared link lands on J1.
 
-### Phase 1: Walk around the hometown (no server)
-A small top-down hometown: your home, two coaches' houses, a friend's house (locked), the dance hall, a park and a Metro station (locked). Touch controls (d-pad and A button) plus keyboard. You can enter the dance hall. Reuses the current pixel drawing style and the synthesized music.
-**Check-in:** does the town feel right in size, look and movement?
+### J5. Coming back (2nd … Nth open)
+The home screen answers "what's new since last time?" in one glance:
+1. **Your sprite's shape:** a freshness meter that sags gently after days without training (see "Daily rhythm").
+2. **Today's drills:** one tap to start. It's either your smart-drills queue or your chosen circuit, and the default is one minute.
+3. **New from your world:** friends who joined, content people added, new events you've unlocked.
+4. **Leaderboard nudge:** e.g. "You passed Maya this week".
+After training: an achievement, the freshness meter refills, and a share prompt.
 
-### Phase 2: Character creation and the first dance
-Make a sprite (role, hair, outfit colours). Walk to the hall and do your first dance: a rhythm mini-game reworked from today's Partner Dancing stage. The reward is your dance card (QR code, still local only).
-**Check-in:** is the intro short enough, and is the friction right?
+### J6. Creating training
+1. **Library:** everything you've unlocked from people and events, which you can tag and organise (e.g. "triples", "styling", "musicality").
+2. **Circuits:** chain items in order (e.g. warm-up video → drill text → song to practice on), each with a suggested duration. You can use your own content, other people's or both.
+3. **Publish** a circuit to your studio so others can unlock it. This is how coaches and friends make instructional series.
 
-### Phase 3: Accounts and real friends
-Set up the GCP/Firebase project: anonymous sign-in, upgradeable to Google/Apple/email so progress isn't lost. Firestore holds profiles, friendships and catchphrases, with security rules. Scanning a QR link adds the friendship on both sides, and a brand-new player is taken straight into Phase 2's intro.
-**Check-in:** try it with a real second phone.
+### J7. Lapsed player
+Reminders use exponential backoff: if you don't respond or open the app, the gap doubles (e.g. 1, 2, 4, 8, 16 days), then they stop entirely. Opening the app resets the schedule. Channels are push, email and, possibly later, SMS. All are opt-in, and you choose your own times.
 
-### Phase 4: Friends live in your town
-Scanned friends appear as townspeople and say their catchphrase. Your first friend's house unlocks: that's where you practice. You can edit your own catchphrase.
-**Check-in:** does seeing friends in town feel rewarding?
+## Daily rhythm (the gentle tamagotchi)
 
-### Phase 5: Dance night (the "open the app" payoff)
-The hall mirrors the real weekly dance. You can check in with "I'm at the dance" (confirmed by location while the app is open), or join "dancing from home" and play a practice mini-game. On open, the game shows which friends are there tonight and how. You can poke friends with "Come to the dance!" Ask-to-dance mini-game in the hall.
-**Check-in:** test on a real dance night.
+- **Goal:** at least one minute of drills a day. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
+- **Freshness, not punishment:** without training your sprite looks a little rusty or sleepy, and the skill shown on leaderboards fades slowly. One session brings it back. Nothing you've unlocked or created is ever lost.
+- **No streak anxiety:** a missed day doesn't reset anything to zero.
 
-### Phase 6: Practice cards and coaching
-Practice cards at a friend's house and from the coaches, each with Coach me now / I already did this. Coaching uses the music and beat badge. The current curriculum becomes the coaches' lessons.
+## Smart drills (spaced repetition)
 
-### Phase 7: Money and the shop
-Earn money at dances, from practice and, later, competitions. Spend it on clothes and private lessons.
+- Any library item can be a drill. After doing it you rate it: **Hard / Just right / Easy**.
+- Scheduling follows the Anki-style SM-2 idea: each drill has an interval and an ease factor. "Easy" stretches the interval, "Hard" shortens it, and "Just right" grows it at the normal rate. Due drills form today's queue, trimmed to the time you have.
+- Optional, and marketed as the fun, smart way to train. Players who don't want it pick a circuit or a single item instead.
 
-### Phase 8: Calendar, travel and regions
-A real event calendar. Buy a train or plane ticket to a new region. Seasonal events open on their real dates, and region by where you are in the real world (e.g. a December event that differs between the US and elsewhere).
+## Achievements and leaderboards
 
-### Later
-Competitions and awards with a trophy shelf, choreographing routines with your sprite, your own studio and home decorating, DJ mini-game, store releases.
+- **Achievements** for every session (small), milestones (first circuit, 7 training days, 10 friends) and seasonal ones (training during an event weekend).
+- **Score:** training minutes and sessions, weighted by freshness. It should reward showing up, not grinding.
+- **Leaderboards:** friends, local (by home scene, e.g. DC), global, and personal (your own chart over time).
+- Each leaderboard has a **share** button that renders a pixel-art image sized for Instagram stories and posts.
+
+## Measuring and learning from launch
+
+- Keep the existing analytics, extended with journey events: link opened → character made → account → first drill → first share → first scan given/received → day-2 / day-7 return.
+- **Funnels and retention by entry route** (social post vs. event QR) tell us which journey to invest in.
+- **In-app feedback** stays one tap away. After a player's 3rd session we ask one short question.
+- Look at the numbers before each new phase and decide what to build next based on them.
+
+## Technical shape
+
+- **Web app first (PWA).** A QR code is just a link, so it works with any phone camera and needs no download. Capacitor store builds come later (Google Play first).
+- **GCP:** Firebase Auth, Firestore (profiles, friendships, events, content, circuits, drill schedules, scores), Cloud Functions or Cloud Run for share-card images, leaderboards and reminders, Firebase Cloud Messaging for push, and an email provider for email.
+- **Content is links, not uploads,** at least in V1: YouTube, Instagram, Spotify, Apple Music and plain text. That avoids hosting and storage costs and cuts down moderation work. We still need report and block.
+- **Reuse** today's pixel renderer, synthesized music and beat badge. The current curriculum becomes the seed content: a starter set of drills and circuits that every new player has.
+
+## Phases (each ends playable; I stop for your feedback after each)
+
+1. **Character and studio, local only.** Character maker, catchphrase, starter studio with one shared item, home screen layout. No server yet.
+2. **Accounts and links.** Firebase project, sign-in, profiles saved to Firestore, your QR code and link, and the J1 landing page for someone else's link.
+3. **Friends and events.** Scanning creates two-way friendships. Event codes add an event space. Walk around a small world to visit friends' studios and events.
+4. **Library and circuits.** Unlocked content in a library with tags. Build, play and publish circuits. Seed content from the current curriculum.
+5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, freshness meter, achievements.
+6. **Leaderboards and share images.** Friend, local, global and personal boards, plus share cards for dance card, studio, circuit and leaderboard.
+7. **Reminders.** Push and email opt-in, with exponential backoff.
+8. **Launch readiness.** Analytics funnels, feedback prompt, report and block, privacy page, a few real event QR posters for a soft launch in DC.
+
+## After V1
+
+- **Competition results:** check SwingDancer to tell you and your friends who made the next round, and track your progress over time (prelims → semis → finals). We need to check whether SwingDancer offers an API or allows this.
+- Real event calendar, travel to other regions and location-based seasonal events.
+- Money, a shop, more outfits and studio upgrades.
+- Routines and choreography with your sprite, DJ mini-game, SMS reminders, store releases.
+
+## Open questions
+
+1. **Real people and events.** Use real names with their OK, or lightly changed ones? This matters most for seed content and the first event posters.
+2. **How much skill fades.** Is cosmetic rust plus a slowly fading leaderboard score enough, or do you want something stronger?
+3. **The overworld.** In V1, is walking between studios central, or is a simpler list or map enough at first, with walking added later?
+4. **Moderation.** Who handles reports at launch? Probably you, at first.
+5. **Name.** Keep "8 Bit WCS"?
