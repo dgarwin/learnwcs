@@ -1,46 +1,85 @@
-// The api service (TECH_DESIGN.md section 4). Wave 0: every route exists and
-// returns 501 in the shared error format. WS-BE-CORE fills them in.
+// The api service (TECH_DESIGN.md section 4): Hono on Cloud Run, with
+// firebase-admin for Auth and Firestore. createApp(deps) takes the Firestore
+// and Auth instances so tests can run it against the emulator.
+//
+// Every response is JSON. Errors always have the shared ApiError shape.
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { API_ROUTES } from '@8bit/shared'
-import type { ApiError, ApiErrorCode } from '@8bit/shared'
+import { adminDeps, jsonLog, type Deps, type DepsInput } from './deps.ts'
+import { HttpError, errorBody, fail, STATUS } from './errors.ts'
+import { rateLimit, requestLog, requireAuth, type Env } from './http.ts'
 import { openapi } from './openapi.ts'
+import { RateLimiter } from './ratelimit.ts'
+import { friendRoutes } from './routes/friends.ts'
+import { handleRoutes } from './routes/handles.ts'
+import { placeRoutes } from './routes/places.ts'
+import { profileRoutes } from './routes/profile.ts'
+import { pushRoutes } from './routes/push.ts'
+import { reportRoutes } from './routes/reports.ts'
 
-const STATUS: Record<ApiErrorCode, 400 | 401 | 403 | 404 | 409 | 429 | 500 | 501> = {
-  bad_request: 400, unauthenticated: 401, forbidden: 403, not_found: 404, conflict: 409,
-  rate_limited: 429, internal: 500, not_implemented: 501,
-}
+export { errorBody, fail, HttpError }
 
-export function errorBody(code: ApiErrorCode, message: string, details?: unknown): ApiError {
-  return { error: { code, message, ...(details === undefined ? {} : { details }) } }
-}
+/** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports'])
 
-export function fail(c: Context, code: ApiErrorCode, message: string, details?: unknown) {
-  return c.json(errorBody(code, message, details), STATUS[code])
-}
+export function createApp(input: DepsInput | string = {}) {
+  const opts: DepsInput = typeof input === 'string' ? { version: input } : input
+  // db and auth are resolved on first use, so /healthz and the 501 stubs never touch credentials.
+  const deps: Deps = {
+    get db() {
+      return opts.db ?? adminDeps().db
+    },
+    get auth() {
+      return opts.auth ?? adminDeps().auth
+    },
+    now: opts.now ?? (() => new Date()),
+    log: opts.log ?? jsonLog,
+    rateLimit: opts.rateLimit ?? { capacity: 60, refillPerSec: 1 },
+    version: opts.version ?? process.env.K_REVISION ?? 'dev',
+  }
+  const limiter = new RateLimiter(deps.rateLimit)
+  const limited = rateLimit(limiter)
 
-export function createApp(version = process.env.K_REVISION ?? 'dev') {
-  const app = new Hono()
+  const onError = (err: Error, c: Context<Env>) => {
+    if (err instanceof HttpError) return fail(c, err.code, err.message, err.details)
+    deps.log({ severity: 'ERROR', message: err.message, stack: err.stack, path: c.req.path })
+    return c.json(errorBody('internal', 'something went wrong'), STATUS.internal)
+  }
 
-  app.get('/healthz', (c) => c.json({ ok: true as const, service: 'api', version }))
+  const app = new Hono<Env>()
+  app.onError(onError)
+  app.get('/healthz', (c) => c.json({ ok: true as const, service: 'api', version: deps.version }))
   app.get('/openapi.json', (c) => c.json(openapi()))
 
+  app.use('/u/*', limited)
+  for (const r of API_ROUTES) if (r.auth && BUILT.has(r.path)) app.use(r.path, requireAuth, limited)
+
+  app.route('/', profileRoutes)
+  app.route('/', handleRoutes)
+  app.route('/', friendRoutes)
+  app.route('/', placeRoutes)
+  app.route('/', reportRoutes)
+  app.route('/', pushRoutes)
+
   for (const r of API_ROUTES) {
-    if (r.path === '/healthz') continue
-    const handler = (c: Context) => fail(c, 'not_implemented', `${r.method} ${r.path} is not built yet`)
+    if (BUILT.has(r.path)) continue
+    const handler = (c: Context<Env>) => fail(c, 'not_implemented', `${r.method} ${r.path} is not built yet`)
     if (r.method === 'GET') app.get(r.path, handler)
     else app.post(r.path, handler)
   }
 
   // Firebase Hosting rewrites /api/** to this service without stripping the
   // prefix, so every route answers both with and without /api.
-  const root = new Hono()
+  const root = new Hono<Env>()
+  root.use('*', async (c, next) => {
+    c.set('deps', deps)
+    await next()
+  })
+  root.use('*', requestLog)
   root.route('/api', app)
   root.route('/', app)
   root.notFound((c) => fail(c, 'not_found', 'no such route'))
-  root.onError((err, c) => {
-    console.error(JSON.stringify({ severity: 'ERROR', message: err.message, stack: err.stack }))
-    return fail(c, 'internal', 'something went wrong')
-  })
+  root.onError(onError)
   return root
 }

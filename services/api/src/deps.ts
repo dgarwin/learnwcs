@@ -1,0 +1,53 @@
+// What the app needs from the outside world. Tests inject emulator-backed (or
+// fake) instances; in production the defaults come from firebase-admin with
+// Application Default Credentials. FIRESTORE_EMULATOR_HOST and
+// FIREBASE_AUTH_EMULATOR_HOST point the defaults at the emulator.
+import { getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth, type DecodedIdToken } from 'firebase-admin/auth'
+import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+
+export interface TokenVerifier {
+  verifyIdToken(token: string): Promise<Pick<DecodedIdToken, 'uid'>>
+}
+
+export interface LogEntry {
+  severity: 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR'
+  message: string
+  [key: string]: unknown
+}
+
+export interface RateLimit {
+  /** Bucket size: the most requests a caller can make in a burst. */
+  capacity: number
+  /** Tokens added back per second. */
+  refillPerSec: number
+}
+
+export interface Deps {
+  db: Firestore
+  auth: TokenVerifier
+  /** The clock, for createdAt fields. */
+  now: () => Date
+  log: (entry: LogEntry) => void
+  rateLimit: RateLimit
+  version: string
+}
+
+export type DepsInput = Partial<Deps>
+
+/** One JSON object per line on stdout: Cloud Logging reads `severity` and `message`. */
+export function jsonLog(entry: LogEntry) {
+  console.log(JSON.stringify(entry))
+}
+
+let admin: { db: Firestore; auth: TokenVerifier } | undefined
+
+/** The firebase-admin default app, created on first use so /healthz never needs credentials. */
+export function adminDeps() {
+  if (!admin) {
+    const projectId = process.env.GOOGLE_CLOUD_PROJECT ?? process.env.GCLOUD_PROJECT
+    const app = getApps()[0] ?? initializeApp(projectId ? { projectId } : undefined)
+    admin = { db: getFirestore(app), auth: getAuth(app) }
+  }
+  return admin
+}

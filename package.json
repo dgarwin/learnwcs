@@ -13,15 +13,23 @@
     "build": "npm run build -w apps/web",
     "preview": "npm run preview -w apps/web",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e && tsc -p firebase/test",
     "test": "vitest run",
     "size": "node scripts/size.mjs",
     "e2e": "playwright test --trace off",
-    "replay": "node scripts/replay.cjs"
+    "replay": "node scripts/replay.cjs",
+    "emulators": "firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs",
+    "seed": "node scripts/seed/seed.ts",
+    "test:rules": "vitest run --config firebase/test/vitest.config.ts",
+    "test:api": "vitest run --root services/api --coverage",
+    "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run seed\""
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.2",
+    "firebase-tools": "^15.39.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
