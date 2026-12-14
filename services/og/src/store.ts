@@ -1,0 +1,150 @@
+// Where the og service reads its data. `firestoreStore` reads Firestore with
+// firebase-admin (the emulator in tests, Application Default Credentials in
+// production); `memoryStore` serves the SEED world for unit tests and e2e.
+// Every lookup answers undefined for "no such thing", never throws for it.
+import type { Firestore } from 'firebase-admin/firestore'
+import { Handle, Id, scoring, SEED } from '@8bit/shared'
+import type { BoardRow, EventDoc, ItemDoc, LeaderboardDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import { slotFor, type StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
+
+export interface Dancer {
+  uid: string
+  user: UserDoc
+}
+
+export type Slots = Partial<Record<StudioSlot, boolean>>
+
+/** A board as the share image needs it: rows in board order (most days first). */
+export interface Board {
+  scope: string
+  rows: BoardRow[]
+  updatedAt: string
+  /** For friends-<uid> boards: whose crew it is. */
+  owner?: Dancer
+}
+
+export interface Store {
+  dancerByHandle(handle: string): Promise<Dancer | undefined>
+  dancer(uid: string): Promise<Dancer | undefined>
+  /** Which studio slots have something in them (items with inStudio). */
+  studioSlots(uid: string): Promise<Slots>
+  /** `global`, `scene:<id>` (the jobs' leaderboards) or `friends-<uid>` (computed). */
+  board(scope: string): Promise<Board | undefined>
+  event(eventId: string): Promise<EventDoc | undefined>
+}
+
+/** Board scopes the og service draws. */
+export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1,128})$/
+
+export const validHandle = (h: string) => Handle.safeParse(h).success
+export const validId = (id: string) => Id.safeParse(id).success
+
+function slotsOf(items: Pick<ItemDoc, 'type'>[]): Slots {
+  const slots: Slots = {}
+  for (const it of items) slots[slotFor(it.type)] = true
+  return slots
+}
+
+const rowOf = (d: Dancer, s: Pick<StatsDoc, 'days28' | 'minutes28'> | undefined): BoardRow => ({
+  uid: d.uid, handle: d.user.handle, displayName: d.user.displayName, sprite: d.user.sprite,
+  days28: s?.days28 ?? 0, minutes28: s?.minutes28 ?? 0,
+})
+
+export function firestoreStore(db: Firestore): Store {
+  const dancer = async (uid: string): Promise<Dancer | undefined> => {
+    if (!validId(uid)) return undefined
+    const snap = await db.doc(`users/${uid}`).get()
+    return snap.exists ? { uid, user: snap.data() as UserDoc } : undefined
+  }
+  return {
+    dancer,
+    async dancerByHandle(handle) {
+      const h = handle.toLowerCase()
+      if (!validHandle(h)) return undefined
+      const snap = await db.doc(`handles/${h}`).get()
+      const uid = snap.exists ? (snap.get('uid') as unknown) : undefined
+      return typeof uid === 'string' ? dancer(uid) : undefined
+    },
+    async studioSlots(uid) {
+      if (!validId(uid)) return {}
+      // The same query as the api's public profile counts.
+      const items = await db
+        .collection('items')
+        .where('owner.kind', '==', 'user')
+        .where('owner.id', '==', uid)
+        .where('inStudio', '==', true)
+        .select('type')
+        .get()
+      return slotsOf(items.docs.map((d) => ({ type: d.get('type') as ItemDoc['type'] })))
+    },
+    async board(scope) {
+      if (!SCOPE_RE.test(scope)) return undefined
+      if (!scope.startsWith('friends-')) {
+        const snap = await db.doc(`leaderboards/${scope}`).get()
+        if (!snap.exists) return undefined
+        const b = snap.data() as LeaderboardDoc
+        return { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt }
+      }
+      // The friends board is computed, as the client does: you and your friends, by days.
+      const uid = scope.slice('friends-'.length)
+      const owner = await dancer(uid)
+      if (!owner) return undefined
+      const [as, bs] = await Promise.all([
+        db.collection('friendships').where('a', '==', uid).get(),
+        db.collection('friendships').where('b', '==', uid).get(),
+      ])
+      const ids = [uid, ...as.docs.map((d) => d.get('b') as string), ...bs.docs.map((d) => d.get('a') as string)]
+      const unique = [...new Set(ids)].filter(validId)
+      const userSnaps = await db.getAll(...unique.map((id) => db.doc(`users/${id}`)))
+      const statSnaps = await db.getAll(...unique.map((id) => db.doc(`users/${id}/public/stats`)))
+      const rows: BoardRow[] = []
+      unique.forEach((id, i) => {
+        if (!userSnaps[i].exists) return
+        const stats = statSnaps[i].exists ? (statSnaps[i].data() as StatsDoc) : undefined
+        rows.push(rowOf({ uid: id, user: userSnaps[i].data() as UserDoc }, stats))
+      })
+      const updatedAt = statSnaps.map((s) => (s.exists ? (s.get('updatedAt') as string) : '')).sort().pop() || new Date().toISOString()
+      return { scope, rows: scoring.sortBoard(rows), updatedAt, owner }
+    },
+    async event(eventId) {
+      if (!validId(eventId)) return undefined
+      const snap = await db.doc(`events/${eventId}`).get()
+      return snap.exists ? (snap.data() as EventDoc) : undefined
+    },
+  }
+}
+
+/** The SEED world (or a copy of it with changes), in memory. */
+export function memoryStore(seed: typeof SEED = SEED): Store {
+  const dancer = async (uid: string) => (seed.users[uid] ? { uid, user: seed.users[uid] } : undefined)
+  return {
+    dancer,
+    async dancerByHandle(handle) {
+      const uid = seed.handles[handle.toLowerCase()]?.uid
+      return uid ? dancer(uid) : undefined
+    },
+    async studioSlots(uid) {
+      return slotsOf(Object.values(seed.items).filter((i) => i.owner.kind === 'user' && i.owner.id === uid && i.inStudio))
+    },
+    async board(scope) {
+      if (!SCOPE_RE.test(scope)) return undefined
+      if (!scope.startsWith('friends-')) {
+        const b = seed.leaderboards[scope]
+        return b ? { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt } : undefined
+      }
+      const uid = scope.slice('friends-'.length)
+      const owner = await dancer(uid)
+      if (!owner) return undefined
+      const ids = new Set([uid])
+      for (const f of Object.values(seed.friendships)) {
+        if (f.a === uid) ids.add(f.b)
+        if (f.b === uid) ids.add(f.a)
+      }
+      const rows = [...ids].filter((id) => seed.users[id]).map((id) => rowOf({ uid: id, user: seed.users[id] }, seed.stats[id]))
+      return { scope, rows: scoring.sortBoard(rows), updatedAt: seed.now, owner }
+    },
+    async event(eventId) {
+      return seed.events[eventId]
+    },
+  }
+}

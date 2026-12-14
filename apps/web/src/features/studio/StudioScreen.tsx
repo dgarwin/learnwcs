@@ -1,16 +1,21 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useCircuits, useItems, useMe, useUser } from '../../data/hooks.ts'
+import { useCircuits, useFriends, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { Sprite } from '../../pixel/Sprite.tsx'
+import { possessive } from '../content/format.ts'
+import { StudioEditor } from './StudioEditor.tsx'
+import { StudioContents, StudioRoom } from './StudioRoom.tsx'
 
-/** /s/:uid. Anyone's studio, or yours. WS-STUDIO builds the real room and hotspots. */
+/** /s/:uid (S6). Anyone's studio, or yours, with an editor for your own. */
 export function StudioScreen() {
   const { uid = '' } = useParams()
   const me = useMe()
   const user = useUser(uid)
+  const friends = useFriends()
   const items = useItems({ kind: 'user', id: uid })
   const circuits = useCircuits({ kind: 'user', id: uid })
-  const mine = me.data?.id === uid
+  const [editing, setEditing] = useState(false)
+  const mine = !!me.data && me.data.id === uid
   const u = user.data
 
   if (user.isPending) return <Screen name="studio" title="Studio"><Status loading /></Screen>
@@ -18,40 +23,47 @@ export function StudioScreen() {
     return (
       <Screen name="studio" title="No studio here" back="/map">
         <Status error={user.error} />
-        <p className="muted">This studio isn’t in your world yet.</p>
+        <p className="muted">This studio isn’t in your world yet. Swap codes with them to visit.</p>
+      </Screen>
+    )
+  }
+
+  const scene = u.homeScene.toUpperCase()
+  const isFriend = friends.data?.some((f) => f.id === uid)
+  const sub = mine ? `@${u.handle} · ${scene}` : isFriend ? `Friend · ${scene}` : `@${u.handle} · ${scene}`
+  const title = mine ? 'Your studio' : `${possessive(u.displayName)} studio`
+
+  if (mine && editing) {
+    return (
+      <Screen name="studio" title="Edit your studio" back={`/s/${uid}`}>
+        <StudioEditor me={me.data!} items={items.data ?? []} onDone={() => setEditing(false)} />
       </Screen>
     )
   }
 
   return (
-    <Screen name="studio" title={mine ? 'Your studio' : `${u.displayName}’s studio`} back="/map">
-      <div className="stage pixelated">
-        <div className="stage-sprite"><Sprite look={u.sprite} size={3} /></div>
-        {u.catchphrase && <div className="bubble">{u.catchphrase}</div>}
-      </div>
-      <h2>In the studio</h2>
+    <Screen
+      name="studio"
+      title={title}
+      back="/map"
+      action={mine ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit</button> : undefined}
+    >
+      <p className="muted studio-sub">{sub}</p>
+      <StudioRoom
+        label={mine ? 'Your studio' : `${possessive(u.displayName)} studio`}
+        room={u.studio.room}
+        look={u.sprite}
+        catchphrase={u.catchphrase}
+        items={items.data ?? []}
+      />
       <Status loading={items.isPending} error={items.error} />
-      <ul className="list" data-testid="studio-items">
-        {items.data?.filter((i) => i.inStudio).map((i) => (
-          <li key={i.id} className="list-row">
-            <span className="grow">{i.title}</span>
-            <span className="muted" style={{ fontSize: 14 }}>{i.type}</span>
-          </li>
-        ))}
-        {items.data?.length === 0 && <li className="list-row muted">Nothing shared yet.</li>}
-      </ul>
-      {!!circuits.data?.length && (
-        <>
-          <h2>Circuits</h2>
-          <ul className="list">
-            {circuits.data.map((c) => (
-              <li key={c.id} className="list-row">
-                <span className="grow">{c.name}</span>
-                <span className="muted" style={{ fontSize: 14 }}>{Math.round(c.totalSec / 60)} min</span>
-              </li>
-            ))}
-          </ul>
-        </>
+      {items.data && (
+        <StudioContents
+          items={items.data}
+          circuits={circuits.data ?? []}
+          mine={mine}
+          empty={mine ? 'Nothing shared yet. Add a video, a song or a few words.' : 'Nothing shared here yet.'}
+        />
       )}
       {mine && (
         <div className="stack">

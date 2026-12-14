@@ -17,13 +17,17 @@ import { placeRoutes } from './routes/places.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
+import { checkinRoutes } from './routes/checkins.ts'
+import { nearbyRoutes } from './routes/nearby.ts'
+import { pokeRoutes } from './routes/pokes.ts'
+import { fcmSender } from './social/push.ts'
 import { worldRoutes } from './routes/world.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
 
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/world'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -41,6 +45,7 @@ export function createApp(input: DepsInput | string = {}) {
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
     // The unfurl cache reaches Firestore only when used, through the same lazy db.
     unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
+    push: opts.push ?? fcmSender(),
   }
   const limiter = new RateLimiter(deps.rateLimit)
   const limited = rateLimit(limiter)
@@ -57,7 +62,9 @@ export function createApp(input: DepsInput | string = {}) {
   app.get('/openapi.json', (c) => c.json(openapi()))
 
   app.use('/u/*', limited)
-  for (const r of API_ROUTES) if (r.auth && BUILT.has(r.path)) app.use(r.path, requireAuth, limited)
+  // One middleware per path: GET and POST /nearby share it.
+  const authed = new Set(API_ROUTES.filter((r) => r.auth && BUILT.has(r.path)).map((r) => r.path))
+  for (const path of authed) app.use(path, requireAuth, limited)
 
   app.route('/', profileRoutes)
   app.route('/', handleRoutes)
@@ -65,6 +72,9 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', placeRoutes)
   app.route('/', reportRoutes)
   app.route('/', pushRoutes)
+  app.route('/', checkinRoutes)
+  app.route('/', nearbyRoutes)
+  app.route('/', pokeRoutes)
   app.route('/', worldRoutes)
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
   app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)

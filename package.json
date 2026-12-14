@@ -22,7 +22,8 @@
     "seed": "node scripts/seed/seed.ts",
     "test:rules": "vitest run --config firebase/test/vitest.config.ts",
     "test:api": "vitest run --root services/api --coverage",
-    "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run seed\""
+    "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run seed && npm run test:og\"",
+    "test:og": "vitest run --root services/og"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

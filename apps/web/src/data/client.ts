@@ -71,6 +71,20 @@ export interface MyProgress {
   days: Record<string, DayDoc>
 }
 
+/** One friend's check-in for an event night. */
+export interface NightCheckin {
+  uid: string
+  status: import('@8bit/shared').CheckinStatus
+}
+
+/** An event's night: the local day check-ins are filed under, mine, and my friends'. */
+export interface EventNight {
+  eventId: string
+  day: string
+  mine: import('@8bit/shared').CheckinStatus | null
+  friends: NightCheckin[]
+}
+
 export type BoardScope = 'friends' | 'global' | `scene:${string}`
 
 /** Fields the client may set when creating or editing its own profile. */
@@ -122,6 +136,8 @@ export interface DataClient {
 
   // ---- social ----
   checkin(req: CheckinReq): Promise<CheckinRes>
+  /** Who of my friends, and me, checked in for this event's night (local to the event). */
+  eventNight(eventId: string): Promise<EventNight>
   nearby(): Promise<NearbyRes>
   setNearby(req: NearbyReq): Promise<NearbyRes>
   poke(to: string, eventId?: string): Promise<PokeRes>

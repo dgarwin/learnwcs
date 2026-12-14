@@ -3,13 +3,13 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router'
 import { Home } from '../features/home/Home.tsx'
 import { Library } from '../features/library/Library.tsx'
-import { LibraryAdd } from '../features/library/LibraryAdd.tsx'
 import { Landing } from '../features/onboarding/Landing.tsx'
 import { Start } from '../features/onboarding/Start.tsx'
 import { Ranks } from '../features/ranks/Ranks.tsx'
 import { RanksMe } from '../features/ranks/RanksMe.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
 import { Share } from '../features/share/Share.tsx'
+import { EventAdded } from '../features/social/EventAdded.tsx'
 import { EventScreen } from '../features/social/EventScreen.tsx'
 import { FindOthers } from '../features/social/FindOthers.tsx'
 import { Scan } from '../features/social/Scan.tsx'
@@ -49,9 +49,12 @@ export const routes: RouteObject[] = [
           { path: 'start', element: <Start /> },
           { path: 'start/:step', element: <Start /> },
           { path: 'scan', element: <Scan /> },
+          { path: 'e/code/:code', element: <EventAdded /> },
           { path: 'train/play', element: <DrillPlay /> },
           { path: 'map/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
-          { path: 'library/add', element: <LibraryAdd /> },
+          // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.
+          { path: 'library/add', lazy: () => import('../features/library/AddContent.tsx').then((m) => ({ Component: m.AddContent })) },
+          { path: 'c/:itemId', lazy: () => import('../features/content/ContentView.tsx').then((m) => ({ Component: m.ContentView })) },
           { path: 'circuits/new', element: <CircuitNew /> },
           { path: 'share/:kind', element: <Share /> },
           { path: 'settings/reminders', element: <Reminders /> },

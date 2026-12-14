@@ -13,6 +13,9 @@ import {
   DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
   type ProfilePatch, type World, type WorldNode,
 } from './client.ts'
+import type { EventNight, SocialExtras } from '../features/social/types.ts'
+import { checkinSlot, CHECKIN_AFTER_END_MS, currentOccurrence } from '../features/social/eventTime.ts'
+import { distanceM, GEOFENCE_M, neighbours } from '../features/social/geo.ts'
 
 type Seed = typeof SEED
 
@@ -27,7 +30,7 @@ export interface FakeOptions {
 
 const NEARBY_TTL_MS = 3 * 3600_000
 
-export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: Seed; uid: string } {
+export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExtras & { db: Seed; uid: string } {
   const db: Seed = structuredClone(SEED)
   const now = opts.now ?? (() => new Date(SEED.now))
   const uid = SEED.me
@@ -55,6 +58,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
     it.owner.kind === 'event'
 
+  // As the rules: my own circuits, and published ones from friends and events.
+  const canSeeCircuit = (c: CircuitDoc) =>
+    (c.owner.kind === 'user' && c.owner.id === uid) ||
+    (c.published && (c.owner.kind === 'event' || isFriend(uid, c.owner.id)))
+  const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
+    b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
+
   const publicProfile = (id: string, u: UserDoc): PublicProfile => {
     const counts = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
     for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio) counts[it.type]++
@@ -75,7 +85,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
   }
   const lastOpen = () => db.reminderState[uid]?.lastOpenAt ?? SEED.now
 
-  const client: DataClient & { db: Seed; uid: string } = {
+  const client: DataClient & SocialExtras & { db: Seed; uid: string } = {
     db,
     uid,
 
@@ -212,6 +222,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
       const out = Object.entries(db.items)
         .filter(([, it]) => it.owner.kind === owner.kind && it.owner.id === owner.id && canSeeItem(it))
         .map(([id, it]) => withId(id, it))
+        .sort(newestFirst)
       return wait(out)
     },
     async item(id) {
@@ -232,6 +243,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
       if (!prev) return wait(undefined)
       if (prev.owner.kind !== 'user' || prev.owner.id !== uid) throw new DataError('forbidden', 'not your item')
       delete db.items[id]
+      // My own pointer to it goes too (others' entries just stop resolving, as in Firestore).
+      delete db.library[`${uid}/${id}`]
       return wait(undefined)
     },
     async library() {
@@ -243,7 +256,9 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     },
     async saveToLibrary(kind, id, tags = []) {
       requireMe()
-      if (kind === 'item' ? !db.items[id] : !db.circuits[id]) throw new DataError('not_found', `no ${kind} ${id}`)
+      // Only what you can see, as the rules check (WS-STUDIO block).
+      const visible = kind === 'item' ? !!db.items[id] && canSeeItem(db.items[id]) : !!db.circuits[id] && canSeeCircuit(db.circuits[id])
+      if (!visible) throw new DataError('not_found', `no ${kind} ${id}`)
       const doc: LibraryDoc = { kind, id, tags, savedAt: iso() }
       db.library[`${uid}/${id}`] = doc
       return wait(libraryEntry(id, doc))
@@ -254,12 +269,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     },
     async circuits(owner) {
       const out = Object.entries(db.circuits)
-        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && (c.published || c.owner.id === uid))
+        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && canSeeCircuit(c))
         .map(([id, c]) => withId(id, c))
+        .sort(newestFirst)
       return wait(out)
     },
     async circuit(id) {
-      return wait(db.circuits[id] ? withId(id, db.circuits[id]) : null)
+      const c = db.circuits[id]
+      return wait(c && canSeeCircuit(c) ? withId(id, c) : null)
     },
     async saveCircuit(input: CircuitInput, circuitId?: string) {
       requireMe()
@@ -345,44 +362,89 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
       return wait({ scope: 'friends', rows: scoring.sortBoard(rows), updatedAt: iso() })
     },
 
+    // The same rules as the api: "here" needs the location within 300 m of
+    // the venue during the event's hours (an hour's grace each side).
     async checkin(req: CheckinReq) {
       requireMe()
       const e = db.events[req.eventId]
       if (!e) throw new DataError('not_found', 'no such event')
-      const day = scoring.localDay(now(), e.tz)
-      const expiresAt = new Date(now().getTime() + 6 * 3600_000).toISOString()
-      db.checkins[`${checkinId(req.eventId, day)}/${uid}`] = { status: req.status, expiresAt }
+      let slot: { day: string; expiresAt: Date }
+      if (req.status === 'here') {
+        if (req.lat === undefined || req.lng === undefined) throw new DataError('bad_request', 'share your location once to check in as here')
+        const occ = currentOccurrence(e, now())
+        if (!occ) throw new DataError('bad_request', `${e.name} is not on right now`)
+        if (distanceM({ lat: req.lat, lng: req.lng }, e.geo) > GEOFENCE_M) throw new DataError('bad_request', `you don’t seem to be at ${e.name} yet`)
+        slot = { day: occ.day, expiresAt: new Date(occ.end.getTime() + CHECKIN_AFTER_END_MS) }
+      } else {
+        slot = checkinSlot(e, now())
+      }
+      const expiresAt = slot.expiresAt.toISOString()
+      db.checkins[`${checkinId(req.eventId, slot.day)}/${uid}`] = { status: req.status, expiresAt }
       return wait({ status: req.status, expiresAt })
+    },
+    async eventNight(eventId): Promise<EventNight> {
+      const e = db.events[eventId]
+      if (!e) return wait({ eventId, day: '', mine: null, friends: [] })
+      const day = checkinSlot(e, now()).day
+      const at = (who: string) => {
+        const c = db.checkins[`${checkinId(eventId, day)}/${who}`]
+        return c && Date.parse(c.expiresAt) > now().getTime() ? c.status : null
+      }
+      const friends = friendIds(uid).flatMap((f) => {
+        const status = at(f)
+        return status ? [{ uid: f, status }] : []
+      })
+      return wait({ eventId, day, mine: db.users[uid] ? at(uid) : null, friends })
     },
     async nearby(): Promise<NearbyRes> {
       requireMe()
       const mine = db.nearby[uid]
       const live = (d?: { expiresAt: string }) => !!d && Date.parse(d.expiresAt) > now().getTime()
-      if (!live(mine)) return wait({ on: false, expiresAt: null, people: [] })
+      if (!live(mine)) {
+        delete db.nearby[uid]
+        return wait({ on: false, expiresAt: null, people: [] })
+      }
+      const cells = new Set([mine.geohash6, ...neighbours(mine.geohash6)])
+      const blocked = (id: string) => `${uid}/${id}` in db.blocks || `${id}/${uid}` in db.blocks
+      const order = { here: 0, event: 1, close: 2 }
       const people = Object.entries(db.nearby)
-        .filter(([id, d]) => id !== uid && live(d) && db.users[id] && d.geohash6.slice(0, 5) === mine!.geohash6.slice(0, 5))
+        .filter(([id, d]) => id !== uid && live(d) && db.users[id] && !blocked(id) &&
+          (cells.has(d.geohash6) || (!!mine.eventId && d.eventId === mine.eventId)))
         .map(([id, d]) => {
           const u = db.users[id]
-          return {
-            uid: id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, catchphrase: u.catchphrase,
-            isFriend: isFriend(uid, id), where: d.geohash6 === mine!.geohash6 ? ('here' as const) : ('close' as const),
-          }
+          const where = mine.eventId && d.eventId === mine.eventId ? 'event' as const : d.geohash6 === mine.geohash6 ? 'here' as const : 'close' as const
+          return { uid: id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, catchphrase: u.catchphrase, isFriend: isFriend(uid, id), where }
         })
-      return wait({ on: true, expiresAt: mine!.expiresAt, people })
+        .sort((a, b) => order[a.where] - order[b.where] || a.displayName.localeCompare(b.displayName))
+      return wait({ on: true, expiresAt: mine.expiresAt, people })
     },
     async setNearby(req: NearbyReq) {
       requireMe()
-      if (!req.on) delete db.nearby[uid]
-      else db.nearby[uid] = { geohash6: geohash.encode(req.lat, req.lng, 6), expiresAt: new Date(now().getTime() + NEARBY_TTL_MS).toISOString() }
+      if (!req.on) {
+        delete db.nearby[uid]
+        return client.nearby()
+      }
+      const geohash6 = geohash.encode(req.lat, req.lng, 6)
+      // Checked in "here" tonight at an event in this cell or the next ones?
+      const cells = new Set([geohash6, ...neighbours(geohash6)])
+      const eventId = Object.entries(db.events).find(([id, e]) => {
+        if (!cells.has(e.geo.geohash.slice(0, 6))) return false
+        const c = db.checkins[`${checkinId(id, checkinSlot(e, now()).day)}/${uid}`]
+        return c?.status === 'here' && Date.parse(c.expiresAt) > now().getTime()
+      })?.[0]
+      db.nearby[uid] = { geohash6, ...(eventId ? { eventId } : {}), expiresAt: new Date(now().getTime() + NEARBY_TTL_MS).toISOString() }
       return client.nearby()
     },
     async poke(to, eventId) {
       requireMe()
-      if (!isFriend(uid, to)) throw new DataError('forbidden', 'you can only poke friends')
-      const today = scoring.localDay(now(), 'UTC')
-      const dup = Object.values(db.pokes).some((p) => p.from === uid && p.to === to && scoring.localDay(p.createdAt, 'UTC') === today)
-      if (dup) throw new DataError('rate_limited', 'one poke per friend per day')
-      const id = newId('pk')
+      if (!isFriend(uid, to) || `${uid}/${to}` in db.blocks || `${to}/${uid}` in db.blocks) throw new DataError('forbidden', 'you can poke friends only')
+      if (eventId && !db.events[eventId]) throw new DataError('not_found', 'no such event')
+      // One per friend per day, on the sender's own (reminder) clock, as the api does.
+      const tz = db.settings[uid]?.reminders.tz ?? 'UTC'
+      const today = scoring.localDay(now(), tz)
+      const dup = Object.values(db.pokes).some((p) => p.from === uid && p.to === to && scoring.localDay(p.createdAt, tz) === today)
+      if (dup) throw new DataError('rate_limited', 'one poke per friend a day: try again tomorrow')
+      const id = `${uid}_${to}_${today}`
       db.pokes[id] = { from: uid, to, ...(eventId ? { eventId } : {}), createdAt: iso() }
       return wait({ id })
     },

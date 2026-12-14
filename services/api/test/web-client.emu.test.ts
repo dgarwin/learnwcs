@@ -110,8 +110,10 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await expect(b.client.deleteItem(note.id)).rejects.toMatchObject({ code: 'forbidden' })
     await a.client.deleteItem(note.id)
 
-    // Wave 2 endpoints are not built yet.
-    await expect(b.client.nearby()).rejects.toMatchObject({ code: 'not_implemented' })
+    // Social (WS-SOCIAL): nearby is off until turned on, and pokes are friends only, once a day.
+    expect(await b.client.nearby()).toEqual({ on: false, expiresAt: null, people: [] })
+    await b.client.poke(a.uid)
+    await expect(b.client.poke(a.uid)).rejects.toMatchObject({ code: 'rate_limited' })
 
     // Report and block ends the friendship.
     await b.client.report({ targetKind: 'user', id: a.uid, reason: 'test', block: true })

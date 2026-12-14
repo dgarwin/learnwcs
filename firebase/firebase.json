@@ -8,6 +8,8 @@
       { "source": "/api/**", "run": { "serviceId": "api", "region": "us-east4" } },
       { "source": "/og/**", "run": { "serviceId": "og", "region": "us-east4" } },
       { "source": "/img/**", "run": { "serviceId": "og", "region": "us-east4" } },
+      { "source": "/u/**", "run": { "serviceId": "og", "region": "us-east4" } },
+      { "source": "/e/**", "run": { "serviceId": "og", "region": "us-east4" } },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [
