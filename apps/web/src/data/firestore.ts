@@ -81,6 +81,9 @@ function defaultSettings(): SettingsDoc {
   }
 }
 
+const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
+  b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
+
 const EMPTY_STATS = (at: string): StatsDoc => ({ days28: 0, minutes28: 0, updatedAt: at })
 
 export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataClient {
@@ -280,7 +283,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     // ---- content ----
     async items(owner) {
       await requireUser()
-      return fs(() => ownerItems(owner))
+      return (await fs(() => ownerItems(owner))).sort(newestFirst)
     },
     item(itemId) {
       return readOrNull<ItemDoc>(doc(db, 'items', itemId))
@@ -294,8 +297,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       return { ...next, id: ref.id }
     },
     async deleteItem(itemId) {
-      await requireUser()
+      const uid = await myUid()
       await fs(() => deleteDoc(doc(db, 'items', itemId)))
+      // My own pointer to it goes too (others' entries just stop resolving).
+      await fs(() => deleteDoc(mine(uid, 'library', itemId)))
     },
     async library() {
       const uid = await myUid()
@@ -320,7 +325,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       if (!(owner.kind === 'user' && owner.id === uid)) cs.push(where('published', '==', true))
       try {
         const snap = await getDocs(query(collection(db, 'circuits'), ...cs))
-        return snap.docs.map((d) => ({ ...(d.data() as CircuitDoc), id: d.id }))
+        return snap.docs.map((d) => ({ ...(d.data() as CircuitDoc), id: d.id })).sort(newestFirst)
       } catch (e) {
         if (denied(e)) return []
         return fs(() => Promise.reject(e))

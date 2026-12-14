@@ -56,6 +56,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
     it.owner.kind === 'event'
 
+  // As the rules: my own circuits, and published ones from friends and events.
+  const canSeeCircuit = (c: CircuitDoc) =>
+    (c.owner.kind === 'user' && c.owner.id === uid) ||
+    (c.published && (c.owner.kind === 'event' || isFriend(uid, c.owner.id)))
+  const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
+    b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
+
   const publicProfile = (id: string, u: UserDoc): PublicProfile => {
     const counts = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
     for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio) counts[it.type]++
@@ -202,6 +209,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
       const out = Object.entries(db.items)
         .filter(([, it]) => it.owner.kind === owner.kind && it.owner.id === owner.id && canSeeItem(it))
         .map(([id, it]) => withId(id, it))
+        .sort(newestFirst)
       return wait(out)
     },
     async item(id) {
@@ -222,6 +230,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
       if (!prev) return wait(undefined)
       if (prev.owner.kind !== 'user' || prev.owner.id !== uid) throw new DataError('forbidden', 'not your item')
       delete db.items[id]
+      // My own pointer to it goes too (others' entries just stop resolving, as in Firestore).
+      delete db.library[`${uid}/${id}`]
       return wait(undefined)
     },
     async library() {
@@ -233,7 +243,9 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     },
     async saveToLibrary(kind, id, tags = []) {
       requireMe()
-      if (kind === 'item' ? !db.items[id] : !db.circuits[id]) throw new DataError('not_found', `no ${kind} ${id}`)
+      // Only what you can see, as the rules check (WS-STUDIO block).
+      const visible = kind === 'item' ? !!db.items[id] && canSeeItem(db.items[id]) : !!db.circuits[id] && canSeeCircuit(db.circuits[id])
+      if (!visible) throw new DataError('not_found', `no ${kind} ${id}`)
       const doc: LibraryDoc = { kind, id, tags, savedAt: iso() }
       db.library[`${uid}/${id}`] = doc
       return wait(libraryEntry(id, doc))
@@ -244,12 +256,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & { db: See
     },
     async circuits(owner) {
       const out = Object.entries(db.circuits)
-        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && (c.published || c.owner.id === uid))
+        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && canSeeCircuit(c))
         .map(([id, c]) => withId(id, c))
+        .sort(newestFirst)
       return wait(out)
     },
     async circuit(id) {
-      return wait(db.circuits[id] ? withId(id, db.circuits[id]) : null)
+      const c = db.circuits[id]
+      return wait(c && canSeeCircuit(c) ? withId(id, c) : null)
     },
     async saveCircuit(input: CircuitInput, circuitId?: string) {
       requireMe()
