@@ -63,7 +63,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 ## Daily rhythm (inspiring, not guilt)
 
 - **Gentle goal:** a minute of drills a day, if you want it. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
-- **Your sprite grows; it never suffers.** Training gives your sprite something new to show: a move it now does in your studio, a bit of flair, a line like "That triple felt smooth!". A sprite you haven't trained in a while is never sad or sick. It's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
+- **Progress is days and minutes, nothing else.** A session adds to your training days and minutes; there are no "moves learned" to collect. Your sprite is never sad or sick: one you haven't trained in a while is never sad or sick. It's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
 - **Nothing decays and nothing resets.** No streak counter to lose. Missing days costs nothing; training just adds.
 
 ## Smart drills (spaced repetition)
@@ -99,7 +99,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 2. **Accounts and links.** Firebase project, sign-in, profiles saved to Firestore, your QR code and link, and the J1 landing page for someone else's link.
 3. **Friends and events.** Scanning creates two-way friendships. Event codes add an event space. Walk around a small world to visit friends' studios and events. Opt-in "Share my studio nearby" at dances.
 4. **Library and circuits.** Unlocked content in a library with tags. Build, play and publish circuits. Seed content from the current curriculum.
-5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, sprite growth (new moves and flair), achievements.
+5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, days and minutes tracking, achievements.
 6. **Leaderboards and share images.** Friend, local, global and personal boards, plus share cards for dance card, studio, circuit and leaderboard.
 7. **Reminders.** Push and email opt-in, with exponential backoff.
 8. **Launch readiness.** Analytics funnels, feedback prompt, report and block, privacy page, a few real event QR posters for a soft launch in DC.
