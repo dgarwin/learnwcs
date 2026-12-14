@@ -63,7 +63,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 ## Daily rhythm (inspiring, not guilt)
 
 - **Gentle goal:** a minute of drills a day, if you want it. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
-- **Progress is days and minutes, nothing else.** A session adds to your training days and minutes; there are no "moves learned" to collect. Your sprite is never sad or sick: one you haven't trained in a while is never sad or sick. It's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
+- **Progress is days and minutes, nothing else.** A session adds to your training days and minutes; there are no "moves learned" to collect. A sprite you haven't trained in a while is never sad or sick: it's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
 - **Nothing decays and nothing resets.** No streak counter to lose. Missing days costs nothing; training just adds.
 
 ## Smart drills (spaced repetition)
