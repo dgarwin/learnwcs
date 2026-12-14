@@ -6,7 +6,7 @@
 // it talks to the local emulators (npm run emulators) instead, on the ports
 // in firebase/firebase.json unless VITE_AUTH_EMULATOR_URL or
 // VITE_FIRESTORE_EMULATOR_HOST say otherwise.
-import { initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
+import { getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
 
@@ -40,7 +40,8 @@ let handles: FirebaseHandles | undefined
 /** The one Firebase app for this page, created on first use. */
 export function getFirebase(env: Env = import.meta.env): FirebaseHandles {
   if (handles) return handles
-  const app = initializeApp(firebaseConfig(env))
+  // Push (src/pwa/fcm.ts) may have made the default app already: share it.
+  const app = getApps()[0] ?? initializeApp(firebaseConfig(env))
   const auth = getAuth(app)
   // ignoreUndefinedProperties: optional fields left undefined are simply not written.
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
