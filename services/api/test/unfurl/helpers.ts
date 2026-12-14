@@ -9,9 +9,9 @@ export const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name
 export type Reply = Response | ((init: Parameters<FetchLike>[1]) => Response | Promise<Response>)
 
 export const html = (body: string | Uint8Array, init: ResponseInit = {}) =>
-  new Response(body as BodyInit, { status: 200, ...init, headers: { 'content-type': 'text/html; charset=utf-8', ...(init.headers as Record<string, string>) } })
+  new Response(body as ConstructorParameters<typeof Response>[0], { status: 200, ...init, headers: { 'content-type': 'text/html; charset=utf-8', ...(init.headers as Record<string, string>) } })
 export const jsonRes = (body: string | Uint8Array, status = 200) =>
-  new Response(body as BodyInit, { status, headers: { 'content-type': 'application/json' } })
+  new Response(body as ConstructorParameters<typeof Response>[0], { status, headers: { 'content-type': 'application/json' } })
 export const redirect = (location: string, status = 302) => new Response(null, { status, headers: { location } })
 
 /** A fetch that answers from `routes` (exact URL → reply) and 404s anything else. `calls` lists every URL fetched. */

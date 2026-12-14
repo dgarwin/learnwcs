@@ -22,6 +22,15 @@ npm run e2e          # Playwright: builds, serves with vite preview, visits ever
 - **E2E.** `npm run e2e` checks that each route returns 200 and renders its `screen-*` test id with zero console errors and 44×44 tap targets, and saves a screenshot to `e2e/screenshots/` (gitignored). It needs Chromium for `@playwright/test` 1.63.0 (`npx playwright install chromium` once, if your machine doesn't have it).
 - **CI.** `.github/workflows/ci.yml` runs all of the above on every push and pull request.
 
+## Media
+
+Items are links, not uploads (YouTube, Spotify, Apple Music, Instagram, any page).
+
+- **`POST /unfurl`** (`services/api/src/unfurl/`) turns a link into the shared `UnfurlResult`: oEmbed for YouTube (videos and shorts, embedded from `youtube-nocookie.com`) and Spotify (track, album, playlist, episode), Open Graph for Apple Music, Instagram (link out only, "Instagram post" when the page is behind a login wall) and any other page (`og:title`, then `<title>`, then the hostname). Results are cached in `unfurlCache/{sha256(url)}` for 7 days, keyed after stripping `utm_*`, `si`, `fbclid` and similar.
+- **SSRF guard.** Every outbound fetch is http(s) on port 80/443 only, refuses localhost, private, link-local, CGNAT, IPv6 loopback/ULA/link-local and IPv4-mapped addresses in any encoding, resolves DNS and checks every address, follows at most 5 redirects by hand (re-checking each hop), caps bodies at 2 MB and times out after 5 s. In production the socket's own DNS lookup is pinned to vetted addresses (`createPinnedFetch`), so DNS rebinding can't slip through.
+- **Player.** `apps/web/src/media/`: `<MediaPlayer item />` (sandboxed, lazy iframes for YouTube, Spotify and Apple Music; a link-out card for Instagram; text for notes and drills) and `<PracticeTrack bpm />` (the synthesised groove at 80–120 BPM). `/dev/media` shows one of each.
+- **Tests.** `services/api/test/unfurl/` runs on recorded fixtures with a mock fetch and DNS, no network. `e2e/media.spec.ts` intercepts the embed hosts with `page.route` and serves a stub page, so it passes with the network blocked.
+
 ## The old lesson game
 
 The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.
