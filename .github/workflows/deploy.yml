@@ -1,0 +1,129 @@
+# Deploys everything on a push to main: the api and og images to Cloud Run,
+# then the web app and Firestore rules/indexes to Firebase.
+#
+# Auth is keyless (Workload Identity Federation, see infra/). Set these
+# repository variables (Settings > Secrets and variables > Actions > Variables),
+# from `terraform output github_variables`:
+#   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_AR_REPO,
+#   GCP_HOSTING_SITE
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION || 'us-east4' }}
+  AR_REPO: ${{ vars.GCP_AR_REPO }}
+  FIREBASE_TOOLS: firebase-tools@15
+
+jobs:
+  services:
+    name: Cloud Run ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, og]
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Image name
+        id: image
+        run: |
+          repo="${AR_REPO:-${REGION}-docker.pkg.dev/${PROJECT_ID}/containers}"
+          echo "ref=${repo}/${{ matrix.service }}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.ref }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        run: |
+          gcloud run deploy "${{ matrix.service }}" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --image "${{ steps.image.outputs.ref }}" \
+            --quiet
+          url="$(gcloud run services describe "${{ matrix.service }}" \
+            --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)')"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test /healthz
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS "${{ steps.deploy.outputs.url }}/healthz"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+  firebase:
+    name: Hosting and Firestore
+    needs: services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build -w apps/web
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      # firebase-tools picks up the WIF credentials file the auth step wrote
+      # (GOOGLE_APPLICATION_CREDENTIALS). No --force: index or TTL overrides
+      # that exist only in the project are kept.
+      - name: firebase deploy
+        working-directory: firebase
+        run: |
+          npx --yes "$FIREBASE_TOOLS" deploy \
+            --only hosting,firestore \
+            --project "$PROJECT_ID" \
+            --non-interactive \
+            --message "deploy ${GITHUB_SHA::7}"
+
+      - name: Smoke test Hosting
+        env:
+          SITE: ${{ vars.GCP_HOSTING_SITE || vars.GCP_PROJECT_ID }}
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS -o /dev/null -w 'hosting %{http_code}\n' "https://${SITE}.web.app/" \
+              && curl -fsS "https://${SITE}.web.app/api/healthz"; then exit 0; fi
+            sleep 10
+          done
+          exit 1
