@@ -22,10 +22,10 @@ The **social butterfly**, someone who enjoys meeting people in the scene. The ga
 1. Maya posts her **share card** on Instagram: an image of her sprite in her studio, her catchphrase and a QR code / short link.
 2. Sam taps the link (or scans it). The web app opens straight away, with no install or sign-up wall, and shows Maya's sprite saying her catchphrase and a peek at her studio.
 3. "Add Maya to your world" asks Sam to make a character first. That's the deliberate friction: about two minutes.
-4. Sam makes an account (Google, Apple or email link), and the friendship is created on both sides. Sam starts with one friend and one piece of content: Maya's.
+4. Sam makes an account (Google or email link), and the friendship is created on both sides. Sam starts with one friend and one piece of content: Maya's.
 
 ### J2. Discovery at a real dance
-1. At Boogie, a QR code is posted by the door or the DJ booth.
+1. At Bop Night (our stand-in for the local weekly dance), a QR code is posted by the door or the DJ booth.
 2. Scanning it adds the **event** to your world. It appears as a building you can walk into, with its own space and nugget (e.g. a welcome video, the night's theme song, a note from the organizers).
 3. A new player follows the J1 flow: make a character first, then the event is added.
 4. Scanning is also the natural moment to swap codes with people you meet that night.
@@ -58,7 +58,7 @@ A small "since last time" strip sits above the choices: new friends, new content
 3. **Publish** a circuit to your studio so others can unlock it. This is how coaches and friends make instructional series.
 
 ### J7. Lapsed player
-Reminders use exponential backoff: if you don't respond or open the app, the gap doubles (e.g. 1, 2, 4, 8, 16 days), then they stop entirely. Opening the app resets the schedule. Channels are push, email and, possibly later, SMS. All are opt-in, and you choose your own times.
+Reminders use exponential backoff: if you don't respond or open the app, the gap doubles (e.g. 1, 2, 4, 8, 16 days), then they stop entirely. Opening the app resets the schedule. Channels are push in V1, with email and SMS on the backlog. All are opt-in, and you choose your own times.
 
 ## Daily rhythm (inspiring, not guilt)
 
@@ -101,7 +101,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 4. **Library and circuits.** Unlocked content in a library with tags. Build, play and publish circuits. Seed content from the current curriculum.
 5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, days and minutes tracking, achievements.
 6. **Leaderboards and share images.** Friend, local, global and personal boards, plus share cards for dance card, studio, circuit and leaderboard.
-7. **Reminders.** Push and email opt-in, with exponential backoff.
+7. **Reminders.** Push opt-in, with exponential backoff. Email is on the backlog.
 8. **Launch readiness.** Analytics funnels, feedback prompt, report and block, privacy page, a few real event QR posters for a soft launch in DC.
 
 ## After V1
@@ -111,9 +111,13 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 - Money, a shop, more outfits and studio upgrades.
 - Routines and choreography with your sprite, DJ mini-game, SMS reminders, store releases.
 
+## Decided
+
+- **Names:** stand-ins for now (Coach Rio, Coach Wren, Bop Night, made-up townspeople). Real names later, with permission; see `BACKLOG.md`.
+- **Getting around:** a big pixel map you point at, with search and people wandering on it (canvas screens S10 and S11).
+- **Hosting:** Firebase Hosting on the one GCP project; technical details in `TECH_DESIGN.md`.
+
 ## Open questions
 
-1. **Real people and events.** Use real names with their OK, or lightly changed ones? This matters most for seed content and the first event posters.
-2. **The overworld.** In V1, is walking between studios central, or is a simpler list or map enough at first, with walking added later?
-3. **Moderation.** Who handles reports at launch? Probably you, at first.
-4. **Name.** Keep "8 Bit WCS"?
+1. **Moderation.** Who handles reports at launch? Probably you, at first.
+2. **Name.** Keep "8 Bit WCS"?

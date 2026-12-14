@@ -9,15 +9,15 @@ This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can bui
 ## 1. Architecture at a glance
 
 ```
- Phone browser (PWA, React)                    GCP project (one per env: dev, prod)
+ Phone browser (PWA, React)                    GCP project claude-code-484803     
  ┌───────────────────────────┐                ┌──────────────────────────────────────────┐
- │ apps/web                  │  Firebase SDK  │ Firebase Auth (Google, Apple, email link)│
+ │ apps/web                  │  Firebase SDK  │ Firebase Auth (Google, email link)       │
  │  screens, pixel kit, map  │ ─────────────► │ Firestore (most reads, owner writes)     │
  │  DataClient (interface)   │                │                                          │
  │  service worker (PWA)     │  HTTPS / JSON  │ Cloud Run: api       (cross-user writes) │
  └───────────────────────────┘ ─────────────► │ Cloud Run: og        (share images, OG)  │
             ▲  push (FCM)                     │ Cloud Functions: jobs (triggers, cron)   │
-            └──────────────────────────────── │ Cloud Scheduler, Cloud Tasks, FCM, email │
+            └──────────────────────────────── │ Cloud Scheduler, Cloud Tasks, FCM        │
                                               │ Firebase Hosting (8bitwcs.com)           │
                                               └──────────────────────────────────────────┘
 ```
@@ -44,10 +44,10 @@ packages/shared/     types.ts, schemas.ts (zod), sm2.ts, scoring.ts, backoff.ts,
 services/api/        Cloud Run, Hono + firebase-admin, TS
 services/og/         Cloud Run, satori + resvg: share cards, OG pages
 services/jobs/       Cloud Functions 2nd gen: Firestore triggers and scheduled jobs
-infra/               Terraform: envs/dev, envs/prod, modules/*
+infra/               Terraform: one root for project claude-code-484803, modules/*
 firebase/            firestore.rules, firestore.indexes.json, storage.rules, firebase.json
 scripts/seed/        seeds the emulator and dev: the curriculum becomes starter drills and circuits
-.github/workflows/   ci.yml (lint, typecheck, test, rules tests), deploy-dev.yml, deploy-prod.yml
+.github/workflows/   ci.yml (lint, typecheck, test, rules tests), deploy.yml
 ```
 
 The old lesson game (`DanceGame.tsx`, the `steps/` folder, `screens/`) is deleted once WS-FE lands. It stays in git history, and `src/content/curriculum.ts` moves to `scripts/seed/`.
@@ -59,7 +59,7 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | Path | Who writes | Fields (main ones) |
 |---|---|---|
 | `users/{uid}` | owner | `handle`, `displayName`, `role` (lead/follow/both), `sprite` {skin, hair, hairLong, top}, `catchphrase` (≤40), `studio` {room}, `homeScene` (e.g. `dc`), `createdAt` |
-| `users/{uid}/private/settings` | owner | `email`, `pushTokens[]`, `reminders` {push, email, days[], time, tz}, `locationConsent` |
+| `users/{uid}/private/settings` | owner | `email`, `pushTokens[]`, `reminders` {push, days[], time, tz}, `locationConsent` |
 | `users/{uid}/private/reminderState` | jobs only | `gapDays`, `nextAt`, `stopped`, `lastOpenAt` |
 | `users/{uid}/public/stats` | jobs only | `days28`, `minutes28`, `updatedAt` (feeds leaderboards) |
 | `handles/{handle}` | api only | `uid` (unique handle → uid, used by links and QR codes) |
@@ -128,10 +128,10 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 - **Done when:** every route renders its shell against the fake client, and CI is green.
 
 **WS-INFRA Terraform and CI/CD.**
-- **Owns:** dev and prod GCP projects, enabled APIs, the Firebase project and web app, Firestore (native mode) with TTL policies, Artifact Registry, the Cloud Run services (api, og), Cloud Functions, Scheduler jobs, Secret Manager (email provider key), Hosting with the `8bitwcs.com` custom domain, service accounts with least privilege, and Workload Identity Federation for GitHub Actions.
-- **Also:** deploy workflows (dev on merge to main, prod on tag), preview channels for PRs, and a billing budget alert.
+- **Owns:** everything in the one GCP project `claude-code-484803` (no separate dev and prod for now; local work uses the Firebase emulator): enabled APIs, the Firebase project and web app, Firestore (native mode) with TTL policies, Artifact Registry, the Cloud Run services (api, og), Cloud Functions, Scheduler jobs, Secret Manager, Hosting with the `8bitwcs.com` custom domain, service accounts with least privilege, and Workload Identity Federation for GitHub Actions.
+- **Also:** a deploy workflow (on merge to main), Hosting preview channels for PRs, and a billing budget alert. Terraform must import, never recreate, anything already in the project (the OAuth branding is already set up there).
 - **Depends on:** nothing. It can start at once.
-- **Done when:** `terraform apply` on dev from a clean project gives working URLs, and a hello-world api and og deploy from CI.
+- **Done when:** `terraform plan` shows only additions on the existing project, `apply` gives working URLs, and a hello-world api and og deploy from CI.
 
 ### Wave 1: in parallel once Wave 0 is done
 
@@ -161,7 +161,7 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 ### Wave 2: features, in parallel once Wave 1's pieces they use are done
 
 **WS-ONBOARD Onboarding and sharing (S1–S8, S13).**
-- **Owns:** the landing page from `/u/:handle`, the character maker, catchphrase, starter studio and one shared item, sign-in (Google, Apple, email link; anonymous auth first, then linked on save), the first-visit studio tour, the content view, the dance card with its QR code (`qrcode` lib) and native share sheet (`navigator.share` with the image file), the scan screen (`BarcodeDetector`, falling back to the `zxing` wasm library), and the "My code" full-screen view.
+- **Owns:** the landing page from `/u/:handle`, the character maker, catchphrase, starter studio and one shared item, sign-in (Google and email link; anonymous auth first, then linked on save. Apple is on the backlog), the first-visit studio tour, the content view, the dance card with its QR code (`qrcode` lib) and native share sheet (`navigator.share` with the image file), the scan screen (`BarcodeDetector`, falling back to the `zxing` wasm library), and the "My code" full-screen view.
 - **Depends on:** WS-PIXEL, WS-BE-CORE, WS-INT (content view) and WS-OG (card image).
 - **Done when:** a new phone goes from a scanned link to a dance card in about 2 minutes, with the friendship made on both sides. The journey events are tracked.
 
@@ -198,9 +198,8 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 - **Done when:** scoring has unit tests and the boards update within an hour.
 
 **WS-REMIND Reminders (S25).**
-- **Owns:** the settings screen (push, email, days, time). A scheduled job runs every 15 minutes and finds users whose `nextAt` has passed. It writes the message from something new in their world (a friend's new item, a poke, an event tonight) and never from a missed day. It sends by FCM and by email (Resend or SendGrid; the key lives in Secret Manager).
+- **Owns:** the settings screen (push on or off, days, time; email and SMS shown as coming later). A scheduled job runs every 15 minutes and finds users whose `nextAt` has passed. It writes the message from something new in their world (a friend's new item, a poke, an event tonight) and never from a missed day. It sends by FCM push only in V1 (email is on the backlog).
 - **Backoff:** if there's no app open since the last reminder, the gap doubles (1, 2, 4, 8, 16 days) and then reminders stop. A trigger on `lastOpenAt` resets it.
-- **Also:** an unsubscribe link in every email.
 - **Depends on:** WS-PWA and WS-INFRA.
 - **Done when:** the backoff has unit tests, and an end-to-end test with a fake clock shows the schedule.
 
@@ -228,10 +227,10 @@ At most 4–5 agents run at once. Each works on its own branch (`ws/<name>`) and
 
 > You are building **WS-X** of 8 Bit WCS. Read `PLAN.md`, `TECH_DESIGN.md` (sections 1–5 and WS-X) and the canvas screens S… . Work only inside: [paths]. Code only against the contracts. If you need a contract change, stop and describe it instead of making it. Use the Firebase emulator, never live projects. Done means: [WS-X done criteria], tests pass, `npm run lint && npm run typecheck && npm test` is green, and a short README section. Open a PR to `integration` with screenshots for UI work.
 
-## 9. Decisions I need from you before Wave 0
+## 9. Decisions made
 
-1. **GCP:** which billing account, and the project names for dev and prod (e.g. `bitwcs-dev`, `bitwcs-prod`)?
-2. **Hosting move:** OK to move `8bitwcs.com` from GitHub Pages to Firebase Hosting? The DNS change is yours to make.
-3. **Apple sign-in** needs an Apple Developer account ($99 a year). Do we include it in V1, or ship with Google and email only?
-4. **Email provider** for reminders: Resend or SendGrid?
-5. **Real names:** coaches, Boogie, and the seed people in the DC scene. Real names with their OK, or stand-ins?
+1. **GCP:** everything in the one existing project, `claude-code-484803`.
+2. **Hosting:** move `8bitwcs.com` from GitHub Pages to Firebase Hosting. You change the DNS when WS-INFRA gives the records.
+3. **Apple sign-in:** not in V1; on the backlog (`BACKLOG.md`).
+4. **Email reminders and an email provider:** not in V1; on the backlog. Reminders are push only.
+5. **Names:** stand-ins for now: **Coach Rio** (lead coach), **Coach Wren** (follow coach), **Bop Night** (the local weekly dance), and made-up townspeople. All names come from seed data in `scripts/seed/`, so swapping in real names later (with permission) is a data change, not a code change.
