@@ -28,9 +28,11 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "^26.6.6",
+    "@types/pngjs": "^6.0.5",
     "@vitest/coverage-v8": "^5.1.2",
     "firebase-tools": "^15.39.0",
     "oxlint": "^1.94.0",
+    "pngjs": "^7.0.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

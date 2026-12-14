@@ -17,10 +17,74 @@ npm run size         # gzipped first-load JS from dist/index.html; fails over 25
 npm run e2e          # Playwright: builds, serves with vite preview, visits every route at 390×844
 ```
 
-- **Data.** Screens use the hooks in `apps/web/src/data/hooks.ts`, which wrap the `DataClient` with TanStack Query. `VITE_DATA=fake|firestore` picks the client; only the in-memory fake (the seed world from `packages/shared`) exists so far, so both use it.
+- **Data.** Screens use the hooks in `apps/web/src/data/hooks.ts`, which wrap the `DataClient` with TanStack Query. `VITE_DATA=fake|firestore` picks the client: the in-memory fake (the seed world from `packages/shared`, the default) or the Firestore client (see Back end below).
 - **Layout.** `src/app/` has the routes (every route in `TECH_DESIGN.md` section 5), layouts, tab bar and error pages; `src/features/<area>/` has one screen per route; design tokens are in `src/styles/tokens.css`. Fonts (Pixelify Sans, Figtree) are self-hosted from `@fontsource`.
 - **E2E.** `npm run e2e` checks that each route returns 200 and renders its `screen-*` test id with zero console errors and 44×44 tap targets, and saves a screenshot to `e2e/screenshots/` (gitignored). It needs Chromium for `@playwright/test` 1.63.0 (`npx playwright install chromium` once, if your machine doesn't have it).
 - **CI.** `.github/workflows/ci.yml` runs all of the above on every push and pull request.
+
+## Back end
+
+`services/api` (Hono + firebase-admin on Cloud Run), `firebase/firestore.rules` and the Firestore client in `apps/web/src/data/firestore.ts`. Local work uses the Firebase Emulator Suite (Auth on 9099, Firestore on 8085, project `demo-8bitwcs`, which never touches a live project). It needs Java 21+; `firebase-tools` is a dev dependency.
+
+```bash
+npm run emulators      # Auth + Firestore emulators (leave running)
+npm run seed           # load the SEED world, its Auth users and the starter drills into them
+npm run test:rules     # security rules tests (needs the emulator running)
+npm run test:api       # api tests with coverage (needs the emulators; fails under 80% lines)
+npm run test:emulator  # starts the emulators, runs test:rules, test:api and seed, stops them
+```
+
+Plain `npm test` needs no emulator: the emulator suites (`*.emu.test.ts`) skip themselves when `FIRESTORE_EMULATOR_HOST` is unset.
+
+- **API.** Every route but `/healthz` and `GET /u/:handle` needs a Firebase ID token (`Authorization: Bearer`). Errors always have the shared `ApiError` shape. Bodies are checked with the shared zod schemas (400 `bad_request` with `details`). A per-uid token bucket (per IP on public routes) answers 429 `rate_limited`. Each request writes one JSON log line with Cloud Logging's `severity` and `httpRequest` fields. `createApp({ db, auth, unfurl, rateLimit, log, now })` takes its dependencies, so tests run it against the emulator; in production they default to firebase-admin with Application Default Credentials.
+- **Built:** `GET /u/:handle` (public fields only), `POST /handles/claim` (a transaction on `handles/{handle}`; changing handle frees the old one), `POST /friends` (one `friendships/{a_b}` per pair, idempotent; `code` is the handle in any case, with or without `@`, or a `/u/` link; blocked pairs get 403), `POST /places`, `POST /reports` (with `block`, also blocks and ends the friendship), `POST /push/register` (deduped, newest 10) and `POST /unfurl` (WS-INT). `/checkins`, `/nearby` and `/pokes` answer 501 until Wave 2.
+- **Rules** (`firebase/firestore.rules`, tests in `firebase/test/`): signed-out callers get nothing. Owners write their profile (exact fields and types, catchphrase up to 40, the handle must be theirs in `handles/` and never changes), settings, library, drills and sessions, and their own items and circuits. Friends read each other's profiles, `friends` items and published circuits. Anyone signed in reads `public` items, events, leaderboards and public stats. Friendships, handles, stats, reminder state, leaderboards, days, places, check-ins, nearby, pokes, reports, blocks and the unfurl cache are written only by the api and jobs.
+- **Web client.** `VITE_DATA=firestore` loads `firestore.ts` (and Firebase) with a dynamic import, so the default build stays small. It reads Firestore directly, writes your own documents directly and sends cross-user writes to the api (`VITE_API_URL`, default `/api`) with your ID token. Firebase config comes from `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID` and `VITE_FIREBASE_STORAGE_BUCKET`; `VITE_USE_EMULATORS=1` points it at the local emulators instead. Seeded users sign in as `<handle>@example.test` with password `password`.
+- **Indexes** are in `firebase/firestore.indexes.json`, with TTL field overrides on `nearby.expiresAt` and `people.expiresAt` that match Terraform.
+
+## PWA and push
+
+The app installs to the home screen and works offline. The code is in `apps/web/src/pwa/`; `vite-plugin-pwa` (injectManifest) builds `src/pwa/sw.ts` into `dist/sw.js` and writes `dist/manifest.webmanifest`.
+
+- **Manifest and icons.** "8 Bit WCS", standalone, `#0b0b0d`, with 192 and 512 px icons, a 512 px maskable icon and a 180 px apple-touch-icon. They are pixel art drawn by `node scripts/icons/make-icons.mjs` into `apps/web/public/icons/`. The PNGs are committed, so rerun the script only after changing the design.
+- **Offline.** The service worker precaches the app shell (JS, CSS, `index.html`, `offline.html`, icons). Every app route in `TECH_DESIGN.md` section 5 (listed in `src/pwa/navigation.ts`) is served from that shell, online or offline. Any other navigation goes to the network and falls back to the pixel `offline.html`. Fonts are cached at runtime (cache first) and images too (stale while revalidate).
+- **Updates.** `registerType: 'prompt'`. When a new worker is waiting, an "Update available" toast appears. Tapping it sends `SKIP_WAITING` and reloads into the new version. Open pages check for a new version every hour. The build id is in `<html data-build>` and `<meta name="build-id">`; it comes from `VITE_BUILD_ID`, else the git commit.
+- **Install card.** It captures `beforeinstallprompt` and, from the second visit on, shows a dismissible "Add to home screen" card on Home, Train and Ranks. It never appears in onboarding or on `/u/:handle`. On iOS Safari the card shows Share → "Add to Home Screen" instead. A dismissal is remembered in localStorage (`8bit.install.dismissed`).
+- **Push (FCM web).** The service worker shows data-only FCM messages (`{title, body, url, tag}`). On `notificationclick` it focuses or opens `url`, which must be same-origin; anything else falls back to `/`. `enablePush()` in `src/pwa/push.ts` runs only when the Reminders push toggle is switched on. It asks for Notification permission, gets an FCM token with `VITE_FIREBASE_VAPID_KEY` against the app's own service worker, and saves the token with `registerPush` through `useRegisterPush`. Firebase is loaded with `import()` (about 16 kB gz, outside the first-load budget).
+- **Config.** Push needs these at build time: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` and `VITE_FIREBASE_VAPID_KEY`. `VITE_FIREBASE_AUTH_DOMAIN` and `VITE_FIREBASE_STORAGE_BUCKET` are optional. They come from `terraform output web_app_config`. The VAPID key is in Firebase console → Project settings → Cloud Messaging → Web Push certificates. If any required value is missing, push is off: the toggle says so and no permission is asked. The deploy workflow's `npm run build -w apps/web` step still needs these passed in as repository variables.
+- **Tests.** Unit tests are `apps/web/test/pwa-*.test.ts(x)` (install logic, push flow with mocks, navigation allowlist, notification routing, the Reminders toggle). `e2e/pwa.spec.ts` covers the manifest and icon sizes, the SW controlling the page, offline reloads of `/` and `/ranks`, the offline page for unknown paths, and the update flow (it builds versions A and B into its own served dir). It also covers the install card and checks that no notification permission is requested on any route. The Lighthouse installability result is in `docs/pwa/lighthouse.json` (Lighthouse 11, the last release with those audits).
+
+### Device push test (once Firebase is applied) **[device]**
+
+Build and deploy with the `VITE_FIREBASE_*` variables set. Then, for each phone:
+
+**Android (Chrome)**
+1. Open https://8bitwcs.com, finish onboarding, and add it to the home screen (from the install card or Chrome's menu → Install app).
+2. Open the installed app → Reminders (`/settings/reminders`) → turn on **Push notifications** → Allow.
+3. Get the token. `POST /push/register` saved it to `users/{uid}/private/settings.pushTokens` in Firestore (the last entry); copy it from the Firebase console.
+4. Send a data-only test message (replace `TOKEN`; this uses your gcloud login):
+   ```bash
+   curl -X POST "https://fcm.googleapis.com/v1/projects/claude-code-484803/messages:send" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+     -d '{"message":{"token":"TOKEN","data":{"title":"Maya added a video","body":"Sugar push stretch","url":"/s/u_maya"}}}'
+   ```
+5. Pass if the notification appears with the 8 Bit WCS icon with the app closed, and again with it open in the background. Tapping it must open or focus the app on Maya's studio.
+
+**iPhone (iOS 16.4 or later)**
+1. In Safari, open https://8bitwcs.com → Share → **Add to Home Screen**, and open the app from the home screen. Push only works there; in a Safari tab the toggle explains this instead of asking.
+2. Reminders → turn on **Push notifications** → Allow.
+3. Send the same message as step 4 above with the iPhone's token (the newest entry in `pushTokens`).
+4. Pass if it appears on the lock screen and tapping it opens the app on `/s/u_maya`.
+
+Record what you saw (and screenshots) in the gate report.
+## Media
+
+Items are links, not uploads (YouTube, Spotify, Apple Music, Instagram, any page).
+
+- **`POST /unfurl`** (`services/api/src/unfurl/`) turns a link into the shared `UnfurlResult`: oEmbed for YouTube (videos and shorts, embedded from `youtube-nocookie.com`) and Spotify (track, album, playlist, episode), Open Graph for Apple Music, Instagram (link out only, "Instagram post" when the page is behind a login wall) and any other page (`og:title`, then `<title>`, then the hostname). Results are cached in `unfurlCache/{sha256(url)}` for 7 days, keyed after stripping `utm_*`, `si`, `fbclid` and similar.
+- **SSRF guard.** Every outbound fetch is http(s) on port 80/443 only, refuses localhost, private, link-local, CGNAT, IPv6 loopback/ULA/link-local and IPv4-mapped addresses in any encoding, resolves DNS and checks every address, follows at most 5 redirects by hand (re-checking each hop), caps bodies at 2 MB and times out after 5 s. In production the socket's own DNS lookup is pinned to vetted addresses (`createPinnedFetch`), so DNS rebinding can't slip through.
+- **Player.** `apps/web/src/media/`: `<MediaPlayer item />` (sandboxed, lazy iframes for YouTube, Spotify and Apple Music; a link-out card for Instagram; text for notes and drills) and `<PracticeTrack bpm />` (the synthesised groove at 80–120 BPM). `/dev/media` shows one of each.
+- **Tests.** `services/api/test/unfurl/` runs on recorded fixtures with a mock fetch and DNS, no network. `e2e/media.spec.ts` intercepts the embed hosts with `page.route` and serves a stub page, so it passes with the network blocked.
 
 ## The old lesson game
 

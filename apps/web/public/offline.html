@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+    <title>Offline · 8 Bit WCS</title>
+    <!-- Shown by the service worker for pages it has no copy of while offline.
+         Self-contained: no fonts, scripts or styles from the network. -->
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; min-height: 100%; background: #0b0b0d; color: #f5f0e6; }
+      body {
+        display: flex; align-items: center; justify-content: center; min-height: 100dvh;
+        padding: 24px; box-sizing: border-box;
+        font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      main {
+        max-width: 360px; width: 100%; padding: 24px 20px; box-sizing: border-box; text-align: center;
+        background: #18181d; border: 2px solid #3b3b45; border-radius: 6px; box-shadow: 0 4px 0 #000;
+      }
+      img { image-rendering: pixelated; display: block; margin: 0 auto 16px; }
+      h1 { margin: 0 0 8px; font: 700 26px/1.1 ui-monospace, 'Courier New', monospace; letter-spacing: 1px; color: #ffc94a; }
+      p { margin: 0 0 20px; color: #b2b2bd; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 54px; min-width: 44px;
+        padding: 0 24px; box-sizing: border-box; border: 2px solid #1a1408; border-radius: 6px;
+        background: #ffc94a; color: #1a1408; box-shadow: 0 4px 0 #a87a14;
+        font: 700 20px/1 ui-monospace, 'Courier New', monospace; text-decoration: none; cursor: pointer;
+      }
+      .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a87a14; }
+      .btn:focus-visible, a:focus-visible { outline: 3px solid #ffc94a; outline-offset: 2px; }
+      .home { display: inline-block; margin-top: 16px; padding: 12px; color: #f5f0e6; }
+    </style>
+  </head>
+  <body>
+    <main data-testid="offline-page">
+      <img src="/icons/icon-192.png" alt="" width="96" height="96" />
+      <h1>You’re offline</h1>
+      <p>This page needs the internet. Your studio and drills still work: head home, or try again when you’re back online.</p>
+      <button class="btn" type="button" onclick="location.reload()">Try again</button>
+      <br />
+      <a class="home" href="/">Go to your home</a>
+    </main>
+  </body>
+</html>

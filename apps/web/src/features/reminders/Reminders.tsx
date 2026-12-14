@@ -1,12 +1,37 @@
 import { Weekday } from '@8bit/shared'
+import { useState } from 'react'
 import { useSaveSettings, useSettings } from '../../data/hooks.ts'
+import { pushErrorMessage } from '../../pwa/push.ts'
+import { useEnablePush } from '../../pwa/usePush.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 
 /** S25. Reminders: push on or off, days, time. Email and text come later. */
 export function Reminders() {
   const settings = useSettings()
   const save = useSaveSettings()
+  const enablePush = useEnablePush()
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushNote, setPushNote] = useState<string | null>(null)
   const r = settings.data?.reminders
+
+  // Turning push on is the only place the app asks for notification permission.
+  const togglePush = async (on: boolean) => {
+    if (!r) return
+    setPushNote(null)
+    if (!on) {
+      save.mutate({ reminders: { ...r, push: false } })
+      return
+    }
+    setPushBusy(true)
+    const res = await enablePush()
+    setPushBusy(false)
+    if ('error' in res) {
+      setPushNote(pushErrorMessage(res.error))
+      return
+    }
+    save.mutate({ reminders: { ...r, push: true } })
+  }
+
   return (
     <Screen name="reminders" title="Reminders" back="/">
       <p className="muted">A gentle nudge when something new is waiting. If you don’t open the app, they get rarer, then stop.</p>
@@ -18,9 +43,16 @@ export function Reminders() {
             <input
               type="checkbox"
               checked={r.push}
-              onChange={(e) => save.mutate({ reminders: { ...r, push: e.target.checked } })}
+              disabled={pushBusy}
+              aria-describedby={pushNote ? 'push-note' : undefined}
+              onChange={(e) => void togglePush(e.target.checked)}
             />
           </label>
+          {pushNote && (
+            <p id="push-note" className="muted" role="status" data-testid="push-note">
+              {pushNote}
+            </p>
+          )}
           <label className="toggle muted">
             <span>Email (coming later)</span>
             <input type="checkbox" disabled />

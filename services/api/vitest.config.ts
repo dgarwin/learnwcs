@@ -12,8 +12,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // server.ts only starts the listener; unfurl belongs to WS-INT.
-      exclude: ['src/server.ts', 'src/unfurl/**'],
+      // server.ts only starts the listener.
+      exclude: ['src/server.ts'],
       reporter: ['text-summary', 'text'],
       reportsDirectory: '../../node_modules/.cache/api-coverage',
       thresholds: { lines: 80 },

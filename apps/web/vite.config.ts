@@ -1,9 +1,63 @@
 import react from '@vitejs/plugin-react'
+import { execSync } from 'node:child_process'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+
+// The build id shown in <html data-build> and <meta name="build-id">: VITE_BUILD_ID
+// if set (CI, the update e2e test), else the git commit, else "dev".
+function buildId() {
+  if (process.env.VITE_BUILD_ID) return process.env.VITE_BUILD_ID
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'dev'
+  } catch {
+    return 'dev'
+  }
+}
+process.env.VITE_BUILD_ID = buildId()
 
 // A normal multi-file build into apps/web/dist. index.html is the entry.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // PWA: manifest, icons, and the service worker in src/pwa/sw.ts (precache,
+    // offline, runtime caches, FCM push). registerType 'prompt': a new version
+    // waits until the user taps "Update available" (src/pwa/UpdateToast.tsx).
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src/pwa',
+      filename: 'sw.ts',
+      registerType: 'prompt',
+      injectRegister: false,
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
+      manifest: {
+        id: '/',
+        name: '8 Bit WCS',
+        short_name: '8 Bit WCS',
+        description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a minute a day.',
+        lang: 'en',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: '#0b0b0d',
+        background_color: '#0b0b0d',
+        categories: ['education', 'entertainment', 'social'],
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      injectManifest: {
+        // The app shell: code, styles and the pages (plus, added by the plugin,
+        // the manifest, its icons and includeAssets). Fonts and other images are
+        // cached at runtime instead (see sw.ts).
+        globPatterns: ['**/*.{js,css,html}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

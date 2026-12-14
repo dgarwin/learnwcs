@@ -17,11 +17,12 @@ import { placeRoutes } from './routes/places.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
+import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
 
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -37,6 +38,8 @@ export function createApp(input: DepsInput | string = {}) {
     log: opts.log ?? jsonLog,
     rateLimit: opts.rateLimit ?? { capacity: 60, refillPerSec: 1 },
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
+    // The unfurl cache reaches Firestore only when used, through the same lazy db.
+    unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
   }
   const limiter = new RateLimiter(deps.rateLimit)
   const limited = rateLimit(limiter)
@@ -61,6 +64,8 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', placeRoutes)
   app.route('/', reportRoutes)
   app.route('/', pushRoutes)
+  // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
+  app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)
 
   for (const r of API_ROUTES) {
     if (BUILT.has(r.path)) continue
