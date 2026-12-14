@@ -11,10 +11,18 @@
   },
   "dependencies": {
     "@8bit/shared": "*",
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
     "@hono/node-server": "^2.1.11",
-    "hono": "^4"
+    "@resvg/resvg-js": "^2.6.2",
+    "firebase-admin": "^14.6.0",
+    "hono": "^4",
+    "qrcode": "^1.5.4",
+    "satori": "^0.65.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@types/qrcode": "^1.5.6",
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0"
   }
 }
