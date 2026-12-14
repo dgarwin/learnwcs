@@ -1,0 +1,16 @@
+# Used by BuildKit for services/*/Dockerfile (context is the repo root).
+**/node_modules
+**/dist
+**/dist-ssr
+**/.vite
+**/coverage
+.git
+.github
+.claude
+infra
+firebase
+docs
+*.log
+**/*.local
+**/.env
+**/.env.*
