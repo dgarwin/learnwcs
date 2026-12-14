@@ -2,26 +2,31 @@
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: five parts (Dance Fundamentals, Partner Dance Fundamentals, Our First Patterns, West Coast Swing Footwork, Using Your Arms), built on the same seven lesson stages. Parts 1 and 2 split the first set of stages in two: on your own, then with a partner. The partner games are done on the floor, not on the screen.
 
-## Run it
+## Web app
+
+The new app (see `PLAN.md` and `TECH_DESIGN.md`) lives in `apps/web`: React 19, Vite, react-router and TanStack Query, in an npm-workspaces monorepo with `packages/shared` (contracts) and `services/api`.
 
 ```bash
-npm install
-npm run dev
+npm ci
+npm run dev          # Vite dev server for apps/web (http://localhost:5173)
+npm run lint         # oxlint, warnings fail
+npm run typecheck    # tsc in every workspace, plus e2e/
+npm test             # vitest: shared, api and web (router and tab bar tests run in happy-dom)
+npm run build        # apps/web/dist
+npm run size         # gzipped first-load JS from dist/index.html; fails over 250 kB
+npm run e2e          # Playwright: builds, serves with vite preview, visits every route at 390×844
 ```
 
-`npm run dev` opens `app.html`. `npm run build` makes one self-contained HTML file (see Deploy).
+- **Data.** Screens use the hooks in `apps/web/src/data/hooks.ts`, which wrap the `DataClient` with TanStack Query. `VITE_DATA=fake|firestore` picks the client; only the in-memory fake (the seed world from `packages/shared`) exists so far, so both use it.
+- **Layout.** `src/app/` has the routes (every route in `TECH_DESIGN.md` section 5), layouts, tab bar and error pages; `src/features/<area>/` has one screen per route; design tokens are in `src/styles/tokens.css`. Fonts (Pixelify Sans, Figtree) are self-hosted from `@fontsource`.
+- **E2E.** `npm run e2e` checks that each route returns 200 and renders its `screen-*` test id with zero console errors and 44×44 tap targets, and saves a screenshot to `e2e/screenshots/` (gitignored). It needs Chromium for `@playwright/test` 1.63.0 (`npx playwright install chromium` once, if your machine doesn't have it).
+- **CI.** `.github/workflows/ci.yml` runs all of the above on every push and pull request.
 
-## Deploy
+## The old lesson game
 
-The site is at https://dgarwin.github.io/learnwcs/.
+The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.
 
-`npm run build` inlines the whole app into one HTML file and copies it to `./index.html` at the repository root. **That file is committed**, so GitHub Pages works when it serves the branch root directly ("Deploy from a branch"). Rebuild and commit `index.html` whenever the source changes.
-
-`.github/workflows/pages.yml` publishes the same file if Pages is set to "GitHub Actions" instead. Either setting serves the same page.
-
-The page you edit is `app.html`; `index.html` is generated.
-
-## What is in it
+### What is in it
 
 Game-first. After you pick Leader or Follower once, the app opens on your current week's **dance game**: a small top-down pixel game (240×160, like a handheld) of one social dance in seven moments. Everything is drawn in code in `src/steps/DanceGame.tsx`.
 
@@ -38,7 +43,7 @@ The music is synthesised in the browser (a swung 12-bar blues), so there are no 
 
 An earlier version had a Play tab of tapping and slot-simulator games and a Words tab. They were removed to focus on Learn and are in the git history.
 
-## Code map
+### Code map (in git history)
 
 - `src/content/curriculum.ts`: the curriculum as data. The structure is the doc's; the wording is rewritten for learners.
 - `src/content/lesson.ts`: builds a stage's steps. One builder serves all four weeks.
@@ -46,7 +51,7 @@ An earlier version had a Play tab of tapping and slot-simulator games and a Word
 - `src/audio/engine.ts`: Web Audio groove with lookahead scheduling.
 - `src/steps/`: one component per step type. `src/screens/Runner.tsx` plays a stage's steps in order; `src/screens/Menu.tsx` is the ☰ menu.
 
-## Saved progress, and accounts later
+### Saved progress, and accounts later
 
 Progress (role, completed stages, chosen words, mute, and the step you are on) is saved in the browser's localStorage, so a refresh returns you to where you were. It stays on that one device and browser. To add accounts, write another `ProgressStore` backed by an API and keyed to a user, and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface. "Start over" in the ☰ menu erases saved progress.
 
