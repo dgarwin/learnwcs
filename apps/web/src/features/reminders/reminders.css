@@ -1,0 +1,212 @@
+/* S25 Reminders (Reminders.dc.html). Tokens only; every control is at least 44×44. */
+.rm-preview {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  background: var(--chalk);
+  color: #111114;
+}
+.rm-preview-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-lg);
+  background: var(--floor);
+  color: var(--gold);
+  font: 700 12px/1 var(--font-head);
+}
+.rm-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rm-caption {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rm-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.rm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.rm-row:last-child {
+  border-bottom: none;
+}
+.rm-row-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+}
+.rm-row-text span {
+  font-size: 13px;
+}
+.rm-row.is-off .rm-row-text {
+  color: var(--dim);
+}
+.rm-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.rm-switch:disabled {
+  cursor: default;
+}
+.rm-track {
+  display: flex;
+  justify-content: flex-start;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--line);
+}
+.rm-knob {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--muted);
+}
+.rm-switch[aria-checked='true'] .rm-track {
+  justify-content: flex-end;
+  background: var(--teal);
+}
+.rm-switch[aria-checked='true'] .rm-knob {
+  background: var(--floor);
+}
+.rm-switch:disabled .rm-track {
+  background: var(--line-soft);
+}
+.rm-switch:disabled .rm-knob {
+  background: var(--line);
+}
+.rm-switch:focus-visible,
+.rm-day:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.rm-when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.rm-h {
+  margin: 0;
+  font: 600 15px/1.3 var(--font-body);
+}
+.rm-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.rm-day {
+  min-width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--chalk);
+  font: 700 15px/1 var(--font-body);
+  cursor: pointer;
+}
+.rm-day[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
+.rm-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-weight: 700;
+}
+.rm-field > label {
+  min-width: 82px;
+}
+.rm-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--chalk);
+  font: 700 16px/1.2 var(--font-body);
+}
+.rm-input:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+.rm-device {
+  justify-content: flex-start;
+  font-size: 14px;
+  text-align: left;
+}
+.rm-saved {
+  min-height: 18px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rm-backoff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line-soft);
+}
+.rm-backoff p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.rm-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 30px;
+}
+.rm-bars span {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.rm-bars em {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--muted);
+}
+.rm-backoff .rm-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}

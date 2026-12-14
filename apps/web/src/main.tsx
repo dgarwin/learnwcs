@@ -11,6 +11,7 @@ import { RouterProvider } from 'react-router/dom'
 import { provideState } from './analytics/analytics.ts'
 import { startAnalytics } from './analytics/setup.ts'
 import { AppErrorBoundary } from './app/AppErrorBoundary.tsx'
+import { startOpenedSignal } from './app/opened.ts'
 import { Providers } from './app/Providers.tsx'
 import { PwaMount } from './app/PwaMount.tsx'
 import { createAppRouter } from './app/routes.tsx'
@@ -18,6 +19,7 @@ import { createAppRouter } from './app/routes.tsx'
 const router = createAppRouter()
 provideState('route', () => router.state.location.pathname)
 startAnalytics()
+startOpenedSignal()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

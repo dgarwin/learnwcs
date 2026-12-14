@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // E2E for the web app: builds it, serves the build with `vite preview`, and
 // drives Chromium at the design size (390×844). Run with `npm run e2e`.
+// PW_PORT lets agents running previews side by side each use their own port.
 const PORT = Number(process.env.PW_PORT ?? 4173)
 
 export default defineConfig({

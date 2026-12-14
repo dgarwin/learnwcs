@@ -3,7 +3,7 @@
 // unique, friendships are two-sided and idempotent, one poke per friend per
 // day, nearby stores a geohash only).
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, checkinId, friendshipId, geohash, scoring, sm2,
+  AddFriendReq as AddFriendReqSchema, SEED, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, scoring, sm2,
 } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, CircuitDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
@@ -453,8 +453,17 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait(structuredClone(db.settings[uid] ?? defaultSettings()))
     },
     async saveSettings(patch: Partial<SettingsDoc>) {
-      const next = { ...(db.settings[uid] ?? defaultSettings()), ...patch }
+      const before = db.settings[uid]
+      const parsed = SettingsDocSchema.safeParse({ ...(before ?? defaultSettings()), ...patch })
+      if (!parsed.success) throw new DataError('bad_request', parsed.error.issues[0]?.message ?? 'invalid settings')
+      const next = parsed.data
       db.settings[uid] = next
+      // Like the jobs trigger: turning push on, or changing when, starts a fresh gentle schedule.
+      const b = before?.reminders
+      const r = next.reminders
+      if (r.push && (!b || !b.push || b.time !== r.time || b.tz !== r.tz || b.days.join() !== r.days.join())) {
+        db.reminderState[uid] = { ...backoff.onAppOpen(now()), lastOpenAt: db.reminderState[uid]?.lastOpenAt ?? iso() }
+      }
       return wait(structuredClone(next))
     },
     async registerPush(token) {
