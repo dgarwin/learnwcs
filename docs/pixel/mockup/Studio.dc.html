@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; line-height: 0">
+<svg viewBox="0 0 240 150" width="100%" shape-rendering="crispEdges" aria-hidden="true" style="display: block">
+<rect x="0" y="0" width="240" height="72" fill="{{wall}}"></rect>
+<rect x="0" y="58" width="240" height="2" fill="#000000" fill-opacity="0.18"></rect>
+<rect x="0" y="5" width="240" height="1" fill="#000000" fill-opacity="0.45"></rect>
+<path d="{{lightsA}}" fill="#ffc94a"></path>
+<path d="{{lightsB}}" fill="#3fd6c4"></path>
+<path d="{{lightsC}}" fill="#ff7a66"></path>
+<rect x="18" y="16" width="26" height="34" fill="{{accent}}"></rect>
+<rect x="21" y="19" width="20" height="11" fill="#0b0b0d"></rect>
+<rect x="27" y="21" width="8" height="7" fill="{{accent}}"></rect>
+<rect x="21" y="33" width="20" height="2" fill="#f5f0e6"></rect>
+<rect x="21" y="37" width="14" height="2" fill="#f5f0e6"></rect>
+<rect x="21" y="41" width="17" height="2" fill="#f5f0e6"></rect>
+<rect x="0" y="70" width="240" height="3" fill="#1a1420"></rect>
+<rect x="0" y="73" width="240" height="77" fill="{{floor}}"></rect>
+<path d="M0 84h240v1H0zM0 96h240v1H0zM0 108h240v1H0zM0 120h240v1H0zM0 132h240v1H0zM0 144h240v1H0zM40 73h1v11h-1zM130 73h1v11h-1zM80 85h1v11h-1zM190 85h1v11h-1zM20 97h1v11h-1zM150 97h1v11h-1zM100 109h1v11h-1zM210 109h1v11h-1zM60 121h1v11h-1zM170 121h1v11h-1zM30 133h1v11h-1zM120 133h1v11h-1z" fill="#000000" fill-opacity="0.22"></path>
+<g opacity="{{vOp}}">
+<rect x="60" y="54" width="36" height="2" fill="#8d6b47"></rect>
+<rect x="62" y="56" width="32" height="15" fill="#7a5a3a"></rect>
+<rect x="66" y="60" width="24" height="1" fill="#5a3f27"></rect>
+<rect x="74" y="48" width="8" height="6" fill="#2a2a30"></rect>
+<rect x="58" y="22" width="40" height="27" fill="#1d1d22"></rect>
+<rect x="61" y="25" width="34" height="21" fill="#224a52"></rect>
+<path d="M74 30h2v11h-2zM76 31h2v9h-2zM78 32h2v7h-2zM80 33h2v5h-2zM82 34h2v3h-2z" fill="#f5f0e6"></path>
+</g>
+<g opacity="{{sOp}}">
+<rect x="174" y="54" width="46" height="2" fill="#8d6b47"></rect>
+<rect x="176" y="56" width="42" height="15" fill="#7a5a3a"></rect>
+<rect x="180" y="47" width="34" height="7" fill="#2a2a30"></rect>
+<rect x="184" y="45" width="22" height="3" fill="#0b0b0d"></rect>
+<rect x="193" y="45" width="4" height="2" fill="#ffc94a"></rect>
+<rect x="208" y="42" width="2" height="6" fill="#b2b2bd"></rect>
+<path d="M188 30h1v8h-1zM185 37h4v2h-4zM199 25h1v8h-1zM196 32h4v2h-4zM200 25h3v1h-3z" fill="#ffc94a"></path>
+</g>
+<g opacity="{{nOp}}">
+<rect x="28" y="112" width="24" height="17" fill="#f5f0e6"></rect>
+<rect x="28" y="112" width="3" height="17" fill="#ff7a66"></rect>
+<path d="M34 116h15v1H34zM34 120h15v1H34zM34 124h11v1H34z" fill="#8a8a96"></path>
+</g>
+<g opacity="{{dOp}}">
+<rect x="150" y="118" width="68" height="24" fill="#1f6f68"></rect>
+<rect x="150" y="118" width="68" height="2" fill="#3fd6c4"></rect>
+<path d="M160 124h4v6h-4zM170 129h4v6h-4zM184 124h4v6h-4zM194 129h4v6h-4zM206 124h4v6h-4z" fill="#f5f0e6" fill-opacity="0.85"></path>
+</g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"wall":{"editor":"color","default":"#2b2350"},"floor":{"editor":"color","default":"#6b4a32"},"accent":{"editor":"color","default":"#ff7a66"},"video":{"editor":"boolean","default":true},"song":{"editor":"boolean","default":true},"note":{"editor":"boolean","default":true},"drill":{"editor":"boolean","default":true},"$preview":{"width":360,"height":225}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = (v) => (v === false || v === 'false' ? 0 : 1);
+    const parts = ['', '', ''];
+    for (let x = 6, i = 0; x < 240; x += 14, i++) parts[i % 3] += 'M' + x + ' 6h2v2h-2z';
+    return {
+      wall: this.props.wall ?? '#2b2350',
+      floor: this.props.floor ?? '#6b4a32',
+      accent: this.props.accent ?? '#ff7a66',
+      lightsA: parts[0], lightsB: parts[1], lightsC: parts[2],
+      vOp: on(this.props.video), sOp: on(this.props.song), nOp: on(this.props.note), dOp: on(this.props.drill),
+    };
+  }
+}
+</script>
+</body>
+</html>

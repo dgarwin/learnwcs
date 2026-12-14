@@ -59,6 +59,7 @@ export const routes: RouteObject[] = [
           { path: 'settings/reminders', element: <Reminders /> },
         ],
       },
+      { path: 'dev/pixel', lazy: () => import('../features/dev/DevPixel.tsx').then((m) => ({ Component: m.DevPixel })) },
       { path: '*', element: <NotFound /> },
     ],
   },
