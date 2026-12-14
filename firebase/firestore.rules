@@ -232,13 +232,20 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Who is where is only served through the api (GET /nearby).
+    // ---- WS-SOCIAL ----
+    // Check-ins are written by the api (POST /checkins). You and your friends
+    // can get your check-in for a night (the event page's "who's here
+    // tonight"); nobody can list a night's people.
     match /checkins/{eventDay}/people/{uid} {
-      allow read, write: if false;
+      allow get: if isMe(uid) || isFriend(uid);
+      allow list, write: if false;
     }
+    // Who is nearby is only served through the api (GET /nearby): it holds a
+    // geohash cell, never coordinates, and still no client reads it.
     match /nearby/{uid} {
       allow read, write: if false;
     }
+    // ---- end WS-SOCIAL ----
     match /reports/{id} {
       allow read, write: if false;
     }

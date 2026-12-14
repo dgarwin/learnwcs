@@ -21,6 +21,8 @@ import {
   type ProfilePatch, type World, type WorldNode,
 } from './client.ts'
 import { getFirebase } from './firebase.ts'
+import type { EventNight, NightCheckin, SocialExtras } from '../features/social/types.ts'
+import { checkinSlot } from '../features/social/eventTime.ts'
 
 export interface FirestoreClientOptions {
   auth?: Auth
@@ -86,7 +88,7 @@ const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
 
 const EMPTY_STATS = (at: string): StatsDoc => ({ days28: 0, minutes28: 0, updatedAt: at })
 
-export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataClient {
+export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataClient & SocialExtras {
   const fb = opts.auth && opts.db ? { auth: opts.auth, db: opts.db } : getFirebase()
   const auth = opts.auth ?? fb.auth
   const db = opts.db ?? fb.db
@@ -168,7 +170,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     return Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as DayDoc]))
   }
 
-  const client: DataClient = {
+  const client: DataClient & SocialExtras = {
     // ---- me and people ----
     async me() {
       const u = await currentUser()
@@ -405,7 +407,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       return { scope: 'friends', rows: scoring.sortBoard(rows), updatedAt: iso() }
     },
 
-    // ---- social (Wave 2 endpoints: 501 not_implemented until WS-SOCIAL lands) ----
+    // ---- social: writes and nearby go through the api; check-ins are read directly ----
     checkin(req: CheckinReq) {
       return api<CheckinRes>('POST', '/checkins', req)
     },
@@ -417,6 +419,22 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     poke(to, eventId) {
       return api<PokeRes>('POST', '/pokes', eventId ? { to, eventId } : { to })
+    },
+    async eventNight(eventId): Promise<EventNight> {
+      const uid = await myUid()
+      const e = await readOrNull<EventDoc>(doc(db, 'events', eventId))
+      if (!e) return { eventId, day: '', mine: null, friends: [] }
+      const day = checkinSlot(e, now()).day
+      // The rules let me get my own and my friends' check-ins (never list a night).
+      const at = async (who: string): Promise<NightCheckin | null> => {
+        const c = await readOrNull<{ status: NightCheckin['status']; expiresAt: unknown }>(doc(db, 'checkins', `${eventId}_${day}`, 'people', who))
+        if (!c) return null
+        const exp = c.expiresAt as { toMillis?: () => number } | string
+        const ms = typeof exp === 'string' ? Date.parse(exp) : exp?.toMillis?.() ?? 0
+        return ms > now().getTime() ? { uid: who, status: c.status } : null
+      }
+      const [mine, ...friends] = await Promise.all([at(uid), ...(await friendIds(uid)).map(at)])
+      return { eventId, day, mine: mine?.status ?? null, friends: friends.filter((f) => f !== null) }
     },
 
     // ---- settings ----

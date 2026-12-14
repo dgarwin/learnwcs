@@ -11,6 +11,7 @@ import { Ranks } from '../features/ranks/Ranks.tsx'
 import { RanksMe } from '../features/ranks/RanksMe.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
 import { Share } from '../features/share/Share.tsx'
+import { EventAdded } from '../features/social/EventAdded.tsx'
 import { EventScreen } from '../features/social/EventScreen.tsx'
 import { FindOthers } from '../features/social/FindOthers.tsx'
 import { Scan } from '../features/social/Scan.tsx'
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
           { path: 'start', element: <Start /> },
           { path: 'start/:step', element: <Start /> },
           { path: 'scan', element: <Scan /> },
+          { path: 'e/code/:code', element: <EventAdded /> },
           { path: 'train/play', element: <DrillPlay /> },
           { path: 'map/search', element: <MapSearch /> },
           // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.
