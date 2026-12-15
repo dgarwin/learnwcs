@@ -40,6 +40,18 @@ variable "reminders_paused" {
   default = true
 }
 
+# The ranksRun Cloud Function (services/jobs, 2nd gen, HTTP, private).
+# Empty means "work it out from the region and project".
+variable "ranks_uri" {
+  type    = string
+  default = ""
+}
+
+variable "ranks_paused" {
+  type    = bool
+  default = true
+}
+
 locals {
   builtin_jobs = {
     # ---- WS-REMIND ----
@@ -51,6 +63,16 @@ locals {
       body        = "{}"
       time_zone   = "Etc/UTC"
       paused      = var.reminders_paused
+    }
+    # ---- WS-RANKS ----
+    "ranks-hourly" = {
+      schedule    = "0 * * * *"
+      uri         = var.ranks_uri != "" ? var.ranks_uri : "https://${var.region}-${var.project_id}.cloudfunctions.net/ranksRun"
+      description = "Leaderboards: heals missed days, refreshes stats, writes global and scene boards (services/jobs ranksRun)."
+      http_method = "POST"
+      body        = "{}"
+      time_zone   = "Etc/UTC"
+      paused      = var.ranks_paused
     }
   }
   all_jobs = merge(local.builtin_jobs, var.jobs)
