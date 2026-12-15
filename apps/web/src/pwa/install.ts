@@ -30,7 +30,7 @@ export interface InstallState {
 
 /** Onboarding and the landing page a shared link opens: never interrupt these. */
 export function isOnboardingPath(pathname: string): boolean {
-  return /^\/(start|u)(\/|$)/.test(pathname)
+  return /^\/(start|u|login)(\/|$)/.test(pathname)
 }
 
 /** Which card to show, if any. */
