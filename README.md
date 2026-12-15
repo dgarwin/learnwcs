@@ -145,6 +145,27 @@ Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `Da
 - **Tests:** `npm test` runs the pure job with a fake clock (the 60-day schedule, app opens, days/time/zones with DST, push off, nothing new, double runs, token pruning) and the copy test. `npm run test:jobs` (inside `npm run test:emulator`) runs the job against the Firestore emulator, plus a load run of 1,000 people; `REMIND_LOAD_N=10000 npm run test:jobs` runs the full 10,000.
 - **Deploy:** `npm run bundle -w services/jobs` writes `services/jobs/dist`, then `firebase deploy --config firebase/firebase.json --only functions:jobs`. Unpause the scheduler job with `reminders_paused = false`.
 
+## Ranks and progress (WS-RANKS: S22, S23, S24)
+
+Progress is training **days and minutes** only. A day counts from 60 seconds, and credit caps at 20 minutes a day (`packages/shared/src/scoring.ts`).
+
+- **Day credit** (`services/jobs/src/ranks/`): `ranksOnSession` fires on any write to `users/{uid}/sessions/{id}`. It takes the local day of the session's start in the session's `tz`, falling back to the reminders zone in `private/settings`, then UTC. For the day before and after the write, it re-sums every session on that local day into `days/{yyyy-mm-dd}` (`seconds` capped, `rawSeconds` uncapped), then recomputes `public/stats` (`days28`, `minutes28`), all in one transaction. It never adds to a running total, so retries, edits and deletes all converge on the same documents. A day with no sessions left is deleted.
+- **Boards:** `ranksRun` is a private HTTP function for Cloud Scheduler to call hourly. Each run:
+  1. Heals days a trigger missed by comparing recent sessions (a collection-group query on `sessions.startedAt`; the index override is in `firestore.indexes.json`) with their day documents.
+  2. Refreshes stats whose 4-week window has moved to a new local day.
+  3. Writes `leaderboards/global` and `leaderboards/scene:<homeScene>`: the top 100, ordered by days, then minutes, then name A to Z. Only people who trained in the window are listed. Scene boards that have no one left are written empty.
+- **Friends board:** computed on the client (`leaderboard('friends')` in `fake.ts` and `firestore.ts`). It shows you and your friends from their `public/stats`; friends whose stats are zero are shown as "warming up".
+- **Screens** (`apps/web/src/features/ranks/`):
+  - **S22 `/ranks`:** Friends, your home scene (DC), Global and Me, with a podium and the list. Friends with nothing logged yet are under "Warming up", without a number. If you're not on a big board, a "You" line shows your own numbers. Nobody is ever called last.
+  - **S23 `/ranks/me`:** days and minutes over 4 weeks, minutes this week, a Monday-to-Sunday calendar of the last four weeks and the minutes in each week. The mockup's "moves learned" and "social dance" are left out (product rule).
+  - **S24 `/share/board?board=friends|scene|global`:** shows the og service's story picture, fetched ahead with `prefetchBoard`. "Story" opens `navigator.share` with the PNG file and copies the link if the browser can't share. "Save image" downloads the picture, and "More…" shares just the link. If the picture can't load, the board is drawn in the page instead.
+- **Tests:**
+  - `services/jobs/test/ranks.test.ts`: scoring on fixture data, giving exact `days28`/`minutes28` and board order with ties by name, plus 23:59 in three zones.
+  - `services/jobs/test/ranks.emu.test.ts` (under `npm run test:emulator`): the trigger on 1-minute, 59-second and over-20-minute days, 23:59 local in New York, Tokyo and Auckland, retries, edits and deletes. Also the fixture board job, a session logged then one `ranksRun` updating the boards (including one whose trigger never ran), scene boards holding only that scene, and old days leaving the window.
+  - `apps/web/test/ranks.test.tsx`: the friends and DC boards on the fake client, the calendar, the share fallbacks and the screens.
+  - `e2e/ranks.spec.ts`: the three screens with axe, 44 px tap targets and no console errors. Screenshots are in `docs/screens/ranks/`.
+- **Deploy:** `firebase deploy --only functions:jobs` ships `ranksOnSession` and `ranksRun`. A Cloud Scheduler job named `ranks-hourly` (`0 * * * *`, POST `https://us-east4-<project>.cloudfunctions.net/ranksRun`) has to be added to `infra/modules/scheduler`, in the same way as `reminders-every-15m`.
+
 ## The old lesson game
 
 The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.

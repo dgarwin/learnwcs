@@ -1,0 +1,200 @@
+// WS-RANKS, S22 Ranks, S23 Me and S24 Share board at 390×844 on the fake
+// data: boards and tabs, the calendar, sharing (picture, else link copied),
+// axe finds nothing serious, every tap target is at least 44×44, and there
+// are no console errors. Saves screenshots to docs/screens/ranks/.
+// Run on its own port with PW_PORT (e.g. PW_PORT=4391 npx playwright test e2e/ranks.spec.ts).
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page, type Route } from '@playwright/test'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { SEED, scoring } from '@8bit/shared'
+import { createApp } from '../services/og/src/app.ts'
+import { memoryStore } from '../services/og/src/store.ts'
+
+const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screens', 'ranks')
+mkdirSync(SHOTS, { recursive: true })
+
+// No service worker: its image fetches would skip page.route (the og stand-in).
+test.use({ timezoneId: 'America/New_York', serviceWorkers: 'block' })
+
+function watchErrors(page: Page) {
+  const errors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`)
+  })
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  return errors
+}
+
+async function smallTargets(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [role="button"]')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.height > 0 && (r.width < 43.5 || r.height < 43.5)
+      })
+      .map((el) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`),
+  )
+}
+
+async function axe(page: Page) {
+  const res = await new AxeBuilder({ page }).analyze()
+  return res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`)
+}
+
+/** The og service on the seed world answers /img/** as Hosting would send it there. */
+async function withOg(page: Page, origin: string) {
+  const og = createApp({ store: memoryStore(), origin, log: () => {}, shell: async () => '' })
+  await page.route(/\/img\//, async (route: Route) => {
+    const url = new URL(route.request().url())
+    const res = await og.request(url.pathname + url.search)
+    await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) })
+  })
+}
+
+async function start(page: Page, path: string) {
+  // The seed world's clock, so the calendar shows the seed's four weeks.
+  await page.clock.setFixedTime(new Date(SEED.now))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(path)
+}
+
+const shot = async (page: Page, name: string) => {
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: join(SHOTS, name), fullPage: true })
+}
+
+const name = (uid: string) => (uid === SEED.me ? 'You' : SEED.users[uid as keyof typeof SEED.users].displayName)
+
+test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
+  const errors = watchErrors(page)
+  await start(page, '/ranks')
+  const screen = page.getByTestId('screen-ranks')
+  await expect(screen.getByRole('heading', { level: 1, name: 'Ranks' })).toBeVisible()
+  const tabs = page.getByRole('navigation', { name: 'Boards' })
+  await expect(tabs.getByRole('link', { name: 'Friends' })).toHaveAttribute('aria-current', 'page')
+
+  // Friends: me and my friends, in board order (days, minutes, name).
+  const friendIds = Object.values(SEED.friendships).flatMap((f) => (f.a === SEED.me ? [f.b] : f.b === SEED.me ? [f.a] : []))
+  const expected = scoring.sortBoard([SEED.me, ...friendIds].map((uid) => ({ uid, ...SEED.stats[uid as keyof typeof SEED.stats], displayName: SEED.users[uid as keyof typeof SEED.users].displayName })))
+  const board = page.getByTestId('board')
+  await expect(board).toHaveAttribute('data-scope', 'friends')
+  const podium = board.getByTestId('podium')
+  await expect(podium.locator('li')).toHaveCount(3)
+  // Drawn 2nd, 1st, 3rd.
+  await expect(podium.locator('li b')).toHaveText([1, 0, 2].map((i) => name(expected[i].uid)))
+  await expect(board.getByTestId('board-rest').locator('li')).toHaveText(
+    expected.slice(3).map((r, i) => new RegExp(`^${i + 4}${name(r.uid)}${r.days28} days?`)),
+  )
+  await expect(board).not.toContainText('Sam')
+  await expect(page.getByText('More friends, more fun. Add someone?')).toBeVisible()
+  await expect(page.locator('body')).not.toContainText(/you[’']re last|streak|missed/i)
+  await shot(page, 'S22-ranks-friends.png')
+  expect(await axe(page), 'axe serious/critical').toEqual([])
+  expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
+
+  // DC: only homeScene dc people (Omar's home is nyc).
+  await tabs.getByRole('link', { name: 'DC' }).click()
+  await expect(page).toHaveURL(/\/ranks\?board=scene$/)
+  await expect(board).toHaveAttribute('data-scope', 'scene:dc')
+  await expect(tabs.getByRole('link', { name: 'DC' })).toHaveAttribute('aria-current', 'page')
+  await expect(board).toContainText('Sam')
+  await expect(board).not.toContainText('Omar')
+  await shot(page, 'S22-ranks-dc.png')
+  expect(await axe(page), 'axe serious/critical (DC)').toEqual([])
+
+  // Global: everyone, Omar too.
+  await tabs.getByRole('link', { name: 'Global' }).click()
+  await expect(board).toHaveAttribute('data-scope', 'global')
+  await expect(board).toContainText('Omar')
+  await shot(page, 'S22-ranks-global.png')
+  expect(await axe(page), 'axe serious/critical (Global)').toEqual([])
+  expect(await smallTargets(page)).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('S23 Me: days, minutes, calendar and weekly minutes', async ({ page }) => {
+  const errors = watchErrors(page)
+  await start(page, '/ranks')
+  await page.getByRole('navigation', { name: 'Boards' }).getByRole('link', { name: 'Me' }).click()
+  await expect(page).toHaveURL(/\/ranks\/me$/)
+  const stats = page.getByTestId('my-stats')
+  await expect(stats.getByTestId('stat-days')).toHaveText(String(SEED.stats.u_me.days28))
+  await expect(stats.getByTestId('stat-minutes')).toHaveText(String(SEED.stats.u_me.minutes28))
+  // This week (Mon Dec 14): 7 minutes today.
+  await expect(stats.getByTestId('stat-week')).toHaveText('7')
+
+  const cal = page.getByTestId('calendar')
+  await expect(cal.locator('li')).toHaveCount(28)
+  await expect(cal.locator('li').first()).toHaveAttribute('data-day', '2026-11-23')
+  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveClass(/rk-today/)
+  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveAttribute('data-shade', 'more')
+  await expect(cal.locator('li[data-day="2026-12-12"]')).toHaveAttribute('data-shade', 'rest')
+  await expect(cal.locator('li[data-day="2026-12-15"]')).toHaveAttribute('data-shade', 'ahead')
+  await expect(cal.locator('li[data-day="2026-12-13"]')).toContainText('Sunday, December 13: 15 minutes')
+  await expect(page.getByTestId('weeks').locator('li')).toHaveCount(4)
+  await expect(page.locator('body')).not.toContainText(/moves|learned|streak|missed/i)
+  await shot(page, 'S23-ranks-me.png')
+  expect(await axe(page), 'axe serious/critical').toEqual([])
+  expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('S24 Share board: the og picture, the share sheet with the file, else the link copied', async ({ page, baseURL }) => {
+  const errors = watchErrors(page)
+  await withOg(page, baseURL!)
+  await page.addInitScript(() => {
+    const w = window as unknown as { shared: unknown[]; copied: string[] }
+    w.shared = []
+    w.copied = []
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void w.copied.push(t) }, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: (d: ShareData) => !!d.files?.length, configurable: true })
+    Object.defineProperty(navigator, 'share', {
+      value: async (d: ShareData) => void w.shared.push({ url: d.url, files: d.files?.map((f) => [f.name, f.type, f.size]) }),
+      configurable: true,
+    })
+  })
+  await start(page, '/ranks')
+  await page.getByTestId('screen-ranks').getByRole('link', { name: 'Share' }).click()
+  await expect(page).toHaveURL(/\/share\/board$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Share your board' })).toBeVisible()
+  const img = page.getByTestId('share-image')
+  await expect(img).toHaveAttribute('src', '/img/board/friends-u_me.png?size=story')
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.complete, el.naturalWidth, el.naturalHeight])).toEqual([true, 1080, 1920])
+  await shot(page, 'S24-share-board.png')
+  expect(await axe(page), 'axe serious/critical').toEqual([])
+  expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
+
+  await page.getByTestId('share-story').click()
+  await expect(page.getByTestId('share-outcome')).toHaveText(/Shared/)
+  const shared = await page.evaluate(() => (window as unknown as { shared: { url: string; files: [string, string, number][] }[] }).shared)
+  expect(shared).toHaveLength(1)
+  expect(shared[0].url).toBe('https://8bitwcs.com/u/dani')
+  expect(shared[0].files[0][1]).toBe('image/png')
+  expect(shared[0].files[0][2]).toBeGreaterThan(1000)
+
+  // The DC board, and a browser that can't share files: the link is copied.
+  await page.getByRole('group', { name: 'Which board' }).getByRole('button', { name: 'DC' }).click()
+  await expect(img).toHaveAttribute('src', '/img/board/scene%3Adc.png?size=story')
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }))
+  await page.getByTestId('share-story').click()
+  await expect(page.getByTestId('share-outcome')).toHaveText('Link copied. Paste it anywhere.')
+  expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(['https://8bitwcs.com/u/dani'])
+  await expect(page.getByTestId('share-save')).toHaveAttribute('download', '8bitwcs-board-scene.png')
+  expect(errors).toEqual([])
+})
+
+test('S24 without the og service: the board is drawn in the page', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.route(/\/img\//, (route) => route.fulfill({ status: 404, body: '' }))
+  await start(page, '/share/board?board=global')
+  const card = page.getByTestId('share-card')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('8 Bit WCS dancers trained')
+  await expect(card).toContainText('8 BIT WCS · DECEMBER')
+  await shot(page, 'S24-share-board-fallback.png')
+  expect(await axe(page), 'axe serious/critical').toEqual([])
+  // The 404 for the picture is the only console error, and expected here.
+  expect(errors.filter((e) => !/404|Failed to load resource/.test(e))).toEqual([])
+})

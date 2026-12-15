@@ -56,6 +56,8 @@ export const routes: RouteObject[] = [
           { path: 'library/add', lazy: () => import('../features/library/AddContent.tsx').then((m) => ({ Component: m.AddContent })) },
           { path: 'c/:itemId', lazy: () => import('../features/content/ContentView.tsx').then((m) => ({ Component: m.ContentView })) },
           { path: 'circuits/new', element: <CircuitNew /> },
+          // WS-RANKS: S24 share board, loaded on demand.
+          { path: 'share/board', lazy: () => import('../features/ranks/ShareBoard.tsx').then((m) => ({ Component: m.ShareBoard })) },
           { path: 'share/:kind', element: <Share /> },
           { path: 'settings/reminders', element: <Reminders /> },
         ],
