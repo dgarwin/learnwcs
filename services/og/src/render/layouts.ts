@@ -50,7 +50,7 @@ function pixel(s: string, style: Record<string, string | number>): El {
   const lines = typeof lineClamp === 'number' ? lineClamp : 0
   const lh = typeof style.lineHeight === 'number' ? style.lineHeight : 1.2
   const fs = typeof style.fontSize === 'number' ? style.fontSize : 0
-  const box = lines && fs ? { overflow: 'hidden', maxHeight: Math.ceil(lines * lh * fs) } : {}
+  const box: Record<string, string | number> = lines && fs ? { overflow: 'hidden', maxHeight: Math.ceil(lines * lh * fs) } : {}
   const kids = runs.map((r) => (r.digits ? { type: 'span', props: { style: { fontFamily: HEAD_DIGITS }, children: r.text } } : r.text))
   return { type: 'div', props: { style: { ...rest, ...box, display: 'block' }, children: kids } }
 }

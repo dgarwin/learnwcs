@@ -133,7 +133,7 @@ function Row({ entry, owner, smart }: { entry: LibraryEntry; owner: string; smar
           <button
             type="button"
             className="btn lib-smart-btn"
-            aria-label={`Add ${title} to smart drills`}
+            aria-label={`Make ${title} a smart drill`}
             disabled={adding}
             onClick={() => void makeSmart()}
           >
