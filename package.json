@@ -39,5 +39,11 @@
     "pngjs": "^7.0.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.8",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }
