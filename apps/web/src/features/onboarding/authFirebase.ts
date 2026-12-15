@@ -20,14 +20,23 @@ export function firebaseAuth(auth: Auth = getFirebase().auth): OnboardAuth {
     await auth.authStateReady()
     return auth.currentUser
   }
+  // WS-ANALYTICS fix: steps call this on every change, so share one sign-in in
+  // flight. Without it, quick taps made a second anonymous user, and the
+  // journey's first steps were counted for someone else.
+  let signingIn: Promise<void> | null = null
   return {
     kind: 'firebase',
-    async ensureAnonymous() {
-      try {
-        if (!(await ready())) await signInAnonymously(auth)
-      } catch {
-        // Offline or blocked: the save step signs in for real anyway.
-      }
+    ensureAnonymous() {
+      signingIn ??= (async () => {
+        try {
+          if (!(await ready())) await signInAnonymously(auth)
+        } catch {
+          // Offline or blocked: the save step signs in for real anyway.
+        } finally {
+          signingIn = null
+        }
+      })()
+      return signingIn
     },
     async state() {
       return stateOf(await ready())

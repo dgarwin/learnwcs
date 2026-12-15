@@ -14,6 +14,7 @@ locals {
   services = toset(concat([
     "apikeys.googleapis.com",
     "artifactregistry.googleapis.com",
+    "bigquery.googleapis.com", # WS-ANALYTICS: the events dataset
     "billingbudgets.googleapis.com",
     "cloudbilling.googleapis.com",
     "cloudbuild.googleapis.com",

@@ -59,3 +59,8 @@ output "github_variables" {
     GCP_AR_REPO      = module.artifact_registry.url
   }
 }
+
+output "analytics_table" {
+  description = "WS-ANALYTICS: the BigQuery table POST /analytics writes to (dataset.table)."
+  value       = "${module.analytics.dataset_id}.${module.analytics.table_id}"
+}

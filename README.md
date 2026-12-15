@@ -252,7 +252,7 @@ recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `set
 
 - Events are kept in the browser (the last 2,000). From the browser console, `__eightbitwcs.download()` saves them
   as a JSON file and `__eightbitwcs.snapshot()` shows the state right now.
-- To also send them to a collector, build with `VITE_ANALYTICS_URL=https://…`. Events are POSTed as JSON arrays.
+- Only the journey funnel and the feedback answer leave the phone (see "Analytics and feedback" below).
 - The feedback email includes the session ID, so a report can be matched to its events.
 
 To replay a journey from a log (needs Playwright with Chromium, and the site served, e.g. on port 4180):
@@ -282,3 +282,43 @@ lists any drift; `--strict` exits with 1 if the journey went another way, so a r
 - **Dance-card nudge.** Home shows "Your dance card is ready" once after sign-up until the card is opened, shared or dismissed (`features/home/cardNudge.ts`).
 - **Tidying.** `eventTime` and `geo` live in `packages/shared` (one copy); the `DayDoc.rawSeconds` comment is fixed; the e2e stacks pick free ports (pin with `PW_SOCIAL_PORT`, `PW_TRAIN_STACK_PORT`, `PW_ONBOARD_PORT`); the content view shows its title once; share images draw pixel-font digits in Figtree ("Head Digits"), like the web app.
 - **Tests:** `apps/web/test/tidy.test.tsx`, `packages/shared/test/{starter,eventTime,scoring}.test.ts`, `services/api/test/starter.emu.test.ts`, `firebase/test/tidy.rules.test.ts`, `services/og/test/units.test.ts`, `e2e/tidy.spec.ts`. Screenshots: `docs/screens/tidy/`, and the regenerated `docs/screens/og/`.
+
+## Analytics and feedback (WS-ANALYTICS)
+
+**Journey funnel.** link opened → character made → account → first visit → first share → first scan (given or
+received) → day-2 return → day-7 return, each sent at most once per user, with an `entry` dimension (`friend` link,
+event `poster`, or `direct`, from the first path the phone opened).
+
+- `apps/web/src/analytics/funnel.ts` listens to WS-ONBOARD's `journey.*` notes and turns the funnel ones into
+  collector events, so no screen records anything twice. It adds the entry route, `first_scan {side: given}` (a QR
+  friendship this phone didn't scan) and the day-2/day-7 returns, checked on app open from `users/{uid}.createdAt`.
+- `collect.ts` keeps an outbox in localStorage and POSTs batches of up to 50 to `VITE_ANALYTICS_URL` (default
+  same-origin `/api/analytics`) with the user's ID token. Before sign-in, events wait and belong to the first user
+  (the anonymous one onboarding makes, which keeps its uid when linked). Only Firestore builds send; in the fake build
+  `__eightbitwcs.outbox()` shows what would go.
+- Privacy: the user is their uid only. No email, coordinates or free text (the feedback note is the one exception,
+  280 characters, with emails and coordinates taken out).
+
+**Collector.** `POST /analytics {events: [...]}` in `services/api` (`src/routes/analytics*.ts`): Firebase ID token
+required (anonymous users count), rate-limited, zod-validated (an allowlist of names, strict props per event, at most
+50 a batch). Each name is written once per user (ledger in `users/{uid}/private/analytics`, api-only). Rows go to an
+`EventSink`: BigQuery `analytics.events` via insertAll in production, an in-memory sink with the emulator or
+`ANALYTICS_SINK=memory`. Terraform: `infra/modules/analytics` (dataset, day-partitioned table, `dataEditor` for the
+api service account on that dataset only).
+
+**Funnel query.** `infra/analytics/funnel.sql` counts distinct users reaching each step in order, by entry route:
+
+```bash
+bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytics/funnel.sql
+```
+
+The same logic is `services/api/src/routes/analyticsFunnel.ts`; `services/api/test/analytics-funnel.test.ts` runs the
+SQL file itself on SQLite (`node:sqlite`) and checks both agree on fixtures.
+
+**Feedback prompt.** "How's 8 Bit WCS feeling?" on session done (S18) from the 3rd finished training session: four
+choices, an optional note, "Not now". Answered or dismissed, it never shows again (`users/{uid}/private/feedback`,
+rules keep `closed` once set). The answer is sent as one `feedback` event.
+
+Tests: `npm test` (collector, funnel SQL vs TS, client outbox, prompt), `npm run test:emulator` (rules, ledger), and
+`e2e/analytics.spec.ts` (a scripted J1 against the api's memory sink, read from the test stack's `GET /__analytics`;
+the prompt after the 3rd session, answered and dismissed). Screenshots: `docs/screens/analytics/`.
