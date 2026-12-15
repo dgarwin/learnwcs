@@ -1,5 +1,5 @@
 # Deploys everything on a push to main: the api and og images to Cloud Run,
-# then the web app, Firestore rules/indexes and the jobs functions to Firebase.
+# then Firestore rules/indexes, the jobs functions and, last, the web app to Firebase.
 #
 # Auth is keyless (Workload Identity Federation, see infra/). Set these
 # repository variables (Settings > Secrets and variables > Actions > Variables),
@@ -119,12 +119,31 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOYER_SA }}
 
       # firebase-tools picks up the WIF credentials file the auth step wrote
-      # (GOOGLE_APPLICATION_CREDENTIALS). No --force: index or TTL overrides
-      # that exist only in the project are kept.
-      - name: firebase deploy
+      # (GOOGLE_APPLICATION_CREDENTIALS). No --force here: index or TTL
+      # overrides that exist only in the project are kept.
+      - name: firebase deploy (Firestore)
         run: |
           npx --yes "$FIREBASE_TOOLS" deploy \
-            --only hosting,firestore,functions:jobs \
+            --only firestore \
+            --project "$PROJECT_ID" \
+            --non-interactive
+
+      # --force is needed non-interactively because ranksOnSession retries on
+      # failure. Scoped to the jobs codebase, it also deletes jobs functions
+      # that are no longer in the source, which is what we want.
+      - name: firebase deploy (jobs functions)
+        run: |
+          npx --yes "$FIREBASE_TOOLS" deploy \
+            --only functions:jobs \
+            --project "$PROJECT_ID" \
+            --non-interactive \
+            --force
+
+      # Hosting last, so the new web app goes live after what it calls.
+      - name: firebase deploy (Hosting)
+        run: |
+          npx --yes "$FIREBASE_TOOLS" deploy \
+            --only hosting \
             --project "$PROJECT_ID" \
             --non-interactive \
             --message "deploy ${GITHUB_SHA::7}"
