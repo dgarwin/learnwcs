@@ -127,6 +127,18 @@ resource "google_service_account_iam_member" "act_as_appspot_default" {
   member             = "serviceAccount:${google_service_account.deployer.email}"
 }
 
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+# 2nd gen functions are built by Cloud Build as the default compute account,
+# and creating one needs actAs on that account. Again only that one account.
+resource "google_service_account_iam_member" "act_as_compute_default" {
+  service_account_id = "projects/${var.project_id}/serviceAccounts/${data.google_project.this.number}-compute@developer.gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 output "provider_name" {
   description = "Value for the GitHub variable GCP_WIF_PROVIDER."
   value       = google_iam_workload_identity_pool_provider.github.name
