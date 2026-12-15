@@ -114,6 +114,16 @@ resource "google_service_account_iam_member" "act_as_runtime" {
   member             = "serviceAccount:${google_service_account.deployer.email}"
 }
 
+# `firebase deploy --only functions` refuses to start unless the deployer may
+# act as the App Engine default account, even though the jobs functions run
+# as jobs-runtime (firebase-tools checkServiceAccountIam). Grant only that
+# account, not serviceAccountUser on the whole project.
+resource "google_service_account_iam_member" "act_as_appspot_default" {
+  service_account_id = "projects/${var.project_id}/serviceAccounts/${var.project_id}@appspot.gserviceaccount.com"
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 output "provider_name" {
   description = "Value for the GitHub variable GCP_WIF_PROVIDER."
   value       = google_iam_workload_identity_pool_provider.github.name
