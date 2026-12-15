@@ -126,3 +126,9 @@ variable "require_app_check" {
   type        = bool
   default     = false
 }
+
+variable "state_bucket" {
+  description = "The GCS bucket that holds Terraform state, made by bootstrap/bootstrap.sh."
+  type        = string
+  default     = "claude-code-484803-tfstate"
+}

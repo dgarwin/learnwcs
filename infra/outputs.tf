@@ -57,6 +57,9 @@ output "github_variables" {
     GCP_WIF_PROVIDER = module.github_wif.provider_name
     GCP_DEPLOYER_SA  = module.github_wif.deployer_email
     GCP_AR_REPO      = module.artifact_registry.url
+    # Terraform in GitHub Actions (modules/terraform-ci).
+    GCP_TERRAFORM_SA      = module.terraform_ci.apply_email
+    GCP_TERRAFORM_PLAN_SA = module.terraform_ci.plan_email
     # Public web config for the build (none of it is secret).
     VITE_FIREBASE_API_KEY              = module.firebase.web_app_config.apiKey
     VITE_FIREBASE_AUTH_DOMAIN          = module.firebase.web_app_config.authDomain

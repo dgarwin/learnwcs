@@ -213,9 +213,13 @@ App Check provider (`module.app_check`). The api only *enforces* App Check when
 `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` set, or every request from the live app
 will be refused:
 
+Once Terraform runs in GitHub Actions (below), do it in a pull request: set
+`require_app_check = true` in `settings.auto.tfvars`. The PR's plan comment
+should show one in-place update (the api's `REQUIRE_APP_CHECK` env), and
+merging applies it. Before that, by hand:
+
 ```sh
-echo 'require_app_check = true' >> terraform.tfvars
-terraform plan -out=tfplan     # expect one in-place update: the api's REQUIRE_APP_CHECK env
+terraform plan -var require_app_check=true -out=tfplan
 terraform apply tfplan
 ```
 
@@ -243,6 +247,48 @@ At the registrar:
    ```
    You're done when `host_state` is `HOST_ACTIVE` and `ownership_state` is
    `OWNERSHIP_ACTIVE`. After that, turn off GitHub Pages for the repo.
+
+## Terraform in GitHub Actions
+
+After a one-time setup, nobody runs Terraform by hand:
+
+- **On a pull request** that touches `infra/`, the *Terraform plan* workflow
+  plans read-only as `gh-terraform-plan` and comments the list of resources
+  that would change (names and actions, never values: the repo is public).
+- **On merge to main**, the *Deploy* workflow's first job applies as
+  `gh-terraform`, then deploys the services and the web app. Only a push or a
+  manual run on `main` can act as `gh-terraform` (`attribute.trusted` in
+  `modules/github-wif`), so only merged code reaches it.
+- **Data is protected.** The apply refuses any plan that deletes or replaces a
+  database, bucket, dataset, secret, service account, Firebase app or site, or
+  the WIF pool (`scripts/ci-terraform.sh`). If that is really intended, run
+  *Deploy* by hand on main (Actions > Deploy > Run workflow) with
+  *allow destroy* ticked.
+- **Settings** that change by PR live in `settings.auto.tfvars` (committed).
+
+### One-time setup
+
+1. Apply once by hand (sections 4 and 5) with this change on main. That creates
+   `gh-terraform` and `gh-terraform-plan`, and adds the `trusted` attribute to
+   the GitHub provider.
+2. Repository **variables** (Settings > Secrets and variables > Actions >
+   Variables):
+   - `GCP_TERRAFORM_SA` and `GCP_TERRAFORM_PLAN_SA` from
+     `terraform output github_variables`.
+   - `TF_GOOGLE_OAUTH_CLIENT_ID`: the same value as `google_oauth_client_id`
+     in your `terraform.tfvars`.
+3. Repository **secrets** (same page, *Secrets* tab). Secrets are masked in
+   the public Actions logs:
+   - `TF_BILLING_ACCOUNT_ID`: `billing_account_id` from `terraform.tfvars`.
+   - `TF_GOOGLE_OAUTH_CLIENT_SECRET`: the OAuth client secret (`GOCSPX-…`).
+   - `TF_BUDGET_ALERT_EMAILS`, optional: comma-separated emails, the same as
+     `budget_alert_emails` in `terraform.tfvars`. Leave it unset if that list
+     is empty.
+
+   If a value in GitHub differs from your `terraform.tfvars`, the next apply
+   changes the project to match GitHub: from here on, GitHub is the source.
+
+From then on, `terraform.tfvars` on your machine is only for break-glass runs.
 
 ## Secrets
 
