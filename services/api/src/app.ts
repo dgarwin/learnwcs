@@ -22,15 +22,18 @@ import { nearbyRoutes } from './routes/nearby.ts'
 import { pokeRoutes } from './routes/pokes.ts'
 import { fcmSender } from './social/push.ts'
 import { worldRoutes } from './routes/world.ts'
+import { analyticsRoutes } from './routes/analytics.ts'
+import { defaultAnalyticsDeps } from './routes/analyticsSink.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
 
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/analytics'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
+  let analytics: Deps['analytics'] | undefined
   // db and auth are resolved on first use, so /healthz and the 501 stubs never touch credentials.
   const deps: Deps = {
     get db() {
@@ -46,6 +49,11 @@ export function createApp(input: DepsInput | string = {}) {
     // The unfurl cache reaches Firestore only when used, through the same lazy db.
     unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
     push: opts.push ?? fcmSender(),
+    // WS-ANALYTICS: the sink and ledger are made on first use, so the db stays lazy.
+    get analytics() {
+      analytics ??= { ...defaultAnalyticsDeps(() => deps.db), ...opts.analytics }
+      return analytics
+    },
   }
   const limiter = new RateLimiter(deps.rateLimit)
   const limited = rateLimit(limiter)
@@ -65,6 +73,8 @@ export function createApp(input: DepsInput | string = {}) {
   // One middleware per path: GET and POST /nearby share it.
   const authed = new Set(API_ROUTES.filter((r) => r.auth && BUILT.has(r.path)).map((r) => r.path))
   for (const path of authed) app.use(path, requireAuth, limited)
+  // WS-ANALYTICS: /analytics is not in the shared route table, so it is wired here.
+  app.use('/analytics', requireAuth, limited)
 
   app.route('/', profileRoutes)
   app.route('/', handleRoutes)
@@ -76,6 +86,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', nearbyRoutes)
   app.route('/', pokeRoutes)
   app.route('/', worldRoutes)
+  app.route('/', analyticsRoutes(() => deps.analytics))
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
   app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)
 

@@ -361,5 +361,31 @@ service cloud.firestore {
       allow delete: if false;
     }
     // ---- end WS-REMIND ----
+    // ---- WS-ANALYTICS ----
+    // users/{uid}/private/feedback: the one-question feedback prompt's state.
+    // The owner counts finished sessions and closes the prompt once; after
+    // that `closed` can't change, so the prompt never comes back.
+    // users/{uid}/private/analytics (the collector's once-per-user ledger) is
+    // api-only: nothing here allows it, and private/{doc} above reads only
+    // settings and reminderState.
+    match /users/{uid}/private/feedback {
+      function validFeedback(d) {
+        return exactKeys(d, ['sessions'], ['last', 'closed', 'closedAt'])
+          && d.sessions is int && d.sessions >= 0 && d.sessions <= 100000
+          && optional(d, 'last', isIso(d.last))
+          && optional(d, 'closed', d.closed in ['answered', 'dismissed'])
+          && optional(d, 'closedAt', isIso(d.closedAt));
+      }
+      function keepsClosed() {
+        return !('closed' in resource.data)
+          || (request.resource.data.get('closed', '') == resource.data.closed
+            && request.resource.data.get('closedAt', '') == resource.data.get('closedAt', ''));
+      }
+      allow read: if isMe(uid);
+      allow create: if isMe(uid) && validFeedback(request.resource.data);
+      allow update: if isMe(uid) && validFeedback(request.resource.data) && keepsClosed();
+      allow delete: if false;
+    }
+    // ---- end WS-ANALYTICS ----
   }
 }

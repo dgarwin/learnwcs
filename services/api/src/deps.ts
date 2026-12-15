@@ -6,6 +6,7 @@ import { getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import type { PushSender } from './social/push.ts'
+import type { AnalyticsDeps } from './routes/analyticsSink.ts'
 import type { UnfurlDeps } from './unfurl/index.ts'
 
 export interface TokenVerifier {
@@ -37,9 +38,12 @@ export interface Deps {
   unfurl: UnfurlDeps
   /** WS-SOCIAL: sends the poke push. Default: FCM through firebase-admin/messaging. */
   push: PushSender
+  /** WS-ANALYTICS: POST /analytics's sink and once-per-user ledger. Default: defaultAnalyticsDeps. */
+  analytics: AnalyticsDeps
 }
 
-export type DepsInput = Partial<Deps>
+/** Like Deps, but analytics may be given in part (e.g. only a memory sink). */
+export type DepsInput = Partial<Omit<Deps, 'analytics'>> & { analytics?: Partial<AnalyticsDeps> }
 
 /** One JSON object per line on stdout: Cloud Logging reads `severity` and `message`. */
 export function jsonLog(entry: LogEntry) {

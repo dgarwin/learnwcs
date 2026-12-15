@@ -113,3 +113,10 @@ variable "scheduler_jobs" {
   }))
   default = {}
 }
+
+# WS-ANALYTICS
+variable "analytics_location" {
+  description = "BigQuery location of the analytics dataset. US (multi-region) keeps the funnel queries cheap and simple; it can't be changed once created."
+  type        = string
+  default     = "US"
+}

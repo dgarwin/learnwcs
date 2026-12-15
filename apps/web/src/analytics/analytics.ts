@@ -2,7 +2,8 @@
 //
 // - Parts of the app register a small state provider with `provideState(key, fn)`; a snapshot calls them all.
 // - `track(name, props)` builds an event around a fresh snapshot and hands it to every sink.
-// - Sinks decide where events go: the local log (always), and a remote endpoint when one is configured.
+// - Sinks decide where events go: the local log (always), and the journey funnel (funnel.ts), which
+//   sends its few allowlisted events to the collector.
 // - A replay (scripts/replay.mjs) feeds a recorded log back through the app and checks each snapshot.
 //
 // No free text the player types is ever recorded, only its length.
@@ -174,30 +175,6 @@ export function localSink(): Sink & { read(): AnalyticsEvent[]; clear(): void } 
       dirty = true
       save()
     },
-  }
-}
-
-/** Posts events in batches to a collector URL as JSON arrays. */
-export function httpSink(url: string, batch = 20): Sink {
-  let queue: AnalyticsEvent[] = []
-  const post = (useBeacon: boolean) => {
-    if (!queue.length) return
-    const body = JSON.stringify(queue)
-    queue = []
-    if (useBeacon && navigator.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return
-    void fetch(url, { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {})
-  }
-  let timer = 0
-  return {
-    send(e) {
-      queue.push(e)
-      if (queue.length >= batch) post(false)
-      else {
-        clearTimeout(timer)
-        timer = window.setTimeout(() => post(false), 5000)
-      }
-    },
-    flush: () => post(true),
   }
 }
 

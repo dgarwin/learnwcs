@@ -252,7 +252,7 @@ recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `set
 
 - Events are kept in the browser (the last 2,000). From the browser console, `__eightbitwcs.download()` saves them
   as a JSON file and `__eightbitwcs.snapshot()` shows the state right now.
-- To also send them to a collector, build with `VITE_ANALYTICS_URL=https://…`. Events are POSTed as JSON arrays.
+- Only the journey funnel and the feedback answer leave the phone (see "Analytics and feedback" below).
 - The feedback email includes the session ID, so a report can be matched to its events.
 
 To replay a journey from a log (needs Playwright with Chromium, and the site served, e.g. on port 4180):
@@ -274,3 +274,43 @@ lists any drift; `--strict` exits with 1 if the journey went another way, so a r
 - **Data.** `GET /world` (`services/api/src/routes/world.ts`) returns the friendships among you and your friends, leaving out anyone you blocked or who blocked you. The Firestore client's `world()` takes its roads from it (falling back to roads from you if the api is unreachable). Coaches are `coach === true` on the user document, which only admins set: the rules (WS-MAP block) deny creating a profile with it and adding, changing or removing it, and keep it through an owner's updates.
 - **Synthetic world.** With the fake client, `/map?synthetic=300` (and `/map/search?synthetic=300`) shows a seeded 300-node world for performance work.
 - **Tests.** `apps/web/test/map-layout.test.ts` (property tests: same world, same positions; adding a friend moves nobody; no shared cells; roads connect everyone; fuzzy search), `services/api/test/world.emu.test.ts`, the coach rules in `firebase/test/rules.test.ts`, and `e2e/map.spec.ts` (300 nodes and 30 wanderers under 4× CPU throttling: p95 frame time under 20 ms; no rAF ticks or moves while hidden; search centres the camera; axe; walking; screenshots in `docs/screens/map/`). Set `PW_PORT` to run the e2e on another port.
+
+## Analytics and feedback (WS-ANALYTICS)
+
+**Journey funnel.** link opened → character made → account → first visit → first share → first scan (given or
+received) → day-2 return → day-7 return, each sent at most once per user, with an `entry` dimension (`friend` link,
+event `poster`, or `direct`, from the first path the phone opened).
+
+- `apps/web/src/analytics/funnel.ts` listens to WS-ONBOARD's `journey.*` notes and turns the funnel ones into
+  collector events, so no screen records anything twice. It adds the entry route, `first_scan {side: given}` (a QR
+  friendship this phone didn't scan) and the day-2/day-7 returns, checked on app open from `users/{uid}.createdAt`.
+- `collect.ts` keeps an outbox in localStorage and POSTs batches of up to 50 to `VITE_ANALYTICS_URL` (default
+  same-origin `/api/analytics`) with the user's ID token. Before sign-in, events wait and belong to the first user
+  (the anonymous one onboarding makes, which keeps its uid when linked). Only Firestore builds send; in the fake build
+  `__eightbitwcs.outbox()` shows what would go.
+- Privacy: the user is their uid only. No email, coordinates or free text (the feedback note is the one exception,
+  280 characters, with emails and coordinates taken out).
+
+**Collector.** `POST /analytics {events: [...]}` in `services/api` (`src/routes/analytics*.ts`): Firebase ID token
+required (anonymous users count), rate-limited, zod-validated (an allowlist of names, strict props per event, at most
+50 a batch). Each name is written once per user (ledger in `users/{uid}/private/analytics`, api-only). Rows go to an
+`EventSink`: BigQuery `analytics.events` via insertAll in production, an in-memory sink with the emulator or
+`ANALYTICS_SINK=memory`. Terraform: `infra/modules/analytics` (dataset, day-partitioned table, `dataEditor` for the
+api service account on that dataset only).
+
+**Funnel query.** `infra/analytics/funnel.sql` counts distinct users reaching each step in order, by entry route:
+
+```bash
+bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytics/funnel.sql
+```
+
+The same logic is `services/api/src/routes/analyticsFunnel.ts`; `services/api/test/analytics-funnel.test.ts` runs the
+SQL file itself on SQLite (`node:sqlite`) and checks both agree on fixtures.
+
+**Feedback prompt.** "How's 8 Bit WCS feeling?" on session done (S18) from the 3rd finished training session: four
+choices, an optional note, "Not now". Answered or dismissed, it never shows again (`users/{uid}/private/feedback`,
+rules keep `closed` once set). The answer is sent as one `feedback` event.
+
+Tests: `npm test` (collector, funnel SQL vs TS, client outbox, prompt), `npm run test:emulator` (rules, ledger), and
+`e2e/analytics.spec.ts` (a scripted J1 against the api's memory sink, read from the test stack's `GET /__analytics`;
+the prompt after the 3rd session, answered and dismissed). Screenshots: `docs/screens/analytics/`.

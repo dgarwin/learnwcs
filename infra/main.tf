@@ -72,6 +72,9 @@ module "run_api" {
   service_account_email = module.service_accounts.emails["api-runtime"]
   env = {
     GCP_PROJECT = var.project_id
+    # WS-ANALYTICS: where POST /analytics streams events.
+    ANALYTICS_DATASET = module.analytics.dataset_id
+    ANALYTICS_TABLE   = module.analytics.table_id
   }
 
   depends_on = [module.project_services]
@@ -129,6 +132,16 @@ module "budget" {
   billing_account_id = var.billing_account_id
   amount_usd         = var.budget_amount_usd
   alert_emails       = var.budget_alert_emails
+
+  depends_on = [module.project_services]
+}
+
+# WS-ANALYTICS: the events dataset and table, written only by the api.
+module "analytics" {
+  source       = "./modules/analytics"
+  project_id   = var.project_id
+  location     = var.analytics_location
+  writer_email = module.service_accounts.emails["api-runtime"]
 
   depends_on = [module.project_services]
 }

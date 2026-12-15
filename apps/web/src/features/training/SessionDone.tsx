@@ -1,8 +1,13 @@
 import type { DayDoc, SessionKind } from '@8bit/shared'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Studio } from '../../pixel/Studio.tsx'
 import { lastSevenDays } from './plan.ts'
+// ---- WS-ANALYTICS: feedback prompt mount ----
+import { FeedbackPrompt } from '../feedback/FeedbackPrompt.tsx'
+import { feedbackStore } from '../feedback/store.ts'
+// ---- end WS-ANALYTICS ----
 import './training.css'
 
 export interface FinishedSession {
@@ -38,6 +43,8 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const week = lastSevenDays(days, session.today)
   const mins = Math.max(1, Math.round(session.seconds / 60))
   const ready = !!result && !!stats.data
+  const uid = me.data?.id
+  const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
 
   return (
     <main className="screen session-done" data-testid="screen-session-done">
@@ -68,6 +75,8 @@ export function SessionDone({ session, result, failed, onRetry }: {
           </div>
         </div>
       )}
+      {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}
+      {fbStore && <FeedbackPrompt store={fbStore} sessionKey={session.startedAt} saved={!!result} />}
 
       <div className="grow" />
       <div className="row player-actions">

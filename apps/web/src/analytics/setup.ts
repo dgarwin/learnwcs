@@ -2,10 +2,9 @@
 // for clicks, visibility and errors. Screens that have their own inputs (a game, a drill player) track them where they happen.
 import { useEffect } from 'react'
 import { groove } from '../audio/engine'
-import { addSink, describe, find, flush, httpSink, localSink, note, provideState, replay, seed, session, snapshot, track } from './analytics'
-
-/** Optional collector. Set VITE_ANALYTICS_URL at build time to send events to it; otherwise they stay on the device. */
-const REMOTE = (import.meta.env.VITE_ANALYTICS_URL as string | undefined) ?? ''
+import { dataKind } from '../data/select.ts'
+import { addSink, describe, find, flush, localSink, note, provideState, replay, seed, session, snapshot, track } from './analytics'
+import { funnelOutbox, startFunnel } from './funnel.ts'
 
 const log = localSink()
 
@@ -30,7 +29,9 @@ export function useModalState(name: string, open: boolean) {
 
 export function startAnalytics() {
   addSink(log)
-  if (REMOTE && !replay) addSink(httpSink(REMOTE))
+  // WS-ANALYTICS: journey funnel events and feedback go to the collector (VITE_ANALYTICS_URL, default
+  // /api/analytics) in Firestore builds. Everything else stays in the local log.
+  addSink(startFunnel({ firestore: dataKind() === 'firestore', pathname: location.pathname, replay: !!replay }))
 
   provideState('audio', () => groove.status())
   provideState('screen', () => ({
@@ -88,6 +89,8 @@ export function startAnalytics() {
       find,
       /** This browser's saved events, oldest first. */
       log: () => log.read(),
+      /** Funnel and feedback events still waiting for the collector (WS-ANALYTICS). */
+      outbox: () => funnelOutbox(),
       /** Download this browser's events as a JSON file (run it from the browser console). */
       download() {
         const a = document.createElement('a')
