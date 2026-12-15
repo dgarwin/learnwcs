@@ -12,7 +12,7 @@
 //   GET any other /u/*, /e/*, /og/* path: the app shell with generic tags
 //
 // Firebase Hosting rewrites /u/**, /e/**, /og/** and /img/** here without
-// stripping the prefix (see firebase/firebase.json).
+// stripping the prefix (see firebase.json).
 import { Hono, type Context } from 'hono'
 import { contentHash, RenderCache } from './cache.ts'
 import { resolveDeps, type Deps, type DepsInput } from './deps.ts'

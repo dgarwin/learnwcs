@@ -122,7 +122,6 @@ jobs:
       # (GOOGLE_APPLICATION_CREDENTIALS). No --force: index or TTL overrides
       # that exist only in the project are kept.
       - name: firebase deploy
-        working-directory: firebase
         run: |
           npx --yes "$FIREBASE_TOOLS" deploy \
             --only hosting,firestore,functions:jobs \

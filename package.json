@@ -18,15 +18,15 @@
     "size": "node scripts/size.mjs",
     "e2e": "playwright test --trace off",
     "replay": "node scripts/replay.cjs",
-    "emulators": "firebase emulators:start --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs",
+    "emulators": "firebase emulators:start --config firebase.json --only auth,firestore --project demo-8bitwcs",
     "seed": "node scripts/seed/seed.ts",
     "test:rules": "vitest run --config firebase/test/vitest.config.ts",
     "test:api": "vitest run --root services/api --coverage",
     "test:jobs": "vitest run --root services/jobs",
-    "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run test:jobs && npm run seed && npm run test:og\"",
+    "test:emulator": "firebase emulators:exec --config firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run test:jobs && npm run seed && npm run test:og\"",
     "test:og": "vitest run --root services/og",
     "posters": "node scripts/posters/posters.ts",
-    "load:jobs": "firebase emulators:exec --config firebase/firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\"",
+    "load:jobs": "firebase emulators:exec --config firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\"",
     "lighthouse": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {

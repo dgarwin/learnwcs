@@ -45,7 +45,7 @@ services/api/        Cloud Run, Hono + firebase-admin, TS
 services/og/         Cloud Run, satori + resvg: share cards, OG pages
 services/jobs/       Cloud Functions 2nd gen: Firestore triggers and scheduled jobs
 infra/               Terraform: one root for project claude-code-484803, modules/*
-firebase/            firestore.rules, firestore.indexes.json, storage.rules, firebase.json
+firebase/            firestore.rules, firestore.indexes.json, storage.rules (firebase.json is at the repo root)
 scripts/seed/        seeds the emulator and dev: the curriculum becomes starter drills and circuits
 .github/workflows/   ci.yml (lint, typecheck, test, rules tests), deploy.yml
 ```

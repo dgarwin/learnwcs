@@ -4,7 +4,7 @@
 //
 // Config comes from VITE_FIREBASE_* at build time. With VITE_USE_EMULATORS=1
 // it talks to the local emulators (npm run emulators) instead, on the ports
-// in firebase/firebase.json unless VITE_AUTH_EMULATOR_URL or
+// in firebase.json unless VITE_AUTH_EMULATOR_URL or
 // VITE_FIRESTORE_EMULATOR_HOST say otherwise.
 import { getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'

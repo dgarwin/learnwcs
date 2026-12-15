@@ -4,7 +4,7 @@
 //   npm run seed        # in another
 //
 // It only ever talks to the emulators: it defaults FIRESTORE_EMULATOR_HOST and
-// FIREBASE_AUTH_EMULATOR_HOST to the ports in firebase/firebase.json, and uses
+// FIREBASE_AUTH_EMULATOR_HOST to the ports in firebase.json, and uses
 // the demo-8bitwcs project, which has no live counterpart. Safe to rerun.
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'

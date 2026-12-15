@@ -2,7 +2,7 @@
 
 Everything runs in the one GCP project **`claude-code-484803`**, region
 **`us-east4`**. There is no dev/prod split; local work uses the Firebase
-emulator (`cd firebase && npx firebase-tools emulators:start`).
+emulator (`npm run emulators`).
 
 | Module | What it manages |
 |---|---|

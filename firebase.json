@@ -1,9 +1,9 @@
 {
   "hosting": {
-    "public": "../apps/web/dist",
+    "public": "apps/web/dist",
     "cleanUrls": true,
     "trailingSlash": false,
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": ["**/.*", "**/node_modules/**"],
     "rewrites": [
       { "source": "/api/**", "run": { "serviceId": "api", "region": "us-east4" } },
       { "source": "/og/**", "run": { "serviceId": "og", "region": "us-east4" } },
@@ -44,15 +44,15 @@
   "functions": [
     {
       "codebase": "jobs",
-      "source": "../services/jobs/dist",
+      "source": "services/jobs/dist",
       "runtime": "nodejs22",
       "predeploy": ["npm --prefix \"$RESOURCE_DIR/..\" run bundle"]
     }
   ],
   "firestore": {
     "database": "(default)",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "rules": "firebase/firestore.rules",
+    "indexes": "firebase/firestore.indexes.json"
   },
   "emulators": {
     "singleProjectMode": true,
