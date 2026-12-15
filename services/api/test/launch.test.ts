@@ -45,7 +45,8 @@ describe('App Check (production mode)', () => {
   it('refuses an invalid token', async () => {
     const res = await prod.request('/u/x', { headers: { [APP_CHECK_HEADER]: 'forged' } })
     await expectError(res, 401, 'unauthenticated')
-    expect(((await prod.request('/u/x', { headers: { [APP_CHECK_HEADER]: 'forged' } }).then((r) => r.json())) as ApiError).error.message).toMatch(/App Check/)
+    const again = await prod.request('/u/x', { headers: { [APP_CHECK_HEADER]: 'forged' } })
+    expect(((await again.json()) as ApiError).error.message).toMatch(/App Check/)
   })
   it('accepts a valid (mocked) token and goes on to the route', async () => {
     // A malformed handle is answered without touching Firestore: 400 means App Check let it through.
