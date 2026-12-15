@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { useProfile } from '../../data/hooks.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { authErrorText, onboardAuth } from './auth.ts'
+import '../block/block.css' // WS-LAUNCH: the privacy and terms links
 import { readDraft, useDraft, writeDraft } from './draft.ts'
 import { afterSave, finishOnboarding } from './finish.ts'
 import { journey } from './journey.ts'
@@ -188,6 +189,11 @@ export function SaveDancer() {
       {phase.kind === 'error' && <p className="onb-alert" role="alert">{phase.text}</p>}
       <div className="onb-spacer" />
       <p className="onb-fine">No passwords. We never post for you, and reminders stay off unless you turn them on.</p>
+      {/* WS-LAUNCH: what saving means, in plain words */}
+      <nav className="lx-links" aria-label="Privacy and terms" data-testid="save-legal">
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
+      </nav>
     </main>
   )
 }

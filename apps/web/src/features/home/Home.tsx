@@ -3,6 +3,8 @@ import { useDueDrills, useMe, useNearby, useSinceLastTime } from '../../data/hoo
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
+import '../block/block.css' // WS-LAUNCH
 
 /** S9. Home: your studio, "Since last time", and three equal choices (J5). Nothing here nags. */
 export function Home() {
@@ -10,6 +12,7 @@ export function Home() {
   const feed = useSinceLastTime()
   const due = useDueDrills(60)
   const nearby = useNearby()
+  const blocked = useBlocked() // WS-LAUNCH: blocked people's news is hidden
 
   if (me.isPending) return <Screen name="home" title="What do you feel like doing?"><Status loading /></Screen>
   const user = me.data
@@ -23,7 +26,8 @@ export function Home() {
   }
 
   const drills = due.data?.length ?? 0
-  const people = nearby.data?.on ? nearby.data.people.length : 0
+  const people = nearby.data?.on ? blocked.visible(nearby.data.people, (p) => p.uid).length : 0
+  const feedList = feed.data && blocked.visible(feed.data, (e) => (e.who.ref.kind === 'user' ? e.who.ref.id : null))
 
   return (
     <main className="screen" data-testid="screen-home">
@@ -43,9 +47,9 @@ export function Home() {
       <section className="card stack" style={{ gap: 6 }} aria-labelledby="since-last-time">
         <h2 id="since-last-time" className="label" style={{ fontFamily: 'var(--font-body)' }}>Since last time</h2>
         <Status loading={feed.isPending} error={feed.error} />
-        {feed.data && feed.data.length === 0 && <p className="muted">All quiet. A good day to add something.</p>}
+        {feedList && feedList.length === 0 && <p className="muted">All quiet. A good day to add something.</p>}
         <ul className="stack" style={{ gap: 0 }} data-testid="since-last-time">
-          {feed.data?.slice(0, 4).map((e) => (
+          {feedList?.slice(0, 4).map((e) => (
             <li key={e.id}>
               <Link to={e.href} className="row" style={{ minHeight: 44, color: 'var(--chalk)', textDecoration: 'none', fontSize: 15 }}>
                 <span><b style={{ color: 'var(--teal)' }}>{e.who.name}</b> {e.text}</span>
@@ -79,6 +83,11 @@ export function Home() {
           </span>
         </Link>
       </nav>
+      {/* WS-LAUNCH: settings (reminders, blocked, privacy, terms, account) */}
+      <div className="lx-links">
+        <Link to="/settings" className="lx-quiet">Settings</Link>
+        <Link to="/privacy" className="lx-quiet">Privacy</Link>
+      </div>
     </main>
   )
 }

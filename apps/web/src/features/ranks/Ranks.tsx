@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Podium, RanksTabs } from './parts.tsx'
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import { plural, sceneLabel, scopeOf, splitBoard, tabOf } from './progress.ts'
 import './ranks.css'
 
@@ -19,7 +20,8 @@ export function Ranks() {
   const board = useLeaderboard(scopeOf(tab, scene))
   const mine = useMyStats()
   const meId = me.data?.id
-  const split = board.data ? splitBoard(board.data.rows) : null
+  const blocked = useBlocked() // WS-LAUNCH: blocked people are left off every board
+  const split = board.data ? splitBoard(blocked.visible(board.data.rows, (r) => r.uid)) : null
   const onBoard = !!split && [...split.ranked, ...split.warming].some((r) => r.uid === meId)
   const share = `/share/board${tab === 'friends' ? '' : `?board=${tab}`}`
 

@@ -26,6 +26,8 @@ export interface FakeOptions {
   newUser?: boolean
   /** Simulated latency in ms. */
   latency?: number
+  /** WS-LAUNCH: sign in as a moderator (custom claim admin: true). Default: localStorage 8bit.fakeAdmin === '1'. */
+  admin?: boolean
 }
 
 const NEARBY_TTL_MS = 3 * 3600_000
@@ -82,6 +84,12 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     const out: Record<string, (typeof db.days)[string]> = {}
     for (const [k, d] of Object.entries(db.days)) if (k.startsWith(`${uid}/`)) out[k.slice(uid.length + 1)] = d
     return out
+  }
+  // WS-LAUNCH: the moderator claim, for /admin/reports.
+  const isAdmin = opts.admin ?? (typeof localStorage !== 'undefined' && localStorage.getItem('8bit.fakeAdmin') === '1')
+  const requireAdmin = () => {
+    requireMe()
+    if (!isAdmin) throw new DataError('forbidden', 'this page is for the moderators')
   }
   const lastOpen = () => db.reminderState[uid]?.lastOpenAt ?? SEED.now
 
@@ -475,9 +483,92 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async report(req: ReportReq) {
       requireMe()
       db.reports[newId('rp')] = { from: uid, targetKind: req.targetKind, targetId: req.id, reason: req.reason, createdAt: iso() }
-      if (req.block && req.targetKind === 'user') db.blocks[`${uid}/${req.id}`] = { createdAt: iso() }
+      if (req.block && req.targetKind === 'user') await client.block(req.id)
       return wait(undefined)
     },
+
+    // ---- WS-LAUNCH: as the api does (routes/blocks.ts, admin.ts, account.ts, share.ts) ----
+    async blocked() {
+      requireMe()
+      const out = Object.entries(db.blocks)
+        .filter(([k]) => k.startsWith(`${uid}/`))
+        .map(([k, b]) => {
+          const id = k.slice(uid.length + 1)
+          const u = db.users[id]
+          return { uid: id, handle: u?.handle ?? '', displayName: u?.displayName ?? 'A dancer who left', sprite: u?.sprite, blockedAt: b.createdAt }
+        })
+      return wait(out.sort((a, b) => b.blockedAt.localeCompare(a.blockedAt) || a.uid.localeCompare(b.uid)))
+    },
+    async block(other) {
+      requireMe()
+      if (other === uid) throw new DataError('bad_request', 'you cannot block yourself')
+      db.blocks[`${uid}/${other}`] = { createdAt: iso() }
+      delete (db.friendships as Record<string, unknown>)[friendshipId(uid, other)]
+      return wait(undefined)
+    },
+    async unblock(other) {
+      requireMe()
+      delete (db.blocks as Record<string, unknown>)[`${uid}/${other}`]
+      return wait(undefined)
+    },
+    async adminReports() {
+      requireAdmin()
+      const label = (kind: string, id: string) => {
+        if (kind === 'user') return db.users[id] ? { label: `${db.users[id].displayName} (@${db.users[id].handle})` } : undefined
+        if (kind === 'event') return db.events[id] ? { label: db.events[id].name } : undefined
+        if (kind === 'item') {
+          const it = db.items[id]
+          if (!it) return undefined
+          const owner = it.owner.kind === 'user' ? db.users[it.owner.id]?.handle : it.owner.id
+          return { label: `${it.type}: ${it.title}`, owner: owner ? `@${owner}` : undefined, url: it.url, text: it.text }
+        }
+        const ci = db.circuits[id]
+        return ci ? { label: `circuit: ${ci.name}`, owner: ci.owner.kind === 'user' ? `@${db.users[ci.owner.id]?.handle}` : ci.owner.id } : undefined
+      }
+      const out = Object.entries(db.reports).map(([id, r]) => {
+        const target = label(r.targetKind, r.targetId)
+        return {
+          id, from: { uid: r.from, handle: db.users[r.from]?.handle }, targetKind: r.targetKind, targetId: r.targetId,
+          reason: r.reason, createdAt: r.createdAt, target, canHide: !!target && (r.targetKind === 'item' || r.targetKind === 'circuit'),
+        }
+      })
+      return wait(out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)))
+    },
+    async resolveReport(reportId, action) {
+      requireAdmin()
+      const r = db.reports[reportId]
+      if (!r) throw new DataError('not_found', 'that report is already closed')
+      if (action === 'hide') {
+        if (r.targetKind === 'item') delete (db.items as Record<string, unknown>)[r.targetId]
+        else if (r.targetKind === 'circuit') delete (db.circuits as Record<string, unknown>)[r.targetId]
+        else throw new DataError('bad_request', 'hide works on items and circuits')
+      }
+      delete (db.reports as Record<string, unknown>)[reportId]
+      return wait(undefined)
+    },
+    async deleteAccount() {
+      const me = requireMe()
+      const drop = (rec: Record<string, unknown>, keep: (k: string, v: never) => boolean) => {
+        for (const [k, v] of Object.entries(rec)) if (!keep(k, v as never)) delete rec[k]
+      }
+      drop(db.items as Record<string, unknown>, (_k, it: ItemDoc) => !(it.owner.kind === 'user' && it.owner.id === uid))
+      drop(db.circuits as Record<string, unknown>, (_k, c: CircuitDoc) => !(c.owner.kind === 'user' && c.owner.id === uid))
+      drop(db.friendships as Record<string, unknown>, (_k, f: { a: string; b: string }) => f.a !== uid && f.b !== uid)
+      drop(db.pokes as Record<string, unknown>, (_k, p: { from: string; to: string }) => p.from !== uid && p.to !== uid)
+      for (const rec of [db.library, db.drills, db.sessions, db.days, db.places, db.blocks] as Record<string, unknown>[]) {
+        drop(rec, (k) => !k.startsWith(`${uid}/`))
+      }
+      for (const rec of [db.settings, db.reminderState, db.stats, db.nearby] as Record<string, unknown>[]) delete rec[uid]
+      delete (db.handles as Record<string, unknown>)[me.handle]
+      delete (db.users as Record<string, unknown>)[uid]
+      return wait(undefined)
+    },
+    async shareBoardKey() {
+      requireMe()
+      // The og memory store knows this one (services/og DEMO_SHARE_IDS).
+      return wait(uid === 'u_me' ? 'sbdemo00000000000000000000000000me' : `sbdemo${uid}`)
+    },
+    // ---- end WS-LAUNCH ----
   }
   return client
 }

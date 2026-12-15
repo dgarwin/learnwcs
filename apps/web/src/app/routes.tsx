@@ -60,6 +60,13 @@ export const routes: RouteObject[] = [
           { path: 'share/board', lazy: () => import('../features/ranks/ShareBoard.tsx').then((m) => ({ Component: m.ShareBoard })) },
           { path: 'share/:kind', lazy: () => import('../features/share/Share.tsx').then((m) => ({ Component: m.Share })) },
           { path: 'settings/reminders', element: <Reminders /> },
+          // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
+          { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })) },
+          { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
+          { path: 'settings/delete', lazy: () => import('../features/settings/DeleteAccount.tsx').then((m) => ({ Component: m.DeleteAccount })) },
+          { path: 'privacy', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Privacy })) },
+          { path: 'terms', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Terms })) },
+          { path: 'admin/reports', lazy: () => import('../features/admin/AdminReports.tsx').then((m) => ({ Component: m.AdminReports })) },
         ],
       },
       { path: 'dev/pixel', lazy: () => import('../features/dev/DevPixel.tsx').then((m) => ({ Component: m.DevPixel })) },

@@ -160,7 +160,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   await expect(page).toHaveURL(/\/share\/board$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Share your board' })).toBeVisible()
   const img = page.getByTestId('share-image')
-  await expect(img).toHaveAttribute('src', '/img/board/friends-u_me.png?size=story')
+  await expect(img).toHaveAttribute('src', '/img/board/friends-sbdemo00000000000000000000000000me.png?size=story')
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.complete, el.naturalWidth, el.naturalHeight])).toEqual([true, 1080, 1920])
   await shot(page, 'S24-share-board.png')
   expect(await axe(page), 'axe serious/critical').toEqual([])
