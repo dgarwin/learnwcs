@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SEED } from '@8bit/shared'
 import { freePort, stackPorts } from './social/stack.ts'
+import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screens', 'tidy')
 mkdirSync(SHOTS, { recursive: true })
@@ -21,7 +22,7 @@ test.use({ serviceWorkers: 'block' })
 function watchErrors(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(`console: ${m.text()}`)
+    if (m.type() === 'error' && !isEmulatorStreamNoise(m)) errors.push(`console: ${m.text()}`)
   })
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
   return errors

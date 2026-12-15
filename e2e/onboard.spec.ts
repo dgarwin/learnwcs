@@ -20,6 +20,7 @@ import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { SEED, friendshipId } from '@8bit/shared'
 import { PROJECT, ROOT, startStack, type Stack } from './social/stack.ts'
+import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
 const SHOTS = join(ROOT, 'docs/screens/onboard')
 mkdirSync(SHOTS, { recursive: true })
@@ -27,21 +28,10 @@ mkdirSync(SHOTS, { recursive: true })
 /** Firebase Auth preloads Google's sign-in helper from apis.google.com, which this test machine can't reach. */
 const OFFLINE_HOSTS = /^https:\/\/(apis\.google\.com|www\.google\.com|www\.gstatic\.com)\//
 
-/**
- * When the test opens the emailed sign-in link it loads a new page over one
- * with an open Firestore write stream; the browser logs the old stream's
- * "terminate" request, which the emulator answers 400, as a failed load.
- * Depending on timing the 400 lands instead on that stream's pending
- * long-poll (TYPE=xmlhttp, same session). Either way it is the page going
- * away, not the app failing; a write the app needed shows up in the
- * Firestore assertions below.
- */
-const STREAM_TEARDOWN = /\/google\.firestore\.v1\.Firestore\/Write\/channel\?.*TYPE=(terminate|xmlhttp)/
-
 function watchErrors(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => {
-    if (m.type() !== 'error' || OFFLINE_HOSTS.test(m.location().url) || STREAM_TEARDOWN.test(m.location().url)) return
+    if (m.type() !== 'error' || OFFLINE_HOSTS.test(m.location().url) || isEmulatorStreamNoise(m)) return
     errors.push(`console: ${m.text()} (${m.location().url})`)
   })
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))

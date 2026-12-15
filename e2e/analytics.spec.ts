@@ -22,17 +22,17 @@ import { FUNNEL_STEPS } from '../services/api/src/routes/analyticsEvents.ts'
 import { funnel } from '../services/api/src/routes/analyticsFunnel.ts'
 import type { EventRow } from '../services/api/src/routes/analyticsEvents.ts'
 import { PROJECT, ROOT, startStack, type Stack } from './social/stack.ts'
+import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
 const SHOTS = join(ROOT, 'docs/screens/analytics')
 mkdirSync(SHOTS, { recursive: true })
 
 const OFFLINE_HOSTS = /^https:\/\/(apis\.google\.com|www\.google\.com|www\.gstatic\.com)\//
-const STREAM_TEARDOWN = /\/google\.firestore\.v1\.Firestore\/(Write|Listen)\/channel\?.*TYPE=terminate/
 
 function watchErrors(page: Page) {
   const errors: string[] = []
   page.on('console', (m) => {
-    if (m.type() !== 'error' || OFFLINE_HOSTS.test(m.location().url) || STREAM_TEARDOWN.test(m.location().url)) return
+    if (m.type() !== 'error' || OFFLINE_HOSTS.test(m.location().url) || isEmulatorStreamNoise(m)) return
     errors.push(`console: ${m.text()} (${m.location().url})`)
   })
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))

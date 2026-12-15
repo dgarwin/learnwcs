@@ -17,6 +17,7 @@ import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestor
 import { SEED, friendshipId } from '@8bit/shared'
 import { allDocs, coordinateFields } from '../services/api/test/scan.ts'
 import { PROJECT, ROOT, startStack, type Stack } from './social/stack.ts'
+import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
 const SHOTS = join(ROOT, 'docs/screens/social')
 mkdirSync(SHOTS, { recursive: true })
@@ -31,7 +32,7 @@ const OFFLINE_HOSTS = /^https:\/\/apis\.google\.com\//
 function watchErrors(page: Page, allow: RegExp[] = []) {
   const errors: string[] = []
   page.on('console', (m) => {
-    if (m.type() !== 'error' || allow.some((r) => r.test(m.text())) || OFFLINE_HOSTS.test(m.location().url)) return
+    if (m.type() !== 'error' || allow.some((r) => r.test(m.text())) || OFFLINE_HOSTS.test(m.location().url) || isEmulatorStreamNoise(m)) return
     errors.push(`console: ${m.text()} (${m.location().url})`)
   })
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
