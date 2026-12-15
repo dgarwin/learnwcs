@@ -9,11 +9,15 @@
 import { getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
+import type { AppCheck } from 'firebase/app-check'
+import { startAppCheck } from './appCheck.ts'
 
 export interface FirebaseHandles {
   app: FirebaseApp
   auth: Auth
   db: Firestore
+  /** WS-LAUNCH: set when VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is. */
+  appCheck?: AppCheck
 }
 
 type Env = Record<string, string | boolean | undefined>
@@ -42,6 +46,8 @@ export function getFirebase(env: Env = import.meta.env): FirebaseHandles {
   if (handles) return handles
   // Push (src/pwa/fcm.ts) may have made the default app already: share it.
   const app = getApps()[0] ?? initializeApp(firebaseConfig(env))
+  // WS-LAUNCH: App Check first, so Firestore and the api calls carry its token.
+  const appCheck = emulatorsOn(env) ? undefined : startAppCheck(app, env)
   const auth = getAuth(app)
   // ignoreUndefinedProperties: optional fields left undefined are simply not written.
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
@@ -50,6 +56,6 @@ export function getFirebase(env: Env = import.meta.env): FirebaseHandles {
     const [host, port] = ((env.VITE_FIRESTORE_EMULATOR_HOST as string) || '127.0.0.1:8085').split(':')
     connectFirestoreEmulator(db, host, Number(port))
   }
-  handles = { app, auth, db }
+  handles = { app, auth, db, appCheck }
   return handles
 }

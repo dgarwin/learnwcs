@@ -5,6 +5,7 @@ import { useLeaderboard, useMe } from '../../data/hooks.ts'
 import { boardImageUrl } from '../../share/index.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { Podium } from './parts.tsx'
+import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
 import { BOARD_TABS, monthName, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
 import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardLink, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
@@ -22,12 +23,15 @@ export function ShareBoard() {
   const me = useMe()
   const scene = me.data?.homeScene
   const scope = scopeOf(tab, scene)
-  const target: BoardShareTarget | null = me.data ? { scope, uid: me.data.id, handle: me.data.handle } : null
+  // WS-LAUNCH: the friends board picture is addressed by an opaque share id, never the uid.
+  const shareKey = useShareBoardKey(!!me.data && scope === 'friends')
+  const boardId = scope === 'friends' ? shareKey.data : me.data?.id
+  const target: BoardShareTarget | null = me.data && boardId ? { scope, uid: boardId, handle: me.data.handle } : null
   const image = target ? boardImageUrl(scope, { uid: target.uid, size: 'story' }) : null
   const [broken, setBroken] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<BoardShareOutcome | null>(null)
 
-  const uid = me.data?.id
+  const uid = boardId
   const handle = me.data?.handle
   useEffect(() => {
     if (uid) void prepareBoard({ scope, uid, handle })

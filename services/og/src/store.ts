@@ -19,7 +19,7 @@ export interface Board {
   scope: string
   rows: BoardRow[]
   updatedAt: string
-  /** For friends-<uid> boards: whose crew it is. */
+  /** For friends-<shareId> boards: whose crew it is. */
   owner?: Dancer
 }
 
@@ -28,10 +28,18 @@ export interface Store {
   dancer(uid: string): Promise<Dancer | undefined>
   /** Which studio slots have something in them (items with inStudio). */
   studioSlots(uid: string): Promise<Slots>
-  /** `global`, `scene:<id>` (the jobs' leaderboards) or `friends-<uid>` (computed). */
+  /**
+   * `global`, `scene:<id>` (the jobs' leaderboards) or `friends-<shareId>`
+   * (computed). WS-LAUNCH: the friends board is addressed by an opaque share
+   * id (shareIds/{id}, made by the api's POST /share/ids), never by uid, so
+   * nobody can walk uids to read someone's friends.
+   */
   board(scope: string): Promise<Board | undefined>
   event(eventId: string): Promise<EventDoc | undefined>
 }
+
+/** WS-LAUNCH: the demo share id the fake web client hands out for u_me (memory store only). */
+export const DEMO_SHARE_IDS: Record<string, string> = { sbdemo00000000000000000000000000me: 'u_me' }
 
 /** Board scopes the og service draws. */
 export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1,128})$/
@@ -86,7 +94,10 @@ export function firestoreStore(db: Firestore): Store {
         return { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt }
       }
       // The friends board is computed, as the client does: you and your friends, by days.
-      const uid = scope.slice('friends-'.length)
+      const key = scope.slice('friends-'.length)
+      const share = await db.doc(`shareIds/${key}`).get()
+      const uid = share.exists && share.get('kind') === 'board' ? (share.get('uid') as unknown) : undefined
+      if (typeof uid !== 'string') return undefined
       const owner = await dancer(uid)
       if (!owner) return undefined
       const [as, bs] = await Promise.all([
@@ -115,7 +126,7 @@ export function firestoreStore(db: Firestore): Store {
 }
 
 /** The SEED world (or a copy of it with changes), in memory. */
-export function memoryStore(seed: typeof SEED = SEED): Store {
+export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, string> = DEMO_SHARE_IDS): Store {
   const dancer = async (uid: string) => (seed.users[uid] ? { uid, user: seed.users[uid] } : undefined)
   return {
     dancer,
@@ -132,9 +143,9 @@ export function memoryStore(seed: typeof SEED = SEED): Store {
         const b = seed.leaderboards[scope]
         return b ? { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt } : undefined
       }
-      const uid = scope.slice('friends-'.length)
-      const owner = await dancer(uid)
-      if (!owner) return undefined
+      const uid = shareIds[scope.slice('friends-'.length)]
+      const owner = uid ? await dancer(uid) : undefined
+      if (!uid || !owner) return undefined
       const ids = new Set([uid])
       for (const f of Object.values(seed.friendships)) {
         if (f.a === uid) ids.add(f.b)

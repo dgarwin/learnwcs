@@ -26,6 +26,10 @@ import { starterRoutes } from './routes/starter.ts'
 import { analyticsRoutes } from './routes/analytics.ts'
 import { defaultAnalyticsDeps } from './routes/analyticsSink.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
+// ---- WS-LAUNCH ----
+import { appCheckRequired, requireAppCheck } from './routes/appcheck.ts'
+import { mountLaunch } from './routes/launch.ts'
+// ---- end WS-LAUNCH ----
 
 export { errorBody, fail, HttpError }
 
@@ -55,9 +59,17 @@ export function createApp(input: DepsInput | string = {}) {
       analytics ??= { ...defaultAnalyticsDeps(() => deps.db), ...opts.analytics }
       return analytics
     },
+    // ---- WS-LAUNCH ----
+    requireAppCheck: opts.requireAppCheck ?? appCheckRequired(),
+    get appCheck() {
+      return opts.appCheck ?? adminDeps().appCheck
+    },
+    // ---- end WS-LAUNCH ----
   }
   const limiter = new RateLimiter(deps.rateLimit)
   const limited = rateLimit(limiter)
+  // WS-LAUNCH: a smaller bucket for writes that could be abused (reports, blocks, account, moderation).
+  const strict = rateLimit(new RateLimiter(opts.strictRateLimit ?? { capacity: 10, refillPerSec: 1 / 30 }))
 
   const onError = (err: Error, c: Context<Env>) => {
     if (err instanceof HttpError) return fail(c, err.code, err.message, err.details)
@@ -76,6 +88,7 @@ export function createApp(input: DepsInput | string = {}) {
   for (const path of authed) app.use(path, requireAuth, limited)
   // WS-ANALYTICS: /analytics is not in the shared route table, so it is wired here.
   app.use('/analytics', requireAuth, limited)
+  mountLaunch(app, limited, strict) // WS-LAUNCH
 
   app.route('/', profileRoutes)
   app.route('/', handleRoutes)
@@ -107,6 +120,7 @@ export function createApp(input: DepsInput | string = {}) {
     await next()
   })
   root.use('*', requestLog)
+  root.use('*', requireAppCheck) // WS-LAUNCH
   root.route('/api', app)
   root.route('/', app)
   root.notFound((c) => fail(c, 'not_found', 'no such route'))

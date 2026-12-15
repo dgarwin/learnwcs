@@ -153,10 +153,10 @@ describe('share pictures', () => {
   const cases: [string, string][] = [
     ['card', '/img/card/maya.png'],
     ['card (coach)', '/img/card/coach_rio.png'],
-    ['studio', '/img/studio/u_maya.png'],
+    ['studio', '/img/studio/maya.png'],
     ['board global', '/img/board/global.png'],
     ['board scene:dc', `/img/board/${encodeURIComponent('scene:dc')}.png`],
-    ['board friends', '/img/board/friends-u_me.png'],
+    ['board friends', '/img/board/friends-sbdemo00000000000000000000000000me.png'],
     ['event', '/img/event/ev_bop.png'],
   ]
   for (const [name, path] of cases) {
@@ -207,18 +207,18 @@ describe('share pictures', () => {
 
   it('renders once per content hash (in-memory LRU), and concurrent requests share one render', async () => {
     const a = make()
-    const results = await Promise.all(Array.from({ length: 5 }, () => a.request('/img/studio/u_maya.png')))
+    const results = await Promise.all(Array.from({ length: 5 }, () => a.request('/img/studio/maya.png')))
     expect(results.every((r) => r.status === 200)).toBe(true)
     expect(a.renderCache.renders).toBe(1)
-    const again = await a.request('/img/studio/u_maya.png')
+    const again = await a.request('/img/studio/maya.png')
     expect(again.headers.get('server-timing')).toContain('cache')
     expect(a.renderCache.renders).toBe(1)
   })
 
   it('unknown people, studios, boards, events and kinds are 404; a bad size is 400', async () => {
     for (const p of [
-      '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/u_nobody.png', '/img/board/scene:nowhere.png',
-      '/img/board/friends-u_nobody.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png', '/img/card',
+      '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/nobody_here.png', '/img/board/scene:nowhere.png',
+      '/img/board/friends-sbnotarealshareid.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png', '/img/card',
     ]) {
       const res = await app.request(p)
       expect(res.status, p).toBe(404)
@@ -253,7 +253,8 @@ describe('share pictures', () => {
 
 describe('board data', () => {
   it('the friends board is you and your friends, ordered by days, top 10', async () => {
-    const b = (await memoryStore().board('friends-u_me'))!
+    expect(await memoryStore().board('friends-u_me')).toBeUndefined() // WS-LAUNCH: never by uid
+    const b = (await memoryStore().board('friends-sbdemo00000000000000000000000000me'))!
     expect(b.rows.map((r) => r.uid).sort()).toEqual(['u_jun', 'u_lena', 'u_maya', 'u_me', 'u_priya', 'u_rio', 'u_theo', 'u_wren'])
     const v = boardView(b, ORIGIN)
     expect(v.rows.map((r) => r.days)).toEqual([...v.rows.map((r) => r.days)].sort((x, y) => y - x))

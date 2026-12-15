@@ -222,3 +222,10 @@
 .notice[data-tone='ok'] {
   color: var(--teal);
 }
+
+/* WS-LAUNCH: a person row's actions (add or poke, then block) */
+.person-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}

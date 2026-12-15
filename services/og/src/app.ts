@@ -1,8 +1,9 @@
 // The og service (TECH_DESIGN.md section 4): share pictures and link previews.
 //
 //   GET /img/card/:handle.png     the dance card (S8)
-//   GET /img/studio/:uid.png      a studio with its owner
-//   GET /img/board/:scope.png     a leaderboard's top 10 (S24): global, scene:<id> or friends-<uid>
+//   GET /img/studio/:handle.png   a studio with its owner (by handle, like the card: WS-LAUNCH)
+//   GET /img/board/:scope.png     a leaderboard's top 10 (S24): global, scene:<id> or friends-<shareId>
+//                                 (an opaque id from the api's POST /share/ids, never a uid: WS-LAUNCH)
 //   GET /img/event/:eventId.png   an event's card (the /e/ link image)
 //   GET /img/brand.png            the generic picture
 //     ?size=link (1200×630, the default) or ?size=story (1080×1920)
@@ -52,7 +53,8 @@ async function viewFor(deps: Deps, kind: Kind, id: string): Promise<View | undef
     return d && cardView(d, await store.studioSlots(d.uid), origin)
   }
   if (kind === 'studio') {
-    const d = await store.dancer(id)
+    // WS-LAUNCH: by handle, so uids are not a way in.
+    const d = await store.dancerByHandle(id)
     return d && studioView(d, await store.studioSlots(d.uid), origin)
   }
   if (kind === 'board') {

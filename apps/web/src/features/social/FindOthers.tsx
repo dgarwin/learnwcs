@@ -7,6 +7,8 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { currentPosition, errorText, useEventNight, useWorldEvents, type WorldEvent } from './data.ts'
 import { clock, duration, nextDay, useNow, when } from './format.ts'
 import { AddButton, CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
+import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 
 const TABS = [
   { id: 'nearby', label: 'Nearby' },
@@ -74,7 +76,8 @@ function NearbyPanel({ now, events }: { now: Date; events: WorldEvent[] }) {
     }
   }
 
-  const people = nearby.data?.people ?? []
+  const blocked = useBlocked() // WS-LAUNCH
+  const people = blocked.visible(nearby.data?.people, (p) => p.uid)
   const groups = (['here', 'close'] as const).map((g) => ({
     g, list: people.filter((p) => (g === 'here' ? p.where !== 'close' : p.where === 'close')),
   })).filter((x) => x.list.length)
@@ -129,9 +132,14 @@ function NearbyPanel({ now, events }: { now: Date; events: WorldEvent[] }) {
                 look={p.sprite}
                 name={p.displayName}
                 line={p.catchphrase ? `“${p.catchphrase}”` : p.isFriend ? 'Friend' : 'Nearby'}
-                action={p.isFriend
-                  ? <PokeButton to={p.uid} name={p.displayName} eventId={atEvent?.event.id} />
-                  : <AddButton handle={p.handle} name={p.displayName} />}
+                action={
+                  <span className="person-actions">
+                    {p.isFriend
+                      ? <PokeButton to={p.uid} name={p.displayName} eventId={atEvent?.event.id} />
+                      : <AddButton handle={p.handle} name={p.displayName} />}
+                    <BlockButton uid={p.uid} name={p.displayName} compact />
+                  </span>
+                }
               />
             ))}
           </ul>
@@ -147,7 +155,8 @@ function FriendsTonight({ we, showEmpty }: { we: WorldEvent; showEmpty?: boolean
   const night = useEventNight(we.event.id)
   const friends = useFriends()
   const byId = new Map((friends.data ?? []).map((f) => [f.id, f]))
-  const list = (night.data?.friends ?? []).filter((f) => byId.has(f.uid))
+  const blocked = useBlocked() // WS-LAUNCH
+  const list = (night.data?.friends ?? []).filter((f) => byId.has(f.uid) && !blocked.isBlocked(f.uid))
   if (!list.length) return showEmpty ? <p className="muted">None of your friends have checked in yet.</p> : null
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -227,12 +236,14 @@ function TonightEvent({ we, now }: { we: WorldEvent; now: Date }) {
 
 function NewPanel() {
   const feed = useSinceLastTime()
+  const blocked = useBlocked() // WS-LAUNCH
+  const entries = feed.data && blocked.visible(feed.data, (e) => (e.who.ref.kind === 'user' ? e.who.ref.id : null))
   return (
     <>
       <Status loading={feed.isPending} error={feed.error} />
-      {feed.data?.length === 0 && <p className="muted">Nothing new since last time. Swap codes with someone at your next dance.</p>}
+      {entries?.length === 0 && <p className="muted">Nothing new since last time. Swap codes with someone at your next dance.</p>}
       <ul className="list" data-testid="new-list">
-        {feed.data?.map((e) => (
+        {entries?.map((e) => (
           <li key={e.id}>
             <Link to={e.href} className="list-row">
               <Sprite look={e.who.sprite} height={44} />

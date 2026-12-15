@@ -24,7 +24,10 @@
     "test:api": "vitest run --root services/api --coverage",
     "test:jobs": "vitest run --root services/jobs",
     "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run test:jobs && npm run seed && npm run test:og\"",
-    "test:og": "vitest run --root services/og"
+    "test:og": "vitest run --root services/og",
+    "posters": "node scripts/posters/posters.ts",
+    "load:jobs": "firebase emulators:exec --config firebase/firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\"",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -36,8 +39,15 @@
     "firebase-tools": "^15.39.0",
     "jsqr": "^1.4.0",
     "oxlint": "^1.94.0",
+    "pdf-lib": "^1.17.1",
     "pngjs": "^7.0.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.8",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

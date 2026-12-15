@@ -1,6 +1,7 @@
 import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
   useAddToSmartDrills, useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary,
   useSmartDrills, useUser,
@@ -19,9 +20,11 @@ const PROVIDER_NAME = { youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Mu
 export function ContentView() {
   const { itemId = '' } = useParams()
   const item = useItem(itemId)
+  const blocked = useBlocked() // WS-LAUNCH
 
   if (item.isPending) return <Screen name="content" title="Shared item"><Status loading /></Screen>
-  if (!item.data) {
+  // WS-LAUNCH: a blocked dancer's things are hidden like anything else not in your world.
+  if (!item.data || (item.data.owner.kind === 'user' && blocked.isBlocked(item.data.owner.id))) {
     return (
       <Screen name="content" title="Nothing here" back="/map">
         <Status error={item.error} />

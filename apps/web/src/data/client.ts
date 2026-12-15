@@ -94,6 +94,31 @@ export type ProfilePatch = Partial<Omit<UserDoc, 'handle' | 'createdAt'>>
 export type ItemInput = Omit<ItemDoc, 'owner' | 'createdAt'>
 export type CircuitInput = Omit<CircuitDoc, 'owner' | 'createdAt' | 'totalSec'>
 
+// ---- WS-LAUNCH: blocks, moderation, account, share ids ----
+/** Someone I blocked, as the Blocked list in settings shows them. */
+export interface BlockedPerson {
+  uid: string
+  handle: string
+  displayName: string
+  sprite?: SpriteLook
+  blockedAt: string
+}
+/** One open report in the moderators' list (/admin/reports). */
+export interface AdminReport {
+  id: string
+  from: { uid: string; handle?: string }
+  targetKind: ReportReq['targetKind']
+  targetId: string
+  reason: string
+  createdAt: string
+  /** What it points at; missing when that is already gone. */
+  target?: { label: string; owner?: string; url?: string; text?: string }
+  /** Hide works on items and circuits. */
+  canHide: boolean
+}
+export type ReportAction = 'dismiss' | 'hide'
+// ---- end WS-LAUNCH ----
+
 export interface DataClient {
   // ---- me and people ----
   /** The signed-in user's profile, or null before onboarding saves one. */
@@ -164,4 +189,19 @@ export interface DataClient {
   saveSettings(patch: Partial<SettingsDoc>): Promise<SettingsDoc>
   registerPush(token: string): Promise<void>
   report(req: ReportReq): Promise<void>
+
+  // ---- WS-LAUNCH ----
+  /** Who I blocked. Their content and sprites are hidden from me everywhere (useBlocked). */
+  blocked(): Promise<BlockedPerson[]>
+  /** Blocks someone: ends any friendship; neither side can friend or poke the other. */
+  block(uid: string): Promise<void>
+  unblock(uid: string): Promise<void>
+  /** The moderators' list. Throws forbidden without the admin claim. */
+  adminReports(): Promise<AdminReport[]>
+  resolveReport(reportId: string, action: ReportAction): Promise<void>
+  /** Deletes my account and everything in it, then signs out. */
+  deleteAccount(): Promise<void>
+  /** The opaque id for my friends board picture (og /img/board/friends-<id>.png). */
+  shareBoardKey(): Promise<string>
+  // ---- end WS-LAUNCH ----
 }

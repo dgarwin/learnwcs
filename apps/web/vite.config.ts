@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { execSync } from 'node:child_process'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { PluginOption } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // The build id shown in <html data-build> and <meta name="build-id">: VITE_BUILD_ID
@@ -15,10 +16,32 @@ function buildId() {
 }
 process.env.VITE_BUILD_ID = buildId()
 
+// ---- WS-LAUNCH ----
+// Built stylesheets load without blocking the first paint: index.html paints its
+// inline boot frame at once, and main.tsx waits for the sheets before React
+// renders (so there is no flash of unstyled app). Lighthouse perf on slow 4G.
+function asyncCss(): PluginOption {
+  return {
+    name: 'launch-async-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html.replace(
+          /<link rel="stylesheet" crossorigin href="([^"]+)">/g,
+          `<link rel="preload" as="style" crossorigin href="$1" data-async-css onload="this.onload=null;this.rel='stylesheet'">` +
+            `<noscript><link rel="stylesheet" crossorigin href="$1"></noscript>`,
+        ),
+    },
+  }
+}
+// ---- end WS-LAUNCH ----
+
 // A normal multi-file build into apps/web/dist. index.html is the entry.
 export default defineConfig({
   plugins: [
     react(),
+    asyncCss(),
     // PWA: manifest, icons, and the service worker in src/pwa/sw.ts (precache,
     // offline, runtime caches, FCM push). registerType 'prompt': a new version
     // waits until the user taps "Update available" (src/pwa/UpdateToast.tsx).

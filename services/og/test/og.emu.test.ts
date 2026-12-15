@@ -27,6 +27,8 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     // A dancer with a hostile name and catchphrase, next to the seed world.
     await db.doc(`handles/${hostile}`).set({ uid: `u_${hostile}` })
     await db.doc(`users/u_${hostile}`).set({ ...SEED.users.u_maya, handle: hostile, displayName: HOSTILE, catchphrase: '"><img src=x onerror=alert(1)>' })
+    // WS-LAUNCH: the friends board is addressed by an opaque share id (the api makes these).
+    await db.doc('shareIds/sbdemo00000000000000000000000000me').set({ uid: 'u_me', kind: 'board', createdAt: SEED.now })
     const app = createApp({ store: firestoreStore(db), shell: async () => SHELL, origin: 'https://8bitwcs.com', log: (e) => logs.push(e) })
     await new Promise<void>((resolve) => {
       server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => {
@@ -61,7 +63,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
   })
 
   it('pictures are valid PNGs at 1200×630 and 1080×1920', async () => {
-    const paths = ['/img/card/maya.png', '/img/card/coach_rio.png', '/img/studio/u_maya.png', '/img/board/global.png', '/img/board/scene%3Adc.png', '/img/board/friends-u_me.png', '/img/event/ev_bop.png']
+    const paths = ['/img/card/maya.png', '/img/card/coach_rio.png', '/img/studio/maya.png', '/img/board/global.png', '/img/board/scene%3Adc.png', '/img/board/friends-sbdemo00000000000000000000000000me.png', '/img/event/ev_bop.png']
     for (const p of paths) {
       for (const [size, dims] of [['link', { width: 1200, height: 630 }], ['story', { width: 1080, height: 1920 }]] as const) {
         const res = await get(`${p}?size=${size}`)
@@ -80,9 +82,18 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
   })
 
   it('the friends board is computed from friendships and stats', async () => {
-    const b = (await firestoreStore(db).board('friends-u_me'))!
+    const b = (await firestoreStore(db).board('friends-sbdemo00000000000000000000000000me'))!
     expect(b.rows.map((r) => r.uid).sort()).toEqual(['u_jun', 'u_lena', 'u_maya', 'u_me', 'u_priya', 'u_rio', 'u_theo', 'u_wren'])
     expect(b.rows[0].days28).toBeGreaterThanOrEqual(b.rows.at(-1)!.days28)
+  })
+
+  it('WS-LAUNCH: a friends board is not reachable by uid, and studios are not reachable by uid', async () => {
+    for (const p of ['/img/board/friends-u_me.png', '/img/board/friends-u_maya.png', '/img/studio/u_maya.png', '/img/studio/u_me.png']) {
+      expect((await get(p)).status, p).toBe(404)
+    }
+    // A share id of another kind does not open a board.
+    await db.doc('shareIds/sbwrongkind').set({ uid: 'u_me', kind: 'studio', createdAt: SEED.now })
+    expect((await get('/img/board/friends-sbwrongkind.png')).status).toBe(404)
   })
 
   it('escapes a hostile display name', async () => {
@@ -97,7 +108,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     const page = await get('/u/nobody_at_all')
     expect(page.status).toBe(404)
     expect(meta(await page.text(), 'og:title')).toBe('8 Bit WCS')
-    for (const p of ['/img/card/nobody_at_all.png', '/img/studio/u_nobody.png', '/img/board/scene%3Anowhere.png', '/img/board/friends-u_nobody.png', '/img/event/ev_nope.png']) {
+    for (const p of ['/img/card/nobody_at_all.png', '/img/studio/nobody_here.png', '/img/board/scene%3Anowhere.png', '/img/board/friends-sbnotarealshareid.png', '/img/event/ev_nope.png']) {
       expect((await get(p)).status, p).toBe(404)
     }
     expect((await get('/e/ev_nope')).status).toBe(404)

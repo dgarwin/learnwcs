@@ -10,6 +10,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { errorText, useEventNight } from './data.ts'
 import { clock, nextDay, useNow, when } from './format.ts'
 import { CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 
 const GUEST_SPOTS = ['8%', '30%', '62%']
 
@@ -67,7 +68,8 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
   const inWorld = world.data?.nodes.some((n) => n.id === e.id)
   const occ = eventTime.tonight(e, now)
   const byId = new Map((friends.data ?? []).map((f) => [f.id, f]))
-  const here = (night.data?.friends ?? []).filter((f) => byId.has(f.uid))
+  const blocked = useBlocked() // WS-LAUNCH: blocked people are not shown as here
+  const here = (night.data?.friends ?? []).filter((f) => byId.has(f.uid) && !blocked.isBlocked(f.uid))
   const guests = here.filter((f) => f.status === 'here').map((f) => byId.get(f.uid)!.sprite)
   const next = nextDay(e.schedule, eventTime.weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
   const notes = (items.data ?? []).filter((i) => i.type === 'note' && i.text)

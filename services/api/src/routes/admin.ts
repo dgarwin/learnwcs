@@ -1,0 +1,125 @@
+// WS-LAUNCH: the moderation list (/admin/reports in the app). Only callers
+// whose ID token carries the custom claim admin: true get in; the rules give
+// the same people read access to reports/*. Actions:
+//
+//   GET  /admin/reports              open reports, newest first, with what they point at
+//   POST /admin/reports/:id {action} dismiss: close it, nothing else changes
+//                                    hide: move the item or circuit out of sight
+//                                    (to hiddenContent/{id}), then close it
+//
+// Closed reports move to reportsResolved/{id} with who closed them and how.
+import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { z } from 'zod'
+import { Id } from '@8bit/shared'
+import type { CircuitDoc, EventDoc, ItemDoc, ReportDoc, UserDoc } from '@8bit/shared'
+import type { Firestore } from 'firebase-admin/firestore'
+import { HttpError } from '../errors.ts'
+import { body, type Env } from '../http.ts'
+
+export const AdminActionReq = z.strictObject({ action: z.enum(['dismiss', 'hide']) })
+
+export interface AdminReport {
+  id: string
+  from: { uid: string; handle?: string }
+  targetKind: ReportDoc['targetKind']
+  targetId: string
+  reason: string
+  createdAt: string
+  /** What the report points at, for a human to judge. Missing when it is gone. */
+  target?: { label: string; owner?: string; url?: string; text?: string }
+  /** Hide only works on items and circuits. */
+  canHide: boolean
+}
+export interface AdminReportsRes {
+  reports: AdminReport[]
+}
+
+/** Verifies the ID token and the admin: true custom claim; sets uid. */
+export const requireAdmin = createMiddleware<Env>(async (c, next) => {
+  const m = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')
+  if (!m) throw new HttpError('unauthenticated', 'sign in first: send a Firebase ID token as "Authorization: Bearer <token>"')
+  let claims: Record<string, unknown>
+  try {
+    claims = (await c.var.deps.auth.verifyIdToken(m[1])) as Record<string, unknown>
+  } catch {
+    throw new HttpError('unauthenticated', 'that sign-in token is not valid or has expired')
+  }
+  c.set('uid', String(claims.uid))
+  if (claims.admin !== true) throw new HttpError('forbidden', 'this page is for the moderators')
+  await next()
+})
+
+async function handleOf(db: Firestore, uid: string): Promise<string | undefined> {
+  const s = await db.doc(`users/${uid}`).get()
+  return s.exists ? (s.data() as UserDoc).handle : undefined
+}
+
+async function describe(db: Firestore, kind: ReportDoc['targetKind'], id: string): Promise<AdminReport['target']> {
+  if (kind === 'user') {
+    const s = await db.doc(`users/${id}`).get()
+    if (!s.exists) return undefined
+    const u = s.data() as UserDoc
+    return { label: `${u.displayName} (@${u.handle})`, text: u.catchphrase || undefined }
+  }
+  if (kind === 'event') {
+    const s = await db.doc(`events/${id}`).get()
+    return s.exists ? { label: (s.data() as EventDoc).name } : undefined
+  }
+  if (kind === 'item') {
+    const s = await db.doc(`items/${id}`).get()
+    if (!s.exists) return undefined
+    const it = s.data() as ItemDoc
+    const owner = it.owner.kind === 'user' ? await handleOf(db, it.owner.id) : it.owner.id
+    return { label: `${it.type}: ${it.title}`, owner: owner ? `@${owner}` : undefined, url: it.url, text: it.text }
+  }
+  const s = await db.doc(`circuits/${id}`).get()
+  if (!s.exists) return undefined
+  const ci = s.data() as CircuitDoc
+  const owner = ci.owner.kind === 'user' ? await handleOf(db, ci.owner.id) : ci.owner.id
+  return { label: `circuit: ${ci.name}`, owner: owner ? `@${owner}` : undefined }
+}
+
+export const adminRoutes = new Hono<Env>()
+  .get('/admin/reports', async (c) => {
+    const { db } = c.var.deps
+    const snap = await db.collection('reports').orderBy('createdAt', 'desc').limit(100).get()
+    const reports = await Promise.all(snap.docs.map(async (d): Promise<AdminReport> => {
+      const r = d.data() as ReportDoc
+      const [handle, target] = await Promise.all([handleOf(db, r.from), describe(db, r.targetKind, r.targetId)])
+      return {
+        id: d.id, from: { uid: r.from, ...(handle ? { handle } : {}) }, targetKind: r.targetKind, targetId: r.targetId,
+        reason: r.reason, createdAt: r.createdAt, ...(target ? { target } : {}),
+        canHide: !!target && (r.targetKind === 'item' || r.targetKind === 'circuit'),
+      }
+    }))
+    return c.json({ reports } satisfies AdminReportsRes)
+  })
+  .post('/admin/reports/:id', async (c) => {
+    const id = c.req.param('id')
+    if (!Id.safeParse(id).success) throw new HttpError('bad_request', 'that is not a report id')
+    const { action } = await body(c, AdminActionReq)
+    const { db, now } = c.var.deps
+    const by = c.get('uid')
+    await db.runTransaction(async (tx) => {
+      const ref = db.doc(`reports/${id}`)
+      const snap = await tx.get(ref)
+      if (!snap.exists) throw new HttpError('not_found', 'that report is already closed')
+      const r = snap.data() as ReportDoc
+      const at = now().toISOString()
+      if (action === 'hide') {
+        if (r.targetKind !== 'item' && r.targetKind !== 'circuit') {
+          throw new HttpError('bad_request', 'hide works on items and circuits; dismiss this one and act in the console')
+        }
+        const target = db.doc(`${r.targetKind === 'item' ? 'items' : 'circuits'}/${r.targetId}`)
+        const t = await tx.get(target)
+        if (t.exists) {
+          tx.set(db.doc(`hiddenContent/${r.targetId}`), { kind: r.targetKind, doc: t.data(), hiddenAt: at, by, reportId: id })
+          tx.delete(target)
+        }
+      }
+      tx.set(db.doc(`reportsResolved/${id}`), { ...r, action, by, resolvedAt: at })
+      tx.delete(ref)
+    })
+    return c.json({ ok: true as const })
+  })

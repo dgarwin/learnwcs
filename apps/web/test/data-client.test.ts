@@ -150,6 +150,34 @@ describe('fake DataClient against the schemas', async () => {
     expect(Object.keys(raw.db.reports)).toHaveLength(1)
   })
 
+  // WS-LAUNCH
+  it('blocks, moderation, share ids and deleting the account', async () => {
+    await expect(c.block('u_me')).rejects.toBeInstanceOf(DataError)
+    await c.block('u_maya')
+    expect((await c.friends()).some((f) => f.id === 'u_maya')).toBe(false)
+    const list = await c.blocked()
+    expect(list.map((b) => b.uid).sort()).toEqual(['u_maya', 'u_omar'])
+    expect(list.find((b) => b.uid === 'u_maya')).toMatchObject({ handle: 'maya', displayName: 'Maya' })
+    await expect(c.poke('u_maya')).rejects.toBeInstanceOf(DataError)
+    await c.unblock('u_maya')
+    expect((await c.blocked()).map((b) => b.uid)).toEqual(['u_omar'])
+    expect(await c.shareBoardKey()).toBe('sbdemo00000000000000000000000000me')
+
+    await expect(c.adminReports()).rejects.toMatchObject({ code: 'forbidden' })
+    const mod = track(createFakeClient({ admin: true }))
+    await mod.report({ targetKind: 'item', id: 'it_maya_note', reason: 'spam' })
+    const [r] = await mod.adminReports()
+    expect(r).toMatchObject({ targetKind: 'item', targetId: 'it_maya_note', canHide: true, reason: 'spam' })
+    await mod.resolveReport(r.id, 'hide')
+    expect(await mod.item('it_maya_note')).toBeNull()
+    expect(await mod.adminReports()).toEqual([])
+
+    const gone = track(createFakeClient())
+    await gone.deleteAccount()
+    expect(await gone.me()).toBeNull()
+    expect(await gone.profile('dani')).toBeNull()
+  })
+
   it('every DataClient method was exercised', () => {
     const all = Object.keys(raw).filter((k) => typeof (raw as unknown as Record<string, unknown>)[k] === 'function')
     expect(all.filter((m) => !CALLED.has(m))).toEqual([])

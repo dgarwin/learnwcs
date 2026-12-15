@@ -5,6 +5,8 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { possessive } from '../content/format.ts'
 import { StudioEditor } from './StudioEditor.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
+import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
+import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 
 /** /s/:uid (S6). Anyone's studio, or yours, with an editor for your own. */
 export function StudioScreen() {
@@ -17,6 +19,18 @@ export function StudioScreen() {
   const [editing, setEditing] = useState(false)
   const mine = !!me.data && me.data.id === uid
   const u = user.data
+  const blocked = useBlocked() // WS-LAUNCH
+
+  // ---- WS-LAUNCH: a blocked dancer's studio, sprite and items are hidden ----
+  if (!mine && blocked.isBlocked(uid)) {
+    return (
+      <Screen name="studio" title="Studio hidden" back="/map">
+        <p className="card" data-testid="studio-blocked">You blocked this dancer, so their studio is hidden.</p>
+        <Link to="/settings/blocked" className="btn btn-block">Manage blocked people</Link>
+      </Screen>
+    )
+  }
+  // ---- end WS-LAUNCH ----
 
   if (user.isPending) return <Screen name="studio" title="Studio"><Status loading /></Screen>
   if (!u) {
@@ -72,6 +86,7 @@ export function StudioScreen() {
           <Link to="/share/studio" className="btn btn-block">Share my studio</Link>
         </div>
       )}
+      {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}
     </Screen>
   )
 }

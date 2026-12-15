@@ -18,10 +18,11 @@ import type {
   WorldEdgesRes,
 } from '@8bit/shared'
 import {
-  DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
+  DataError, type AdminReport, type BlockedPerson, type ReportAction, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
   type ProfilePatch, type World, type WorldNode,
 } from './client.ts'
 import { getFirebase } from './firebase.ts'
+import { appCheckHeaders } from './appCheck.ts'
 import type { EventNight, NightCheckin, SocialExtras } from '../features/social/types.ts'
 
 export interface FirestoreClientOptions {
@@ -31,6 +32,10 @@ export interface FirestoreClientOptions {
   apiBase?: string
   fetch?: typeof fetch
   now?: () => Date
+  /** WS-LAUNCH: extra headers for api calls (App Check). Default: from the Firebase app's App Check, if on. */
+  apiHeaders?: () => Promise<Record<string, string>>
+  /** WS-LAUNCH: signs out after the account is deleted. Default: Firebase Auth signOut. */
+  signOut?: () => Promise<void>
 }
 
 const FS_CODES: Partial<Record<string, ApiErrorCode>> = {
@@ -96,6 +101,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
   const now = opts.now ?? (() => new Date())
   const iso = () => now().toISOString()
+  const extraHeaders = opts.apiHeaders ?? (() => appCheckHeaders('appCheck' in fb ? fb.appCheck : undefined))
 
   async function currentUser(): Promise<User | null> {
     await auth.authStateReady()
@@ -108,8 +114,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
   }
   const myUid = async () => (await requireUser()).uid
 
-  async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown, signedIn = true): Promise<T> {
-    const headers: Record<string, string> = { accept: 'application/json' }
+  async function api<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, signedIn = true): Promise<T> {
+    const headers: Record<string, string> = { accept: 'application/json', ...(await extraHeaders()) }
     if (body !== undefined) headers['content-type'] = 'application/json'
     if (signedIn) headers.authorization = `Bearer ${await (await requireUser()).getIdToken()}`
     let res: Response
@@ -515,6 +521,35 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     async report(req: ReportReq) {
       await api('POST', '/reports', req)
     },
+
+    // ---- WS-LAUNCH ----
+    async blocked() {
+      return (await api<{ blocked: BlockedPerson[] }>('GET', '/blocks')).blocked
+    },
+    async block(uid) {
+      await api('POST', '/blocks', { uid })
+    },
+    async unblock(uid) {
+      await api('DELETE', `/blocks/${encodeURIComponent(uid)}`)
+    },
+    async adminReports() {
+      return (await api<{ reports: AdminReport[] }>('GET', '/admin/reports')).reports
+    },
+    async resolveReport(reportId, action: ReportAction) {
+      await api('POST', `/admin/reports/${encodeURIComponent(reportId)}`, { action })
+    },
+    async deleteAccount() {
+      await api('DELETE', '/account')
+      await (opts.signOut ?? (async () => {
+        const { signOut } = await import('firebase/auth')
+        await signOut(auth)
+      }))()
+    },
+    async shareBoardKey() {
+      const { board } = await api<{ board: string }>('POST', '/share/ids')
+      return board.replace(/^friends-/, '')
+    },
+    // ---- end WS-LAUNCH ----
   }
   return client
 }

@@ -19,13 +19,19 @@ const png = (kind: string, id: string, size: ShareSize) => `/img/${kind}/${encod
 
 /** Same-origin URLs of the pictures (Hosting rewrites /img/** to the og service). */
 export const cardImageUrl = (handle: string, size: ShareSize = 'story') => png('card', handle.toLowerCase(), size)
-export const studioImageUrl = (uid: string, size: ShareSize = 'story') => png('studio', uid, size)
+/** WS-LAUNCH: studios by handle (public, like the card), never by uid. */
+export const studioImageUrl = (handle: string, size: ShareSize = 'story') => png('studio', handle.toLowerCase(), size)
 export const eventImageUrl = (eventId: string, size: ShareSize = 'link') => png('event', eventId, size)
 
-/** The og service's board id: `friends` becomes `friends-<uid>` (whose crew it is). */
+/**
+ * The og service's board id: `friends` becomes `friends-<shareId>`. WS-LAUNCH:
+ * the share id is the opaque one from DataClient.shareBoardKey() (the api's
+ * POST /share/ids), never a uid, so a friends list can't be read by guessing.
+ * The option keeps its old name, `uid`, for the callers.
+ */
 export function boardImageId(scope: BoardScope, uid?: string): string {
   if (scope !== 'friends') return scope
-  if (!uid) throw new Error('the friends board needs the uid of whose friends they are')
+  if (!uid) throw new Error('the friends board needs its share id')
   return `friends-${uid}`
 }
 export const boardImageUrl = (scope: BoardScope, opts: { uid?: string; size?: ShareSize } = {}) =>
@@ -114,14 +120,14 @@ export const prefetchCard = (handle: string) => prefetchImage(cardImageUrl(handl
 /** Shares someone's dance card (story size) with their /u/ link. */
 export const shareCard = (handle: string) => sharePicture(cardRequest(handle))
 
-const studioRequest = (uid: string, handle: string): ShareRequest => ({
-  image: studioImageUrl(uid, 'story'),
+const studioRequest = (_uid: string, handle: string): ShareRequest => ({
+  image: studioImageUrl(handle, 'story'),
   url: profileLink(handle),
   title: '8 Bit WCS',
   text: 'Come visit my studio on 8 Bit WCS',
   filename: `8bitwcs-${handle.toLowerCase()}-studio.png`,
 })
-export const prefetchStudio = (uid: string, handle: string) => prefetchImage(studioImageUrl(uid, 'story'), studioRequest(uid, handle).filename)
+export const prefetchStudio = (uid: string, handle: string) => prefetchImage(studioImageUrl(handle, 'story'), studioRequest(uid, handle).filename)
 export const shareStudio = (uid: string, handle: string) => sharePicture(studioRequest(uid, handle))
 
 const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: string; size?: ShareSize }): ShareRequest => ({
