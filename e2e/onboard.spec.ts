@@ -328,8 +328,8 @@ test.describe('J1 and J2 against the api and the emulators', () => {
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(400_000)
-    process.env.PW_SOCIAL_PORT = process.env.PW_ONBOARD_PORT ?? '4592'
-    stack = await startStack()
+    // Free ports unless PW_ONBOARD_PORT pins them.
+    stack = await startStack({ base: process.env.PW_ONBOARD_PORT })
     process.env.FIRESTORE_EMULATOR_HOST = stack.firestoreHost
     admin = initializeApp({ projectId: PROJECT }, `onboard-e2e-${Date.now()}`)
     db = getFirestore(admin)

@@ -361,5 +361,31 @@ service cloud.firestore {
       allow delete: if false;
     }
     // ---- end WS-REMIND ----
+    // ---- WS-TIDY ----
+    // The starter circuits every new player gets through POST /me/starter
+    // (ids ci_starter_*, see packages/shared starter.ts) are readable by anyone
+    // signed in, like public items, and anyone may keep a pointer to one in
+    // their library. Only a coach's published circuit counts (the coach flag
+    // is admin-set), so a player can't open up a circuit of their own by
+    // naming it ci_starter_*. Other coach circuits keep the friends rule. The
+    // marker users/{uid}/private/starter is api-only: the private/{doc} rules
+    // above already deny it to clients.
+    // Tests: firebase/test/tidy.rules.test.ts.
+    function tidyStarterCircuit(id, c) {
+      return id.matches('ci_starter_[a-z0-9_]+') && c.published == true && c.owner.kind == 'user'
+        && get(/databases/$(database)/documents/users/$(c.owner.id)).data.get('coach', false) == true;
+    }
+    match /circuits/{circuitId} {
+      allow read: if signedIn() && tidyStarterCircuit(circuitId, resource.data);
+    }
+    match /users/{uid}/library/{refId} {
+      allow create, update: if isMe(uid)
+        && exactKeys(request.resource.data, ['kind', 'id', 'tags', 'savedAt'], [])
+        && request.resource.data.kind == 'circuit' && request.resource.data.id == refId
+        && isTags(request.resource.data.tags) && isIso(request.resource.data.savedAt)
+        && exists(/databases/$(database)/documents/circuits/$(refId))
+        && tidyStarterCircuit(refId, get(/databases/$(database)/documents/circuits/$(refId)).data);
+    }
+    // ---- end WS-TIDY ----
   }
 }

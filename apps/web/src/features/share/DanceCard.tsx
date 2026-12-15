@@ -5,6 +5,7 @@ import { useMe } from '../../data/hooks.ts'
 import { Studio } from '../../pixel/Studio.tsx'
 import { prefetchCard } from '../../share/index.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
+import { cardNudgeDone } from '../home/cardNudge.ts'
 import { journey, journeyOnce } from '../onboarding/journey.ts'
 import { MyCode } from './MyCode.tsx'
 import { QrCode } from './QrCode.tsx'
@@ -47,6 +48,8 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
     // Safari only shares close to the tap: have the picture ready before it.
     void prefetchCard(me.handle)
     journeyOnce('card_shown', { handle: me.handle })
+    // Seen it: Home's "Your dance card is ready" nudge has done its job.
+    cardNudgeDone()
   }, [me.handle])
 
   return (

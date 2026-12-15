@@ -2,7 +2,7 @@
 // write the profile, put their one shared thing in the studio, and make the
 // friendship with whoever brought them in (and add the event they scanned).
 // It can run again after a failure: each part is idempotent.
-import { Handle, type AddFriendRes, type ItemDoc, type PublicProfile } from '@8bit/shared'
+import { Handle, type AddFriendRes, type ItemDoc, type PublicProfile, type StarterRes } from '@8bit/shared'
 import { DataError, type DataClient, type ItemInput } from '../../data/client.ts'
 import type { Draft, StarterShare } from './draft.ts'
 
@@ -73,6 +73,8 @@ export interface FinishResult {
   friendCreated?: boolean
   eventId?: string
   item?: Pick<ItemDoc, 'type' | 'title'> & { id: string }
+  /** The starter drills and circuits (POST /me/starter), when they were added. */
+  starter?: StarterRes
 }
 
 export interface FinishOptions {
@@ -107,6 +109,14 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
     studio: { room: draft.room },
   })
   const out: FinishResult = { handle }
+
+  // The starter drills and circuits go into the new library, once (the api
+  // adds nothing on a re-run). A nicety: the dancer is saved either way.
+  try {
+    out.starter = await client.addStarter()
+  } catch {
+    // Offline or an older server: the player can still find them in the coaches' studios.
+  }
 
   // One shared thing, once: a re-run after a failure doesn't add it twice.
   if (draft.share && !existing) {

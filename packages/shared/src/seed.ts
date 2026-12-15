@@ -5,6 +5,7 @@
 // Each collection maps a document key to a document. For subcollections the
 // key is "<parentId>/<docId>", e.g. drills["u_me/it_rio_anchor"].
 import * as scoring from './scoring.ts'
+import { starterCircuits, starterItems } from './starter.ts'
 import type {
   BlockDoc, CheckinDoc, CircuitDoc, DayDoc, DrillStateDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
@@ -104,6 +105,8 @@ const items: Record<string, ItemDoc> = {
   }),
   it_me_note: item('u_me', 'note', 'What I want to work on', { text: 'Anchors and keeping my frame.', tags: ['goals'] }),
   it_bop_poster: item('ev_bop', 'note', 'Bop Night: lesson at 8, social at 9', { text: 'Every Thursday.', visibility: 'public' }, 'event'),
+  // Every new player's starter drills (starter.ts), as the emulator seed and the api have them.
+  ...starterItems(),
 }
 
 const circuits: Record<string, CircuitDoc> = {
@@ -112,6 +115,7 @@ const circuits: Record<string, CircuitDoc> = {
     steps: [{ itemId: 'it_wren_walk', seconds: 120 }, { itemId: 'it_rio_anchor', seconds: 180 }, { itemId: 'it_rio_sugar', seconds: 300 }],
     published: true, totalSec: 600, createdAt: T0,
   },
+  ...starterCircuits(),
 }
 
 const library: Record<string, LibraryDoc> = {

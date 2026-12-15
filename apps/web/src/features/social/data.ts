@@ -3,12 +3,11 @@
 // at an event tonight. fake.ts and firestore.ts both implement it; any other
 // client answers "nobody yet".
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { CheckinStatus, EventDoc, WithId } from '@8bit/shared'
+import { eventTime, type CheckinStatus, type EventDoc, type WithId } from '@8bit/shared'
 import type { EventNight, SocialExtras } from './types.ts'
 import { DataError, type DataClient } from '../../data/client.ts'
 import { useDataClient } from '../../data/context.ts'
 import { keys, useCheckin, useWorld } from '../../data/hooks.ts'
-import { tonight, type Occurrence } from './eventTime.ts'
 
 export type { EventNight, NightCheckin, SocialExtras } from './types.ts'
 
@@ -29,7 +28,7 @@ export function useEventNight(eventId: string) {
 export interface WorldEvent {
   event: WithId<EventDoc>
   /** Tonight's occurrence, if it runs tonight (or is on right now). */
-  occ: Occurrence | null
+  occ: eventTime.Occurrence | null
 }
 
 /** The events in my world, each with tonight's occurrence. */
@@ -43,7 +42,7 @@ export function useWorldEvents(now: Date) {
   const list: WorldEvent[] = events
     .map((q) => q.data)
     .filter((e): e is WithId<EventDoc> => !!e)
-    .map((event) => ({ event, occ: tonight(event, now) }))
+    .map((event) => ({ event, occ: eventTime.tonight(event, now) }))
   return {
     isPending: world.isPending || events.some((q) => q.isPending),
     error: world.error ?? events.find((q) => q.error)?.error ?? null,

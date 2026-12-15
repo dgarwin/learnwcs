@@ -8,7 +8,6 @@ import {
 } from '../src/features/map/layout.ts'
 import { syntheticWorld } from '../src/features/map/synthetic.ts'
 import { fuzzyFilter, fuzzyScore } from '../src/features/map/fuzzy.ts'
-import { eventTime } from '../src/features/map/eventTime.ts'
 
 const node = (id: string, kind: WorldNode['kind'] = 'friend'): WorldNode => ({
   id, kind, name: id, ref: kind === 'metro' ? null : { kind: kind === 'event' ? 'event' : 'user', id }, scene: 'dc', isNew: false,
@@ -143,13 +142,6 @@ describe('map search', () => {
   it('any synthetic node is found from its full name', () => {
     const w = syntheticWorld(300)
     for (const n of w.nodes) expect(fuzzyFilter(n.name, w.nodes, (x) => x.name)[0].name).toBe(n.name)
-  })
-})
-
-describe('event time', () => {
-  it('reads a weekly rule', () => {
-    expect(eventTime({ schedule: 'FREQ=WEEKLY;BYDAY=TH', startTime: '20:00', endTime: '23:30' })).toBe('Thursdays · 8 pm–11:30 pm')
-    expect(eventTime({ schedule: 'FREQ=DAILY', startTime: '12:00', endTime: '00:15' })).toBe('Every day · 12 pm–12:15 am')
   })
 })
 

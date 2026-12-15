@@ -26,20 +26,45 @@ const C = {
 }
 const PIXEL = 'Pixelify Sans'
 const BODY = 'Figtree'
+/** Figtree, registered for the digits in pixel-font text (fonts.ts). */
+const HEAD_DIGITS = 'Head Digits'
 
 const text = (s: string, style: Record<string, string | number>) => h('div', style, s)
 const clamp = (lines: number) => ({ lineClamp: lines, overflow: 'hidden' as const })
 
+/** Pixel-font text split into runs: digits apart from everything else ("Day 5" → ["Day ", "5"]). */
+export function digitRuns(s: string): { digits: boolean; text: string }[] {
+  return (s.match(/[0-9]+|[^0-9]+/g) ?? []).map((t) => ({ digits: /^[0-9]/.test(t), text: t }))
+}
+
+/**
+ * Text in Pixelify Sans whose digits are drawn in Figtree ("Head Digits", the
+ * same weight band as the web app), so a 5 never reads as an S. Without
+ * digits it is plain text(). With them the runs sit inline in one block, so
+ * the line still wraps; a line clamp becomes a max height (no ellipsis).
+ */
+function pixel(s: string, style: Record<string, string | number>): El {
+  const runs = digitRuns(s)
+  if (!runs.some((r) => r.digits)) return text(s, style)
+  const { lineClamp, ...rest } = style
+  const lines = typeof lineClamp === 'number' ? lineClamp : 0
+  const lh = typeof style.lineHeight === 'number' ? style.lineHeight : 1.2
+  const fs = typeof style.fontSize === 'number' ? style.fontSize : 0
+  const box = lines && fs ? { overflow: 'hidden', maxHeight: Math.ceil(lines * lh * fs) } : {}
+  const kids = runs.map((r) => (r.digits ? { type: 'span', props: { style: { fontFamily: HEAD_DIGITS }, children: r.text } } : r.text))
+  return { type: 'div', props: { style: { ...rest, ...box, display: 'block' }, children: kids } }
+}
+
 function bubble(s: string, scale: number, left: number, top: number, maxWidth: number): El | null {
   if (!s.trim()) return null
-  return text(s, {
+  return pixel(s, {
     position: 'absolute', left, top, maxWidth,
     background: C.cream, color: C.dark, border: `${scale}px solid ${C.dark}`, borderRadius: scale * 2,
     padding: `${scale * 2}px ${scale * 4}px`, fontFamily: PIXEL, fontWeight: 500, fontSize: scale * 7.5, lineHeight: 1.2,
   })
 }
 
-const wordmark = (size: number) => text(BRAND, { fontFamily: PIXEL, fontWeight: 700, fontSize: size, color: C.gold, lineHeight: 1 })
+const wordmark = (size: number) => pixel(BRAND, { fontFamily: PIXEL, fontWeight: 700, fontSize: size, color: C.gold, lineHeight: 1 })
 
 /** The studio scene with the owner and their catchphrase, at studio scale `s`. */
 function scene(v: CardView | StudioView, s: number, border = 0) {
@@ -60,7 +85,7 @@ function card(v: CardView, size: Size): El {
         h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, justifyContent: 'space-between' },
           wordmark(28),
           h('div', { flexDirection: 'column', gap: 8 },
-            text(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 54, lineHeight: 1.05, ...clamp(2) }),
+            pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 54, lineHeight: 1.05, ...clamp(2) }),
             text(v.meta, { fontSize: 24, color: C.muted, ...clamp(2) }),
           ),
           h('div', { flexDirection: 'column', gap: 6 },
@@ -77,7 +102,7 @@ function card(v: CardView, size: Size): El {
     h('div', { width: 1024, flexDirection: 'column', gap: 40, padding: 24, background: C.panel, border: `8px solid ${C.gold}`, borderRadius: 20 },
       scene(v, 4),
       h('div', { flexDirection: 'column', gap: 14, padding: '0 8px' },
-        text(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 104, lineHeight: 1, ...clamp(2) }),
+        pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 104, lineHeight: 1, ...clamp(2) }),
         text(v.meta, { fontSize: 42, color: C.muted, ...clamp(2) }),
       ),
       h('div', { gap: 32, alignItems: 'center', padding: '0 8px 8px' },
@@ -101,7 +126,7 @@ function studioPic(v: StudioView, size: Size): El {
       h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, justifyContent: 'space-between', paddingTop: 6 },
         wordmark(26),
         h('div', { flexDirection: 'column', gap: 8 },
-          text(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 34, lineHeight: 1.05, ...clamp(4) }),
+          pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 34, lineHeight: 1.05, ...clamp(4) }),
           text(v.meta, { fontSize: 20, color: C.muted, ...clamp(3) }),
         ),
         h('div', { flexDirection: 'column', gap: 8 },
@@ -114,7 +139,7 @@ function studioPic(v: StudioView, size: Size): El {
   return h('div', { width: 1080, height: 1920, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 48, background: C.ink, fontFamily: BODY, color: C.cream },
     wordmark(72),
     h('div', { flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: 960 },
-      text(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 84, lineHeight: 1.05, textAlign: 'center', ...clamp(2) }),
+      pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 84, lineHeight: 1.05, textAlign: 'center', ...clamp(2) }),
       text(v.meta, { fontSize: 38, color: C.muted }),
     ),
     scene(v, 4, 8),
@@ -169,8 +194,8 @@ function join(v: BoardView, qrPx: number, fontSize: number) {
 }
 
 function board(v: BoardView, size: Size): El {
-  const kicker = (fs: number) => text(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
-  const headline = (fs: number) => text(v.headline, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05 })
+  const kicker = (fs: number) => pixel(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
+  const headline = (fs: number) => pixel(v.headline, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05 })
   if (size === 'link') {
     return h('div', { width: 1200, height: 630, padding: 20, background: C.ink, fontFamily: BODY, color: C.cream },
       h('div', { flexGrow: 1, gap: 40, padding: '26px 32px', background: C.plum, border: `6px solid ${C.gold}`, borderRadius: 16 },

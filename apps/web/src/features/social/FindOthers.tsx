@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import type { NearbyPerson } from '@8bit/shared'
+import { eventTime, type NearbyPerson } from '@8bit/shared'
 import { useFriends, useNearby, useSetNearby, useSinceLastTime } from '../../data/hooks.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { currentPosition, errorText, useEventNight, useWorldEvents, type WorldEvent } from './data.ts'
-import { weekday } from './eventTime.ts'
 import { clock, duration, nextDay, useNow, when } from './format.ts'
 import { AddButton, CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
 
@@ -186,7 +185,7 @@ function TonightPanel({ now, world }: { now: Date; world: ReturnType<typeof useW
           <h2 className="kicker">Coming up</h2>
           <ul className="list">
             {later.map(({ event: e }) => {
-              const next = nextDay(e.schedule, weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
+              const next = nextDay(e.schedule, eventTime.weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
               return (
                 <li key={e.id}>
                   <Link to={`/e/${e.id}`} className="list-row">

@@ -3,7 +3,7 @@
 // unique, friendships are two-sided and idempotent, one poke per friend per
 // day, nearby stores a geohash only).
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, scoring, sm2,
+  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, scoring, sm2,
 } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, CircuitDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
@@ -14,10 +14,11 @@ import {
   type ProfilePatch, type World, type WorldNode,
 } from './client.ts'
 import type { EventNight, SocialExtras } from '../features/social/types.ts'
-import { checkinSlot, CHECKIN_AFTER_END_MS, currentOccurrence } from '../features/social/eventTime.ts'
-import { distanceM, GEOFENCE_M, neighbours } from '../features/social/geo.ts'
 
 type Seed = typeof SEED
+
+const { checkinSlot, CHECKIN_AFTER_END_MS, currentOccurrence } = eventTime
+const { distanceM, GEOFENCE_M, neighbours } = geo
 
 export interface FakeOptions {
   /** The clock. Defaults to the seed's "now", so screens look the same every run. */
@@ -58,10 +59,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
     it.owner.kind === 'event'
 
-  // As the rules: my own circuits, and published ones from friends and events.
-  const canSeeCircuit = (c: CircuitDoc) =>
+  // As the rules: my own circuits, published ones from friends and events,
+  // and the starter circuits (a coach's, published) for everyone.
+  const starterCircuits = new Set<string>(STARTER.circuits)
+  const canSeeCircuit = (c: CircuitDoc, id: string) =>
     (c.owner.kind === 'user' && c.owner.id === uid) ||
-    (c.published && (c.owner.kind === 'event' || isFriend(uid, c.owner.id)))
+    (c.published && (c.owner.kind === 'event' || isFriend(uid, c.owner.id) ||
+      (starterCircuits.has(id) && db.users[c.owner.id]?.coach === true)))
   const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
     b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
 
@@ -84,6 +88,12 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     return out
   }
   const lastOpen = () => db.reminderState[uid]?.lastOpenAt ?? SEED.now
+  // POST /me/starter's marker (users/{uid}/private/starter in Firestore).
+  let starterDone = false
+  const addLibrary = (kind: LibraryDoc['kind'], id: string) => {
+    const key = `${uid}/${id}`
+    if (!db.library[key]) db.library[key] = { kind, id, tags: [], savedAt: iso() }
+  }
 
   const client: DataClient & SocialExtras & { db: Seed; uid: string } = {
     db,
@@ -117,6 +127,22 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       if (owner && owner !== uid) throw new DataError('conflict', 'that handle is taken')
       db.handles[handle] = { uid }
       return wait({ handle })
+    },
+    // As the api: once, after the profile exists; only what is there; never
+    // resets a drill already practised.
+    async addStarter() {
+      requireMe()
+      if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
+      const items = STARTER.items.filter((id) => db.items[id])
+      const circuits = STARTER.circuits.filter((id) => db.circuits[id])
+      if (items.length + circuits.length === 0) return wait({ added: false, items: 0, circuits: 0 })
+      for (const id of items) {
+        addLibrary('item', id)
+        db.drills[`${uid}/${id}`] ??= sm2.newDrillState(now())
+      }
+      for (const id of circuits) addLibrary('circuit', id)
+      starterDone = true
+      return wait({ added: true, items: items.length, circuits: circuits.length })
     },
     async profile(handle) {
       const id = uidOfHandle(handle)
@@ -257,7 +283,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async saveToLibrary(kind, id, tags = []) {
       requireMe()
       // Only what you can see, as the rules check (WS-STUDIO block).
-      const visible = kind === 'item' ? !!db.items[id] && canSeeItem(db.items[id]) : !!db.circuits[id] && canSeeCircuit(db.circuits[id])
+      const visible = kind === 'item' ? !!db.items[id] && canSeeItem(db.items[id]) : !!db.circuits[id] && canSeeCircuit(db.circuits[id], id)
       if (!visible) throw new DataError('not_found', `no ${kind} ${id}`)
       const doc: LibraryDoc = { kind, id, tags, savedAt: iso() }
       db.library[`${uid}/${id}`] = doc
@@ -269,14 +295,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async circuits(owner) {
       const out = Object.entries(db.circuits)
-        .filter(([, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && canSeeCircuit(c))
+        .filter(([cid, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && canSeeCircuit(c, cid))
         .map(([id, c]) => withId(id, c))
         .sort(newestFirst)
       return wait(out)
     },
     async circuit(id) {
       const c = db.circuits[id]
-      return wait(c && canSeeCircuit(c) ? withId(id, c) : null)
+      return wait(c && canSeeCircuit(c, id) ? withId(id, c) : null)
     },
     async saveCircuit(input: CircuitInput, circuitId?: string) {
       requireMe()
@@ -315,8 +341,10 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
 
     async dueDrills(budgetSec) {
       requireMe()
+      // Drills, and anything added to smart drills (it has a drill state).
       const cands = Object.entries(db.library)
-        .filter(([k, l]) => k.startsWith(`${uid}/`) && l.kind === 'item' && db.items[l.id]?.type === 'drill')
+        .filter(([k, l]) => k.startsWith(`${uid}/`) && l.kind === 'item' && !!db.items[l.id] &&
+          (db.items[l.id].type === 'drill' || !!db.drills[`${uid}/${l.id}`]))
         .map(([, l]) => ({
           itemId: l.id,
           state: db.drills[`${uid}/${l.id}`],
@@ -324,6 +352,15 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         }))
       const q = sm2.dueQueue(cands, budgetSec, now())
       return wait(q.map((d) => ({ item: withId(d.itemId, db.items[d.itemId]), state: d.state && structuredClone(d.state) })))
+    },
+    async addToSmartDrills(itemId) {
+      requireMe()
+      const it = db.items[itemId]
+      if (!it || !canSeeItem(it)) throw new DataError('not_found', `no item ${itemId}`)
+      addLibrary('item', itemId)
+      const key = `${uid}/${itemId}`
+      db.drills[key] ??= sm2.newDrillState(now())
+      return wait(structuredClone(db.drills[key]))
     },
     async rateDrill(itemId, rating: Rating) {
       requireMe()

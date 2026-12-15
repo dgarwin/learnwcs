@@ -29,6 +29,12 @@ describe('stats28', () => {
     }
     expect(scoring.stats28(days, '2026-12-14')).toEqual({ days28: 2, minutes28: 20 })
   })
+  it('sums credited seconds, not rawSeconds, into minutes28 (as the DayDoc comment says)', () => {
+    // An hour practised in one day credits 20 minutes: minutes28 is 20, not 60.
+    const days = { '2026-12-14': scoring.creditDay(undefined, 3600) }
+    expect(days['2026-12-14']).toEqual({ seconds: 1200, rawSeconds: 3600 })
+    expect(scoring.stats28(days, '2026-12-14').minutes28).toBe(20)
+  })
 })
 
 describe('board order', () => {

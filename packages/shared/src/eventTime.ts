@@ -1,13 +1,10 @@
 // When is an event on? A small reader for the events' `schedule` RRULE
 // (FREQ=WEEKLY with BYDAY, or FREQ=DAILY), plus `startTime`/`endTime` read as
-// wall-clock times in the event's `tz`.
-//
-// The web app has the same logic in apps/web/src/features/social/eventTime.ts
-// for the fake client and the Tonight tab; apps/web/test/social-time.test.ts
-// runs one table of cases through both. (Moving it into packages/shared is a
-// contract change for the coordinator.)
-import { scoring } from '@8bit/shared'
-import type { EventDoc } from '@8bit/shared'
+// wall-clock times in the event's `tz`. The api (check-ins, nearby), the fake
+// client and the web app's Tonight tab and map all use this one copy, so they
+// agree on what "tonight" is. Exported as the `eventTime` namespace.
+import * as scoring from './scoring.ts'
+import type { EventDoc } from './types.ts'
 
 /** "Here" check-ins are accepted from an hour before the start to an hour after the end. */
 export const GRACE_MS = 3600_000
@@ -124,4 +121,21 @@ export function checkinSlot(e: EventTimes, now: Date): { day: string; expiresAt:
   const today = scoring.localDay(now, e.tz)
   const nominal = occurrenceOn(e, today).end.getTime() + CHECKIN_AFTER_END_MS
   return { day: today, expiresAt: new Date(Math.max(nominal, now.getTime() + CHECKIN_AFTER_END_MS)) }
+}
+
+const LABEL_DAYS: Record<string, string> = { MO: 'Mondays', TU: 'Tuesdays', WE: 'Wednesdays', TH: 'Thursdays', FR: 'Fridays', SA: 'Saturdays', SU: 'Sundays' }
+
+function clock12(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  const suffix = h >= 12 ? 'pm' : 'am'
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`
+}
+
+/** "Thursdays · 8 pm–11:30 pm": the short line the map's cards and search use. */
+export function label(e: Pick<EventDoc, 'schedule' | 'startTime' | 'endTime'>): string {
+  const by = /BYDAY=([A-Z,]+)/.exec(e.schedule)?.[1]
+  const days = by ? by.split(',').map((d) => LABEL_DAYS[d] ?? d).join(', ') : /FREQ=DAILY/.test(e.schedule) ? 'Every day' : ''
+  const time = `${clock12(e.startTime)}–${clock12(e.endTime)}`
+  return days ? `${days} · ${time}` : time
 }

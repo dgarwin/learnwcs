@@ -33,12 +33,13 @@ for (const [uid, u] of Object.entries(SEED.users)) {
   }
 }
 
-// Every collection, validated with its schema, then the curriculum's starter drills.
+// Every collection, validated with its schema. SEED's items and circuits
+// include the curriculum's starter drills and circuits (starter.ts).
 const docs = seedDocs()
 for (const d of docs) COLLECTIONS[d.collection].schema.parse(d.data)
-const starters = Object.entries(starterItems()).map(([id, data]) => ({ path: `items/${id}`, data }))
-const circuits = Object.entries(starterCircuits()).map(([id, data]) => ({ path: `circuits/${id}`, data }))
-const all = [...docs, ...starters, ...circuits]
+const starters = Object.keys(starterItems())
+const circuits = Object.keys(starterCircuits())
+const all = docs
 for (let i = 0; i < all.length; i += 400) {
   const batch = db.batch()
   for (const d of all.slice(i, i + 400)) batch.set(db.doc(d.path), d.data)

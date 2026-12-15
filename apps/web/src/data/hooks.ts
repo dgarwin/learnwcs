@@ -189,6 +189,29 @@ export function useUnfurl() {
   const c = useDataClient()
   return useMutation({ mutationFn: (url: string) => c.unfurl(url) })
 }
+/** A budget no queue fills: dueDrills(ALL_SEC) lists every smart item. */
+const ALL_SEC = Number.MAX_SAFE_INTEGER
+/** Every item in my smart drills (the whole queue, whatever the budget). */
+export function useSmartDrills() {
+  const c = useDataClient()
+  return useQuery({ queryKey: keys.dueDrills(ALL_SEC), queryFn: () => c.dueDrills(ALL_SEC) })
+}
+export function useAddToSmartDrills() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (itemId: string) => c.addToSmartDrills(itemId),
+    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
+  })
+}
+export function useAddStarter() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => c.addStarter(),
+    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
+  })
+}
 export function useRateDrill() {
   const c = useDataClient()
   const qc = useQueryClient()

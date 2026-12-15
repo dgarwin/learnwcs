@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDueDrills, useMe, useNearby, useSinceLastTime } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
+import { cardNudgeDone, showCardNudge } from './cardNudge.ts'
 
 /** S9. Home: your studio, "Since last time", and three equal choices (J5). Nothing here nags. */
 export function Home() {
@@ -39,6 +41,8 @@ export function Home() {
         <div className="stage-sprite"><Sprite look={user.sprite} pose="dance" size={3} /></div>
         {user.catchphrase && <div className="bubble">{user.catchphrase}</div>}
       </div>
+
+      <CardNudge />
 
       <section className="card stack" style={{ gap: 6 }} aria-labelledby="since-last-time">
         <h2 id="since-last-time" className="label" style={{ fontFamily: 'var(--font-body)' }}>Since last time</h2>
@@ -80,5 +84,34 @@ export function Home() {
         </Link>
       </nav>
     </main>
+  )
+}
+
+/**
+ * A one-time nudge for a new player who hasn't opened their dance card yet
+ * (the tour can end on the inviter's video instead). Gone once the card is
+ * opened or shared, or with "Not now". Never comes back.
+ */
+function CardNudge() {
+  const [shown, setShown] = useState(showCardNudge)
+  if (!shown) return null
+  return (
+    <section className="card card-nudge stack" style={{ gap: 8, border: '2px solid var(--gold)' }} aria-labelledby="card-nudge-title" data-testid="card-nudge">
+      <h2 id="card-nudge-title" style={{ fontSize: 18 }}>Your dance card is ready</h2>
+      <p className="muted" style={{ fontSize: 15 }}>Whenever you like: anyone who scans it can add you, and gets their own dancer too.</p>
+      <div className="row" style={{ gap: 8 }}>
+        <Link to="/share/card" className="btn btn-primary grow" onClick={cardNudgeDone}>See my card</Link>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            cardNudgeDone()
+            setShown(false)
+          }}
+        >
+          Not now
+        </button>
+      </div>
+    </section>
   )
 }

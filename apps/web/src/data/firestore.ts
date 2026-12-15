@@ -10,11 +10,11 @@ import {
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
 import type { Auth, User } from 'firebase/auth'
-import { ApiError, SettingsDoc as SettingsDocSchema, scoring, sm2 } from '@8bit/shared'
+import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, sm2 } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
-  PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StatsDoc, UnfurlResult, UserDoc, WithId,
+  PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
   WorldEdgesRes,
 } from '@8bit/shared'
 import {
@@ -23,7 +23,6 @@ import {
 } from './client.ts'
 import { getFirebase } from './firebase.ts'
 import type { EventNight, NightCheckin, SocialExtras } from '../features/social/types.ts'
-import { checkinSlot } from '../features/social/eventTime.ts'
 
 export interface FirestoreClientOptions {
   auth?: Auth
@@ -198,6 +197,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     claimHandle(handle) {
       return api<{ handle: string }>('POST', '/handles/claim', { handle })
+    },
+    addStarter() {
+      return api<StarterRes>('POST', '/me/starter', {})
     },
     async profile(handle) {
       try {
@@ -387,11 +389,32 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
           readOrNull<ItemDoc>(doc(db, 'items', itemId)),
           readOrNull<DrillStateDoc>(mine(uid, 'drills', itemId)),
         ])
-        if (!item || item.type !== 'drill') return null
+        // Drills, and anything added to smart drills (it has a drill state).
+        if (!item || (item.type !== 'drill' && !state)) return null
         const { id: _id, ...s } = state ?? { id: '' }
         return { itemId, item, state: state ? (s as DrillStateDoc) : undefined, durationSec: item.durationSec }
       }))).filter((c) => c !== null)
       return sm2.dueQueue(cands, budgetSec, now()).map((c) => ({ item: c.item, state: c.state }))
+    },
+    async addToSmartDrills(itemId) {
+      const uid = await myUid()
+      const item = await readOrNull<ItemDoc>(doc(db, 'items', itemId))
+      if (!item) throw new DataError('not_found', `no item ${itemId}`)
+      const [entry, prev] = await Promise.all([
+        readOrNull<LibraryDoc>(mine(uid, 'library', itemId)),
+        readOrNull<DrillStateDoc>(mine(uid, 'drills', itemId)),
+      ])
+      if (!entry) {
+        const lib: LibraryDoc = { kind: 'item', id: itemId, tags: [], savedAt: iso() }
+        await fs(() => setDoc(mine(uid, 'library', itemId), lib))
+      }
+      if (prev) {
+        const { id: _id, ...state } = prev
+        return state as DrillStateDoc
+      }
+      const state = sm2.newDrillState(now())
+      await fs(() => setDoc(mine(uid, 'drills', itemId), state))
+      return state
     },
     async rateDrill(itemId, rating: Rating) {
       const uid = await myUid()
@@ -450,7 +473,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const uid = await myUid()
       const e = await readOrNull<EventDoc>(doc(db, 'events', eventId))
       if (!e) return { eventId, day: '', mine: null, friends: [] }
-      const day = checkinSlot(e, now()).day
+      const day = eventTime.checkinSlot(e, now()).day
       // The rules let me get my own and my friends' check-ins (never list a night).
       const at = async (who: string): Promise<NightCheckin | null> => {
         const c = await readOrNull<{ status: NightCheckin['status']; expiresAt: unknown }>(doc(db, 'checkins', `${eventId}_${day}`, 'people', who))

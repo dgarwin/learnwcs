@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
+import { SEED } from '@8bit/shared'
 
 describe('studio (S6)', () => {
   it('shows a friend’s room, catchphrase, slots and list; a slot opens the content view', async () => {
@@ -163,7 +164,7 @@ describe('add content (S20)', () => {
     expect(await screen.findByText(/doesn’t look like a web link/)).toBeTruthy()
     await user.click(screen.getByRole('radio', { name: 'Drill' }))
     expect(screen.getByLabelText('Length in seconds')).toBeTruthy()
-    expect(Object.keys(client.db.items)).toHaveLength(10)
+    expect(Object.keys(client.db.items)).toHaveLength(Object.keys(SEED.items).length)
   })
 
   it('edits an item I shared, reusing the form', async () => {

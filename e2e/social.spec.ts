@@ -209,7 +209,8 @@ test.describe('two phones against the api and the emulators', () => {
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(400_000)
-    stack = await startStack()
+    // Free ports unless PW_SOCIAL_PORT pins them.
+    stack = await startStack({ base: process.env.PW_SOCIAL_PORT })
     process.env.FIRESTORE_EMULATOR_HOST = stack.firestoreHost
     admin = initializeApp({ projectId: PROJECT }, `social-e2e-${Date.now()}`)
     db = getFirestore(admin)

@@ -2,7 +2,8 @@ import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
-  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useUser,
+  useAddToSmartDrills, useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary,
+  useSmartDrills, useUser,
 } from '../../data/hooks.ts'
 import { MediaPlayer } from '../../media/MediaPlayer.tsx'
 import { Icon } from '../../pixel/icons.tsx'
@@ -56,7 +57,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       title={<span className="content-head"><Icon name={item.type} size={24} />{owner.mine ? `Your ${TYPE_THING[item.type]}` : `${possessive(owner.name)} ${TYPE_THING[item.type]}`}</span>}
       back={back}
     >
-      <MediaPlayer item={item} />
+      <MediaPlayer item={item} showTitle={false} />
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
         <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
@@ -81,6 +82,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       )}
       <div className="grow" />
       <SaveButton item={item} />
+      {item.type !== 'drill' && <SmartButton item={item} />}
       <ShareButton item={item} />
       {owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
       <Link to={back} className="btn btn-block">Back to the studio</Link>
@@ -123,6 +125,39 @@ function SaveButton({ item }: { item: WithId<ItemDoc> }) {
             ? 'Find it in your library any time. Tap again to take it out.'
             : 'Keep it in your library to use in your circuits.'}
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * "Add to smart drills" for anything that isn't a drill (a drill joins when
+ * you save it): a video, a song or a note comes back now and then too.
+ */
+function SmartButton({ item }: { item: WithId<ItemDoc> }) {
+  const smart = useSmartDrills()
+  const add = useAddToSmartDrills()
+  const hint = useId()
+  const on = !!smart.data?.some((d) => d.item.id === item.id)
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <button
+        type="button"
+        className={on ? 'btn btn-block btn-saved' : 'btn btn-block'}
+        aria-pressed={on}
+        aria-describedby={hint}
+        disabled={on || add.isPending || smart.isPending}
+        data-testid="add-to-smart"
+        onClick={() => add.mutate(item.id)}
+      >
+        {on && <span aria-hidden="true">✓</span>}
+        {on ? 'In your smart drills' : 'Add to smart drills'}
+      </button>
+      <p id={hint} className="muted content-hint" aria-live="polite">
+        {on
+          ? 'It comes back now and then, based on how it feels. Take it out of your library to stop.'
+          : 'It joins your library and comes back now and then. A suggestion, never a chore.'}
+        {add.isError && ' That didn’t work. Please try again.'}
       </p>
     </div>
   )

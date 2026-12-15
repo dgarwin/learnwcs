@@ -3,7 +3,7 @@ import type { WorldNode } from '../../data/client.ts'
 import { useEvent, usePoke, useUser } from '../../data/hooks.ts'
 import { DataError } from '../../data/client.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
-import { eventTime } from './eventTime.ts'
+import { eventTime } from '@8bit/shared'
 import { cardTitle, KIND_COLOR, KIND_LABEL } from './nodeHref.ts'
 
 /** The bottom card for the selected pin: who or what it is, and "Walk there". */
@@ -16,7 +16,7 @@ export function NodeCard({ node, walking, onWalk, onClose }: { node: WorldNode; 
 
   let detail: string | null = null
   if (user.data?.catchphrase) detail = `“${user.data.catchphrase}”`
-  else if (event.data) detail = eventTime(event.data)
+  else if (event.data) detail = eventTime.label(event.data)
   else if (node.kind === 'metro') detail = 'Trains to more regions are on the way'
   else if (node.kind === 'me') detail = 'Home sweet home'
   const sub = `${KIND_LABEL[node.kind]}${node.isNew ? ' · New things since your last visit' : ''}`

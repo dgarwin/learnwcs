@@ -42,7 +42,11 @@ function frameSpec(m: Exclude<ProviderMatch, { provider: 'instagram' }>): FrameS
 
 const PROVIDER_NAME = { youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Music', instagram: 'Instagram', web: 'the web' } as const
 
-export function MediaPlayer({ item }: { item: ItemDoc }) {
+/**
+ * `showTitle={false}` when the screen already shows the title next to the
+ * player (the content view does), so it is not read out twice.
+ */
+export function MediaPlayer({ item, showTitle = true }: { item: ItemDoc; showTitle?: boolean }) {
   const match = matchUrl(item.url)
 
   if (match && match.provider !== 'instagram') {
@@ -60,7 +64,7 @@ export function MediaPlayer({ item }: { item: ItemDoc }) {
           allowFullScreen
           style={spec.aspect ? { aspectRatio: spec.aspect } : { height: spec.height }}
         />
-        <figcaption className="media-caption">{item.title}</figcaption>
+        {showTitle && <figcaption className="media-caption">{item.title}</figcaption>}
       </figure>
     )
   }
@@ -69,7 +73,7 @@ export function MediaPlayer({ item }: { item: ItemDoc }) {
     return (
       <div className="media media-linkout card" data-testid="media-instagram">
         {item.thumb && <img className="media-thumb" src={item.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-        <p className="media-title">{item.title}</p>
+        {showTitle && <p className="media-title">{item.title}</p>}
         <a className="btn btn-block media-out" href={match?.url ?? item.url} target="_blank" rel="noopener noreferrer">
           Open in Instagram <span aria-hidden="true">↗</span>
         </a>
@@ -80,7 +84,7 @@ export function MediaPlayer({ item }: { item: ItemDoc }) {
   if (item.type === 'drill') {
     return (
       <div className="media media-text card" data-testid="media-drill">
-        <p className="media-title">{item.title}</p>
+        {showTitle && <p className="media-title">{item.title}</p>}
         {item.text && <p className="media-body">{item.text}</p>}
         {item.durationSec !== undefined && (
           <p className="media-duration" aria-label={`Duration ${formatDuration(item.durationSec)}`}>
@@ -94,7 +98,7 @@ export function MediaPlayer({ item }: { item: ItemDoc }) {
   // Notes, and any other link we can't embed: the text, plus a plain link out.
   return (
     <div className="media media-text card" data-testid={item.type === 'note' ? 'media-note' : 'media-link'}>
-      <p className="media-title">{item.title}</p>
+      {showTitle && <p className="media-title">{item.title}</p>}
       {item.text && <p className="media-body">{item.text}</p>}
       {item.url && (
         <a className="btn btn-block media-out" href={item.url} target="_blank" rel="noopener noreferrer">

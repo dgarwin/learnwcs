@@ -6,7 +6,7 @@
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile, Rating,
-  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StatsDoc, UnfurlResult, UserDoc, WithId,
+  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
 } from '@8bit/shared'
 
 export class DataError extends Error {
@@ -101,6 +101,12 @@ export interface DataClient {
   /** Creates or updates my profile. The first save needs a claimed handle. */
   saveMe(patch: ProfilePatch & { handle?: string }): Promise<WithId<UserDoc>>
   claimHandle(handle: string): Promise<{ handle: string }>
+  /**
+   * Once, right after the first profile save: the starter drills and circuits
+   * go into my library and the drills into my smart drills (POST /me/starter).
+   * Idempotent: later calls add nothing.
+   */
+  addStarter(): Promise<StarterRes>
   profile(handle: string): Promise<PublicProfile | null>
   user(uid: string): Promise<WithId<UserDoc> | null>
   friends(): Promise<WithId<UserDoc>[]>
@@ -126,8 +132,19 @@ export interface DataClient {
   unfurl(url: string): Promise<UnfurlResult>
 
   // ---- training ----
-  /** The smart-drill queue for a time budget (sm2.dueQueue over my library's drills). */
+  /**
+   * The smart-drill queue for a time budget: sm2.dueQueue over my library's
+   * smart items, which are its drills plus any item (a note, a video, a circuit's
+   * step) that has a drill state from addToSmartDrills. A budget larger than
+   * the whole queue (e.g. Number.MAX_SAFE_INTEGER) lists every smart item.
+   */
   dueDrills(budgetSec: number): Promise<DueDrill[]>
+  /**
+   * Makes an item one of my smart drills: saves it to my library if it isn't
+   * there, and gives it a fresh drill state (sm2.newDrillState, due now) unless
+   * it already has one. Returns its drill state.
+   */
+  addToSmartDrills(itemId: string): Promise<DrillStateDoc>
   rateDrill(itemId: string, rating: Rating): Promise<DrillStateDoc>
   /** Saves a session; returns the local day it counted toward and that day's credit. */
   logSession(session: SessionDoc): Promise<{ day: string; credit: DayDoc }>

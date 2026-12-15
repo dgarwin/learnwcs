@@ -6,6 +6,7 @@ import { useProfile } from '../../data/hooks.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { authErrorText, onboardAuth } from './auth.ts'
 import { readDraft, useDraft, writeDraft } from './draft.ts'
+import { cardNudgePending } from '../home/cardNudge.ts'
 import { afterSave, finishOnboarding } from './finish.ts'
 import { journey } from './journey.ts'
 import { StepHead } from './parts.tsx'
@@ -38,6 +39,7 @@ export function SaveDancer() {
     const draft = readDraft()
     const res = await finishOnboarding(client, draft)
     writeDraft({ savedHandle: res.handle, email: undefined })
+    cardNudgePending()
     journey('account', { method, from: draft.from, via: draft.via })
     if (res.friend) journey('friend_made', { from: res.friend.handle, via: draft.via ?? 'link', created: res.friendCreated })
     await qc.invalidateQueries()

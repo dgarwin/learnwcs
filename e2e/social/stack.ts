@@ -2,9 +2,13 @@
 // Firestore emulators on their own ports (unless FIRESTORE_EMULATOR_HOST and
 // FIREBASE_AUTH_EMULATOR_HOST already point at running ones), the web app
 // built with VITE_DATA=firestore, and e2e/social/server.ts serving it with the
-// real api. Ports come from PW_SOCIAL_PORT (default 4392) so parallel runs
-// elsewhere on the machine don't collide.
+// real api. Every port is a free one the OS hands out, so stacks started in
+// parallel (several specs, or other agents on the machine) never collide. A
+// spec can still pin them with an env override (PW_SOCIAL_PORT and friends):
+// given a base port, the stack uses base, base+100, base+200, base+4000,
+// base+5000 and base+5200 as before.
 import { spawn, type ChildProcess } from 'node:child_process'
+import { createServer } from 'node:net'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -58,8 +62,48 @@ function kill(p: ChildProcess) {
   })
 }
 
-export async function startStack(): Promise<Stack> {
-  const base = Number(process.env.PW_SOCIAL_PORT ?? 4392)
+/** A port nothing is listening on right now, from the OS. */
+export function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = createServer()
+    srv.unref()
+    srv.once('error', reject)
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address()
+      const port = typeof addr === 'object' && addr ? addr.port : 0
+      srv.close(() => (port ? resolve(port) : reject(new Error('no free port'))))
+    })
+  })
+}
+
+export interface StackPorts {
+  web: number
+  firestore: number
+  auth: number
+  websocket: number
+  hub: number
+  logging: number
+}
+
+/** Fixed ports from a base (an env override), else six free ones, all different. */
+export async function stackPorts(pin?: string | number): Promise<StackPorts> {
+  if (pin !== undefined && pin !== '') {
+    const b = Number(pin)
+    if (!Number.isInteger(b) || b <= 0) throw new Error(`not a port: ${pin}`)
+    return { web: b, hub: b + 100, logging: b + 200, firestore: b + 4000, auth: b + 5000, websocket: b + 5200 }
+  }
+  const got = new Set<number>()
+  while (got.size < 6) got.add(await freePort())
+  const [web, firestore, auth, websocket, hub, logging] = [...got]
+  return { web, firestore, auth, websocket, hub, logging }
+}
+
+/**
+ * `base` pins the ports (pass the spec's env override, e.g.
+ * process.env.PW_SOCIAL_PORT); without it every port is picked free.
+ */
+export async function startStack(opts: { base?: string | number } = {}): Promise<Stack> {
+  const ports = await stackPorts(opts.base)
   const dir = mkdtempSync(join(tmpdir(), 'social-e2e-'))
   const procs: ChildProcess[] = []
 
@@ -67,17 +111,17 @@ export async function startStack(): Promise<Stack> {
   let authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST
   let emu: ReturnType<typeof run> | undefined
   if (!firestoreHost || !authHost) {
-    firestoreHost = `127.0.0.1:${base + 4000}`
-    authHost = `127.0.0.1:${base + 5000}`
+    firestoreHost = `127.0.0.1:${ports.firestore}`
+    authHost = `127.0.0.1:${ports.auth}`
     const cfg = join(dir, 'firebase.json')
     writeFileSync(cfg, JSON.stringify({
       firestore: { rules: join(ROOT, 'firebase/firestore.rules'), indexes: join(ROOT, 'firebase/firestore.indexes.json') },
       emulators: {
         singleProjectMode: true,
-        auth: { host: '127.0.0.1', port: base + 5000 },
-        firestore: { host: '127.0.0.1', port: base + 4000, websocketPort: base + 5200 },
-        hub: { host: '127.0.0.1', port: base + 100 },
-        logging: { host: '127.0.0.1', port: base + 200 },
+        auth: { host: '127.0.0.1', port: ports.auth },
+        firestore: { host: '127.0.0.1', port: ports.firestore, websocketPort: ports.websocket },
+        hub: { host: '127.0.0.1', port: ports.hub },
+        logging: { host: '127.0.0.1', port: ports.logging },
         ui: { enabled: false },
       },
     }))
@@ -105,18 +149,18 @@ export async function startStack(): Promise<Stack> {
     ])
     const server = run('node', [join(ROOT, 'e2e/social/server.ts')], {
       env: {
-        PORT: String(base), DIST: dist, FIRESTORE_EMULATOR_HOST: firestoreHost, FIREBASE_AUTH_EMULATOR_HOST: authHost,
+        PORT: String(ports.web), DIST: dist, FIRESTORE_EMULATOR_HOST: firestoreHost, FIREBASE_AUTH_EMULATOR_HOST: authHost,
         GCLOUD_PROJECT: PROJECT, GOOGLE_CLOUD_PROJECT: PROJECT,
       },
     })
     procs.push(server.p)
-    await waitFor(`http://127.0.0.1:${base}/__pushes`, 30_000, server.p, server.log)
+    await waitFor(`http://127.0.0.1:${ports.web}/__pushes`, 30_000, server.p, server.log)
   } catch (e) {
     await Promise.all(procs.map(kill))
     throw e
   }
   return {
-    web: `http://127.0.0.1:${base}`,
+    web: `http://127.0.0.1:${ports.web}`,
     firestoreHost,
     authHost,
     stop: async () => { await Promise.all(procs.reverse().map(kill)) },

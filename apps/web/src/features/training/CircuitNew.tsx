@@ -1,7 +1,7 @@
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useFriends, useLibrary, useMe, useSaveCircuit, useSaveToLibrary } from '../../data/hooks.ts'
+import { useAddToSmartDrills, useFriends, useLibrary, useMe, useSaveCircuit, useSaveToLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { clock, lengthLabel, STEP_MAX_SEC, STEP_MIN_SEC, stepSeconds, totalSeconds } from './plan.ts'
 import './training.css'
@@ -19,7 +19,8 @@ const MAX_STEPS = 30
 /**
  * S21. Build a circuit: steps from your library in order, each with its own
  * length; the total is always the sum. Publish it to your studio so visitors
- * can save it, and add it to smart drills so its drills come back on their own.
+ * can save it, and add it to smart drills so each of its steps (drills, notes,
+ * videos alike) comes back on its own.
  */
 export function CircuitNew() {
   const navigate = useNavigate()
@@ -28,6 +29,7 @@ export function CircuitNew() {
   const friends = useFriends()
   const saveCircuit = useSaveCircuit()
   const saveToLibrary = useSaveToLibrary()
+  const addSmart = useAddToSmartDrills()
   const [name, setName] = useState('')
   const [steps, setSteps] = useState<Draft[]>([])
   const [picking, setPicking] = useState(false)
@@ -67,19 +69,15 @@ export function CircuitNew() {
       const c = await saveCircuit.mutateAsync({
         input: { name: name.trim(), published, steps: steps.map((s) => ({ itemId: s.item.id, seconds: s.seconds })) },
       })
-      // Yours shows in your library and on the Train picker; with smart drills on, its drills join the queue too.
+      // Yours shows in your library and on the Train picker; with smart drills on, every step joins the queue too.
       await saveToLibrary.mutateAsync({ kind: 'circuit', id: c.id })
-      if (smart) {
-        const drills = [...new Set(steps.filter((s) => s.item.type === 'drill').map((s) => s.item.id))]
-        const have = new Set((library.data ?? []).map((l) => l.id))
-        for (const id of drills) if (!have.has(id)) await saveToLibrary.mutateAsync({ kind: 'item', id })
-      }
+      if (smart) for (const id of new Set(steps.map((s) => s.item.id))) await addSmart.mutateAsync(id)
       navigate('/train')
     } catch {
       setError('We couldn’t save it just now. Try again in a moment.')
     }
   }
-  const busy = saveCircuit.isPending || saveToLibrary.isPending
+  const busy = saveCircuit.isPending || saveToLibrary.isPending || addSmart.isPending
 
   return (
     <Screen name="circuit-new" title="New circuit" back="/library">
@@ -146,7 +144,7 @@ export function CircuitNew() {
 
       <div className="card tr-switches">
         <Switch label="Publish to my studio" hint="Visitors can save it" on={published} onChange={setPublished} />
-        <Switch label="Add to smart drills" hint="Its drills come back based on how they feel" on={smart} onChange={setSmart} />
+        <Switch label="Add to smart drills" hint="Each step comes back based on how it feels" on={smart} onChange={setSmart} />
       </div>
 
       {error && <p role="alert" className="form-error">{error}</p>}

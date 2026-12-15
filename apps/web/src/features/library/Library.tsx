@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useFriends, useLibrary, useMe, useSaveToLibrary } from '../../data/hooks.ts'
+import { useAddToSmartDrills, useFriends, useLibrary, useMe, useSaveToLibrary, useSmartDrills } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import {
-  allTags, filterLibrary, KIND_LABEL, kindCounts, kindOf, KINDS, normTag, tagsOf, titleOf, type KindFilter,
+  allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, normTag, tagsOf, titleOf, type KindFilter,
 } from './filter.ts'
+import { isSmart, smartTargets } from './smart.ts'
 import '../training/training.css'
 
 const TYPE_LABEL = { drill: 'Drill', video: 'Video', song: 'Song', playlist: 'Playlist', note: 'Note' } as const
@@ -14,6 +15,7 @@ const MAX_TAG_CHIPS = 8
 /** S19. Library: everything you've unlocked, with type filters, tags and search. Tap a thing to open or play it. */
 export function Library() {
   const library = useLibrary()
+  const smart = useSmartDrills()
   const me = useMe()
   const friends = useFriends()
   const [kind, setKind] = useState<KindFilter>('all')
@@ -28,6 +30,7 @@ export function Library() {
   const counts = kindCounts(entries)
   const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
   const shown = filterLibrary(entries, { kind, tag, q }, ownerName)
+  const smartIds = new Set((smart.data ?? []).map((d) => d.item.id))
 
   return (
     <Screen name="library" title="Library" action={<Link to="/library/add" className="btn">+ Add</Link>}>
@@ -60,7 +63,14 @@ export function Library() {
 
       <Status loading={library.isPending} error={library.error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list">
-        {shown.map((l) => <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} />)}
+        {shown.map((l) => (
+          <Row
+            key={l.id}
+            entry={l}
+            owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')}
+            smart={smart.data ? isSmart(l, smartIds) : l.item?.type === 'drill'}
+          />
+        ))}
       </ul>
       {library.data && shown.length === 0 && (
         <p className="muted" data-testid="library-empty">
@@ -74,11 +84,12 @@ export function Library() {
   )
 }
 
-function Row({ entry, owner }: { entry: LibraryEntry; owner: string }) {
+function Row({ entry, owner, smart }: { entry: LibraryEntry; owner: string; smart: boolean }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState(false)
   const save = useSaveToLibrary()
-  const k = kindOf(entry)
+  const addSmart = useAddToSmartDrills()
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const type = entry.circuit
@@ -92,6 +103,12 @@ function Row({ entry, owner }: { entry: LibraryEntry; owner: string }) {
   const startEdit = () => {
     setDraft(entry.tags.map((t) => `#${t}`).join(' '))
     setEditing(true)
+  }
+  // Every step of a circuit, or the one item. A step you can no longer see is skipped.
+  const makeSmart = async () => {
+    setAdding(true)
+    for (const id of smartTargets(entry)) await addSmart.mutateAsync(id).catch(() => undefined)
+    setAdding(false)
   }
   const submit = () => {
     const next = [...new Set(draft.split(/[\s,]+/).map(normTag).filter(Boolean))].slice(0, 10)
@@ -107,10 +124,21 @@ function Row({ entry, owner }: { entry: LibraryEntry; owner: string }) {
               <b className="lib-title">{title}</b>
               <span className="muted lib-meta">{meta}</span>
             </span>
-            {k === 'drill' && <span className="smart-badge">Smart</span>}
+            {smart && <span className="smart-badge" data-testid={`smart-${entry.id}`}>Smart</span>}
           </Link>
         ) : (
           <span className="lib-main muted">{title}</span>
+        )}
+        {!smart && smartTargets(entry).length > 0 && (
+          <button
+            type="button"
+            className="btn lib-smart-btn"
+            aria-label={`Add ${title} to smart drills`}
+            disabled={adding}
+            onClick={() => void makeSmart()}
+          >
+            + Smart
+          </button>
         )}
         <button type="button" className="btn lib-tag-btn" aria-expanded={editing} aria-label={`Tags for ${title}`} onClick={() => (editing ? setEditing(false) : startEdit())}>
           #

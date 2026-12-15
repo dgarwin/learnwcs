@@ -188,9 +188,9 @@ export const SessionDoc = z.strictObject({
 
 /** users/{uid}/days/{yyyy-mm-dd} (jobs only) */
 export const DayDoc = z.strictObject({
-  /** Credited seconds, capped at 20 minutes. */
+  /** Credited seconds, capped at 20 minutes. minutes28 is summed from these (scoring.stats28). */
   seconds: z.number().int().min(0).max(1200),
-  /** Everything practised that day, uncapped (feeds minutes28). */
+  /** Everything practised that day, uncapped. Kept so later sessions add up the cap correctly; it does not feed minutes28. */
   rawSeconds: z.number().int().min(0),
 })
 
@@ -373,6 +373,19 @@ export const WorldEdgesRes = z.strictObject({
   edges: z.array(z.strictObject({ from: Id, to: Id })),
 })
 
+/** POST /me/starter: no fields. */
+export const StarterReq = z.strictObject({})
+/**
+ * POST /me/starter: the starter drills and circuits added to a new player's
+ * library (drills enrolled in smart drills), once. `added` is false when they
+ * were already added before (the call is idempotent).
+ */
+export const StarterRes = z.strictObject({
+  added: z.boolean(),
+  items: z.number().int().min(0),
+  circuits: z.number().int().min(0),
+})
+
 export const HealthRes = z.strictObject({ ok: z.literal(true), service: z.string(), version: z.string() })
 
 /** The API's routes. The api service registers exactly these, and openapi.json lists them. */
@@ -390,6 +403,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
+  { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
 ] as const
 
 // ---------- types, inferred from the schemas (same names) ----------
@@ -442,3 +456,5 @@ export type PokeRes = z.infer<typeof PokeRes>
 export type UnfurlResult = z.infer<typeof UnfurlResult>
 export type ReportReq = z.infer<typeof ReportReq>
 export type WorldEdgesRes = z.infer<typeof WorldEdgesRes>
+export type StarterReq = z.infer<typeof StarterReq>
+export type StarterRes = z.infer<typeof StarterRes>

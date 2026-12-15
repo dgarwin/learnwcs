@@ -5,13 +5,11 @@
 // hour's grace each side). Otherwise 400 with details.reason. "home" is
 // always allowed. The coordinates are only compared, never stored or logged.
 import { Hono } from 'hono'
-import { CheckinReq, checkinId } from '@8bit/shared'
+import { CheckinReq, checkinId, eventTime, geo } from '@8bit/shared'
 import type { CheckinRes, EventDoc } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
-import { distanceM, GEOFENCE_M } from '../social/geo.ts'
 import { toStamp } from '../social/stamp.ts'
-import { checkinSlot, CHECKIN_AFTER_END_MS, currentOccurrence } from '../social/time.ts'
 
 export type CheckinRejection = 'location_needed' | 'outside_hours' | 'outside_geofence'
 
@@ -31,14 +29,14 @@ export const checkinRoutes = new Hono<Env>().post('/checkins', async (c) => {
     if (req.lat === undefined || req.lng === undefined) {
       throw reject('location_needed', 'share your location once to check in as here')
     }
-    const occ = currentOccurrence(event, at)
+    const occ = eventTime.currentOccurrence(event, at)
     if (!occ) throw reject('outside_hours', `${event.name} is not on right now`)
-    if (distanceM({ lat: req.lat, lng: req.lng }, event.geo) > GEOFENCE_M) {
+    if (geo.distanceM({ lat: req.lat, lng: req.lng }, event.geo) > geo.GEOFENCE_M) {
       throw reject('outside_geofence', `you don’t seem to be at ${event.name} yet`)
     }
-    slot = { day: occ.day, expiresAt: new Date(occ.end.getTime() + CHECKIN_AFTER_END_MS) }
+    slot = { day: occ.day, expiresAt: new Date(occ.end.getTime() + eventTime.CHECKIN_AFTER_END_MS) }
   } else {
-    slot = checkinSlot(event, at)
+    slot = eventTime.checkinSlot(event, at)
   }
 
   await db.doc(`checkins/${checkinId(req.eventId, slot.day)}/people/${uid}`).set({

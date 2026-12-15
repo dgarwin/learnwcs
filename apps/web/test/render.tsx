@@ -6,9 +6,8 @@ import { createTestRouter } from '../src/app/routes.tsx'
 import { createFakeClient } from '../src/data/fake.ts'
 
 /** Renders the whole app at `path`, in memory, over a fresh fake client. */
-export function renderApp(path = '/') {
+export function renderApp(path = '/', client = createFakeClient()) {
   const router = createTestRouter(path)
-  const client = createFakeClient()
   const queryClient = makeQueryClient()
   queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
   const view = render(

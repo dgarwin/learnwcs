@@ -1,7 +1,8 @@
 // Words for times and schedules on the social screens.
 import { useEffect, useState } from 'react'
-import type { EventDoc } from '@8bit/shared'
-import { parseRule } from './eventTime.ts'
+import { eventTime, type EventDoc } from '@8bit/shared'
+
+const { parseRule } = eventTime
 
 const PLURAL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
 const ONE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']

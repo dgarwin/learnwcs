@@ -5,6 +5,10 @@ import { qrMatrix } from '../src/render/qr.ts'
 import { fetchShell } from '../src/shell.ts'
 import { eventWhen, sceneLabel } from '../src/views.ts'
 import { SEED } from '@8bit/shared'
+import { FONT_SPECS } from '../src/render/fonts.ts'
+import { digitRuns, layout } from '../src/render/layouts.ts'
+import { renderPng } from '../src/render/render.ts'
+import type { BoardView } from '../src/views.ts'
 import { SHELL } from './helpers.ts'
 
 describe('cache', () => {
@@ -80,5 +84,59 @@ describe('views and QR', () => {
     const m = qrMatrix('https://8bitwcs.com/u/maya')
     expect(m.size).toBeGreaterThanOrEqual(21)
     expect(m.dark(0, 0) && m.dark(6, 0) && m.dark(0, 6)).toBe(true)
+  })
+})
+
+describe('pixel-font digits (Head Digits)', () => {
+  // Pixelify Sans's "5" reads as "S", so digits in pixel text are drawn in
+  // Figtree, as the web app does with its "Head Digits" unicode-range face.
+  type Node = { type: string; props: { style?: Record<string, unknown>; children?: unknown } }
+  const walk = (n: unknown, out: Node[] = []): Node[] => {
+    if (!n || typeof n !== 'object') return out
+    if (Array.isArray(n)) {
+      for (const c of n) walk(c, out)
+      return out
+    }
+    const el = n as Node
+    out.push(el)
+    walk(el.props?.children, out)
+    return out
+  }
+  const textOf = (n: Node): string => {
+    const k = n.props.children
+    const kids = Array.isArray(k) ? k : [k]
+    return kids.map((c) => (typeof c === 'string' ? c : c && typeof c === 'object' ? textOf(c as Node) : '')).join('')
+  }
+  const board: BoardView = {
+    kind: 'board', kicker: '8 BIT WCS · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://8bitwcs.com/u/maya',
+    rows: [{ name: 'Maya', days: 15, sprite: SEED.users.u_maya.sprite }],
+  }
+
+  it('splits text into digit and non-digit runs', () => {
+    expect(digitRuns('Top 5 in 28 days')).toEqual([
+      { digits: false, text: 'Top ' }, { digits: true, text: '5' }, { digits: false, text: ' in ' },
+      { digits: true, text: '28' }, { digits: false, text: ' days' },
+    ])
+    expect(digitRuns('Dani')).toEqual([{ digits: false, text: 'Dani' }])
+    expect(digitRuns('')).toEqual([])
+  })
+
+  it('draws only the digits of pixel text in Head Digits, in both sizes', () => {
+    for (const size of ['link', 'story'] as const) {
+      const nodes = walk(layout(board, size))
+      const digitSpans = nodes.filter((n) => n.type === 'span' && n.props.style?.fontFamily === 'Head Digits')
+      expect(digitSpans.map(textOf)).toEqual(expect.arrayContaining(['8', '5']))
+      for (const s of digitSpans) expect(textOf(s)).toMatch(/^[0-9]+$/)
+      // The headline keeps its words in Pixelify, inline with the digit run, so it still wraps.
+      const headline = nodes.find((n) => n.type === 'div' && textOf(n) === 'Top 5 this month' && n.props.style?.fontFamily === 'Pixelify Sans')
+      expect(headline?.props.style?.display).toBe('block')
+    }
+  })
+
+  it('registers Figtree 600 and 800 as Head Digits for Pixelify 500 and 700, and renders', async () => {
+    const heads = FONT_SPECS.filter((f) => f.name === 'Head Digits')
+    expect(heads.map((f) => [f.weight, f.file])).toEqual([[500, 'figtree-latin-600-normal.woff'], [700, 'figtree-latin-800-normal.woff']])
+    const png = await renderPng(board, 'link')
+    expect(png.subarray(1, 4).toString()).toBe('PNG')
   })
 })

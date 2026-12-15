@@ -11,12 +11,10 @@
 // lazy). Blocked pairs never see each other.
 import { Hono } from 'hono'
 import type { DocumentData, DocumentSnapshot, Firestore } from 'firebase-admin/firestore'
-import { NearbyReq, checkinId, friendshipId, geohash } from '@8bit/shared'
+import { NearbyReq, checkinId, eventTime, friendshipId, geo, geohash } from '@8bit/shared'
 import type { EventDoc, NearbyPerson, NearbyRes, UserDoc } from '@8bit/shared'
 import { body, type Env } from '../http.ts'
-import { neighbours } from '../social/geo.ts'
 import { live, millis, toStamp } from '../social/stamp.ts'
-import { tonight } from '../social/time.ts'
 
 export const NEARBY_TTL_MS = 3 * 3600_000
 
@@ -24,7 +22,7 @@ const OFF: NearbyRes = { on: false, expiresAt: null, people: [] }
 const WHERE_ORDER: Record<NearbyPerson['where'], number> = { here: 0, event: 1, close: 2 }
 
 /** The cell and the 8 around it. */
-const area = (cell: string) => [cell, ...neighbours(cell)]
+const area = (cell: string) => [cell, ...geo.neighbours(cell)]
 
 /**
  * The event you're checked in "here" at tonight, if any. A "here" check-in is
@@ -36,7 +34,7 @@ async function hereTonight(db: Firestore, uid: string, cell: string, now: Date):
     db.collection('events').where('geo.geohash', '>=', c).where('geo.geohash', '<=', `${c}`).get()))
   for (const snap of found) {
     for (const ev of snap.docs) {
-      const occ = tonight(ev.data() as EventDoc, now)
+      const occ = eventTime.tonight(ev.data() as EventDoc, now)
       if (!occ) continue
       const mine = await db.doc(`checkins/${checkinId(ev.id, occ.day)}/people/${uid}`).get()
       if (mine.exists && mine.get('status') === 'here' && live(mine.get('expiresAt'), now)) return ev.id

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router'
-import type { EventDoc, ItemDoc, SpriteLook, WithId } from '@8bit/shared'
+import { eventTime, type EventDoc, type ItemDoc, type SpriteLook, type WithId } from '@8bit/shared'
 import { useAddPlace, useCircuits, useEvent, useFriends, useItems, useWorld } from '../../data/hooks.ts'
 import { StudioContents } from '../studio/StudioRoom.tsx'
 import { studioFill } from '../studio/slots.ts'
@@ -8,7 +8,6 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { errorText, useEventNight } from './data.ts'
-import { tonight, weekday } from './eventTime.ts'
 import { clock, nextDay, useNow, when } from './format.ts'
 import { CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
 
@@ -66,11 +65,11 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
   const friends = useFriends()
   const add = useAddPlace()
   const inWorld = world.data?.nodes.some((n) => n.id === e.id)
-  const occ = tonight(e, now)
+  const occ = eventTime.tonight(e, now)
   const byId = new Map((friends.data ?? []).map((f) => [f.id, f]))
   const here = (night.data?.friends ?? []).filter((f) => byId.has(f.uid))
   const guests = here.filter((f) => f.status === 'here').map((f) => byId.get(f.uid)!.sprite)
-  const next = nextDay(e.schedule, weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
+  const next = nextDay(e.schedule, eventTime.weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
   const notes = (items.data ?? []).filter((i) => i.type === 'note' && i.text)
 
   return (

@@ -8,6 +8,7 @@ import {
 } from '@firebase/rules-unit-testing'
 import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { SEED } from '@8bit/shared'
 import { seedDocs } from '../../scripts/seed/paths.ts'
 
 const host = process.env.FIRESTORE_EMULATOR_HOST
@@ -60,7 +61,9 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
   it('a studio lists an owner’s items: all for friends, public only for others', async () => {
     const q = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
       getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', 'u_rio'), ...more))
-    expect((await assertSucceeds(q(as('u_me')))).size).toBe(3)
+    // Coach Rio's seeded items, starter drills included (SEED has them since WS-TIDY).
+    const rios = Object.values(SEED.items).filter((i) => i.owner.kind === 'user' && i.owner.id === 'u_rio').length
+    expect((await assertSucceeds(q(as('u_me')))).size).toBe(rios)
     await assertSucceeds(q(as('u_omar'), where('visibility', '==', 'public')))
     const ev = getDocs(query(collection(as('u_omar'), 'items'), where('owner.kind', '==', 'event'), where('owner.id', '==', 'ev_bop'), where('visibility', '==', 'public')))
     expect((await assertSucceeds(ev)).size).toBe(1)

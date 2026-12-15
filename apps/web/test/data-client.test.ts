@@ -111,6 +111,8 @@ describe('fake DataClient against the schemas', async () => {
       ok(S.DrillStateDoc.optional(), d.state)
     }
     ok(S.DrillStateDoc, await c.rateDrill(q[0].item.id, 'right'))
+    ok(S.DrillStateDoc, await c.addToSmartDrills('it_maya_note'))
+    ok(S.StarterRes, await c.addStarter())
     const logged = await c.logSession({ startedAt: '2026-12-14T18:00:00.000Z', seconds: 60, kind: 'smart', items: [], tz: 'America/New_York' })
     expect(logged.day).toBe('2026-12-14')
     ok(S.DayDoc, logged.credit)

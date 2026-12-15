@@ -1,7 +1,8 @@
-// Distances and geohash cells for check-ins and "Share my studio nearby".
-// Coordinates only pass through here in memory: nothing in this file stores
-// or logs them.
-import { geohash } from '@8bit/shared'
+// Distances and geohash cells for check-ins and "Share my studio nearby",
+// shared by the api and the fake client so both use the same geofence and
+// neighbouring cells. Coordinates only pass through here in memory: nothing
+// in this file stores or logs them. Exported as the `geo` namespace.
+import * as geohash from './geohash.ts'
 
 /** "I'm here" must be within this many metres of the venue. */
 export const GEOFENCE_M = 300

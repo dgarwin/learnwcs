@@ -69,7 +69,8 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | `items/{itemId}` | owner | `owner` {kind: user/event, id}, `type` (video/song/playlist/note/drill), `url?`, `provider?`, `title`, `thumb?`, `text?`, `durationSec?`, `tags[]`, `inStudio`, `visibility` (friends/public) |
 | `circuits/{circuitId}` | owner | `owner`, `name`, `steps[]` {itemId, seconds}, `published`, `totalSec` |
 | `users/{uid}/library/{refId}` | owner | `kind` (item/circuit), `id`, `tags[]`, `savedAt` |
-| `users/{uid}/drills/{itemId}` | owner | SM-2 fields: `ease`, `intervalDays`, `reps`, `due`, `lastRating` |
+| `users/{uid}/drills/{itemId}` | owner | SM-2 fields: `ease`, `intervalDays`, `reps`, `due`, `lastRating`. Any library item with one is a smart drill, not only type `drill` (WS-TIDY) |
+| `users/{uid}/private/starter` | api only | `addedAt`, `items`, `circuits`: marks the starter content as added (WS-TIDY) |
 | `users/{uid}/sessions/{id}` | owner | `startedAt`, `seconds`, `kind` (smart/circuit/item/log), `items[]` |
 | `users/{uid}/days/{yyyy-mm-dd}` | jobs (trigger on sessions) | `seconds` (credited up to 20 min per day) |
 | `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL; a Timestamp at rest) |
@@ -102,12 +103,14 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /push/register` {token} | Saves an FCM token |
 | `POST /reports` {targetKind, id, reason} | Report and block |
 | `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |
+| `POST /me/starter` {} | Once, after the first profile save: adds the starter drills and circuits (`STARTER` in `packages/shared`) to your library and the drills to smart drills. Idempotent: returns `{added, items, circuits}` (WS-TIDY) |
 
 `services/og` serves `GET /og/u/:handle` (HTML with OG tags that redirects to the app) and `GET /img/{card|studio|board}/:id.png`. Images are cached on a CDN and keyed by content hash.
 
 ## 5. Front-end contracts
 
 - **`DataClient`** (`apps/web/src/data/client.ts`): methods such as `me()`, `profile(handle)`, `friends()`, `world()` (friends + places + coaches as map nodes), `items(ownerId)`, `library()`, `saveToLibrary()`, `circuits()`, `dueDrills(limit)`, `rateDrill(itemId, rating)`, `logSession()`, `leaderboard(scope)`, `myStats()`, `checkin()`, `nearby()`, `poke()`, `unfurl(url)`. Each returns typed values from `packages/shared`. React hooks in `src/data/hooks.ts` wrap it with TanStack Query.
+- **WS-TIDY additions (additive, approved by the coordinator):** `DataClient.addToSmartDrills(itemId)` (saves the item to my library if needed and gives it `sm2.newDrillState` unless it has a state; `dueDrills` counts every library item with a drill state, plus drills) and `DataClient.addStarter()` (`POST /me/starter`, called by onboarding after the profile is saved). `packages/shared` gains `eventTime` and `geo` (one copy for the api, the fake client and the web app), and `STARTER`/`starterItems()`/`starterCircuits()` (the starter content, also in `SEED`). The starter circuits (`ci_starter_*`, a coach's, published) are readable by anyone signed in.
 - **Pixel kit** (`src/pixel/`): `<Sprite look facing pose arms legs flip size />`, `<Studio room items onItemTap />` and `<MapRenderer nodes edges walkers selected onSelect />`. These are ports of the canvas components `Sprite`, `Studio` and `MapView`, with the same 20×28 sprite grid and palette tokens.
 - **Design tokens** go in `src/styles/tokens.css`: the colours, fonts (Pixelify Sans for headings, Figtree for body), radii and the button styles from the canvas.
 - **Routes:** `/u/:handle` (landing), `/start/*` (onboarding), `/` (home), `/map`, `/map/search`, `/s/:uid` (a studio), `/e/:eventId`, `/find`, `/scan`, `/train`, `/train/play`, `/library`, `/library/add`, `/circuits/new`, `/ranks`, `/ranks/me`, `/share/:kind`, `/settings/reminders`.

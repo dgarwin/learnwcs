@@ -498,6 +498,13 @@
   padding: 0;
   font-size: 16px;
 }
+/* WS-TIDY: "Add to smart drills" on a library row. */
+.lib-smart-btn {
+  flex-shrink: 0;
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
 .start-smart {
   text-align: center;
   font-size: 19px;

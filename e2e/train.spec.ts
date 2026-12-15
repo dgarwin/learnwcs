@@ -6,7 +6,7 @@
 //    errors, and is screenshotted at 390×844 to docs/screens/train/. The page
 //    clock is installed, so a drill's minute runs out on demand.
 // 2. Against the emulators (the same stack as e2e/social/stack.ts, on its own
-//    ports: PW_TRAIN_STACK_PORT, default 4720): pick a budget, do a drill,
+//    ports: free ones, or pinned with PW_TRAIN_STACK_PORT): pick a budget, do a drill,
 //    rate it, and session done shows days and minutes while the session
 //    document lands in users/{uid}/sessions; then J6: Ana builds a 4-step
 //    circuit and publishes it, Ben finds it in her studio and saves it, and the
@@ -218,9 +218,8 @@ test.describe('training against the emulators', () => {
 
   test.beforeAll(async () => {
     test.setTimeout(400_000)
-    // This spec's own ports, clear of the social spec's (4392 and up).
-    process.env.PW_SOCIAL_PORT = process.env.PW_TRAIN_STACK_PORT ?? '4720'
-    stack = await startStack()
+    // Free ports unless PW_TRAIN_STACK_PORT pins them.
+    stack = await startStack({ base: process.env.PW_TRAIN_STACK_PORT })
     process.env.FIRESTORE_EMULATOR_HOST = stack.firestoreHost
     admin = initializeApp({ projectId: PROJECT }, `train-e2e-${Date.now()}`)
     db = getFirestore(admin)

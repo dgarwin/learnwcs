@@ -4,7 +4,7 @@ import type { WorldNode } from '../../data/client.ts'
 import { useEvent, useFriends } from '../../data/hooks.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { MapRenderer } from '../../pixel/MapRenderer.tsx'
-import { eventTime } from './eventTime.ts'
+import { eventTime } from '@8bit/shared'
 import { fuzzyFilter } from './fuzzy.ts'
 import { KIND_COLOR, KIND_LABEL } from './nodeHref.ts'
 import { mapLink, useMapWorld } from './useMapWorld.ts'
@@ -84,6 +84,6 @@ function ResultDetail({ node, catchphrase }: { node: WorldNode; catchphrase?: st
   const event = useEvent(node.kind === 'event' && node.ref?.kind === 'event' ? node.ref.id : '')
   let extra = ''
   if (catchphrase) extra = ` · “${catchphrase}”`
-  else if (event.data) extra = ` · ${eventTime(event.data)}`
+  else if (event.data) extra = ` · ${eventTime.label(event.data)}`
   return <span className="map-result-sub">{KIND_LABEL[node.kind]}{extra}</span>
 }
