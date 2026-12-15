@@ -126,7 +126,7 @@ export interface RanksRunStats {
  * person and local day, and recomputes any day whose stored rawSeconds differ.
  * Only days fully covered by the sweep (yesterday on, in every zone) are checked.
  */
-async function heal(db: Firestore, now: Date, log: Log): Promise<Set<string>> {
+async function heal(db: Firestore, now: Date, log: Log, concurrency = 20): Promise<Set<string>> {
   const utcToday = scoring.localDay(now, 'UTC')
   const since = scoring.addDays(utcToday, -4)
   const firstChecked = scoring.addDays(utcToday, -1)
@@ -162,7 +162,7 @@ async function heal(db: Firestore, now: Date, log: Log): Promise<Set<string>> {
     const raw = snaps[i].exists ? snaps[i].get('rawSeconds') : 0
     if (raw !== p.sum) stale.set(p.uid, [...(stale.get(p.uid) ?? []), p.day])
   })
-  await pool([...stale], 20, async ([uid, days]) => {
+  await pool([...stale], concurrency, async ([uid, days]) => {
     try {
       const fb = await fallbackOf(uid)
       await recompute(db, uid, days, pickTz(tzOf.get(uid), fb), now, fb)
@@ -175,9 +175,15 @@ async function heal(db: Firestore, now: Date, log: Log): Promise<Set<string>> {
 }
 
 /** The hourly run: heal, refresh, then write every board. */
-export async function runLeaderboards(db: Firestore, now: Date, log: Log = () => {}): Promise<RanksRunStats> {
+export async function runLeaderboards(
+  db: Firestore, now: Date, log: Log = () => {},
+  // WS-LAUNCH: how many heals run at once. The Firestore emulator serialises
+  // transactions that query, so the load run (services/jobs/load) heals one
+  // at a time there; production keeps 20.
+  opts: { healConcurrency?: number } = {},
+): Promise<RanksRunStats> {
   const started = Date.now()
-  const healed = await heal(db, now, log)
+  const healed = await heal(db, now, log, opts.healConcurrency ?? 20)
 
   // Everyone with stats in the window. Stats are users/{uid}/public/stats.
   const stats = new Map<string, StatsDoc>()
