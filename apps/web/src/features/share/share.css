@@ -1,0 +1,142 @@
+/* The dance card (S8) and "My code". Tokens only. */
+.dc {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  gap: 16px;
+}
+.dc-title {
+  margin: 0;
+  font: 700 32px/1.05 var(--font-head);
+}
+.dc-lede {
+  margin: -6px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.dc-card {
+  align-self: center;
+  width: 100%;
+  max-width: 340px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 3px solid var(--gold);
+}
+.dc-room {
+  position: relative;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.dc-bubble {
+  position: absolute;
+  left: 56%;
+  top: 22%;
+  max-width: 40%;
+  margin: 0;
+  padding: 4px 8px;
+  border: 2px solid var(--bar);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  color: var(--bar);
+  font: 500 14px/1.2 var(--font-head);
+  overflow-wrap: anywhere;
+}
+.dc-info {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.dc-who {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-grow: 1;
+  min-width: 0;
+}
+.dc-name {
+  font: 700 26px/1 var(--font-head);
+  overflow-wrap: anywhere;
+}
+.dc-cta {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.dc-link {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dc-status {
+  margin: 0;
+  min-height: 20px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--chalk);
+}
+.dc-share {
+  min-height: 58px;
+}
+.dc-quiet {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.dc-quiet:hover {
+  color: var(--chalk);
+}
+svg.qr {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+/* "My code", full screen */
+.mycode {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--s-5) + var(--safe-top)) var(--s-5) calc(var(--s-6) + var(--safe-bottom));
+  background: var(--floor);
+}
+.mycode-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.mycode-close {
+  width: var(--tap);
+  padding: 0;
+}
+.mycode-body {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.mycode-body .qr {
+  width: min(300px, 80vw);
+  height: auto;
+  padding: 10px;
+  background: var(--chalk);
+  border-radius: var(--r-md);
+}
+.mycode-name {
+  margin: 0;
+  font: 700 28px/1.1 var(--font-head);
+}
+.mycode-hint {
+  margin: 0;
+  font-size: 17px;
+}
