@@ -108,21 +108,29 @@ service cloud.firestore {
 
     // ---------- users/{uid} ----------
 
+    // WS-LAUNCH: explicit type guards. Every field is checked for its type
+    // before it is used, `coach` is read with a default, and the handle lookup
+    // checks the document exists, so an invalid profile is denied by
+    // validation (a plain false), never by an evaluation error.
     function validUser(d) {
-      return exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach'])
-        && optional(d, 'coach', d.coach is bool)
+      return d is map
+        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach'])
+        && d.get('coach', false) is bool
         && d.handle is string && d.handle.matches('^[a-z0-9_]{3,20}$')
         && strLen(d.displayName, 1, 40) && d.displayName.matches('.*[^ ].*')
-        && d.role in ['lead', 'follow', 'both']
+        && d.role is string && d.role in ['lead', 'follow', 'both']
         && validSprite(d.sprite)
         && d.catchphrase is string && d.catchphrase.size() <= 40
-        && d.studio is map && exactKeys(d.studio, ['room'], []) && d.studio.room in ['den', 'loft', 'garage', 'rooftop']
+        && d.studio is map && exactKeys(d.studio, ['room'], [])
+        && d.studio.room is string && d.studio.room in ['den', 'loft', 'garage', 'rooftop']
         && d.homeScene is string && d.homeScene.matches('^[a-z0-9-]{2,20}$')
         && isIso(d.createdAt);
     }
 
     function ownsHandle(uid, handle) {
-      return get(/databases/$(database)/documents/handles/$(handle)).data.uid == uid;
+      return handle is string && handle.matches('^[a-z0-9_]{3,20}$')
+        && exists(/databases/$(database)/documents/handles/$(handle))
+        && get(/databases/$(database)/documents/handles/$(handle)).data.get('uid', null) == uid;
     }
 
     match /users/{uid} {
@@ -259,9 +267,31 @@ service cloud.firestore {
       allow read, write: if false;
     }
     // ---- end WS-SOCIAL ----
+    // ---- WS-LAUNCH ----
+    // Reports: moderators (custom claim admin: true) read them for the
+    // /admin/reports list; every write goes through the api (POST /reports,
+    // POST /admin/reports/:id). Closed reports, hidden content and share ids
+    // are api only. Blocks (users/{uid}/blocks above) are owner-read, api-write.
+    // Tests: firebase/test/launch.rules.test.ts.
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
     match /reports/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /reportsResolved/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /hiddenContent/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /shareIds/{id} {
       allow read, write: if false;
     }
+    // ---- end WS-LAUNCH ----
     match /unfurlCache/{hash} {
       allow read, write: if false;
     }

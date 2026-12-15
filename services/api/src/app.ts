@@ -23,6 +23,10 @@ import { pokeRoutes } from './routes/pokes.ts'
 import { fcmSender } from './social/push.ts'
 import { worldRoutes } from './routes/world.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
+// ---- WS-LAUNCH ----
+import { appCheckRequired, requireAppCheck } from './routes/appcheck.ts'
+import { mountLaunch } from './routes/launch.ts'
+// ---- end WS-LAUNCH ----
 
 export { errorBody, fail, HttpError }
 
@@ -46,9 +50,17 @@ export function createApp(input: DepsInput | string = {}) {
     // The unfurl cache reaches Firestore only when used, through the same lazy db.
     unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
     push: opts.push ?? fcmSender(),
+    // ---- WS-LAUNCH ----
+    requireAppCheck: opts.requireAppCheck ?? appCheckRequired(),
+    get appCheck() {
+      return opts.appCheck ?? adminDeps().appCheck
+    },
+    // ---- end WS-LAUNCH ----
   }
   const limiter = new RateLimiter(deps.rateLimit)
   const limited = rateLimit(limiter)
+  // WS-LAUNCH: a smaller bucket for writes that could be abused (reports, blocks, account, moderation).
+  const strict = rateLimit(new RateLimiter(opts.strictRateLimit ?? { capacity: 10, refillPerSec: 1 / 30 }))
 
   const onError = (err: Error, c: Context<Env>) => {
     if (err instanceof HttpError) return fail(c, err.code, err.message, err.details)
@@ -65,6 +77,7 @@ export function createApp(input: DepsInput | string = {}) {
   // One middleware per path: GET and POST /nearby share it.
   const authed = new Set(API_ROUTES.filter((r) => r.auth && BUILT.has(r.path)).map((r) => r.path))
   for (const path of authed) app.use(path, requireAuth, limited)
+  mountLaunch(app, limited, strict) // WS-LAUNCH
 
   app.route('/', profileRoutes)
   app.route('/', handleRoutes)
@@ -94,6 +107,7 @@ export function createApp(input: DepsInput | string = {}) {
     await next()
   })
   root.use('*', requestLog)
+  root.use('*', requireAppCheck) // WS-LAUNCH
   root.route('/api', app)
   root.route('/', app)
   root.notFound((c) => fail(c, 'not_found', 'no such route'))
