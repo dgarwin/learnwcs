@@ -1,16 +1,26 @@
 // The first-time setup steps (J3, canvas S2–S8), in order, under /start/<id>.
+// The first four carry the "n of 4" progress bar. Every step but the
+// character and sign-in can be skipped.
 export const START_STEPS = [
-  { id: 'dancer', title: 'Make your dancer' },
-  { id: 'catchphrase', title: 'Your catchphrase' },
-  { id: 'studio', title: 'Your studio' },
-  { id: 'save', title: 'Save your dancer' },
-  { id: 'visit', title: 'Everything in a studio is something its owner shared' },
-  { id: 'card', title: 'Your dance card is ready' },
+  { id: 'dancer', title: 'Make your dancer', skippable: false },
+  { id: 'catchphrase', title: 'Your catchphrase', skippable: true },
+  { id: 'studio', title: 'Your studio', skippable: true },
+  { id: 'save', title: 'Save your dancer', skippable: false },
+  { id: 'visit', title: 'Everything in a studio is something its owner shared', skippable: true },
+  { id: 'card', title: 'Your dance card is ready', skippable: true },
 ] as const
 
 export type StartStepId = (typeof START_STEPS)[number]['id']
 
-export const CATCHPHRASE_PRESETS = ['Five, six, let’s get it!', 'Anchor like you mean it', 'One more song?', 'Ask me to dance!']
+/** Steps with the progress bar ("1 of 4" … "4 of 4"). */
+export const PROGRESS_STEPS = 4
+
+export const CATCHPHRASE_PRESETS = ['One more song!', 'Anchor’s away!', 'Who’s DJing tonight?', 'I’m just here for the blues', 'Sugar push, sugar push!']
 
 /** Where the first visit goes when nobody brought you in. */
 export const STARTER_HANDLE = 'coach_rio'
+
+/** No step offers more than this many options in one choice (J3). */
+export const MAX_CHOICES = 6
+
+export const stepIndex = (id: string) => START_STEPS.findIndex((s) => s.id === id)

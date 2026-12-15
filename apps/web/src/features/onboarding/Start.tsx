@@ -1,146 +1,71 @@
-import { Room } from '@8bit/shared'
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useParams, useSearchParams } from 'react-router'
 import { NotFound } from '../../app/NotFound.tsx'
-import { useItems, useMe, useProfile } from '../../data/hooks.ts'
-import { Screen, Status } from '../../ui/Screen.tsx'
-import { Sprite } from '../../pixel/Sprite.tsx'
-import { CATCHPHRASE_PRESETS, START_STEPS, STARTER_HANDLE, type StartStepId } from './steps.ts'
+import { DanceCard } from '../share/DanceCard.tsx'
+import { onboardAuth } from './auth.ts'
+import { Catchphrase } from './Catchphrase.tsx'
+import { readDraft, writeDraft } from './draft.ts'
+import { FirstVisit } from './FirstVisit.tsx'
+import { journey } from './journey.ts'
+import { MakeDancer } from './MakeDancer.tsx'
+import { SaveDancer } from './SaveDancer.tsx'
+import { StarterStudio } from './StarterStudio.tsx'
+import { START_STEPS, type StartStepId } from './steps.ts'
+import './onboarding.css'
 
-/** /start/* : first-time setup (J3). Shells only; WS-ONBOARD builds the real steps. */
-export function Start() {
-  const { step = 'dancer' } = useParams()
+const HANDLE = /^[a-z0-9_]{3,20}$/
+const EVENT = /^[A-Z0-9]{4,10}$/
+
+/** Remembers who (or which poster) brought the player in, from ?from=, ?via= and ?event=. */
+function useRemember() {
   const [params] = useSearchParams()
-  const index = START_STEPS.findIndex((s) => s.id === step)
-  if (index < 0) return <NotFound />
-  const current = START_STEPS[index]
-  const next = START_STEPS[index + 1]
-  const query = params.toString() ? `?${params}` : ''
-  const nextHref = next ? `/start/${next.id}${query}` : '/'
-  const back = index === 0 ? undefined : `/start/${START_STEPS[index - 1].id}${query}`
-
-  return (
-    <Screen name={`start-${current.id}`} title={current.title} back={back}>
-      <p className="label" aria-label={`Step ${index + 1} of ${START_STEPS.length}`}>
-        Step {index + 1} of {START_STEPS.length}
-      </p>
-      <StepBody step={current.id} from={params.get('from')} />
-      <div style={{ marginTop: 'auto' }} className="stack">
-        <Link to={nextHref} className="btn btn-primary btn-block">{next ? 'Next' : 'Go to my world'}</Link>
-        {current.id !== 'dancer' && current.id !== 'save' && next && (
-          <Link to={nextHref} className="btn btn-block" style={{ border: 0, background: 'none', color: 'var(--muted)' }}>Skip</Link>
-        )}
-      </div>
-    </Screen>
-  )
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    const from = params.get('from')?.toLowerCase()
+    const via = params.get('via')
+    const event = params.get('event')?.toUpperCase()
+    const patch: Parameters<typeof writeDraft>[0] = {}
+    if (from && HANDLE.test(from) && from !== readDraft().from) patch.from = from
+    if (via === 'qr' || via === 'link') patch.via = via
+    if (event && EVENT.test(event)) patch.event = event
+    if (Object.keys(patch).length) writeDraft(patch)
+  }, [params])
 }
 
-function StepBody({ step, from }: { step: StartStepId; from: string | null }) {
+/** /start/* : first-time setup (J3, canvas S2–S8). */
+export function Start() {
+  const { step = 'dancer' } = useParams()
+  useRemember()
+  const known = START_STEPS.some((s) => s.id === step)
+
+  useEffect(() => {
+    if (!known) return
+    if (step === 'dancer') journey('onboard_started', { from: readDraft().from, event: readDraft().event })
+    // An account from the first step on (anonymous until the save step links it).
+    if (step !== 'visit' && step !== 'card') void onboardAuth().ensureAnonymous()
+  }, [step, known])
+
+  const [params] = useSearchParams()
+  if (!known) return <NotFound />
+  const from = params.get('from')?.toLowerCase() ?? readDraft().from
+  return <StepScreen step={step as StartStepId} from={from && HANDLE.test(from) ? from : undefined} />
+}
+
+function StepScreen({ step, from }: { step: StartStepId; from?: string }) {
   switch (step) {
     case 'dancer':
-      return <Dancer />
+      return <MakeDancer back={from ? `/u/${from}` : undefined} />
     case 'catchphrase':
       return <Catchphrase />
     case 'studio':
-      return <StudioPick />
+      return <StarterStudio />
     case 'save':
-      return (
-        <div className="stack">
-          <p className="muted">Keep your dancer and your friends on any phone.</p>
-          <button type="button" className="btn btn-block" disabled>Continue with Google</button>
-          <button type="button" className="btn btn-block" disabled>Email me a sign-in link</button>
-        </div>
-      )
+      return <SaveDancer />
     case 'visit':
-      return <FirstVisit handle={from ?? STARTER_HANDLE} />
+      return <FirstVisit />
     case 'card':
-      return <Card />
+      return <DanceCard name="start-card" />
   }
-}
-
-function Dancer() {
-  const me = useMe()
-  const [role, setRole] = useState<'lead' | 'follow' | 'both'>(me.data?.role ?? 'both')
-  return (
-    <div className="stack">
-      <div className="stage pixelated" style={{ height: 180 }}>
-        <div className="stage-sprite"><Sprite look={me.data?.sprite} size={3} /></div>
-      </div>
-      <p className="label">I dance</p>
-      <div className="row" role="group" aria-label="Role">
-        {(['lead', 'follow', 'both'] as const).map((r) => (
-          <button key={r} type="button" className="chip grow" aria-pressed={role === r} onClick={() => setRole(r)}>
-            {r === 'lead' ? 'Lead' : r === 'follow' ? 'Follow' : 'Both'}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function Catchphrase() {
-  const [text, setText] = useState('')
-  return (
-    <div className="stack">
-      <label className="field">
-        <span className="label">One line, up to 40 characters</span>
-        <input className="input" maxLength={40} value={text} onChange={(e) => setText(e.target.value)} placeholder="Say something" />
-      </label>
-      <div className="row wrap" style={{ gap: 8 }}>
-        {CATCHPHRASE_PRESETS.map((p) => (
-          <button key={p} type="button" className="chip" onClick={() => setText(p)}>{p}</button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function StudioPick() {
-  const [room, setRoom] = useState<Room>('den')
-  return (
-    <div className="stack">
-      <p className="muted">Pick a room. You can add one thing to share now, or later.</p>
-      <div className="row wrap" role="group" aria-label="Room" style={{ gap: 8 }}>
-        {Room.options.map((r) => (
-          <button key={r} type="button" className="chip" aria-pressed={room === r} onClick={() => setRoom(r)}>
-            {r[0].toUpperCase() + r.slice(1)}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function FirstVisit({ handle }: { handle: string }) {
-  const profile = useProfile(handle)
-  const items = useItems({ kind: 'user', id: profile.data?.uid ?? '' })
-  return (
-    <div className="stack">
-      <Status loading={profile.isPending} error={profile.error} />
-      {profile.data && <p className="muted">You’re in {profile.data.displayName}’s studio. Tap anything to open it.</p>}
-      <ul className="list">
-        {items.data?.filter((i) => i.inStudio).map((i) => (
-          <li key={i.id} className="list-row"><span className="grow">{i.title}</span><span className="muted">{i.type}</span></li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function Card() {
-  const me = useMe()
-  const handle = me.data?.handle
-  return (
-    <div className="stack">
-      <div className="card card-outline row">
-        <Sprite look={me.data?.sprite} size={2} />
-        <div className="grow">
-          <b>{me.data?.displayName ?? 'You'}</b>
-          <p className="muted">{me.data?.catchphrase}</p>
-        </div>
-      </div>
-      {handle && <p className="muted">Your link: 8bitwcs.com/u/{handle}</p>}
-      <Link to="/share/card" className="btn btn-block">Share my card</Link>
-    </div>
-  )
 }

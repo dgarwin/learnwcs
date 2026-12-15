@@ -1,0 +1,121 @@
+// The onboarding draft (J3): what a new player picks before they have an
+// account. It lives in localStorage so it survives a reload and the trip out
+// to an email sign-in link and back. Nothing here is sent anywhere until the
+// save step.
+import type { ItemType, Role, Room, SpriteLook } from '@8bit/shared'
+import { useCallback, useSyncExternalStore } from 'react'
+import { PALETTES } from '../studio/look.ts'
+
+/** The one thing a new player may share from the starter studio (S4). */
+export interface StarterShare {
+  type: Extract<ItemType, 'video' | 'song' | 'playlist' | 'note'>
+  /** A link, for video, song and playlist. */
+  url?: string
+  /** The words, for a note. */
+  text?: string
+}
+
+export interface Draft {
+  /** The handle of whoever's link brought them in (J1). */
+  from?: string
+  /** How their link reached us: a scanned QR code or a tapped link. */
+  via?: 'qr' | 'link'
+  /** An event poster code scanned before they had a dancer (J2). */
+  event?: string
+  role: Role
+  sprite: SpriteLook
+  catchphrase: string
+  room: Room
+  share?: StarterShare
+  /** The name on the save step. */
+  name?: string
+  /** The address an email sign-in link went to, needed to finish it. */
+  email?: string
+  /** Set once the dancer is saved: the handle it got. */
+  savedHandle?: string
+}
+
+const KEY = '8bit.onboard.draft.v1'
+
+export const DEFAULT_DRAFT: Draft = {
+  role: 'both',
+  sprite: {
+    skin: PALETTES.skin.colors[2],
+    hair: PALETTES.hair.colors[1],
+    hairLong: true,
+    top: PALETTES.top.colors[2],
+    bottom: '#26324f',
+    shoes: '#f5f0e6',
+  },
+  catchphrase: '',
+  room: 'den',
+}
+
+let cache: Draft | undefined
+const listeners = new Set<() => void>()
+
+function storage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+export function readDraft(): Draft {
+  if (cache) return cache
+  let d: Draft = DEFAULT_DRAFT
+  try {
+    const raw = storage()?.getItem(KEY)
+    if (raw) d = { ...DEFAULT_DRAFT, ...(JSON.parse(raw) as Partial<Draft>) }
+  } catch {
+    d = DEFAULT_DRAFT
+  }
+  cache = d
+  return d
+}
+
+export function writeDraft(patch: Partial<Draft>): Draft {
+  const next = { ...readDraft(), ...patch }
+  for (const k of Object.keys(patch) as (keyof Draft)[]) if (patch[k] === undefined) delete next[k]
+  cache = next
+  try {
+    storage()?.setItem(KEY, JSON.stringify(next))
+  } catch {
+    // Private mode or full storage: the draft still lives for this page.
+  }
+  for (const l of listeners) l()
+  return next
+}
+
+/** Starts over, keeping who brought them in. */
+export function resetDraft(keep: Pick<Draft, 'from' | 'via' | 'event'> = {}): Draft {
+  cache = undefined
+  try {
+    storage()?.removeItem(KEY)
+  } catch {
+    /* ignore */
+  }
+  return writeDraft({ ...DEFAULT_DRAFT, ...keep })
+}
+
+function subscribe(fn: () => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+/** The draft, re-rendering on every change. */
+export function useDraft(): [Draft, (patch: Partial<Draft>) => void] {
+  const d = useSyncExternalStore(subscribe, readDraft, readDraft)
+  const set = useCallback((patch: Partial<Draft>) => {
+    writeDraft(patch)
+  }, [])
+  return [d, set]
+}
+
+/** For tests: forget the in-memory copy so the next read comes from storage. */
+export function _resetDraftCache() {
+  cache = undefined
+}

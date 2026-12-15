@@ -3,16 +3,12 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router'
 import { Home } from '../features/home/Home.tsx'
 import { Library } from '../features/library/Library.tsx'
-import { Landing } from '../features/onboarding/Landing.tsx'
-import { Start } from '../features/onboarding/Start.tsx'
 import { Ranks } from '../features/ranks/Ranks.tsx'
 import { RanksMe } from '../features/ranks/RanksMe.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
-import { Share } from '../features/share/Share.tsx'
 import { EventAdded } from '../features/social/EventAdded.tsx'
 import { EventScreen } from '../features/social/EventScreen.tsx'
 import { FindOthers } from '../features/social/FindOthers.tsx'
-import { Scan } from '../features/social/Scan.tsx'
 import { StudioScreen } from '../features/studio/StudioScreen.tsx'
 import { Train } from '../features/training/Train.tsx'
 import { BareLayout, TabLayout, type RouteHandle } from './Layouts.tsx'
@@ -20,6 +16,10 @@ import { NotFound } from './NotFound.tsx'
 import { RouteError } from './RouteError.tsx'
 
 const tab = (t: RouteHandle['tab']): RouteHandle => ({ tab: t })
+
+// WS-ONBOARD: the landing and onboarding screens, one lazy chunk.
+const onboarding = (name: 'Landing' | 'Start') => () =>
+  import('../features/onboarding/index.ts').then((m) => ({ Component: m[name] }))
 
 export const routes: RouteObject[] = [
   {
@@ -43,10 +43,11 @@ export const routes: RouteObject[] = [
       {
         element: <BareLayout />,
         children: [
-          { path: 'u/:handle', element: <Landing /> },
-          { path: 'start', element: <Start /> },
-          { path: 'start/:step', element: <Start /> },
-          { path: 'scan', element: <Scan /> },
+          // WS-ONBOARD: S1–S8 and S13, loaded on demand (the QR code and scanner libraries stay off the first load).
+          { path: 'u/:handle', lazy: onboarding('Landing') },
+          { path: 'start', lazy: onboarding('Start') },
+          { path: 'start/:step', lazy: onboarding('Start') },
+          { path: 'scan', lazy: () => import('../features/scan/Scan.tsx').then((m) => ({ Component: m.Scan })) },
           { path: 'e/code/:code', element: <EventAdded /> },
           // WS-TRAIN: the drill player (S16–S18) and the circuit builder (S21), loaded on demand.
           { path: 'train/play', lazy: () => import('../features/training/DrillPlay.tsx').then((m) => ({ Component: m.DrillPlay })) },
@@ -57,7 +58,7 @@ export const routes: RouteObject[] = [
           { path: 'circuits/new', lazy: () => import('../features/training/CircuitNew.tsx').then((m) => ({ Component: m.CircuitNew })) },
           // WS-RANKS: S24 share board, loaded on demand.
           { path: 'share/board', lazy: () => import('../features/ranks/ShareBoard.tsx').then((m) => ({ Component: m.ShareBoard })) },
-          { path: 'share/:kind', element: <Share /> },
+          { path: 'share/:kind', lazy: () => import('../features/share/Share.tsx').then((m) => ({ Component: m.Share })) },
           { path: 'settings/reminders', element: <Reminders /> },
         ],
       },

@@ -1,0 +1,400 @@
+/* Onboarding (S1–S6): landing, character maker, catchphrase, starter studio, save, first visit. Tokens only. */
+.onb {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  gap: 16px;
+}
+.onb-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--tap);
+}
+.onb-progress {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.onb-progress > span {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--line-soft);
+}
+.onb-progress > span[data-done='true'] {
+  background: var(--gold);
+}
+.onb-count {
+  font-size: 14px;
+  color: var(--muted);
+}
+.onb h1 {
+  margin: 0;
+  font: 700 32px/1.05 var(--font-head);
+}
+.onb-lede {
+  margin: -8px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.onb-spacer {
+  flex-grow: 1;
+}
+.onb-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.onb-actions .btn-primary {
+  min-height: 58px;
+  font-size: 21px;
+}
+.onb-skip {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.onb-skip:hover {
+  color: var(--chalk);
+}
+
+/* a sprite on a little stage: wall and wooden floor */
+.onb-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 14px;
+  box-sizing: border-box;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line-soft);
+}
+.onb-stage::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  background: var(--wood);
+  border-radius: 0 0 4px 4px;
+}
+.onb-stage > * {
+  position: relative;
+}
+.onb-stage-pair {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 28px;
+}
+.onb-plus {
+  align-self: center;
+  font: 700 28px/1 var(--font-head);
+  color: var(--gold);
+}
+.onb-says {
+  max-width: 260px;
+  padding: 8px 12px;
+  border: 2px solid var(--bar);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  color: var(--bar);
+  font: 500 18px/1.2 var(--font-head);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* choice groups: a label and at most six options */
+.onb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.onb-group-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.onb-group-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.onb-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.onb-swatches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.onb-swatch {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.onb-swatch[aria-pressed='true'] {
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 2px var(--floor) inset;
+}
+.onb-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+.onb-seg .chip {
+  min-width: 64px;
+}
+.onb-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.onb-presets .chip {
+  font-weight: 600;
+  font-size: 15px;
+  padding: 6px 12px;
+}
+.onb-counter {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* the starter studio's rooms and "share one thing" */
+.onb-rooms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.onb-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+  color: var(--chalk);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.onb-tile[aria-pressed='true'] {
+  border: 3px solid var(--gold);
+}
+.onb-tile-name {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 4px 2px;
+}
+.onb-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.onb-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-height: 76px;
+  padding: 10px 12px;
+}
+.onb-kind b {
+  font-size: 16px;
+}
+.onb-kind small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.onb-kind[aria-pressed='true'] small {
+  color: var(--chalk);
+}
+.onb-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+textarea.input {
+  min-height: 88px;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+/* save: sign-in */
+.onb-signin {
+  min-height: 54px;
+  background: var(--chalk);
+  color: var(--bar);
+  border-color: var(--chalk);
+  font-size: 17px;
+}
+.onb-signin:hover {
+  color: var(--bar);
+}
+.onb-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.onb-or::before,
+.onb-or::after {
+  content: '';
+  flex-grow: 1;
+  height: 1px;
+  background: var(--line);
+}
+.onb-email {
+  display: flex;
+  gap: 8px;
+}
+.onb-email .input {
+  flex-grow: 1;
+  min-width: 0;
+}
+.onb-email .btn {
+  width: 76px;
+  min-height: 52px;
+}
+.onb-fine {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+}
+.onb-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--coral);
+  background: var(--card);
+  color: var(--chalk);
+  font-size: 15px;
+}
+.onb-sent {
+  border-color: var(--teal);
+}
+
+/* landing */
+.onb-brand {
+  font: 700 20px/1 var(--font-head);
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.onb-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.onb-landing h1 {
+  font-size: 34px;
+}
+.onb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-chips > li {
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.onb-chips > li:first-child {
+  font-weight: 600;
+}
+
+/* first visit: the tour card */
+.onb-visit-head {
+  display: flex;
+  flex-direction: column;
+}
+.onb-visit-head b {
+  font: 700 24px/1.1 var(--font-head);
+}
+.onb-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--gold);
+}
+.onb-tour h1 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.onb-tour p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #d6d6de;
+}
+.onb-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+.onb-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-legend > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--floor);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.onb-tour-room[data-tour-slot='video'] .pixel-hotspot[data-slot='video'],
+.onb-tour-room[data-tour-slot='song'] .pixel-hotspot[data-slot='song'],
+.onb-tour-room[data-tour-slot='note'] .pixel-hotspot[data-slot='note'],
+.onb-tour-room[data-tour-slot='drill'] .pixel-hotspot[data-slot='drill'] {
+  outline: 3px dashed var(--gold);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px rgba(255, 201, 74, 0.25);
+}
+.onb-visit-actions {
+  display: flex;
+  gap: 10px;
+}
+.onb-visit-actions > :first-child {
+  flex-grow: 1;
+  min-height: 54px;
+}
+.onb-visit-actions > :last-child {
+  flex-grow: 2;
+}
