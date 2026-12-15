@@ -90,6 +90,7 @@ export function authErrorText(e: unknown): string {
   if (code === 'auth/popup-blocked') return 'Your browser blocked the sign-in window. Allow pop-ups, or use an email link.'
   if (code === 'auth/invalid-email') return 'That email address doesn’t look right.'
   if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') return 'That sign-in link has been used or is too old. Send a new one.'
+  if (code === 'auth/invalid-credential' || code === 'auth/operation-not-allowed') return 'Google sign-in isn’t working right now. Use an email link instead.'
   if (code === 'auth/network-request-failed') return 'We couldn’t reach the server. Check your connection and try again.'
   return 'Something went wrong signing in. Please try again.'
 }

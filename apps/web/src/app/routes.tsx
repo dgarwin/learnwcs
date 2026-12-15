@@ -18,7 +18,7 @@ import { RouteError } from './RouteError.tsx'
 const tab = (t: RouteHandle['tab']): RouteHandle => ({ tab: t })
 
 // WS-ONBOARD: the landing and onboarding screens, one lazy chunk.
-const onboarding = (name: 'Landing' | 'Start') => () =>
+const onboarding = (name: 'Landing' | 'Start' | 'LogIn') => () =>
   import('../features/onboarding/index.ts').then((m) => ({ Component: m[name] }))
 
 export const routes: RouteObject[] = [
@@ -46,6 +46,7 @@ export const routes: RouteObject[] = [
           // WS-ONBOARD: S1–S8 and S13, loaded on demand (the QR code and scanner libraries stay off the first load).
           { path: 'u/:handle', lazy: onboarding('Landing') },
           { path: 'start', lazy: onboarding('Start') },
+          { path: 'login', lazy: onboarding('LogIn') },
           { path: 'start/:step', lazy: onboarding('Start') },
           { path: 'scan', lazy: () => import('../features/scan/Scan.tsx').then((m) => ({ Component: m.Scan })) },
           { path: 'e/code/:code', element: <EventAdded /> },

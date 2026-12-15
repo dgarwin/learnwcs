@@ -9,6 +9,7 @@ export interface RouteCase {
 
 export const ROUTES: RouteCase[] = [
   { path: '/u/maya', testid: 'screen-landing', tabbar: false },
+  { path: '/login', testid: 'screen-login', tabbar: false },
   { path: '/start', testid: 'screen-start-dancer', tabbar: false },
   { path: '/start/catchphrase', testid: 'screen-start-catchphrase', tabbar: false },
   { path: '/start/studio', testid: 'screen-start-studio', tabbar: false },

@@ -38,6 +38,20 @@ if [ -n "${TF_BUDGET_ALERT_EMAILS:-}" ]; then
 fi
 export TF_VAR_budget_alert_emails="$emails_json"
 
+# The Google client secret is written into Firebase Auth on every apply, so a
+# bad one breaks "Continue with Google" ("The provided client secret is
+# invalid"). Strip stray whitespace from pasting and refuse an obvious mistake
+# rather than overwrite a working secret.
+if [ -n "${TF_VAR_google_oauth_client_id:-}" ]; then
+  secret="$(printf '%s' "${TF_VAR_google_oauth_client_secret:-}" | tr -d '[:space:]')"
+  case "$secret" in
+    GOCSPX-?*) ;;
+    *) echo "::error::TF_GOOGLE_OAUTH_CLIENT_SECRET is empty or isn't a Google client secret (they start with GOCSPX-). Set it again: gh secret set TF_GOOGLE_OAUTH_CLIENT_SECRET"; exit 1 ;;
+  esac
+  echo "::add-mask::${secret}"
+  export TF_VAR_google_oauth_client_secret="$secret"
+fi
+
 terraform init -no-color -backend-config="bucket=${TF_STATE_BUCKET:?}" -backend-config="prefix=infra"
 
 # Resource types that hold data or identity: deleting or replacing one is never
