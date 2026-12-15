@@ -72,6 +72,9 @@ locals {
   plan_project_roles = [
     "roles/viewer",               # read every resource for the refresh
     "roles/iam.securityReviewer", # read IAM policies on the project, accounts and secrets
+    # The provider bills calls to the project (user_project_override), which
+    # needs serviceusage.services.use; the state bucket's IAM read checks it.
+    "roles/serviceusage.serviceUsageConsumer",
   ]
 }
 
