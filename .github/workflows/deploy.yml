@@ -78,10 +78,10 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)')"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke test /healthz
+      - name: Smoke test /health
         run: |
           for i in 1 2 3 4 5; do
-            if curl -fsS "${{ steps.deploy.outputs.url }}/healthz"; then exit 0; fi
+            if curl -fsS "${{ steps.deploy.outputs.url }}/health"; then exit 0; fi
             sleep 5
           done
           exit 1

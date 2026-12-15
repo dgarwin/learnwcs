@@ -80,6 +80,8 @@ export function createApp(input: DepsInput | string = {}) {
   const app = new Hono<Env>()
   app.onError(onError)
   app.get('/healthz', (c) => c.json({ ok: true as const, service: 'api', version: deps.version }))
+  // /health too: Cloud Run's front end answers some paths ending in z itself, so the deploy smoke test uses this one.
+  app.get('/health', (c) => c.json({ ok: true as const, service: 'api', version: deps.version }))
   app.get('/openapi.json', (c) => c.json(openapi()))
 
   app.use('/u/*', limited)

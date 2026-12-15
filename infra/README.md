@@ -173,8 +173,8 @@ Until CI deploys, both Cloud Run services serve Google's hello page. After
 the first deploy, check:
 
 ```sh
-curl -fsS "$(terraform output -raw api_url)/healthz"
-curl -fsS "$(terraform output -raw og_url)/healthz"
+curl -fsS "$(terraform output -raw api_url)/health"
+curl -fsS "$(terraform output -raw og_url)/health"
 curl -fsS -o /dev/null -w '%{http_code}\n' "$(terraform output -raw hosting_url)"
 ```
 
@@ -292,8 +292,8 @@ gcloud iam workload-identity-pools providers describe github-actions \
 #   expect: assertion.repository == "dgarwin/learnwcs"
 
 # After the first CI deploy: the services and Hosting answer over HTTPS.
-curl -fsS "$(terraform output -raw api_url)/healthz"
-curl -fsS "$(terraform output -raw og_url)/healthz"
+curl -fsS "$(terraform output -raw api_url)/health"
+curl -fsS "$(terraform output -raw og_url)/health"
 curl -fsS -o /dev/null -w '%{http_code}\n' "$(terraform output -raw hosting_url)"
 curl -fsS "$(terraform output -raw hosting_url)/api/healthz"
 ```
