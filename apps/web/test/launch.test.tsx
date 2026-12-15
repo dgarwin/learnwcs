@@ -103,13 +103,15 @@ describe('privacy, terms and the account', () => {
   it('privacy says no exact coordinates, the 3-hour nearby, what is public, pseudonymous analytics and deletion', async () => {
     renderAt('/privacy')
     const page = await screen.findByTestId('screen-privacy')
-    for (const s of ['never store exact coordinates', '3 hours', 'catchphrase', 'Public', 'pseudonymous', 'Delete my account', 'Stand-in text']) {
+    for (const s of ['never store exact coordinates', '3 hours', 'catchphrase', 'Public', 'pseudonymous', 'Delete my account', 'Basecamp open-source policies', 'We never sell your data']) {
       expect(page.textContent).toContain(s)
     }
   })
-  it('terms are there, marked stand-in', async () => {
+  it('terms are there, with the age rule and the attribution', async () => {
     renderAt('/terms')
-    expect((await screen.findByTestId('screen-terms')).textContent).toContain('Stand-in text')
+    const terms = (await screen.findByTestId('screen-terms')).textContent
+    expect(terms).toContain('13 or older')
+    expect(terms).toContain('Basecamp open-source policies')
   })
   it('the save step of onboarding links both', async () => {
     renderAt('/start/save')

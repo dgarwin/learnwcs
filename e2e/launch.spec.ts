@@ -131,14 +131,14 @@ test('block from Find others: they leave the nearby list', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('privacy and terms: linked from the save step and Settings, stand-in noted', async ({ page }) => {
+test('privacy and terms: linked from the save step and Settings, attribution shown', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/start/save')
   const legal = page.getByTestId('save-legal')
   await legal.getByRole('link', { name: 'Privacy' }).click()
   const privacy = page.getByTestId('screen-privacy')
   await expect(privacy.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByTestId('standin')).toBeVisible()
+  await expect(page.getByTestId('legal-attribution')).toBeVisible()
   for (const words of ['exact', '3 hours', 'Delete my account']) await expect(privacy).toContainText(words)
   await check(page, errors, 'privacy.png')
 
@@ -146,7 +146,7 @@ test('privacy and terms: linked from the save step and Settings, stand-in noted'
   await expect(page.getByTestId('screen-start-save')).toBeVisible()
   await page.getByTestId('save-legal').getByRole('link', { name: 'Terms' }).click()
   await expect(page.getByTestId('screen-terms')).toBeVisible()
-  await expect(page.getByTestId('standin')).toBeVisible()
+  await expect(page.getByTestId('legal-attribution')).toBeVisible()
   await check(page, errors, 'terms.png')
 
   await go(page, '/settings')
