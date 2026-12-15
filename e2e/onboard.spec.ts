@@ -31,9 +31,12 @@ const OFFLINE_HOSTS = /^https:\/\/(apis\.google\.com|www\.google\.com|www\.gstat
  * When the test opens the emailed sign-in link it loads a new page over one
  * with an open Firestore write stream; the browser logs the old stream's
  * "terminate" request, which the emulator answers 400, as a failed load.
- * That is the page going away, not the app failing.
+ * Depending on timing the 400 lands instead on that stream's pending
+ * long-poll (TYPE=xmlhttp, same session). Either way it is the page going
+ * away, not the app failing; a write the app needed shows up in the
+ * Firestore assertions below.
  */
-const STREAM_TEARDOWN = /\/google\.firestore\.v1\.Firestore\/Write\/channel\?.*TYPE=terminate/
+const STREAM_TEARDOWN = /\/google\.firestore\.v1\.Firestore\/Write\/channel\?.*TYPE=(terminate|xmlhttp)/
 
 function watchErrors(page: Page) {
   const errors: string[] = []
