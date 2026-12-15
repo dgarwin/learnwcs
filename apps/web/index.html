@@ -15,17 +15,19 @@
     <meta name="description" content="A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a minute a day." />
     <!-- Fonts (Pixelify Sans for headings, Figtree for body) are self-hosted from @fontsource, imported in src/main.tsx. -->
     <title>8 Bit WCS</title>
-    <!-- WS-LAUNCH: a painted first frame while the app's JavaScript loads (React replaces it). -->
+    <!-- WS-LAUNCH: a painted first frame while the app's JavaScript loads (hidden by CSS once React fills #root). -->
     <style>
       html, body { margin: 0; background: #0b0b0d; color: #f5f0e6; }
       .boot { box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
       .boot-title { margin: 0; font: 700 40px/1.1 ui-monospace, 'Courier New', monospace; letter-spacing: 1px; color: #ffc94a; }
       .boot-line { margin: 0; font-size: 17px; line-height: 1.5; color: #b2b2bd; max-width: 300px; }
+      .boot:has(+ #root:not(:empty)) { display: none; }
       .boot-floor { width: 160px; height: 8px; background: #6b4a32; box-shadow: 0 -8px 0 #2b2350; }
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot"><p class="boot-title">8 Bit WCS</p><div class="boot-floor"></div><p class="boot-line">Your pixel dance world is warming up. A cozy place for the West Coast Swing scene.</p></div></div>
+    <div class="boot" aria-hidden="true"><p class="boot-title">8 Bit WCS</p><div class="boot-floor"></div><p class="boot-line">Your pixel dance world is warming up. A cozy place for the West Coast Swing scene.</p></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
