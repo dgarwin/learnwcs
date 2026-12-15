@@ -42,16 +42,23 @@ async function openKit(page: Page) {
 
 /** Decodes a PNG in the page and returns its RGBA pixels. */
 async function decode(page: Page, png: Buffer) {
-  return page.evaluate(async (b64) => {
+  // The RGBA bytes come back as one base64 string: a JSON array of numbers
+  // for a 2x studio screenshot (millions of values) is slow enough to time
+  // the test out on CI.
+  const r = await page.evaluate(async (b64) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
     const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
     const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { colorSpace: 'srgb' })!
     ctx.drawImage(bmp, 0, 0)
-    return { width: bmp.width, height: bmp.height, data: Array.from(ctx.getImageData(0, 0, bmp.width, bmp.height).data) }
+    const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data
+    let bin = ''
+    for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode(...data.subarray(i, i + 0x8000))
+    return { width: bmp.width, height: bmp.height, data: btoa(bin) }
   }, png.toString('base64'))
+  return { width: r.width, height: r.height, data: new Uint8Array(Buffer.from(r.data, 'base64')) }
 }
 
-const hex = (d: number[], i: number) => '#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')
+const hex = (d: ArrayLike<number>, i: number) => '#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')
 
 for (const dpr of [1, 2, 3]) {
   test.describe(`DPR ${dpr}`, () => {
