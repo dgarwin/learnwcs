@@ -121,6 +121,17 @@ module "github_wif" {
   depends_on = [module.project_services]
 }
 
+# Terraform itself runs from GitHub Actions: plans on PRs, applies on main.
+module "terraform_ci" {
+  source                      = "./modules/terraform-ci"
+  project_id                  = var.project_id
+  billing_account_id          = var.billing_account_id
+  workload_identity_pool_name = module.github_wif.pool_name
+  state_bucket                = var.state_bucket
+
+  depends_on = [module.project_services]
+}
+
 module "secrets" {
   source     = "./modules/secrets"
   project_id = var.project_id

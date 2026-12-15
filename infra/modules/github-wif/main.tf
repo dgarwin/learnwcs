@@ -54,6 +54,9 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository_owner" = "assertion.repository_owner"
     "attribute.ref"              = "assertion.ref"
     "attribute.event_name"       = "assertion.event_name"
+    # "main" only for a push or a manual run on main: the Terraform apply
+    # account (modules/terraform-ci) trusts nothing else.
+    "attribute.trusted" = "assertion.ref == \"refs/heads/main\" && (assertion.event_name == \"push\" || assertion.event_name == \"workflow_dispatch\") ? \"main\" : \"other\""
   }
 
   # Tokens from any other repository are rejected outright.
@@ -127,6 +130,10 @@ resource "google_service_account_iam_member" "act_as_appspot_default" {
 output "provider_name" {
   description = "Value for the GitHub variable GCP_WIF_PROVIDER."
   value       = google_iam_workload_identity_pool_provider.github.name
+}
+
+output "pool_name" {
+  value = google_iam_workload_identity_pool.github.name
 }
 
 output "deployer_email" {

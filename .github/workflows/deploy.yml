@@ -1,5 +1,6 @@
-# Deploys everything on a push to main: the api and og images to Cloud Run,
-# then Firestore rules/indexes, the jobs functions and, last, the web app to Firebase.
+# Deploys everything on a push to main: infra/ with Terraform, then the api
+# and og images to Cloud Run, then Firestore rules/indexes, the jobs functions
+# and, last, the web app to Firebase.
 #
 # Auth is keyless (Workload Identity Federation, see infra/). Set these
 # repository variables (Settings > Secrets and variables > Actions > Variables),
@@ -7,12 +8,19 @@
 #   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_AR_REPO,
 #   VITE_FIREBASE_*, VITE_RECAPTCHA_ENTERPRISE_SITE_KEY (and optionally
 #   GCP_HOSTING_SITE). VITE_FIREBASE_VAPID_KEY comes from the Firebase console.
+# Terraform also needs GCP_TERRAFORM_SA, TF_GOOGLE_OAUTH_CLIENT_ID and three
+# secrets: infra/README.md, "Terraform in GitHub Actions".
 name: Deploy
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_destroy:
+        description: "Let Terraform delete or replace stateful resources (databases, buckets, secrets, accounts)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,8 +37,41 @@ env:
   FIREBASE_TOOLS: firebase-tools@15
 
 jobs:
+  # infra/ first, so what the services and the web app rely on exists before
+  # they deploy. Skipped until GCP_TERRAFORM_SA is set (README.md,
+  # "Terraform in GitHub Actions"); the plan is in each PR's comment.
+  terraform:
+    name: Terraform apply
+    if: vars.GCP_TERRAFORM_SA != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TERRAFORM_SA }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: terraform apply
+        env:
+          TF_STATE_BUCKET: ${{ vars.GCP_PROJECT_ID }}-tfstate
+          TF_BILLING_ACCOUNT_ID: ${{ secrets.TF_BILLING_ACCOUNT_ID }}
+          TF_BUDGET_ALERT_EMAILS: ${{ secrets.TF_BUDGET_ALERT_EMAILS }}
+          TF_VAR_google_oauth_client_id: ${{ vars.TF_GOOGLE_OAUTH_CLIENT_ID }}
+          TF_VAR_google_oauth_client_secret: ${{ secrets.TF_GOOGLE_OAUTH_CLIENT_SECRET }}
+          ALLOW_DESTROY: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_destroy }}
+        run: infra/scripts/ci-terraform.sh apply
+
   services:
     name: Cloud Run ${{ matrix.service }}
+    needs: terraform
+    # Runs after a successful apply, or when the terraform job is skipped.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -89,6 +130,7 @@ jobs:
   firebase:
     name: Hosting and Firestore
     needs: services
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

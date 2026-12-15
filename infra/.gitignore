@@ -12,3 +12,7 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+!settings.auto.tfvars
+plan.json
+plan.log
+plan-summary.md
