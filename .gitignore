@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Sub-agent worktrees
+.claude/worktrees/
+
+# Playwright
+e2e/screenshots/
+e2e/test-results/
+playwright-report/
+
+# WS-LAUNCH: load run output
+services/jobs/load/results.json

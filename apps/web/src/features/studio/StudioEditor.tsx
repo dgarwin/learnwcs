@@ -1,0 +1,144 @@
+import type { ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
+import { useId, useState } from 'react'
+import { useSaveItem, useSaveMe } from '../../data/hooks.ts'
+import { ROOMS } from '../../pixel/studio.ts'
+import { Sprite } from '../../pixel/Sprite.tsx'
+import { itemMeta } from '../content/format.ts'
+import { MAX_CATCHPHRASE, PALETTES, ROOM_LABEL, swatches, type Part } from './look.ts'
+import { StudioRoom } from './StudioRoom.tsx'
+import { byNewest } from './slots.ts'
+
+/** Strips the id and the fields the client doesn't set, for saveItem. */
+function asInput({ id: _id, owner: _o, createdAt: _c, ...rest }: WithId<ItemDoc>) {
+  return rest
+}
+
+/**
+ * Edit mode of your own studio: the room, the catchphrase, the look and which
+ * items stand in the room. Saves through saveMe and saveItem.
+ */
+export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; onDone: () => void }) {
+  const [room, setRoom] = useState<Room>(me.studio.room)
+  const [catchphrase, setCatchphrase] = useState(me.catchphrase)
+  const [look, setLook] = useState<SpriteLook>(me.sprite)
+  const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.inStudio])))
+  const [error, setError] = useState<string | null>(null)
+  const saveMe = useSaveMe()
+  const saveItem = useSaveItem()
+  const busy = saveMe.isPending || saveItem.isPending
+  const ids = { phrase: useId(), count: useId(), long: useId() }
+
+  const preview = items.map((i) => ({ ...i, inStudio: shown[i.id] ?? i.inStudio }))
+  const tooLong = catchphrase.length > MAX_CATCHPHRASE
+
+  async function save() {
+    setError(null)
+    if (tooLong) return
+    try {
+      await saveMe.mutateAsync({ studio: { room }, catchphrase: catchphrase.trim(), sprite: look })
+      for (const it of items) {
+        if (shown[it.id] !== undefined && shown[it.id] !== it.inStudio) {
+          await saveItem.mutateAsync({ input: { ...asInput(it), inStudio: shown[it.id] }, itemId: it.id })
+        }
+      }
+      onDone()
+    } catch {
+      setError('That didn’t save. Please try again.')
+    }
+  }
+
+  return (
+    <form
+      className="stack studio-editor"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save()
+      }}
+    >
+      <StudioRoom label="Preview of your studio" room={room} look={look} catchphrase={catchphrase.trim()} items={preview} />
+
+      <fieldset className="studio-fieldset">
+        <legend className="label">Room</legend>
+        <div className="row wrap" style={{ gap: 8 }}>
+          {ROOMS.map((r) => (
+            <button key={r} type="button" className="chip" aria-pressed={room === r} onClick={() => setRoom(r)}>
+              {ROOM_LABEL[r]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="field">
+        <label className="label" htmlFor={ids.phrase}>Catchphrase</label>
+        <input
+          id={ids.phrase}
+          className="input"
+          value={catchphrase}
+          maxLength={MAX_CATCHPHRASE}
+          aria-describedby={ids.count}
+          onChange={(e) => setCatchphrase(e.target.value)}
+        />
+        <span id={ids.count} className="muted studio-count">{catchphrase.length}/{MAX_CATCHPHRASE}</span>
+      </div>
+
+      <fieldset className="studio-fieldset">
+        <legend className="label">Look</legend>
+        <div className="row" style={{ alignItems: 'flex-start' }}>
+          <div className="studio-look-preview"><Sprite look={look} pose="dance" size={3} /></div>
+          <div className="stack grow">
+            {(Object.keys(PALETTES) as Part[]).map((part) => (
+              <div key={part} role="group" aria-label={PALETTES[part].label} className="studio-swatches">
+                {swatches(part, look[part]).map((c, i) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className="studio-swatch"
+                    aria-label={`${PALETTES[part].label} ${i + 1}`}
+                    aria-pressed={look[part].toLowerCase() === c.toLowerCase()}
+                    style={{ background: c }}
+                    onClick={() => setLook({ ...look, [part]: c })}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <label className="toggle" htmlFor={ids.long}>
+          <span>Long hair</span>
+          <input id={ids.long} type="checkbox" checked={look.hairLong} onChange={(e) => setLook({ ...look, hairLong: e.target.checked })} />
+        </label>
+      </fieldset>
+
+      {items.length > 0 && (
+        <fieldset className="studio-fieldset">
+          <legend className="label">In the room</legend>
+          <p className="muted studio-help">The newest of each kind stands in the room. Everything still shows in your list.</p>
+          <ul className="list">
+            {[...items].sort(byNewest).map((it) => (
+              <li key={it.id}>
+                <label className="toggle list-row">
+                  <span className="stack grow" style={{ gap: 0 }}>
+                    <b className="studio-row-title">{it.title}</b>
+                    <span className="muted studio-row-meta">{itemMeta(it)}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    aria-label={`Show ${it.title} in my studio`}
+                    checked={shown[it.id] ?? it.inStudio}
+                    onChange={(e) => setShown({ ...shown, [it.id]: e.target.checked })}
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
+
+      {error && <p role="alert" className="muted">{error}</p>}
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong}>
+        {busy ? 'Saving…' : 'Save my studio'}
+      </button>
+      <button type="button" className="btn btn-block" onClick={onDone} disabled={busy}>Cancel</button>
+    </form>
+  )
+}

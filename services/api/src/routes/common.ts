@@ -1,0 +1,52 @@
+// Lookups more than one route needs.
+import type { Firestore } from 'firebase-admin/firestore'
+import { Handle } from '@8bit/shared'
+import type { ItemType, PublicProfile, UserDoc } from '@8bit/shared'
+import { HttpError } from '../errors.ts'
+
+/** The uid that owns a handle, or undefined. Malformed handles own nothing. */
+export async function uidOfHandle(db: Firestore, handle: string): Promise<string | undefined> {
+  if (!Handle.safeParse(handle).success) return undefined
+  const snap = await db.doc(`handles/${handle}`).get()
+  const uid = snap.exists ? (snap.get('uid') as unknown) : undefined
+  return typeof uid === 'string' ? uid : undefined
+}
+
+/** Only the fields anyone may see, plus how many of each kind of thing is in their studio. */
+export async function publicProfile(db: Firestore, uid: string): Promise<PublicProfile> {
+  const snap = await db.doc(`users/${uid}`).get()
+  if (!snap.exists) throw new HttpError('not_found', 'that dancer has not made a profile yet')
+  const u = snap.data() as UserDoc
+  const counts: Record<ItemType, number> = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
+  const items = await db
+    .collection('items')
+    .where('owner.kind', '==', 'user')
+    .where('owner.id', '==', uid)
+    .where('inStudio', '==', true)
+    .select('type')
+    .get()
+  for (const d of items.docs) {
+    const t = d.get('type') as ItemType
+    if (t in counts) counts[t]++
+  }
+  return {
+    uid,
+    handle: u.handle,
+    displayName: u.displayName,
+    role: u.role,
+    sprite: {
+      skin: u.sprite.skin, hair: u.sprite.hair, hairLong: u.sprite.hairLong,
+      top: u.sprite.top, bottom: u.sprite.bottom, shoes: u.sprite.shoes,
+    },
+    catchphrase: u.catchphrase,
+    studio: { room: u.studio.room },
+    homeScene: u.homeScene,
+    counts,
+  }
+}
+
+/** Firestore's ALREADY_EXISTS, from create() on a document that is there. */
+export function alreadyExists(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code
+  return code === 6 || code === 'already-exists' || code === 'ALREADY_EXISTS'
+}

@@ -1,0 +1,75 @@
+// Pixel icons from the canvas mockups. Each icon is a small grid and one or
+// more layers; a layer without a fill uses `currentColor` (or the `color` prop).
+// Content-type icons (video, song, playlist, note, drill) keep their mockup colours.
+
+export interface IconLayer {
+  d: string
+  fill?: string
+  evenOdd?: boolean
+}
+export interface IconArt {
+  grid: [w: number, h: number]
+  layers: IconLayer[]
+}
+
+const mono = (grid: [number, number], d: string, evenOdd = false): IconArt => ({ grid, layers: [{ d, evenOdd }] })
+
+export const PIXEL_ICONS = {
+  // tab bar (TabBar.dc.html)
+  home: mono([16, 16], 'M7 1h2v1H7zM5 2h6v2H5zM3 4h10v2H3zM4 6h3v8H4zM9 6h3v8H9zM7 6h2v3H7z'),
+  map: mono([16, 16], 'M1 3h4v11H1zM6 2h4v11H6zM11 3h4v11h-4z'),
+  train: mono([16, 16], 'M1 6h2v4H1zM3 4h2v8H3zM5 7h6v2H5zM11 4h2v8h-2zM13 6h2v4h-2z'),
+  ranks: mono([16, 16], 'M6 2h4v12H6zM1 6h4v8H1zM11 9h4v5h-4z'),
+  // home choices (Home.dc.html)
+  people: mono([16, 16], 'M3 2h3v3H3zM2 6h5v6H2zM10 2h3v3h-3zM9 6h5v6H9zM3 12h1v3H3zM5 12h1v3H5zM10 12h1v3h-1zM12 12h1v3h-1z'),
+  sparkle: mono([16, 16], 'M7 1h2v4H7zM7 11h2v4H7zM1 7h4v2H1zM11 7h4v2h-4zM6 6h4v4H6z'),
+  // library (Library.dc.html)
+  list: mono([16, 16], 'M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z'),
+  // headers: back chevron, close, search (many screens, WorldMap.dc.html)
+  back: mono([10, 12], 'M6 1h2v2H6zM4 3h2v2H4zM2 5h2v2H2zM4 7h2v2H4zM6 9h2v2H6z'),
+  close: mono([9, 9], 'M0 0h2v2H0zM2 2h2v2H2zM4 4h1v1H4zM5 5h2v2H5zM7 7h2v2H7zM7 0h2v2H7zM5 2h2v2H5zM2 5h2v2H2zM0 7h2v2H0z'),
+  search: mono([10, 10], 'M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2zM7 7h1v1H7zM8 8h1v1H8zM9 9h1v1H9z'),
+  // scan · my card (Home.dc.html): three finder squares with holes, and a corner
+  scan: mono([9, 9], 'M0 0h4v4H0zM1 1v2h2V1zM5 0h4v4H5zM6 1v2h2V1zM0 5h4v4H0zM1 6v2h2V6zM5 5h2v2H5zM7 7h2v2H7z', true),
+  qr: mono([16, 16], 'M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h3v3H9zM13 13h3v3h-3z'),
+  // share: an arrow up out of a tray (no mockup icon; drawn on the same 16 grid)
+  share: mono([16, 16], 'M7 1h2v1H7zM6 2h4v1H6zM5 3h6v1H5zM7 4h2v7H7zM2 7h3v2H2zM11 7h3v2h-3zM2 9h2v4H2zM12 9h2v4h-2zM2 13h12v2H2z'),
+  play: mono([12, 12], 'M3 1h2v10H3zM5 2h2v8H5zM7 3h2v6H7zM9 5h1v2H9z'),
+  // content types (Library.dc.html, ContentView.dc.html)
+  video: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M2 4h20v14H2z', fill: '#3fd6c4' },
+      { d: 'M4 6h16v10H4z', fill: '#0b0b0d' },
+      { d: 'M10 8h2v6h-2zM12 9h2v4h-2zM14 10h2v2h-2zM9 19h6v2H9z', fill: '#f5f0e6' },
+    ],
+  },
+  song: { grid: [24, 24], layers: [{ d: 'M14 3h2v13h-2zM16 3h5v3h-5zM8 14h8v6H8z', fill: '#ffc94a' }] },
+  playlist: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M2 4h14v2H2zM2 9h14v2H2zM2 14h9v2H2z', fill: '#f5f0e6' },
+      { d: 'M18 9h2v10h-2zM14 16h6v4h-6z', fill: '#ff7a66' },
+    ],
+  },
+  note: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M4 2h16v20H4z', fill: '#f5f0e6' },
+      { d: 'M4 2h3v20H4z', fill: '#ff7a66' },
+      { d: 'M9 7h8v2H9zM9 11h8v2H9zM9 15h5v2H9z', fill: '#0b0b0d' },
+    ],
+  },
+  drill: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M1 7h22v12H1z', fill: '#1f6f68' },
+      { d: 'M1 7h22v2H1z', fill: '#3fd6c4' },
+      { d: 'M5 11h2v4H5zM10 13h2v4h-2zM15 11h2v4h-2z', fill: '#f5f0e6' },
+    ],
+  },
+} satisfies Record<string, IconArt>
+
+export type IconName = keyof typeof PIXEL_ICONS
+export const ICON_NAMES = Object.keys(PIXEL_ICONS) as IconName[]
+

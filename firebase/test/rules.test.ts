@@ -1,0 +1,368 @@
+// Security rules tests (TECH_DESIGN.md section 10, Gate 1 "Security rules").
+// Runs against the Firestore emulator: npm run test:rules (emulator running)
+// or npm run test:emulator (starts it). Skipped when FIRESTORE_EMULATOR_HOST is unset.
+//
+// The emulator is loaded with the SEED world before each test. In it, u_me
+// and u_maya are friends; u_omar is friends with no one.
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import {
+  assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing'
+import {
+  collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore,
+} from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { SEED } from '@8bit/shared'
+import type { CircuitDoc, ItemDoc, UserDoc } from '@8bit/shared'
+import { seedDocs } from '../../scripts/seed/paths.ts'
+
+const host = process.env.FIRESTORE_EMULATOR_HOST
+const NOW = '2026-12-14T18:00:00.000Z'
+
+let env: RulesTestEnvironment
+
+const as = (uid: string): Firestore => env.authenticatedContext(uid).firestore() as unknown as Firestore
+const anon = (): Firestore => env.unauthenticatedContext().firestore() as unknown as Firestore
+
+const newUser = (handle: string, over: Partial<UserDoc> = {}): UserDoc => ({
+  ...SEED.users.u_me, handle, createdAt: NOW, ...over,
+})
+const newItem = (owner: string, over: Partial<ItemDoc> = {}): ItemDoc => ({
+  owner: { kind: 'user', id: owner }, type: 'note', title: 'A note', text: 'hi', tags: ['x'],
+  inStudio: true, visibility: 'friends', createdAt: NOW, ...over,
+})
+const newCircuit = (owner: string, over: Partial<CircuitDoc> = {}): CircuitDoc => ({
+  owner: { kind: 'user', id: owner }, name: 'Warm-up', steps: [{ itemId: 'it_rio_anchor', seconds: 60 }],
+  published: false, totalSec: 60, createdAt: NOW, ...over,
+})
+
+describe.skipIf(!host)('firestore.rules', () => {
+  beforeAll(async () => {
+    const [h, port] = host!.split(':')
+    env = await initializeTestEnvironment({
+      projectId: 'demo-8bitwcs',
+      firestore: {
+        host: h,
+        port: Number(port),
+        rules: readFileSync(fileURLToPath(new URL('../firestore.rules', import.meta.url)), 'utf8'),
+      },
+    })
+  })
+  afterAll(async () => {
+    await env?.cleanup()
+  })
+  beforeEach(async () => {
+    await env.clearFirestore()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await Promise.all(seedDocs().map((d) => setDoc(doc(db as unknown as Firestore, d.path), d.data)))
+      // A handle claimed (by the api) for a brand-new user with no profile yet.
+      await setDoc(doc(db as unknown as Firestore, 'handles/newbie'), { uid: 'u_new' })
+    })
+  })
+
+  // ---------- owners write their own data; others are denied ----------
+
+  describe('profiles', () => {
+    it('allows a new user to create their profile with the handle they claimed', async () => {
+      await assertSucceeds(setDoc(doc(as('u_new'), 'users/u_new'), newUser('newbie')))
+    })
+    it('denies creating a profile with a handle someone else owns', async () => {
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('maya')))
+    })
+    it('denies creating a profile with an unclaimed handle', async () => {
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('nobody_here')))
+    })
+    it('allows the owner to update their profile', async () => {
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 'New line', studio: { room: 'loft' } }))
+    })
+    it('denies another user writing my profile', async () => {
+      await assertFails(updateDoc(doc(as('u_maya'), 'users/u_me'), { catchphrase: 'hacked' }))
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_new'), newUser('newbie')))
+    })
+    it('denies changing the handle after create', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { handle: 'dani2' }))
+    })
+    it('denies changing createdAt', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { createdAt: NOW }))
+    })
+    it('allows a 40-character catchphrase and denies 41', async () => {
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 'x'.repeat(40) }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 'x'.repeat(41) }))
+    })
+    it('denies an unknown field', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { isAdmin: true }))
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), { ...newUser('newbie'), extra: 1 }))
+    })
+    it('denies a nested unknown field', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, hat: '#000000' } }))
+    })
+    it('denies wrong types', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { role: 5 }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { role: 'boss' }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 42 }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, hairLong: 'yes' } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, skin: 'red' } }))
+    })
+    it('denies a missing field', async () => {
+      const { homeScene: _drop, ...partial } = newUser('newbie')
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), partial))
+    })
+    it('denies deleting a profile', async () => {
+      await assertFails(deleteDoc(doc(as('u_me'), 'users/u_me')))
+    })
+    it('lets me and my friends read my profile, and no one else', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'users/u_me')))
+      await assertSucceeds(getDoc(doc(as('u_maya'), 'users/u_me')))
+      await assertFails(getDoc(doc(as('u_omar'), 'users/u_me')))
+      await assertFails(getDoc(doc(anon(), 'users/u_me')))
+    })
+  })
+
+  // ---- WS-MAP: coach is admin-set only ----
+  describe('coach flag', () => {
+    it('denies creating a profile with coach set, true or false', async () => {
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('newbie', { coach: true })))
+      await assertFails(setDoc(doc(as('u_new'), 'users/u_new'), newUser('newbie', { coach: false })))
+    })
+    it('denies an owner making themselves a coach', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { coach: true }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me'), { ...SEED.users.u_me, coach: true }))
+    })
+    it('keeps coach: true through a coach\'s own updates, partial or whole', async () => {
+      await assertSucceeds(updateDoc(doc(as('u_rio'), 'users/u_rio'), { catchphrase: 'Frame first' }))
+      await assertSucceeds(setDoc(doc(as('u_rio'), 'users/u_rio'), { ...SEED.users.u_rio, catchphrase: 'Breathe' }))
+      let snap: unknown
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        snap = (await getDoc(doc(ctx.firestore() as unknown as Firestore, 'users/u_rio'))).data()
+      })
+      expect(snap).toMatchObject({ coach: true, catchphrase: 'Breathe' })
+    })
+    it('denies a coach removing or changing the flag', async () => {
+      const { coach: _c, ...noCoach } = SEED.users.u_rio
+      await assertFails(setDoc(doc(as('u_rio'), 'users/u_rio'), noCoach))
+      await assertFails(updateDoc(doc(as('u_rio'), 'users/u_rio'), { coach: false }))
+      await assertFails(updateDoc(doc(as('u_rio'), 'users/u_rio'), { coach: 'yes' }))
+    })
+  })
+
+  describe('settings', () => {
+    const settings = SEED.settings.u_me
+    it('allows the owner to write and read settings', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/private/settings'), { ...settings, email: 'dani@example.com' }))
+      await assertSucceeds(getDoc(doc(as('u_me'), 'users/u_me/private/settings')))
+    })
+    it('denies another user reading or writing my settings', async () => {
+      await assertFails(getDoc(doc(as('u_maya'), 'users/u_me/private/settings')))
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/private/settings'), settings))
+    })
+    it('denies invalid settings', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/private/settings'), { ...settings, pushTokens: Array(11).fill('t') }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/private/settings'), { ...settings, reminders: { ...settings.reminders, days: ['funday'] } }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/private/settings'), { ...settings, reminders: { ...settings.reminders, time: '25:00' } }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/private/settings'), { ...settings, admin: true }))
+    })
+  })
+
+  describe('library, drills and sessions', () => {
+    const lib = { kind: 'item', id: 'it_maya_note', tags: ['anchor'], savedAt: NOW }
+    const drill = { ease: 2.5, intervalDays: 1, reps: 1, due: NOW, lastRating: 'right' }
+    const session = { startedAt: NOW, seconds: 60, kind: 'item', items: ['it_rio_anchor'], tz: 'America/New_York' }
+
+    it('allows the owner to write their library', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_note'), lib))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_note')))
+    })
+    it('denies another user writing my library', async () => {
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/library/it_maya_note'), lib))
+      await assertFails(getDoc(doc(as('u_maya'), 'users/u_me/library/it_rio_anchor')))
+    })
+    it('denies a library entry whose id does not match its document', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/other'), lib))
+    })
+    it('allows the owner to write their drills', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), drill))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/drills/it_new'), { ...drill, lastRating: null }))
+    })
+    it('denies another user writing my drills', async () => {
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/drills/it_rio_anchor'), drill))
+    })
+    it('denies an invalid drill state', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), { ...drill, ease: 9 }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), { ...drill, lastRating: 'meh' }))
+    })
+    it('allows the owner to log a session', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_new'), session))
+      await assertSucceeds(getDoc(doc(as('u_me'), 'users/u_me/sessions/s_new')))
+    })
+    it('denies another user logging a session for me', async () => {
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/sessions/s_new'), session))
+    })
+    it('denies an invalid session, and editing a logged one', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_big'), { ...session, seconds: 99999 }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_bad'), { ...session, seconds: 1.5 }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me/sessions/s0'), { seconds: 21600 }))
+    })
+  })
+
+  // ---------- items and circuits ----------
+
+  describe('items', () => {
+    it('lets a friend read an item with visibility friends', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'items/it_maya_video')))
+    })
+    it('denies a non-friend an item with visibility friends', async () => {
+      await assertFails(getDoc(doc(as('u_omar'), 'items/it_maya_video')))
+    })
+    it('lets anyone signed in read a public item', async () => {
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_rio_anchor')))
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_bop_poster')))
+    })
+    it('denies a signed-out user even public items', async () => {
+      await assertFails(getDoc(doc(anon(), 'items/it_rio_anchor')))
+    })
+    it('lets a friend list all of a friend\'s items, and a non-friend only the public ones', async () => {
+      const mayaItems = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
+        getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', 'u_maya'), ...more))
+      const snap = await assertSucceeds(mayaItems(as('u_me')))
+      expect(snap.size).toBe(3)
+      await assertFails(mayaItems(as('u_omar')))
+      await assertSucceeds(mayaItems(as('u_omar'), where('visibility', '==', 'public')))
+    })
+    it('allows the owner to create, update and delete their own item', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_new'), newItem('u_me')))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_new'), { title: 'Renamed', visibility: 'public' }))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), 'items/it_new')))
+    })
+    it('denies creating an item owned by someone else, or by an event', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_new'), newItem('u_maya')))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_new'), newItem('u_me', { owner: { kind: 'event', id: 'u_me' } })))
+    })
+    it('denies editing or deleting someone else\'s item', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'items/it_maya_note'), { title: 'Mine now' }))
+      await assertFails(deleteDoc(doc(as('u_me'), 'items/it_maya_note')))
+    })
+    it('denies taking over an item by changing its owner', async () => {
+      await assertFails(updateDoc(doc(as('u_me'), 'items/it_me_note'), { owner: { kind: 'user', id: 'u_maya' } }))
+    })
+    it('denies an invalid item', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_a'), { ...newItem('u_me'), likes: 3 }))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_b'), newItem('u_me', { type: 'podcast' as never })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'javascript:alert(1)' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_d'), newItem('u_me', { title: 'x'.repeat(101) })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_e'), newItem('u_me', { tags: Array(11).fill('t') })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_f'), newItem('u_me', { visibility: 'everyone' as never })))
+    })
+  })
+
+  describe('circuits', () => {
+    it('allows the owner to create, update and delete a circuit', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me')))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { published: true }))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), 'circuits/ci_new')))
+    })
+    it('denies a circuit owned by someone else, or invalid', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_maya')))
+      await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), { ...newCircuit('u_me'), extra: 1 }))
+      await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me', { steps: [] })))
+      await assertFails(updateDoc(doc(as('u_maya'), 'circuits/ci_rio_warmup'), { name: 'Mine' }))
+    })
+    it('lets friends read published circuits, and not drafts', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'circuits/ci_rio_warmup')))
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore() as unknown as Firestore, 'circuits/ci_maya_draft'), newCircuit('u_maya'))
+      })
+      await assertFails(getDoc(doc(as('u_me'), 'circuits/ci_maya_draft')))
+      await assertSucceeds(getDoc(doc(as('u_maya'), 'circuits/ci_maya_draft')))
+    })
+    it('denies non-friends and signed-out users', async () => {
+      await assertFails(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
+      await assertFails(getDoc(doc(anon(), 'circuits/ci_rio_warmup')))
+    })
+  })
+
+  // ---------- shared, read-only data ----------
+
+  describe('reads for anyone signed in', () => {
+    it('allows events, leaderboards and public stats', async () => {
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'events/ev_bop')))
+      await assertSucceeds(getDocs(query(collection(as('u_omar'), 'events'), where('code', '==', 'BOPNIGHT'))))
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'leaderboards/global')))
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'users/u_maya/public/stats')))
+    })
+    it('lets each side read their friendship, and lists only their own', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'friendships/u_maya_u_me')))
+      await assertSucceeds(getDoc(doc(as('u_maya'), 'friendships/u_maya_u_me')))
+      await assertFails(getDoc(doc(as('u_omar'), 'friendships/u_maya_u_me')))
+      await assertSucceeds(getDocs(query(collection(as('u_me'), 'friendships'), where('a', '==', 'u_me'))))
+      await assertFails(getDocs(collection(as('u_me'), 'friendships')))
+    })
+    it('lets the owner read their reminder state, places, days and blocks, and no one else', async () => {
+      for (const p of ['users/u_me/private/reminderState', 'users/u_me/places/ev_bop', `users/u_me/days/2026-12-14`]) {
+        await assertSucceeds(getDoc(doc(as('u_me'), p)))
+        await assertFails(getDoc(doc(as('u_maya'), p)))
+      }
+    })
+    it('lets the two people in a poke read it', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'pokes/pk_1')))
+      await assertSucceeds(getDoc(doc(as('u_maya'), 'pokes/pk_1')))
+      await assertFails(getDoc(doc(as('u_omar'), 'pokes/pk_1')))
+    })
+    it('denies reading nearby and reports from the client', async () => {
+      await assertFails(getDoc(doc(as('u_priya'), 'nearby/u_priya')))
+      await assertFails(getDocs(collection(as('u_me'), 'reports')))
+    })
+    it('lets you and your friends get your check-in, and no one list a night', async () => {
+      const p = 'checkins/ev_bop_2026-12-10/people/u_maya'
+      await assertSucceeds(getDoc(doc(as('u_maya'), p)))
+      await assertSucceeds(getDoc(doc(as('u_me'), p)))
+      await assertFails(getDoc(doc(as('u_omar'), p)))
+      await assertFails(getDoc(doc(anon(), p)))
+      await assertFails(getDocs(collection(as('u_me'), 'checkins/ev_bop_2026-12-10/people')))
+    })
+  })
+
+  // ---------- api-only and jobs-only collections ----------
+
+  describe('client writes to api-only and jobs-only data are denied', () => {
+    const cases: [string, string, Record<string, unknown>][] = [
+      ['friendships', 'friendships/u_me_u_omar', { a: 'u_me', b: 'u_omar', via: 'qr', createdAt: NOW }],
+      ['handles', 'handles/taken_by_me', { uid: 'u_me' }],
+      ['public/stats', 'users/u_me/public/stats', { days28: 28, minutes28: 9999, updatedAt: NOW }],
+      ['reminderState', 'users/u_me/private/reminderState', { gapDays: 1, nextAt: null, stopped: true, lastOpenAt: null, lastSentAt: null }],
+      ['leaderboards', 'leaderboards/global', { scope: 'global', rows: [], updatedAt: NOW }],
+      ['days', 'users/u_me/days/2026-12-14', { seconds: 1200, rawSeconds: 99999 }],
+      ['checkins', 'checkins/ev_bop_2026-12-14/people/u_me', { status: 'here', expiresAt: NOW }],
+      ['nearby', 'nearby/u_me', { geohash6: 'dqcjv8', expiresAt: NOW }],
+      ['pokes', 'pokes/pk_new', { from: 'u_me', to: 'u_maya', createdAt: NOW }],
+      ['reports', 'reports/rp_new', { from: 'u_me', targetKind: 'user', targetId: 'u_maya', reason: 'x', createdAt: NOW }],
+      ['blocks', 'users/u_me/blocks/u_maya', { createdAt: NOW }],
+      ['places', 'users/u_me/places/ev_sunday', { addedAt: NOW, via: 'qr' }],
+      ['events', 'events/ev_mine', SEED.events.ev_bop],
+      ['unfurlCache', 'unfurlCache/abc', { url: 'https://example.com', result: {}, fetchedAt: NOW }],
+    ]
+    for (const [name, path, data] of cases) {
+      it(`denies writing ${name}`, async () => {
+        await assertFails(setDoc(doc(as('u_me'), path), data))
+      })
+    }
+    it('denies deleting a friendship or a handle', async () => {
+      await assertFails(deleteDoc(doc(as('u_me'), 'friendships/u_maya_u_me')))
+      await assertFails(deleteDoc(doc(as('u_me'), 'handles/dani')))
+    })
+  })
+
+  // ---------- signed out ----------
+
+  describe('signed-out users', () => {
+    it('are denied reading every seeded document', async () => {
+      const db = anon()
+      for (const d of seedDocs()) await assertFails(getDoc(doc(db, d.path)))
+    })
+    it('are denied writing', async () => {
+      await assertFails(setDoc(doc(anon(), 'users/u_new'), newUser('newbie')))
+      await assertFails(setDoc(doc(anon(), 'items/it_x'), newItem('u_new')))
+    })
+  })
+})

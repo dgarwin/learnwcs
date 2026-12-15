@@ -1,0 +1,460 @@
+// Zod schemas for every Firestore collection and every API request and
+// response. These are the contract between the web app, the API and the jobs:
+// change them only through the coordinator (TECH_DESIGN.md, section 3).
+//
+// Documents are strict: an unknown field fails to parse, the same as the
+// security rules deny it.
+import { z } from 'zod'
+
+// ---------- building blocks ----------
+
+/** ISO 8601 timestamp with a timezone, e.g. 2026-12-14T19:30:00.000Z. */
+export const IsoTime = z.iso.datetime({ offset: true })
+/** A local calendar day, yyyy-mm-dd. */
+export const DayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const Hex = z.string().regex(/^#[0-9a-f]{6}$/i)
+export const Id = z.string().min(1).max(128).regex(/^[A-Za-z0-9_:-]+$/)
+/** Lowercase letters, digits and underscores, 3 to 20 long. */
+export const Handle = z.string().regex(/^[a-z0-9_]{3,20}$/)
+export const Geohash6 = z.string().regex(/^[0-9bcdefghjkmnpqrstuvwxyz]{6}$/)
+export const Url = z.url({ protocol: /^https?$/ }).max(2048)
+
+export const Role = z.enum(['lead', 'follow', 'both'])
+export const Room = z.enum(['den', 'loft', 'garage', 'rooftop'])
+export const ItemType = z.enum(['video', 'song', 'playlist', 'note', 'drill'])
+export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'web'])
+export const Visibility = z.enum(['friends', 'public'])
+export const Via = z.enum(['qr', 'link', 'nearby'])
+export const Rating = z.enum(['hard', 'right', 'easy'])
+export const SessionKind = z.enum(['smart', 'circuit', 'item', 'log'])
+export const CheckinStatus = z.enum(['here', 'home'])
+export const Weekday = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+
+/** The look of a dancer. Same fields as the canvas Sprite component. */
+export const SpriteLook = z.strictObject({
+  skin: Hex,
+  hair: Hex,
+  hairLong: z.boolean(),
+  top: Hex,
+  bottom: Hex,
+  shoes: Hex,
+})
+
+export const OwnerRef = z.strictObject({
+  kind: z.enum(['user', 'event']),
+  id: Id,
+})
+
+// ---------- collections (TECH_DESIGN.md section 3) ----------
+
+/** users/{uid} */
+export const UserDoc = z.strictObject({
+  handle: Handle,
+  displayName: z.string().trim().min(1).max(40),
+  role: Role,
+  sprite: SpriteLook,
+  catchphrase: z.string().max(40),
+  studio: z.strictObject({ room: Room }),
+  homeScene: z.string().regex(/^[a-z0-9-]{2,20}$/),
+  createdAt: IsoTime,
+  /** Set by admins only (rules deny clients setting it). Coaches get their own map pin. */
+  coach: z.boolean().optional(),
+})
+
+/** users/{uid}/private/settings */
+export const SettingsDoc = z.strictObject({
+  email: z.email().optional(),
+  pushTokens: z.array(z.string().min(1).max(4096)).max(10),
+  reminders: z.strictObject({
+    push: z.boolean(),
+    days: z.array(Weekday).max(7),
+    /** Local time of day, HH:mm. */
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    tz: z.string().min(1).max(64),
+  }),
+  locationConsent: z.boolean(),
+})
+
+/** users/{uid}/private/reminderState (jobs only) */
+export const ReminderStateDoc = z.strictObject({
+  /** Days until the next reminder; null once reminders have stopped. */
+  gapDays: z.number().int().positive().nullable(),
+  nextAt: IsoTime.nullable(),
+  stopped: z.boolean(),
+  lastOpenAt: IsoTime.nullable(),
+  lastSentAt: IsoTime.nullable(),
+})
+
+/** users/{uid}/public/stats (jobs only) */
+export const StatsDoc = z.strictObject({
+  days28: z.number().int().min(0).max(28),
+  minutes28: z.number().int().min(0),
+  updatedAt: IsoTime,
+})
+
+/** handles/{handle} (api only) */
+export const HandleDoc = z.strictObject({ uid: Id })
+
+/** friendships/{uidA_uidB}, ids sorted (api only) */
+export const FriendshipDoc = z.strictObject({
+  a: Id,
+  b: Id,
+  via: Via,
+  createdAt: IsoTime,
+})
+
+/** events/{eventId} */
+export const EventDoc = z.strictObject({
+  name: z.string().min(1).max(60),
+  /** RFC 5545 recurrence rule, e.g. FREQ=WEEKLY;BYDAY=TH */
+  schedule: z.string().regex(/^FREQ=/),
+  /** Local start and end times, HH:mm. */
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/),
+  tz: z.string().min(1).max(64),
+  venue: z.string().min(1).max(80),
+  geo: z.strictObject({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), geohash: z.string().min(4).max(12) }),
+  scene: z.string().regex(/^[a-z0-9-]{2,20}$/),
+  /** The poster code (S14). */
+  code: z.string().regex(/^[A-Z0-9]{4,10}$/),
+  sprite: SpriteLook.optional(),
+})
+
+/** users/{uid}/places/{eventId} */
+export const PlaceDoc = z.strictObject({ addedAt: IsoTime, via: Via })
+
+/** items/{itemId} */
+export const ItemDoc = z.strictObject({
+  owner: OwnerRef,
+  type: ItemType,
+  url: Url.optional(),
+  provider: Provider.optional(),
+  title: z.string().trim().min(1).max(100),
+  thumb: Url.optional(),
+  text: z.string().max(2000).optional(),
+  durationSec: z.number().int().min(0).max(86400).optional(),
+  tags: z.array(z.string().min(1).max(24)).max(10),
+  inStudio: z.boolean(),
+  visibility: Visibility,
+  createdAt: IsoTime,
+})
+
+export const CircuitStep = z.strictObject({
+  itemId: Id,
+  seconds: z.number().int().min(10).max(3600),
+})
+
+/** circuits/{circuitId}. totalSec must equal the sum of the steps. */
+export const CircuitDoc = z
+  .strictObject({
+    owner: OwnerRef,
+    name: z.string().trim().min(1).max(60),
+    steps: z.array(CircuitStep).min(1).max(30),
+    published: z.boolean(),
+    totalSec: z.number().int().min(10),
+    createdAt: IsoTime,
+  })
+  .refine((c) => c.totalSec === c.steps.reduce((s, x) => s + x.seconds, 0), {
+    message: 'totalSec must equal the sum of step seconds',
+    path: ['totalSec'],
+  })
+
+/** users/{uid}/library/{refId} */
+export const LibraryDoc = z.strictObject({
+  kind: z.enum(['item', 'circuit']),
+  id: Id,
+  tags: z.array(z.string().min(1).max(24)).max(10),
+  savedAt: IsoTime,
+})
+
+/** users/{uid}/drills/{itemId}: SM-2 state for one drill. */
+export const DrillStateDoc = z.strictObject({
+  ease: z.number().min(1.3).max(5),
+  intervalDays: z.number().min(0).max(3650),
+  reps: z.number().int().min(0),
+  due: IsoTime,
+  lastRating: Rating.nullable(),
+})
+
+/** users/{uid}/sessions/{id} */
+export const SessionDoc = z.strictObject({
+  startedAt: IsoTime,
+  seconds: z.number().int().min(0).max(6 * 3600),
+  kind: SessionKind,
+  items: z.array(Id).max(100),
+  /** The device's timezone, so the day credit lands on the local day. */
+  tz: z.string().min(1).max(64),
+})
+
+/** users/{uid}/days/{yyyy-mm-dd} (jobs only) */
+export const DayDoc = z.strictObject({
+  /** Credited seconds, capped at 20 minutes. minutes28 is summed from these (scoring.stats28). */
+  seconds: z.number().int().min(0).max(1200),
+  /** Everything practised that day, uncapped. Kept so later sessions add up the cap correctly; it does not feed minutes28. */
+  rawSeconds: z.number().int().min(0),
+})
+
+/** checkins/{eventId}_{date}/people/{uid} (api only) */
+export const CheckinDoc = z.strictObject({
+  status: CheckinStatus,
+  expiresAt: IsoTime,
+})
+
+/** nearby/{uid} (api only). Never exact coordinates. */
+export const NearbyDoc = z.strictObject({
+  geohash6: Geohash6,
+  eventId: Id.optional(),
+  expiresAt: IsoTime,
+})
+
+/** pokes/{id} (api only) */
+export const PokeDoc = z.strictObject({
+  from: Id,
+  to: Id,
+  eventId: Id.optional(),
+  createdAt: IsoTime,
+})
+
+export const BoardRow = z.strictObject({
+  uid: Id,
+  handle: Handle,
+  displayName: z.string().min(1).max(40),
+  sprite: SpriteLook,
+  days28: z.number().int().min(0).max(28),
+  minutes28: z.number().int().min(0),
+})
+
+/** leaderboards/{scope}: scope is "global" or "scene:<id>" (jobs only) */
+export const LeaderboardDoc = z.strictObject({
+  scope: z.string().regex(/^(global|scene:[a-z0-9-]{2,20}|friends)$/),
+  rows: z.array(BoardRow).max(100),
+  updatedAt: IsoTime,
+})
+
+/** reports/{id} (api only) */
+export const ReportDoc = z.strictObject({
+  from: Id,
+  targetKind: z.enum(['user', 'item', 'circuit', 'event']),
+  targetId: Id,
+  reason: z.string().min(1).max(500),
+  createdAt: IsoTime,
+})
+
+/** users/{uid}/blocks/{otherUid} (api only) */
+export const BlockDoc = z.strictObject({ createdAt: IsoTime })
+
+/** unfurlCache/{sha256(url)} (api only) */
+export const UnfurlCacheDoc = z.strictObject({
+  url: Url,
+  result: z.lazy(() => UnfurlResult),
+  fetchedAt: IsoTime,
+})
+
+/** Every collection, by a short name, for tests and tooling. */
+export const COLLECTIONS = {
+  users: { path: 'users/{uid}', schema: UserDoc },
+  settings: { path: 'users/{uid}/private/settings', schema: SettingsDoc },
+  reminderState: { path: 'users/{uid}/private/reminderState', schema: ReminderStateDoc },
+  stats: { path: 'users/{uid}/public/stats', schema: StatsDoc },
+  handles: { path: 'handles/{handle}', schema: HandleDoc },
+  friendships: { path: 'friendships/{pairId}', schema: FriendshipDoc },
+  events: { path: 'events/{eventId}', schema: EventDoc },
+  places: { path: 'users/{uid}/places/{eventId}', schema: PlaceDoc },
+  items: { path: 'items/{itemId}', schema: ItemDoc },
+  circuits: { path: 'circuits/{circuitId}', schema: CircuitDoc },
+  library: { path: 'users/{uid}/library/{refId}', schema: LibraryDoc },
+  drills: { path: 'users/{uid}/drills/{itemId}', schema: DrillStateDoc },
+  sessions: { path: 'users/{uid}/sessions/{id}', schema: SessionDoc },
+  days: { path: 'users/{uid}/days/{day}', schema: DayDoc },
+  checkins: { path: 'checkins/{eventDay}/people/{uid}', schema: CheckinDoc },
+  nearby: { path: 'nearby/{uid}', schema: NearbyDoc },
+  pokes: { path: 'pokes/{id}', schema: PokeDoc },
+  leaderboards: { path: 'leaderboards/{scope}', schema: LeaderboardDoc },
+  reports: { path: 'reports/{id}', schema: ReportDoc },
+  blocks: { path: 'users/{uid}/blocks/{otherUid}', schema: BlockDoc },
+  unfurlCache: { path: 'unfurlCache/{hash}', schema: UnfurlCacheDoc },
+} as const
+
+// ---------- API (TECH_DESIGN.md section 4) ----------
+
+/** Every error response from api and og has this shape. */
+export const ApiError = z.strictObject({
+  error: z.strictObject({
+    code: z.enum([
+      'bad_request',
+      'unauthenticated',
+      'forbidden',
+      'not_found',
+      'conflict',
+      'rate_limited',
+      'not_implemented',
+      'internal',
+    ]),
+    message: z.string(),
+    details: z.unknown().optional(),
+  }),
+})
+
+export const PublicProfile = z.strictObject({
+  uid: Id,
+  handle: Handle,
+  displayName: z.string(),
+  role: Role,
+  sprite: SpriteLook,
+  catchphrase: z.string(),
+  studio: z.strictObject({ room: Room }),
+  homeScene: z.string(),
+  counts: z.strictObject({ video: z.number().int(), song: z.number().int(), playlist: z.number().int(), note: z.number().int(), drill: z.number().int() }),
+})
+
+export const ClaimHandleReq = z.strictObject({ handle: Handle })
+export const ClaimHandleRes = z.strictObject({ handle: Handle })
+
+export const AddFriendReq = z
+  .strictObject({ handle: Handle.optional(), code: z.string().min(4).max(64).optional(), via: Via })
+  .refine((r) => (r.handle ? 1 : 0) + (r.code ? 1 : 0) === 1, { message: 'give exactly one of handle or code' })
+export const AddFriendRes = z.strictObject({ friendshipId: Id, friend: PublicProfile, created: z.boolean() })
+
+export const AddPlaceReq = z.strictObject({ eventCode: z.string().regex(/^[A-Z0-9]{4,10}$/) })
+export const AddPlaceRes = z.strictObject({ eventId: Id, event: EventDoc, created: z.boolean() })
+
+export const CheckinReq = z.strictObject({
+  eventId: Id,
+  status: CheckinStatus,
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+})
+export const CheckinRes = z.strictObject({ status: CheckinStatus, expiresAt: IsoTime })
+
+export const NearbyReq = z.strictObject({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  on: z.boolean(),
+})
+export const NearbyPerson = z.strictObject({
+  uid: Id,
+  handle: Handle,
+  displayName: z.string(),
+  sprite: SpriteLook,
+  catchphrase: z.string(),
+  isFriend: z.boolean(),
+  /** Same cell, a neighbouring cell, or checked in at the same event. */
+  where: z.enum(['here', 'close', 'event']),
+})
+export const NearbyRes = z.strictObject({ on: z.boolean(), expiresAt: IsoTime.nullable(), people: z.array(NearbyPerson) })
+
+export const PokeReq = z.strictObject({ to: Id, eventId: Id.optional() })
+export const PokeRes = z.strictObject({ id: Id })
+
+export const UnfurlReq = z.strictObject({ url: Url })
+export const UnfurlResult = z.strictObject({
+  provider: Provider,
+  type: ItemType,
+  title: z.string().max(200),
+  thumb: Url.nullable(),
+  durationSec: z.number().int().min(0).nullable(),
+  /** Null when the provider can only be linked out to (Instagram). */
+  embedUrl: Url.nullable(),
+  url: Url,
+})
+
+export const PushRegisterReq = z.strictObject({ token: z.string().min(1).max(4096) })
+export const OkRes = z.strictObject({ ok: z.literal(true) })
+
+export const ReportReq = z.strictObject({
+  targetKind: z.enum(['user', 'item', 'circuit', 'event']),
+  id: Id,
+  reason: z.string().min(1).max(500),
+  block: z.boolean().optional(),
+})
+
+/** GET /world: the roads between people in your world. Rules hide other people's friendships, so the API builds this. */
+export const WorldEdgesRes = z.strictObject({
+  edges: z.array(z.strictObject({ from: Id, to: Id })),
+})
+
+/** POST /me/starter: no fields. */
+export const StarterReq = z.strictObject({})
+/**
+ * POST /me/starter: the starter drills and circuits added to a new player's
+ * library (drills enrolled in smart drills), once. `added` is false when they
+ * were already added before (the call is idempotent).
+ */
+export const StarterRes = z.strictObject({
+  added: z.boolean(),
+  items: z.number().int().min(0),
+  circuits: z.number().int().min(0),
+})
+
+export const HealthRes = z.strictObject({ ok: z.literal(true), service: z.string(), version: z.string() })
+
+/** The API's routes. The api service registers exactly these, and openapi.json lists them. */
+export const API_ROUTES = [
+  { method: 'GET', path: '/healthz', auth: false, res: HealthRes },
+  { method: 'GET', path: '/u/:handle', auth: false, res: PublicProfile },
+  { method: 'POST', path: '/handles/claim', auth: true, req: ClaimHandleReq, res: ClaimHandleRes },
+  { method: 'POST', path: '/friends', auth: true, req: AddFriendReq, res: AddFriendRes },
+  { method: 'POST', path: '/places', auth: true, req: AddPlaceReq, res: AddPlaceRes },
+  { method: 'POST', path: '/checkins', auth: true, req: CheckinReq, res: CheckinRes },
+  { method: 'POST', path: '/nearby', auth: true, req: NearbyReq, res: NearbyRes },
+  { method: 'GET', path: '/nearby', auth: true, res: NearbyRes },
+  { method: 'POST', path: '/pokes', auth: true, req: PokeReq, res: PokeRes },
+  { method: 'POST', path: '/unfurl', auth: true, req: UnfurlReq, res: UnfurlResult },
+  { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
+  { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
+  { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
+  { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
+] as const
+
+// ---------- types, inferred from the schemas (same names) ----------
+
+export type SpriteLook = z.infer<typeof SpriteLook>
+export type Role = z.infer<typeof Role>
+export type Room = z.infer<typeof Room>
+export type ItemType = z.infer<typeof ItemType>
+export type Provider = z.infer<typeof Provider>
+export type Visibility = z.infer<typeof Visibility>
+export type Via = z.infer<typeof Via>
+export type Rating = z.infer<typeof Rating>
+export type SessionKind = z.infer<typeof SessionKind>
+export type CheckinStatus = z.infer<typeof CheckinStatus>
+export type Weekday = z.infer<typeof Weekday>
+export type OwnerRef = z.infer<typeof OwnerRef>
+export type UserDoc = z.infer<typeof UserDoc>
+export type SettingsDoc = z.infer<typeof SettingsDoc>
+export type ReminderStateDoc = z.infer<typeof ReminderStateDoc>
+export type StatsDoc = z.infer<typeof StatsDoc>
+export type HandleDoc = z.infer<typeof HandleDoc>
+export type FriendshipDoc = z.infer<typeof FriendshipDoc>
+export type EventDoc = z.infer<typeof EventDoc>
+export type PlaceDoc = z.infer<typeof PlaceDoc>
+export type ItemDoc = z.infer<typeof ItemDoc>
+export type CircuitStep = z.infer<typeof CircuitStep>
+export type CircuitDoc = z.infer<typeof CircuitDoc>
+export type LibraryDoc = z.infer<typeof LibraryDoc>
+export type DrillStateDoc = z.infer<typeof DrillStateDoc>
+export type SessionDoc = z.infer<typeof SessionDoc>
+export type DayDoc = z.infer<typeof DayDoc>
+export type CheckinDoc = z.infer<typeof CheckinDoc>
+export type NearbyDoc = z.infer<typeof NearbyDoc>
+export type PokeDoc = z.infer<typeof PokeDoc>
+export type BoardRow = z.infer<typeof BoardRow>
+export type LeaderboardDoc = z.infer<typeof LeaderboardDoc>
+export type ReportDoc = z.infer<typeof ReportDoc>
+export type BlockDoc = z.infer<typeof BlockDoc>
+export type ApiError = z.infer<typeof ApiError>
+export type PublicProfile = z.infer<typeof PublicProfile>
+export type AddFriendReq = z.infer<typeof AddFriendReq>
+export type AddFriendRes = z.infer<typeof AddFriendRes>
+export type AddPlaceRes = z.infer<typeof AddPlaceRes>
+export type CheckinReq = z.infer<typeof CheckinReq>
+export type CheckinRes = z.infer<typeof CheckinRes>
+export type NearbyReq = z.infer<typeof NearbyReq>
+export type NearbyPerson = z.infer<typeof NearbyPerson>
+export type NearbyRes = z.infer<typeof NearbyRes>
+export type PokeRes = z.infer<typeof PokeRes>
+export type UnfurlResult = z.infer<typeof UnfurlResult>
+export type ReportReq = z.infer<typeof ReportReq>
+export type WorldEdgesRes = z.infer<typeof WorldEdgesRes>
+export type StarterReq = z.infer<typeof StarterReq>
+export type StarterRes = z.infer<typeof StarterRes>

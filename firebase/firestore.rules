@@ -1,0 +1,447 @@
+rules_version = '2';
+
+// Security rules for 8 Bit WCS (TECH_DESIGN.md section 3).
+//
+// - Signed-out callers get nothing.
+// - Owners write their own profile, settings, library, drills and sessions,
+//   and their own items and circuits. Every write is validated against the
+//   same shape as the zod schemas in packages/shared (exact keys, types,
+//   lengths).
+// - Friends (a friendships/{a_b} document exists for the sorted pair) read
+//   each other's profiles, items with visibility 'friends', and published
+//   circuits.
+// - Anyone signed in reads public items, events, leaderboards and public stats.
+// - Cross-user and derived data (friendships, handles, stats, reminder state,
+//   leaderboards, days, check-ins, nearby, pokes, reports, blocks, places,
+//   unfurlCache) is written only by the api and jobs, through the Admin SDK,
+//   which bypasses these rules.
+//
+// Tests: firebase/test/rules.test.ts (npm run test:rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function pairId(x, y) {
+      return x < y ? x + '_' + y : y + '_' + x;
+    }
+
+    function isFriend(other) {
+      return signedIn() && request.auth.uid != other
+        && exists(/databases/$(database)/documents/friendships/$(pairId(request.auth.uid, other)));
+    }
+
+    // Exactly these keys: every required one, and nothing outside required + optional.
+    function exactKeys(d, required, extra) {
+      return d.keys().hasAll(required) && d.keys().hasOnly(required.concat(extra));
+    }
+
+    function isIso(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$');
+    }
+
+    function isHex(v) {
+      return v is string && v.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isId(v) {
+      return v is string && v.matches('^[A-Za-z0-9_:-]{1,128}$');
+    }
+
+    function isUrl(v) {
+      return v is string && v.size() <= 2048 && v.matches('^https?://.+');
+    }
+
+    function strLen(v, lo, hi) {
+      return v is string && v.size() >= lo && v.size() <= hi;
+    }
+
+    function isTags(v) {
+      return v is list && v.size() <= 10;
+    }
+
+    function optional(d, key, ok) {
+      return !(key in d) || ok;
+    }
+
+    function validSprite(s) {
+      return s is map && exactKeys(s, ['skin', 'hair', 'hairLong', 'top', 'bottom', 'shoes'], [])
+        && isHex(s.skin) && isHex(s.hair) && s.hairLong is bool
+        && isHex(s.top) && isHex(s.bottom) && isHex(s.shoes);
+    }
+
+    function validOwner(o) {
+      return o is map && exactKeys(o, ['kind', 'id'], []) && o.kind in ['user', 'event'] && isId(o.id);
+    }
+
+    function ownsNew() {
+      return signedIn()
+        && request.resource.data.owner.kind == 'user'
+        && request.resource.data.owner.id == request.auth.uid;
+    }
+
+    function ownsExisting() {
+      return signedIn()
+        && resource.data.owner.kind == 'user'
+        && resource.data.owner.id == request.auth.uid;
+    }
+
+    // ---- WS-MAP ----
+    // `coach` is admin-set only (Admin SDK). A client may not create a profile
+    // with it, nor add, change or remove it; an existing coach: true survives
+    // the owner's own updates.
+    function noCoachOnCreate() {
+      return !('coach' in request.resource.data);
+    }
+    function coachUnchanged() {
+      return request.resource.data.get('coach', null) == resource.data.get('coach', null);
+    }
+    // ---- end WS-MAP ----
+
+    // ---------- users/{uid} ----------
+
+    // WS-LAUNCH: explicit type guards. Every field is checked for its type
+    // before it is used, `coach` is read with a default, and the handle lookup
+    // checks the document exists, so an invalid profile is denied by
+    // validation (a plain false), never by an evaluation error.
+    function validUser(d) {
+      return d is map
+        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach'])
+        && d.get('coach', false) is bool
+        && d.handle is string && d.handle.matches('^[a-z0-9_]{3,20}$')
+        && strLen(d.displayName, 1, 40) && d.displayName.matches('.*[^ ].*')
+        && d.role is string && d.role in ['lead', 'follow', 'both']
+        && validSprite(d.sprite)
+        && d.catchphrase is string && d.catchphrase.size() <= 40
+        && d.studio is map && exactKeys(d.studio, ['room'], [])
+        && d.studio.room is string && d.studio.room in ['den', 'loft', 'garage', 'rooftop']
+        && d.homeScene is string && d.homeScene.matches('^[a-z0-9-]{2,20}$')
+        && isIso(d.createdAt);
+    }
+
+    function ownsHandle(uid, handle) {
+      return handle is string && handle.matches('^[a-z0-9_]{3,20}$')
+        && exists(/databases/$(database)/documents/handles/$(handle))
+        && get(/databases/$(database)/documents/handles/$(handle)).data.get('uid', null) == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isMe(uid) || isFriend(uid);
+      allow create: if isMe(uid) && validUser(request.resource.data) && noCoachOnCreate()
+        && ownsHandle(uid, request.resource.data.handle);
+      allow update: if isMe(uid) && validUser(request.resource.data) && coachUnchanged()
+        && request.resource.data.handle == resource.data.handle
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ownsHandle(uid, request.resource.data.handle);
+      allow delete: if false;
+
+      // private/settings: owner. private/reminderState: owner reads, jobs write.
+      function validSettings(d) {
+        return exactKeys(d, ['pushTokens', 'reminders', 'locationConsent'], ['email'])
+          && optional(d, 'email', d.email is string && d.email.matches('^[^@ ]+@[^@ ]+$') && d.email.size() <= 254)
+          && d.pushTokens is list && d.pushTokens.size() <= 10
+          && d.reminders is map && exactKeys(d.reminders, ['push', 'days', 'time', 'tz'], [])
+          && d.reminders.push is bool
+          && d.reminders.days is list && d.reminders.days.size() <= 7
+          && d.reminders.days.hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+          && d.reminders.time is string && d.reminders.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          && strLen(d.reminders.tz, 1, 64)
+          && d.locationConsent is bool;
+      }
+
+      match /private/{doc} {
+        allow read: if isMe(uid) && doc in ['settings', 'reminderState'];
+        allow create, update: if isMe(uid) && doc == 'settings' && validSettings(request.resource.data);
+        allow delete: if false;
+      }
+
+      // public/stats: anyone signed in reads (friend boards); jobs write.
+      match /public/{doc} {
+        allow read: if signedIn() && doc == 'stats';
+        allow write: if false;
+      }
+
+      match /library/{refId} {
+        function validLibrary(d) {
+          return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], [])
+            && d.kind in ['item', 'circuit'] && isId(d.id) && d.id == refId
+            && isTags(d.tags) && isIso(d.savedAt);
+        }
+        allow read: if isMe(uid);
+        allow create, update: if isMe(uid) && validLibrary(request.resource.data)
+          && studioCanSee(request.resource.data.kind, request.resource.data.id);
+        allow delete: if isMe(uid);
+      }
+
+      match /drills/{itemId} {
+        function validDrill(d) {
+          return exactKeys(d, ['ease', 'intervalDays', 'reps', 'due', 'lastRating'], [])
+            && d.ease is number && d.ease >= 1.3 && d.ease <= 5
+            && d.intervalDays is number && d.intervalDays >= 0 && d.intervalDays <= 3650
+            && d.reps is int && d.reps >= 0
+            && isIso(d.due)
+            && (d.lastRating == null || d.lastRating in ['hard', 'right', 'easy']);
+        }
+        allow read: if isMe(uid);
+        allow create, update: if isMe(uid) && validDrill(request.resource.data);
+        allow delete: if isMe(uid);
+      }
+
+      // Sessions are logged once: the day credit (jobs) is computed from them.
+      match /sessions/{id} {
+        function validSession(d) {
+          return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], [])
+            && isIso(d.startedAt)
+            && d.seconds is int && d.seconds >= 0 && d.seconds <= 21600
+            && d.kind in ['smart', 'circuit', 'item', 'log']
+            && d.items is list && d.items.size() <= 100
+            && strLen(d.tz, 1, 64);
+        }
+        allow read: if isMe(uid);
+        allow create: if isMe(uid) && validSession(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // Written by the api (places, blocks) and jobs (days); the owner reads them.
+      match /places/{eventId} {
+        allow read: if isMe(uid);
+        allow write: if false;
+      }
+      match /days/{day} {
+        allow read: if isMe(uid);
+        allow write: if false;
+      }
+      match /blocks/{other} {
+        allow read: if isMe(uid);
+        allow write: if false;
+      }
+    }
+
+    // ---------- api and jobs only ----------
+
+    match /handles/{handle} {
+      allow get: if signedIn();
+      allow list, write: if false;
+    }
+
+    match /friendships/{pair} {
+      // Lists must be constrained to your own side: where('a', '==', uid) or where('b', '==', uid).
+      allow read: if signedIn() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /leaderboards/{scope} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /pokes/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ---- WS-SOCIAL ----
+    // Check-ins are written by the api (POST /checkins). You and your friends
+    // can get your check-in for a night (the event page's "who's here
+    // tonight"); nobody can list a night's people.
+    match /checkins/{eventDay}/people/{uid} {
+      allow get: if isMe(uid) || isFriend(uid);
+      allow list, write: if false;
+    }
+    // Who is nearby is only served through the api (GET /nearby): it holds a
+    // geohash cell, never coordinates, and still no client reads it.
+    match /nearby/{uid} {
+      allow read, write: if false;
+    }
+    // ---- end WS-SOCIAL ----
+    // ---- WS-LAUNCH ----
+    // Reports: moderators (custom claim admin: true) read them for the
+    // /admin/reports list; every write goes through the api (POST /reports,
+    // POST /admin/reports/:id). Closed reports, hidden content and share ids
+    // are api only. Blocks (users/{uid}/blocks above) are owner-read, api-write.
+    // Tests: firebase/test/launch.rules.test.ts.
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+    match /reports/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /reportsResolved/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /hiddenContent/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /shareIds/{id} {
+      allow read, write: if false;
+    }
+    // ---- end WS-LAUNCH ----
+    match /unfurlCache/{hash} {
+      allow read, write: if false;
+    }
+
+    // ---------- content ----------
+
+    match /items/{itemId} {
+      function validItem(d) {
+        return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
+                            ['url', 'provider', 'thumb', 'text', 'durationSec'])
+          && validOwner(d.owner)
+          && d.type in ['video', 'song', 'playlist', 'note', 'drill']
+          && optional(d, 'url', isUrl(d.url))
+          && optional(d, 'provider', d.provider in ['youtube', 'spotify', 'apple', 'instagram', 'web'])
+          && strLen(d.title, 1, 100) && d.title.matches('.*[^ ].*')
+          && optional(d, 'thumb', isUrl(d.thumb))
+          && optional(d, 'text', d.text is string && d.text.size() <= 2000)
+          && optional(d, 'durationSec', d.durationSec is int && d.durationSec >= 0 && d.durationSec <= 86400)
+          && isTags(d.tags)
+          && d.inStudio is bool
+          && d.visibility in ['friends', 'public']
+          && isIso(d.createdAt);
+      }
+      allow read: if signedIn() && (
+        resource.data.visibility == 'public'
+        || (resource.data.owner.kind == 'user'
+            && (resource.data.owner.id == request.auth.uid || isFriend(resource.data.owner.id))));
+      allow create: if ownsNew() && validItem(request.resource.data);
+      allow update: if ownsExisting() && ownsNew() && validItem(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if ownsExisting();
+    }
+
+    // Circuits have no visibility field: published circuits are what friends see.
+    match /circuits/{circuitId} {
+      function validCircuit(d) {
+        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], [])
+          && validOwner(d.owner)
+          && strLen(d.name, 1, 60) && d.name.matches('.*[^ ].*')
+          && d.steps is list && d.steps.size() >= 1 && d.steps.size() <= 30
+          && d.published is bool
+          && d.totalSec is int && d.totalSec >= 10
+          && isIso(d.createdAt);
+      }
+      allow read: if signedIn() && (
+        (resource.data.owner.kind == 'user' && resource.data.owner.id == request.auth.uid)
+        || (resource.data.published == true
+            && (resource.data.owner.kind == 'event' || isFriend(resource.data.owner.id))));
+      allow create: if ownsNew() && validCircuit(request.resource.data);
+      allow update: if ownsExisting() && ownsNew() && validCircuit(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if ownsExisting();
+    }
+
+    // ---- WS-STUDIO ----
+    // Saving to your library (S7 "Save to my library", circuits in a studio):
+    // only something that exists and that the read rules above would show you.
+    // A library entry is a pointer, so this keeps people from collecting ids
+    // of things they can't see. Removing an entry is always allowed, even
+    // after the item is gone or the friendship has ended.
+    // Tests: firebase/test/studio.rules.test.ts.
+    function studioCanSeeItem(id) {
+      let path = /databases/$(database)/documents/items/$(id);
+      return exists(path) && (
+        get(path).data.visibility == 'public'
+        || (get(path).data.owner.kind == 'user'
+            && (get(path).data.owner.id == request.auth.uid || isFriend(get(path).data.owner.id))));
+    }
+
+    function studioCanSeeCircuit(id) {
+      let path = /databases/$(database)/documents/circuits/$(id);
+      return exists(path) && (
+        (get(path).data.owner.kind == 'user' && get(path).data.owner.id == request.auth.uid)
+        || (get(path).data.published == true
+            && (get(path).data.owner.kind == 'event' || isFriend(get(path).data.owner.id))));
+    }
+
+    function studioCanSee(kind, id) {
+      return kind == 'item' ? studioCanSeeItem(id) : studioCanSeeCircuit(id);
+    }
+    // ---- end WS-STUDIO ----
+    // ---- WS-REMIND ----
+    // users/{uid}/private/settings: the owner writes it directly (validSettings
+    // above); a jobs trigger reacts to reminder changes. reminderState stays
+    // jobs-only. presence is the "app opened" signal: the owner writes the
+    // server time, at most once every 50 minutes, and a jobs trigger turns it
+    // into a fresh reminder schedule.
+    match /users/{uid}/private/presence {
+      allow read: if isMe(uid);
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time;
+      allow update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time
+        && request.time > resource.data.openedAt + duration.value(50, 'm');
+      allow delete: if false;
+    }
+    // ---- end WS-REMIND ----
+    // ---- WS-TIDY ----
+    // The starter circuits every new player gets through POST /me/starter
+    // (ids ci_starter_*, see packages/shared starter.ts) are readable by anyone
+    // signed in, like public items, and anyone may keep a pointer to one in
+    // their library. Only a coach's published circuit counts (the coach flag
+    // is admin-set), so a player can't open up a circuit of their own by
+    // naming it ci_starter_*. Other coach circuits keep the friends rule. The
+    // marker users/{uid}/private/starter is api-only: the private/{doc} rules
+    // above already deny it to clients.
+    // Tests: firebase/test/tidy.rules.test.ts.
+    function tidyStarterCircuit(id, c) {
+      return id.matches('ci_starter_[a-z0-9_]+') && c.published == true && c.owner.kind == 'user'
+        && get(/databases/$(database)/documents/users/$(c.owner.id)).data.get('coach', false) == true;
+    }
+    match /circuits/{circuitId} {
+      allow read: if signedIn() && tidyStarterCircuit(circuitId, resource.data);
+    }
+    match /users/{uid}/library/{refId} {
+      allow create, update: if isMe(uid)
+        && exactKeys(request.resource.data, ['kind', 'id', 'tags', 'savedAt'], [])
+        && request.resource.data.kind == 'circuit' && request.resource.data.id == refId
+        && isTags(request.resource.data.tags) && isIso(request.resource.data.savedAt)
+        && exists(/databases/$(database)/documents/circuits/$(refId))
+        && tidyStarterCircuit(refId, get(/databases/$(database)/documents/circuits/$(refId)).data);
+    }
+    // ---- end WS-TIDY ----
+    // ---- WS-ANALYTICS ----
+    // users/{uid}/private/feedback: the one-question feedback prompt's state.
+    // The owner counts finished sessions and closes the prompt once; after
+    // that `closed` can't change, so the prompt never comes back.
+    // users/{uid}/private/analytics (the collector's once-per-user ledger) is
+    // api-only: nothing here allows it, and private/{doc} above reads only
+    // settings and reminderState.
+    match /users/{uid}/private/feedback {
+      function validFeedback(d) {
+        return exactKeys(d, ['sessions'], ['last', 'closed', 'closedAt'])
+          && d.sessions is int && d.sessions >= 0 && d.sessions <= 100000
+          && optional(d, 'last', isIso(d.last))
+          && optional(d, 'closed', d.closed in ['answered', 'dismissed'])
+          && optional(d, 'closedAt', isIso(d.closedAt));
+      }
+      function keepsClosed() {
+        return !('closed' in resource.data)
+          || (request.resource.data.get('closed', '') == resource.data.closed
+            && request.resource.data.get('closedAt', '') == resource.data.get('closedAt', ''));
+      }
+      allow read: if isMe(uid);
+      allow create: if isMe(uid) && validFeedback(request.resource.data);
+      allow update: if isMe(uid) && validFeedback(request.resource.data) && keepsClosed();
+      allow delete: if false;
+    }
+    // ---- end WS-ANALYTICS ----
+  }
+}

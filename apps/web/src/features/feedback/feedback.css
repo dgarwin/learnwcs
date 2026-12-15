@@ -1,0 +1,56 @@
+/* WS-ANALYTICS: the one-question feedback prompt on S18. */
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.feedback-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.feedback-head h2 {
+  font-size: 20px;
+}
+.feedback-close {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+}
+.feedback-sub {
+  margin: 0;
+  font-size: 14px;
+}
+.feedback-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.feedback-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+.feedback-note .textarea {
+  min-height: 64px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bar);
+}
+.feedback-send:not(:disabled) {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.feedback-send:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.feedback-thanks {
+  margin: 0;
+}

@@ -1,0 +1,122 @@
+/* WS-LAUNCH: block, blocked list, settings, legal and moderation screens. */
+.lx-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.6);
+}
+.lx-sheet {
+  width: 100%;
+  max-width: var(--screen-max);
+  box-sizing: border-box;
+  padding: var(--s-5) var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-top: 2px solid var(--line);
+  background: var(--card);
+  color: var(--chalk);
+}
+.lx-sheet h2 {
+  margin: 0 0 var(--s-2);
+  font-size: 20px;
+}
+.lx-sheet p {
+  margin: 0 0 var(--s-4);
+  color: var(--muted);
+  line-height: 1.45;
+}
+.lx-actions {
+  display: flex;
+  gap: var(--s-3);
+}
+.lx-actions > * {
+  flex: 1;
+}
+.lx-danger {
+  background: var(--coral);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.lx-danger:hover {
+  color: var(--ink);
+}
+.lx-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 14px/1 var(--font-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lx-quiet:hover {
+  color: var(--chalk);
+}
+.lx-links {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-2);
+}
+.lx-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--s-2);
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.lx-prose {
+  line-height: 1.55;
+  color: var(--chalk);
+}
+.lx-prose h2 {
+  margin: var(--s-5) 0 var(--s-2);
+  font-size: 19px;
+}
+.lx-prose p,
+.lx-prose li {
+  color: var(--muted);
+}
+.lx-prose ul {
+  padding-left: 20px;
+  margin: 0;
+}
+.lx-prose a {
+  color: var(--gold);
+}
+.lx-attribution {
+  font-size: 13px;
+}
+.lx-report {
+  border: 2px solid var(--line);
+}
+.lx-report dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+.lx-report dt {
+  color: var(--muted);
+}
+.lx-report dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lx-menu a.list-row,
+.lx-menu button.list-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

@@ -3,25 +3,51 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/publish.mjs",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "replay": "node scripts/replay.cjs"
-  },
-  "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "preview": "npm run preview -w apps/web",
+    "lint": "oxlint --deny-warnings",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e && tsc -p firebase/test",
+    "test": "vitest run",
+    "size": "node scripts/size.mjs",
+    "e2e": "playwright test --trace off",
+    "replay": "node scripts/replay.cjs",
+    "emulators": "firebase emulators:start --config firebase.json --only auth,firestore --project demo-8bitwcs",
+    "seed": "node scripts/seed/seed.ts",
+    "test:rules": "vitest run --config firebase/test/vitest.config.ts",
+    "test:api": "vitest run --root services/api --coverage",
+    "test:jobs": "vitest run --root services/jobs",
+    "test:emulator": "firebase emulators:exec --config firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run test:jobs && npm run seed && npm run test:og\"",
+    "test:og": "vitest run --root services/og",
+    "posters": "node scripts/posters/posters.ts",
+    "load:jobs": "firebase emulators:exec --config firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\"",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "1.63.0",
     "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@types/pngjs": "^6.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "firebase-tools": "^15.39.0",
+    "jsqr": "^1.4.0",
     "oxlint": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "pngjs": "^7.0.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.8",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }

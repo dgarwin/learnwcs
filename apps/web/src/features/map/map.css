@@ -1,0 +1,237 @@
+/* S10 world map and S11 map search (WorldMap.dc.html, MapSearch.dc.html). */
+.map-screen {
+  position: relative;
+  height: calc(100dvh - var(--tabbar-h) - var(--safe-bottom));
+  min-height: 420px;
+  overflow: hidden;
+  background: #1b3a5c;
+}
+.map-search.map-screen {
+  height: 100dvh;
+}
+.map-renderer {
+  position: absolute;
+  inset: 0;
+}
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.map-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.map-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 11, 13, 0.6);
+}
+
+/* The hidden list of pins: full-size buttons clipped away, shown when focused. */
+.map-a11y {
+  position: absolute;
+  left: 16px;
+  top: 140px;
+  margin: 0;
+  padding: 0;
+}
+.map-a11y-node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--s-3);
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--gold);
+  background: var(--bar);
+  color: var(--chalk);
+  font: 700 14px/1 var(--font-body);
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.map-a11y-node:focus-visible,
+.map-a11y-node:focus {
+  clip-path: none;
+  opacity: 1;
+  z-index: 3;
+}
+
+.map-top {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: calc(20px + var(--safe-top));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+.map-top > * {
+  pointer-events: auto;
+}
+.map-search-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--bar);
+  border: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 16px;
+  text-decoration: none;
+}
+.map-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.map-chips .chip {
+  flex-shrink: 0;
+}
+.map-zoom {
+  position: absolute;
+  right: 16px;
+  top: 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 2;
+}
+.map-tool {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-md);
+  background: var(--bar);
+  color: var(--chalk);
+  border: 2px solid var(--line);
+  font: 700 22px/1 var(--font-body);
+  cursor: pointer;
+}
+.map-me {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.map-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 6px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 2px solid var(--gold);
+}
+.map-card-sprite {
+  width: 48px;
+  height: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.map-card-title {
+  margin: 0;
+  font: 700 22px/1.1 var(--font-head);
+}
+.map-card-detail {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.map-card-close {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  padding: 0;
+}
+.map-card-status {
+  margin: 0;
+  min-height: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* S11 */
+.map-q {
+  min-width: 0;
+  border-color: var(--gold);
+}
+.map-cancel {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 6px;
+  color: var(--chalk);
+  font-weight: 600;
+  text-decoration: none;
+}
+.map-results {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 2px solid var(--line);
+  overflow: hidden;
+}
+.map-results > li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.map-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  color: var(--chalk);
+  text-decoration: none;
+}
+.map-result b {
+  font-size: 16px;
+}
+.map-result-sub {
+  font-size: 14px;
+  color: var(--muted);
+}
+.map-result-locked b {
+  color: #d6d6de;
+}
+.map-swatch {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+}
+.map-swatch-locked {
+  background: var(--line-soft);
+  border: 2px dashed #8b8fa3;
+  box-sizing: border-box;
+}
+.map-hint {
+  margin: 0;
+  padding: 2px 4px;
+  font-size: 14px;
+  color: #d6d6de;
+  background: rgba(11, 11, 13, 0.7);
+  border-radius: var(--r-sm);
+  align-self: flex-start;
+}

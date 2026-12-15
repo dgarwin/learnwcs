@@ -1,0 +1,231 @@
+/* Find others (S12), the event page and EventAdded (S14). */
+
+.kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kicker-coral {
+  color: var(--coral);
+}
+.kicker-teal {
+  color: var(--teal);
+}
+
+/* the Nearby / Tonight / New switcher */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.seg-tab {
+  min-height: var(--tap);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--chalk);
+  font-weight: 700;
+  cursor: pointer;
+}
+.seg-tab[aria-selected='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* "Share my studio nearby" */
+.share-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.share-card.is-on {
+  border-color: var(--teal);
+}
+.share-card p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: var(--tap);
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.switch-track {
+  display: flex;
+  width: 56px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+.switch-knob {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--chalk);
+}
+.switch[aria-checked='true'] .switch-track {
+  justify-content: flex-end;
+  background: var(--teal);
+}
+.switch[aria-checked='true'] .switch-knob {
+  background: var(--floor);
+}
+.switch:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* people rows */
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.person-sprite {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 36px;
+  height: 50px;
+}
+.person-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+.person-text b {
+  font-size: 16px;
+}
+.person-text span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tag-teal {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--teal);
+}
+.btn-small-gold {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-small {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  background: var(--bar);
+  color: var(--chalk);
+  border: 2px solid var(--line);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-small:disabled,
+.btn-small-gold:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+/* events */
+.event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.event-card.is-on {
+  border-color: var(--coral);
+}
+.event-card a.event-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.checkin-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.checkin-row .btn[aria-pressed='true'] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.event-stage {
+  position: relative;
+  border: 3px solid var(--coral);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.event-stage .guest {
+  position: absolute;
+  bottom: 6%;
+}
+.note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.note-card b {
+  font-size: 14px;
+  color: var(--coral);
+}
+.notice {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.notice[data-tone='warn'] {
+  color: var(--coral);
+}
+.notice[data-tone='ok'] {
+  color: var(--teal);
+}
+
+/* WS-LAUNCH: a person row's actions (add or poke, then block) */
+.person-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}

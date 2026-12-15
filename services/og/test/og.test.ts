@@ -1,0 +1,276 @@
+// The og service on the in-memory SEED world: pages, pictures, caching.
+import jsQR from 'jsqr'
+import { PNG } from 'pngjs'
+import { describe, expect, it } from 'vitest'
+import { HealthRes } from '@8bit/shared'
+import { createApp, IMAGE_CACHE_CONTROL } from '../src/app.ts'
+import { renderPng } from '../src/render/render.ts'
+import { memoryStore, type Store } from '../src/store.ts'
+import { boardView, cardView } from '../src/views.ts'
+import { HOSTILE, meta, pngSize, seedWith, SHELL } from './helpers.ts'
+
+const ORIGIN = 'https://8bitwcs.com'
+const make = (store: Store = memoryStore(), shell: () => Promise<string | undefined> = async () => SHELL) =>
+  createApp({ store, shell, origin: ORIGIN, log: () => {}, version: 'test' })
+const app = make()
+
+const png = async (res: Response) => Buffer.from(await res.arrayBuffer())
+
+describe('healthz', () => {
+  for (const path of ['/healthz', '/og/healthz']) {
+    it(`${path} is 200 with the shared health shape`, async () => {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(HealthRes.parse(await res.json())).toEqual({ ok: true, service: 'og', version: 'test' })
+    })
+  }
+  it('unknown routes are 404', async () => {
+    expect((await app.request('/nope')).status).toBe(404)
+  })
+})
+
+describe('link preview pages', () => {
+  for (const path of ['/og/u/maya', '/u/maya', '/u/MAYA']) {
+    it(`${path} has the Open Graph and Twitter tags, inside the app shell`, async () => {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('text/html')
+      const html = await res.text()
+      expect(meta(html, 'og:title')).toBe('Maya (@maya) on 8 Bit WCS')
+      expect(meta(html, 'og:description')).toBe('“Stretch it out!” Maya follows in DC. Add Maya to your world and make your own pixel dancer.')
+      expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/u/maya')
+      expect(meta(html, 'og:type')).toBe('profile')
+      expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/card\/maya\.png\?size=link&v=[\w-]{12}$/)
+      expect(meta(html, 'og:image:width')).toBe('1200')
+      expect(meta(html, 'og:image:height')).toBe('630')
+      expect(meta(html, 'twitter:card')).toBe('summary_large_image')
+      expect(meta(html, 'twitter:image')).toBe(meta(html, 'og:image'))
+      // The app still boots: its root and entry script are there, and there is one title (ours).
+      expect(html).toContain('<div id="root"></div>')
+      expect(html).toContain('src="/src/main.tsx"')
+      expect(html.match(/<title>/g)).toHaveLength(1)
+      expect(html.match(/name="description"/g)).toHaveLength(1)
+      // The tags come early, right after <meta charset>.
+      expect(html.indexOf('og:title')).toBeLessThan(html.indexOf('rel="icon"'))
+    })
+  }
+
+  it("og:image points at a PNG this service serves, 1200×630", async () => {
+    const html = await (await app.request('/u/maya')).text()
+    const url = new URL(meta(html, 'og:image')!)
+    const res = await app.request(url.pathname + url.search)
+    expect(res.status).toBe(200)
+    expect(pngSize(await png(res))).toEqual({ width: 1200, height: 630 })
+  })
+
+  it('coaches get their own card', async () => {
+    const html = await (await app.request('/u/coach_rio')).text()
+    expect(meta(html, 'og:title')).toBe('Coach Rio (@coach_rio) on 8 Bit WCS')
+    expect(meta(html, 'og:description')).toContain('leads in DC')
+  })
+
+  it('escapes every value: a hostile display name and catchphrase stay text', async () => {
+    const evil = make(memoryStore(seedWith((s) => {
+      s.users.u_maya.displayName = HOSTILE
+      s.users.u_maya.catchphrase = `</title><img src=x onerror=alert(1)>`
+    })))
+    const res = await evil.request('/u/maya')
+    const html = await res.text()
+    expect(html).not.toContain('<script>alert')
+    expect(html).not.toContain('<img src=x')
+    expect(html).not.toContain('"><script')
+    expect(html).toContain('&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;amp;')
+    expect(meta(html, 'og:title')).toBe(`${HOSTILE} (@maya) on 8 Bit WCS`)
+    expect(meta(html, 'og:description')).toContain('</title><img src=x onerror=alert(1)>')
+    expect(html.match(/<title>/g)).toHaveLength(1)
+    // And the picture still draws.
+    const img = await evil.request('/img/card/maya.png')
+    expect(img.status).toBe(200)
+    expect(pngSize(await png(img))).toEqual({ width: 1200, height: 630 })
+  })
+
+  it('an unknown handle is 404 with generic tags, and still boots the app', async () => {
+    for (const path of ['/u/nobody_here', '/og/u/nobody_here', '/u/NOT A HANDLE']) {
+      const res = await app.request(path)
+      expect(res.status, path).toBe(404)
+      const html = await res.text()
+      expect(meta(html, 'og:title')).toBe('8 Bit WCS')
+      expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/brand\.png\?size=link&v=/)
+      expect(meta(html, 'twitter:card')).toBe('summary_large_image')
+      expect(html).toContain('<div id="root"></div>')
+    }
+    const brand = await app.request('/img/brand.png')
+    expect(pngSize(await png(brand))).toEqual({ width: 1200, height: 630 })
+  })
+
+  it('/e/:eventId has the event tags; an unknown event is 404', async () => {
+    for (const path of ['/e/ev_bop', '/og/e/ev_bop']) {
+      const html = await (await app.request(path)).text()
+      expect(meta(html, 'og:title')).toBe('Bop Night on 8 Bit WCS')
+      expect(meta(html, 'og:description')).toBe("Thursdays 20:00–23:30 at Community hall, Bethesda. Add it to your world on 8 Bit WCS and see who's dancing.")
+      expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/e/ev_bop')
+      const img = new URL(meta(html, 'og:image')!)
+      expect(img.pathname).toBe('/img/event/ev_bop.png')
+      expect(pngSize(await png(await app.request(img.pathname + img.search)))).toEqual({ width: 1200, height: 630 })
+    }
+    expect((await app.request('/e/ev_nope')).status).toBe(404)
+  })
+
+  it('serves the app shell for any other app route under /u and /e (e.g. /e/code/…)', async () => {
+    for (const path of ['/e/code/BOPNIGHT', '/u/maya/extra', '/og/anything', '/e']) {
+      const res = await app.request(path)
+      expect(res.status, path).toBe(200)
+      const html = await res.text()
+      expect(html).toContain('<div id="root"></div>')
+      expect(meta(html, 'og:title')).toBe('8 Bit WCS')
+    }
+  })
+
+  it('pages are cached only briefly (the shell names assets a deploy replaces)', async () => {
+    const res = await app.request('/u/maya')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=300')
+  })
+
+  it('without a shell it still sends the tags and a way into the app', async () => {
+    const res = await make(memoryStore(), async () => undefined).request('/u/maya')
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(meta(html, 'og:title')).toBe('Maya (@maya) on 8 Bit WCS')
+    expect(html).toContain('href="/"')
+  })
+
+  it('if the store fails, the page still boots the app with generic tags', async () => {
+    const broken: Store = { ...memoryStore(), dancerByHandle: async () => { throw new Error('firestore is down') } }
+    const logs: unknown[] = []
+    const res = await createApp({ store: broken, shell: async () => SHELL, origin: ORIGIN, log: (e) => logs.push(e) }).request('/u/maya')
+    expect(res.status).toBe(200)
+    expect(meta(await res.text(), 'og:title')).toBe('8 Bit WCS')
+    expect(logs).toMatchObject([{ severity: 'ERROR' }])
+  })
+})
+
+describe('share pictures', () => {
+  const cases: [string, string][] = [
+    ['card', '/img/card/maya.png'],
+    ['card (coach)', '/img/card/coach_rio.png'],
+    ['studio', '/img/studio/maya.png'],
+    ['board global', '/img/board/global.png'],
+    ['board scene:dc', `/img/board/${encodeURIComponent('scene:dc')}.png`],
+    ['board friends', '/img/board/friends-sbdemo00000000000000000000000000me.png'],
+    ['event', '/img/event/ev_bop.png'],
+  ]
+  for (const [name, path] of cases) {
+    it(`${name}: a PNG at 1200×630 (link, the default) and 1080×1920 (story)`, async () => {
+      for (const [q, size] of [['', { width: 1200, height: 630 }], ['?size=link', { width: 1200, height: 630 }], ['?size=story', { width: 1080, height: 1920 }]] as const) {
+        const res = await app.request(path + q)
+        expect(res.status, path + q).toBe(200)
+        expect(res.headers.get('content-type')).toBe('image/png')
+        expect(res.headers.get('cache-control')).toBe(IMAGE_CACHE_CONTROL)
+        expect(res.headers.get('etag')).toMatch(/^"[\w-]{27}"$/)
+        expect(pngSize(await png(res))).toEqual(size)
+      }
+    })
+  }
+
+  it('cache headers are public, an hour in browsers and a day on the CDN', () => {
+    expect(IMAGE_CACHE_CONTROL).toBe('public, max-age=3600, s-maxage=86400')
+  })
+
+  it('If-None-Match with the ETag gives 304 and no body, without rendering', async () => {
+    const a = make()
+    const first = await a.request('/img/card/maya.png?size=story')
+    const etag = first.headers.get('etag')!
+    const renders = a.renderCache.renders
+    for (const inm of [etag, `W/${etag}`, `"other", ${etag}`, '*']) {
+      const res = await a.request('/img/card/maya.png?size=story', { headers: { 'If-None-Match': inm } })
+      expect(res.status, inm).toBe(304)
+      expect(res.headers.get('etag')).toBe(etag)
+      expect(res.headers.get('cache-control')).toBe(IMAGE_CACHE_CONTROL)
+      expect((await res.arrayBuffer()).byteLength).toBe(0)
+    }
+    expect(a.renderCache.renders).toBe(renders)
+    expect((await a.request('/img/card/maya.png?size=story', { headers: { 'If-None-Match': '"stale"' } })).status).toBe(200)
+  })
+
+  it('the ETag is a hash of the input data: same data, same tag; new data, new tag', async () => {
+    const tag = async (a: ReturnType<typeof make>, p: string) => (await a.request(p)).headers.get('etag')
+    const t1 = await tag(make(), '/img/card/maya.png')
+    expect(await tag(make(), '/img/card/maya.png')).toBe(t1)
+    expect(await tag(make(), '/img/card/maya.png?size=story')).not.toBe(t1)
+    const changed = make(memoryStore(seedWith((s) => (s.users.u_maya.catchphrase = 'One more song!'))))
+    expect(await tag(changed, '/img/card/maya.png')).not.toBe(t1)
+    // og:image carries the hash too, so link unfurlers and the CDN see a new URL when the card changes.
+    const v1 = meta(await (await make().request('/u/maya')).text(), 'og:image')
+    const v2 = meta(await (await changed.request('/u/maya')).text(), 'og:image')
+    expect(v1).not.toBe(v2)
+  })
+
+  it('renders once per content hash (in-memory LRU), and concurrent requests share one render', async () => {
+    const a = make()
+    const results = await Promise.all(Array.from({ length: 5 }, () => a.request('/img/studio/maya.png')))
+    expect(results.every((r) => r.status === 200)).toBe(true)
+    expect(a.renderCache.renders).toBe(1)
+    const again = await a.request('/img/studio/maya.png')
+    expect(again.headers.get('server-timing')).toContain('cache')
+    expect(a.renderCache.renders).toBe(1)
+  })
+
+  it('unknown people, studios, boards, events and kinds are 404; a bad size is 400', async () => {
+    for (const p of [
+      '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/nobody_here.png', '/img/board/scene:nowhere.png',
+      '/img/board/friends-sbnotarealshareid.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png', '/img/card',
+    ]) {
+      const res = await app.request(p)
+      expect(res.status, p).toBe(404)
+      expect(await res.json()).toMatchObject({ error: { code: 'not_found' } })
+    }
+    expect((await app.request('/img/card/maya.png?size=huge')).status).toBe(400)
+  })
+
+  it("the card's QR code decodes to the dancer's /u/ link, in both sizes", async () => {
+    for (const size of ['link', 'story']) {
+      const img = PNG.sync.read(await png(await app.request(`/img/card/maya.png?size=${size}`)))
+      const code = jsQR(new Uint8ClampedArray(img.data), img.width, img.height)
+      expect(code?.data, size).toBe('https://8bitwcs.com/u/maya')
+    }
+  })
+
+  it('a warm card renders in well under 500 ms', async () => {
+    const d = (await memoryStore().dancerByHandle('maya'))!
+    const view = cardView(d, await memoryStore().studioSlots(d.uid), ORIGIN)
+    await renderPng(view, 'link') // warm up fonts and code paths
+    const times: number[] = []
+    for (let i = 0; i < 5; i++) {
+      const t0 = performance.now()
+      await renderPng({ ...view, bubble: `Warm ${i}` }, 'link')
+      times.push(performance.now() - t0)
+    }
+    const median = times.sort((a, b) => a - b)[2]
+    console.log(`og: warm card render (1200×630) median ${median.toFixed(0)} ms over 5 (${times.map((t) => t.toFixed(0)).join(', ')})`)
+    expect(median).toBeLessThan(500)
+  })
+})
+
+describe('board data', () => {
+  it('the friends board is you and your friends, ordered by days, top 10', async () => {
+    expect(await memoryStore().board('friends-u_me')).toBeUndefined() // WS-LAUNCH: never by uid
+    const b = (await memoryStore().board('friends-sbdemo00000000000000000000000000me'))!
+    expect(b.rows.map((r) => r.uid).sort()).toEqual(['u_jun', 'u_lena', 'u_maya', 'u_me', 'u_priya', 'u_rio', 'u_theo', 'u_wren'])
+    const v = boardView(b, ORIGIN)
+    expect(v.rows.map((r) => r.days)).toEqual([...v.rows.map((r) => r.days)].sort((x, y) => y - x))
+    expect(v.headline).toMatch(/^Our crew trained \d+ days in the last 4 weeks$/)
+    expect(v.url).toBe('https://8bitwcs.com/u/dani')
+  })
+  it('the DC board has only DC dancers; boards talk about days, never moves', async () => {
+    const v = boardView((await memoryStore().board('scene:dc'))!, ORIGIN)
+    expect(v.rows.map((r) => r.name)).not.toContain('Omar')
+    expect(v.rows.length).toBeLessThanOrEqual(10)
+    expect(JSON.stringify(v)).not.toMatch(/move/i)
+    expect(v.headline).toMatch(/^The DC scene trained \d+ days/)
+  })
+  it('an empty board still draws, cozily', async () => {
+    const empty = make(memoryStore(seedWith((s) => (s.leaderboards.global.rows = []))))
+    const res = await empty.request('/img/board/global.png?size=story')
+    expect(pngSize(await png(res))).toEqual({ width: 1080, height: 1920 })
+  })
+})

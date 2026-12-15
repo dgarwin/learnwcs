@@ -1,0 +1,207 @@
+// The one interface screens use for data (TECH_DESIGN.md section 5). There is
+// an in-memory fake (fake.ts) for building screens and tests, and a Firestore
+// implementation (WS-BE-CORE). Screens never import Firebase directly.
+//
+// Every method returns types from @8bit/shared. Failures throw DataError.
+import type {
+  AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
+  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile, Rating,
+  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
+} from '@8bit/shared'
+
+export class DataError extends Error {
+  readonly code: ApiErrorCode
+  constructor(code: ApiErrorCode, message: string) {
+    super(message)
+    this.code = code
+    this.name = 'DataError'
+  }
+}
+
+/** A place on the world map (S10). Positions are the map's job, not the data's. */
+export interface WorldNode {
+  id: string
+  kind: 'me' | 'friend' | 'coach' | 'event' | 'metro'
+  name: string
+  /** For people and events with a mascot. */
+  sprite?: SpriteLook
+  /** users/{uid} for people, events/{id} for events. */
+  ref: OwnerRef | null
+  scene: string
+  /** Something new there since your last visit. */
+  isNew: boolean
+}
+
+export interface WorldEdge {
+  from: string
+  to: string
+}
+
+export interface World {
+  nodes: WorldNode[]
+  /** Who is friends with whom among the nodes: roads are built from these. */
+  edges: WorldEdge[]
+}
+
+/** One line under "Since last time" on Home (J5). Always about something new, never about missed days. */
+export interface FeedEntry {
+  id: string
+  kind: 'item' | 'circuit' | 'poke' | 'friend' | 'event'
+  at: string
+  who: { name: string; sprite?: SpriteLook; ref: OwnerRef }
+  text: string
+  /** Where tapping it goes, e.g. /s/u_maya or /e/ev_bop. */
+  href: string
+}
+
+export interface LibraryEntry extends WithId<LibraryDoc> {
+  item?: WithId<ItemDoc>
+  circuit?: WithId<CircuitDoc>
+}
+
+export interface DueDrill {
+  item: WithId<ItemDoc>
+  /** Missing for a drill never practised. */
+  state?: DrillStateDoc
+}
+
+export interface MyProgress {
+  stats: StatsDoc
+  /** yyyy-mm-dd → that day's credit, for the calendar and the weekly bars. */
+  days: Record<string, DayDoc>
+}
+
+/** One friend's check-in for an event night. */
+export interface NightCheckin {
+  uid: string
+  status: import('@8bit/shared').CheckinStatus
+}
+
+/** An event's night: the local day check-ins are filed under, mine, and my friends'. */
+export interface EventNight {
+  eventId: string
+  day: string
+  mine: import('@8bit/shared').CheckinStatus | null
+  friends: NightCheckin[]
+}
+
+export type BoardScope = 'friends' | 'global' | `scene:${string}`
+
+/** Fields the client may set when creating or editing its own profile. */
+export type ProfilePatch = Partial<Omit<UserDoc, 'handle' | 'createdAt'>>
+
+/** Fields the client sets on an item; the owner and createdAt are filled in. */
+export type ItemInput = Omit<ItemDoc, 'owner' | 'createdAt'>
+export type CircuitInput = Omit<CircuitDoc, 'owner' | 'createdAt' | 'totalSec'>
+
+// ---- WS-LAUNCH: blocks, moderation, account, share ids ----
+/** Someone I blocked, as the Blocked list in settings shows them. */
+export interface BlockedPerson {
+  uid: string
+  handle: string
+  displayName: string
+  sprite?: SpriteLook
+  blockedAt: string
+}
+/** One open report in the moderators' list (/admin/reports). */
+export interface AdminReport {
+  id: string
+  from: { uid: string; handle?: string }
+  targetKind: ReportReq['targetKind']
+  targetId: string
+  reason: string
+  createdAt: string
+  /** What it points at; missing when that is already gone. */
+  target?: { label: string; owner?: string; url?: string; text?: string }
+  /** Hide works on items and circuits. */
+  canHide: boolean
+}
+export type ReportAction = 'dismiss' | 'hide'
+// ---- end WS-LAUNCH ----
+
+export interface DataClient {
+  // ---- me and people ----
+  /** The signed-in user's profile, or null before onboarding saves one. */
+  me(): Promise<WithId<UserDoc> | null>
+  /** Creates or updates my profile. The first save needs a claimed handle. */
+  saveMe(patch: ProfilePatch & { handle?: string }): Promise<WithId<UserDoc>>
+  claimHandle(handle: string): Promise<{ handle: string }>
+  /**
+   * Once, right after the first profile save: the starter drills and circuits
+   * go into my library and the drills into my smart drills (POST /me/starter).
+   * Idempotent: later calls add nothing.
+   */
+  addStarter(): Promise<StarterRes>
+  profile(handle: string): Promise<PublicProfile | null>
+  user(uid: string): Promise<WithId<UserDoc> | null>
+  friends(): Promise<WithId<UserDoc>[]>
+  addFriend(req: AddFriendReq): Promise<AddFriendRes>
+
+  // ---- the world ----
+  world(): Promise<World>
+  sinceLastTime(): Promise<FeedEntry[]>
+  event(eventId: string): Promise<WithId<EventDoc> | null>
+  addPlace(eventCode: string): Promise<AddPlaceRes>
+
+  // ---- content ----
+  items(owner: OwnerRef): Promise<WithId<ItemDoc>[]>
+  item(itemId: string): Promise<WithId<ItemDoc> | null>
+  saveItem(input: ItemInput, itemId?: string): Promise<WithId<ItemDoc>>
+  deleteItem(itemId: string): Promise<void>
+  library(): Promise<LibraryEntry[]>
+  saveToLibrary(kind: LibraryDoc['kind'], id: string, tags?: string[]): Promise<LibraryEntry>
+  removeFromLibrary(refId: string): Promise<void>
+  circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
+  circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
+  saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>
+  unfurl(url: string): Promise<UnfurlResult>
+
+  // ---- training ----
+  /**
+   * The smart-drill queue for a time budget: sm2.dueQueue over my library's
+   * smart items, which are its drills plus any item (a note, a video, a circuit's
+   * step) that has a drill state from addToSmartDrills. A budget larger than
+   * the whole queue (e.g. Number.MAX_SAFE_INTEGER) lists every smart item.
+   */
+  dueDrills(budgetSec: number): Promise<DueDrill[]>
+  /**
+   * Makes an item one of my smart drills: saves it to my library if it isn't
+   * there, and gives it a fresh drill state (sm2.newDrillState, due now) unless
+   * it already has one. Returns its drill state.
+   */
+  addToSmartDrills(itemId: string): Promise<DrillStateDoc>
+  rateDrill(itemId: string, rating: Rating): Promise<DrillStateDoc>
+  /** Saves a session; returns the local day it counted toward and that day's credit. */
+  logSession(session: SessionDoc): Promise<{ day: string; credit: DayDoc }>
+  myStats(): Promise<MyProgress>
+  leaderboard(scope: BoardScope): Promise<LeaderboardDoc>
+
+  // ---- social ----
+  checkin(req: CheckinReq): Promise<CheckinRes>
+  /** Who of my friends, and me, checked in for this event's night (local to the event). */
+  eventNight(eventId: string): Promise<EventNight>
+  nearby(): Promise<NearbyRes>
+  setNearby(req: NearbyReq): Promise<NearbyRes>
+  poke(to: string, eventId?: string): Promise<PokeRes>
+
+  // ---- settings ----
+  settings(): Promise<SettingsDoc>
+  saveSettings(patch: Partial<SettingsDoc>): Promise<SettingsDoc>
+  registerPush(token: string): Promise<void>
+  report(req: ReportReq): Promise<void>
+
+  // ---- WS-LAUNCH ----
+  /** Who I blocked. Their content and sprites are hidden from me everywhere (useBlocked). */
+  blocked(): Promise<BlockedPerson[]>
+  /** Blocks someone: ends any friendship; neither side can friend or poke the other. */
+  block(uid: string): Promise<void>
+  unblock(uid: string): Promise<void>
+  /** The moderators' list. Throws forbidden without the admin claim. */
+  adminReports(): Promise<AdminReport[]>
+  resolveReport(reportId: string, action: ReportAction): Promise<void>
+  /** Deletes my account and everything in it, then signs out. */
+  deleteAccount(): Promise<void>
+  /** The opaque id for my friends board picture (og /img/board/friends-<id>.png). */
+  shareBoardKey(): Promise<string>
+  // ---- end WS-LAUNCH ----
+}

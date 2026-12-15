@@ -1,0 +1,150 @@
+// WS-TRAIN screens over the fake client: Train (S15), the drill player,
+// rating and session done (S16–S18), logging practice, the library (S19) and
+// the circuit builder (S21).
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderApp } from './render.tsx'
+
+describe('Train picker (S15)', () => {
+  it('offers a budget, smart drills, circuits and logging; the budget changes the queue', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/train')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('due-drills').textContent).toBe('Anchor triple, 8 counts'))
+    expect(screen.getByTestId('start-smart').getAttribute('href')).toBe('/train/play?mode=smart&min=1')
+    await user.click(screen.getByRole('button', { name: '5 min' }))
+    await waitFor(() => expect(screen.getByTestId('due-drills').textContent).toContain('Sugar push stretch'))
+    expect(screen.getByTestId('start-smart').textContent).toBe('Start 5 minutes of smart drills')
+    expect(router.state.location.search).toBe('?min=5')
+    const circuits = await screen.findByTestId('train-circuits')
+    expect(within(circuits).getByRole('link', { name: /Ten-minute warm-up/ }).getAttribute('href')).toBe('/train/play?circuit=ci_rio_warmup')
+    expect(screen.getByRole('link', { name: 'Log practice I already did' }).getAttribute('href')).toBe('/train/play?mode=log&min=5')
+    // Nothing guilt-tripping on the picker.
+    expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
+  })
+})
+
+describe('drill player, rating and session done (S16–S18)', () => {
+  it('plays a smart drill, rates it with SM-2, and saves a session of days and minutes', async () => {
+    const user = userEvent.setup()
+    const { client } = renderApp('/train/play?mode=smart&min=1')
+    expect(await screen.findByTestId('drill-timer')).toBeTruthy()
+    expect(screen.getByTestId('current-drill').textContent).toContain('Anchor triple, 8 counts')
+    expect(screen.getByTestId('beat-badge').textContent).toBe('BOOMTICK')
+    expect(screen.getByTestId('practice-track')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('button', { name: 'Resume' }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Resume' }))
+    await user.click(screen.getByRole('button', { name: 'Done with this one' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'How did “Anchor triple, 8 counts” feel?' })).toBeTruthy()
+    const choices = screen.getByTestId('rate-choices')
+    expect(within(choices).getByRole('button', { name: /Hard/ }).textContent).toContain('Back tomorrow')
+    await user.click(within(choices).getByRole('button', { name: /Easy/ }))
+
+    expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('done-days').textContent).toMatch(/^\d+ days?$/))
+    expect(screen.getByTestId('done-minutes').textContent).toMatch(/^\d+ min$/)
+    expect(document.body.textContent).not.toMatch(/streak|learned|moves? learned|missed/i)
+
+    await waitFor(() => expect(client.db.drills['u_me/it_rio_anchor'].lastRating).toBe('easy'))
+    const mine = Object.entries(client.db.sessions).filter(([k, s]) => k.startsWith('u_me/') && s.items.includes('it_rio_anchor'))
+    expect(mine).toHaveLength(1)
+    expect(mine[0][1].kind).toBe('smart')
+  })
+
+  it('logging practice is the same flow: set the minutes, land on session done', async () => {
+    const user = userEvent.setup()
+    const { client } = renderApp('/train/play?mode=log&min=5')
+    expect(await screen.findByTestId('log-minutes')).toBeTruthy()
+    expect(screen.getByTestId('log-minutes').textContent).toBe('5:00')
+    await user.click(screen.getByRole('button', { name: '+1 min' }))
+    await user.click(screen.getByRole('button', { name: 'Log 6 minutes' }))
+    expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
+    expect(screen.getByTestId('screen-session-done').textContent).toContain('NICE WORK · 6 MINUTES')
+    await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360)).toBe(true))
+  })
+
+  it('a circuit plays every step in order, without rating', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?circuit=ci_rio_warmup')
+    expect(await screen.findByText('1 of 3')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Walk-walk on the line'))
+    await user.click(screen.getByRole('button', { name: 'Done with this one' }))
+    await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Anchor triple'))
+    await user.click(screen.getByRole('button', { name: 'Done with this one' }))
+    await user.click(await screen.findByRole('button', { name: 'Done with this one' }))
+    expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
+  })
+})
+
+describe('library (S19)', () => {
+  it('filters by type and tag and searches', async () => {
+    const user = userEvent.setup()
+    renderApp('/library')
+    const list = await screen.findByTestId('library-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(5))
+    await user.click(screen.getByRole('button', { name: 'Drills' }))
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3))
+    await user.click(screen.getByRole('button', { name: /^All/ }))
+    await user.click(screen.getByRole('button', { name: '#footwork' }))
+    expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)).toEqual(
+      expect.arrayContaining(['Walk-walk on the line', 'Anchor triple, 8 counts']),
+    )
+    await user.click(screen.getByRole('button', { name: '#footwork' }))
+    await user.type(screen.getByLabelText('Search your library'), 'stretch')
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThanOrEqual(1))
+    for (const li of within(list).getAllByRole('listitem')) expect(li.textContent?.toLowerCase()).toContain('stretch')
+  })
+
+  it('tags an entry', async () => {
+    const user = userEvent.setup()
+    const { client } = renderApp('/library')
+    await user.click(await screen.findByRole('button', { name: 'Tags for Stretch and anchor demo' }))
+    const input = screen.getByLabelText('Your tags for Stretch and anchor demo')
+    await user.type(input, '#Styling, musicality')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await client.library()).find((l) => l.id === 'it_maya_video')?.tags).toEqual(['styling', 'musicality']))
+  })
+})
+
+describe('circuit builder (S21)', () => {
+  it('builds, reorders and times a 4-step circuit; the total is the sum; publish and smart drills save it', async () => {
+    const user = userEvent.setup()
+    const { client, router } = renderApp('/circuits/new')
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Morning triples')
+    for (const title of ['Stretch and anchor demo', 'Anchor triple, 8 counts', 'Walk-walk on the line', 'Sugar push stretch']) {
+      await user.click(screen.getByRole('button', { name: '+ Add from my library' }))
+      const pick = await screen.findByTestId('circuit-candidates')
+      await user.click(within(pick).getByRole('button', { name: new RegExp(title) }))
+    }
+    expect(screen.getByTestId('circuit-total').textContent).toBe('7:02 total') // 212 + 60 + 60 + 90
+    await user.click(screen.getByRole('button', { name: '15 seconds more for Anchor triple, 8 counts' }))
+    await user.click(screen.getByRole('button', { name: '15 seconds less for Sugar push stretch' }))
+    await user.click(screen.getByRole('button', { name: 'Move Sugar push stretch up' }))
+    expect(screen.getByTestId('step-3').textContent).toContain('Sugar push stretch')
+    expect(screen.getByTestId('circuit-total').textContent).toBe('7:02 total')
+    await user.click(screen.getByRole('switch', { name: 'Add to smart drills' }))
+    expect(screen.getByRole('switch', { name: 'Publish to my studio' }).getAttribute('aria-checked')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Save circuit' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
+
+    const [id, c] = Object.entries(client.db.circuits).find(([, x]) => x.name === 'Morning triples')!
+    expect(c.published).toBe(true)
+    expect(c.steps.map((s) => s.itemId)).toEqual(['it_maya_video', 'it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
+    expect(c.steps.map((s) => s.seconds)).toEqual([212, 75, 75, 60])
+    expect(c.totalSec).toBe(c.steps.reduce((s, x) => s + x.seconds, 0))
+    expect(client.db.library[`u_me/${id}`]).toBeTruthy()
+  })
+
+  it('asks for a name and a step before saving', async () => {
+    const user = userEvent.setup()
+    renderApp('/circuits/new')
+    await user.click(await screen.findByRole('button', { name: 'Save circuit' }))
+    expect(screen.getByRole('alert').textContent).toBe('Give it a name first.')
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'X')
+    await user.click(screen.getByRole('button', { name: 'Save circuit' }))
+    expect(screen.getByRole('alert').textContent).toBe('Add at least one step from your library.')
+  })
+})

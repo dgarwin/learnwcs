@@ -1,0 +1,232 @@
+// The share pictures, in two sizes each: link (1200×630, for previews and
+// posts) and story (1080×1920). Layout and colours follow the canvas: the
+// dance card (S8, DanceCard.dc.html) and the share board (S24, ShareBoard.dc.html).
+import { STUDIO_W } from '../../../../apps/web/src/pixel/studio.ts'
+import type { BoardView, CardView, StudioView, View } from '../views.ts'
+import { BRAND, shortUrl } from '../views.ts'
+import { qr, sprite, studio } from './art.ts'
+import { h, type El } from './h.ts'
+
+export type Size = 'link' | 'story'
+export const SIZES: Record<Size, { width: number; height: number }> = {
+  link: { width: 1200, height: 630 },
+  story: { width: 1080, height: 1920 },
+}
+
+const C = {
+  ink: '#0b0b0d',
+  panel: '#18181d',
+  gold: '#ffc94a',
+  cream: '#f5f0e6',
+  muted: '#b2b2bd',
+  dark: '#111114',
+  plum: '#2b2350',
+  coral: '#ff7a66',
+  goldInk: '#1a1408',
+}
+const PIXEL = 'Pixelify Sans'
+const BODY = 'Figtree'
+/** Figtree, registered for the digits in pixel-font text (fonts.ts). */
+const HEAD_DIGITS = 'Head Digits'
+
+const text = (s: string, style: Record<string, string | number>) => h('div', style, s)
+const clamp = (lines: number) => ({ lineClamp: lines, overflow: 'hidden' as const })
+
+/** Pixel-font text split into runs: digits apart from everything else ("Day 5" → ["Day ", "5"]). */
+export function digitRuns(s: string): { digits: boolean; text: string }[] {
+  return (s.match(/[0-9]+|[^0-9]+/g) ?? []).map((t) => ({ digits: /^[0-9]/.test(t), text: t }))
+}
+
+/**
+ * Text in Pixelify Sans whose digits are drawn in Figtree ("Head Digits", the
+ * same weight band as the web app), so a 5 never reads as an S. Without
+ * digits it is plain text(). With them the runs sit inline in one block, so
+ * the line still wraps; a line clamp becomes a max height (no ellipsis).
+ */
+function pixel(s: string, style: Record<string, string | number>): El {
+  const runs = digitRuns(s)
+  if (!runs.some((r) => r.digits)) return text(s, style)
+  const { lineClamp, ...rest } = style
+  const lines = typeof lineClamp === 'number' ? lineClamp : 0
+  const lh = typeof style.lineHeight === 'number' ? style.lineHeight : 1.2
+  const fs = typeof style.fontSize === 'number' ? style.fontSize : 0
+  const box: Record<string, string | number> = lines && fs ? { overflow: 'hidden', maxHeight: Math.ceil(lines * lh * fs) } : {}
+  const kids = runs.map((r) => (r.digits ? { type: 'span', props: { style: { fontFamily: HEAD_DIGITS }, children: r.text } } : r.text))
+  return { type: 'div', props: { style: { ...rest, ...box, display: 'block' }, children: kids } }
+}
+
+function bubble(s: string, scale: number, left: number, top: number, maxWidth: number): El | null {
+  if (!s.trim()) return null
+  return pixel(s, {
+    position: 'absolute', left, top, maxWidth,
+    background: C.cream, color: C.dark, border: `${scale}px solid ${C.dark}`, borderRadius: scale * 2,
+    padding: `${scale * 2}px ${scale * 4}px`, fontFamily: PIXEL, fontWeight: 500, fontSize: scale * 7.5, lineHeight: 1.2,
+  })
+}
+
+const wordmark = (size: number) => pixel(BRAND, { fontFamily: PIXEL, fontWeight: 700, fontSize: size, color: C.gold, lineHeight: 1 })
+
+/** The studio scene with the owner and their catchphrase, at studio scale `s`. */
+function scene(v: CardView | StudioView, s: number, border = 0) {
+  return studio(
+    v.room, v.slots, v.sprite, s,
+    { borderRadius: s * 2, overflow: 'hidden', ...(border ? { border: `${border}px solid ${C.gold}` } : {}) },
+    bubble(v.bubble, s, 112 * s, 30 * s, (STUDIO_W - 118) * s),
+  )
+}
+
+// ---------- dance card (S8) ----------
+
+function card(v: CardView, size: Size): El {
+  if (size === 'link') {
+    return h('div', { width: 1200, height: 630, padding: 24, background: C.ink, fontFamily: BODY, color: C.cream },
+      h('div', { flexGrow: 1, gap: 28, padding: 24, background: C.panel, border: `6px solid ${C.gold}`, borderRadius: 16 },
+        scene(v, 3),
+        h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, justifyContent: 'space-between' },
+          wordmark(28),
+          h('div', { flexDirection: 'column', gap: 8 },
+            pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 54, lineHeight: 1.05, ...clamp(2) }),
+            text(v.meta, { fontSize: 24, color: C.muted, ...clamp(2) }),
+          ),
+          h('div', { flexDirection: 'column', gap: 6 },
+            text(v.cta, { fontSize: 26, fontWeight: 700, color: C.gold }),
+            text(shortUrl(v.url), { fontSize: 20, color: C.muted }),
+          ),
+          qr(v.url, 190),
+        ),
+      ),
+    )
+  }
+  return h('div', { width: 1080, height: 1920, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 64, background: C.ink, fontFamily: BODY, color: C.cream },
+    wordmark(96),
+    h('div', { width: 1024, flexDirection: 'column', gap: 40, padding: 24, background: C.panel, border: `8px solid ${C.gold}`, borderRadius: 20 },
+      scene(v, 4),
+      h('div', { flexDirection: 'column', gap: 14, padding: '0 8px' },
+        pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 104, lineHeight: 1, ...clamp(2) }),
+        text(v.meta, { fontSize: 42, color: C.muted, ...clamp(2) }),
+      ),
+      h('div', { gap: 32, alignItems: 'center', padding: '0 8px 8px' },
+        h('div', { flexDirection: 'column', gap: 14, flexGrow: 1, flexBasis: 0, minWidth: 0 },
+          text(v.cta, { fontSize: 48, fontWeight: 700, color: C.gold }),
+          text(shortUrl(v.url), { fontSize: 36, color: C.muted }),
+        ),
+        qr(v.url, 360),
+      ),
+    ),
+    text('Scan to add me, and make your own dancer', { fontSize: 40, color: C.muted }),
+  )
+}
+
+// ---------- studio ----------
+
+function studioPic(v: StudioView, size: Size): El {
+  if (size === 'link') {
+    return h('div', { width: 1200, height: 630, padding: 15, gap: 18, background: C.ink, fontFamily: BODY, color: C.cream },
+      scene(v, 4),
+      h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, justifyContent: 'space-between', paddingTop: 6 },
+        wordmark(26),
+        h('div', { flexDirection: 'column', gap: 8 },
+          pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 34, lineHeight: 1.05, ...clamp(4) }),
+          text(v.meta, { fontSize: 20, color: C.muted, ...clamp(3) }),
+        ),
+        h('div', { flexDirection: 'column', gap: 8 },
+          text('Come visit', { fontSize: 22, fontWeight: 700, color: C.gold }),
+          qr(v.url, 190),
+        ),
+      ),
+    )
+  }
+  return h('div', { width: 1080, height: 1920, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 48, background: C.ink, fontFamily: BODY, color: C.cream },
+    wordmark(72),
+    h('div', { flexDirection: 'column', alignItems: 'center', gap: 12, maxWidth: 960 },
+      pixel(v.name, { fontFamily: PIXEL, fontWeight: 700, fontSize: 84, lineHeight: 1.05, textAlign: 'center', ...clamp(2) }),
+      text(v.meta, { fontSize: 38, color: C.muted }),
+    ),
+    scene(v, 4, 8),
+    h('div', { gap: 36, alignItems: 'center', width: 960 },
+      qr(v.url, 300),
+      h('div', { flexDirection: 'column', gap: 12, flexGrow: 1, flexBasis: 0, minWidth: 0 },
+        text(`Come visit on ${BRAND}`, { fontSize: 46, fontWeight: 700, color: C.gold }),
+        text(shortUrl(v.url), { fontSize: 34, color: C.muted }),
+      ),
+    ),
+  )
+}
+
+// ---------- share board (S24) ----------
+
+function podium(v: BoardView, k: number) {
+  // Second, first, third, as on the canvas. Bar heights keep the canvas's 50 : 72 : 36.
+  const spots = [
+    { i: 1, bar: 50, bg: C.muted, fg: C.dark },
+    { i: 0, bar: 72, bg: C.gold, fg: C.goldInk },
+    { i: 2, bar: 36, bg: C.coral, fg: C.goldInk },
+  ].filter((p) => v.rows[p.i])
+  return h('div', { alignItems: 'flex-end', justifyContent: 'center', gap: 6 * k },
+    ...spots.map((p) => {
+      const r = v.rows[p.i]
+      return h('div', { flexDirection: 'column', alignItems: 'center', width: 74 * k },
+        sprite(r.sprite, Math.round(1.4 * k), {}, p.i === 0 ? 'dance' : 'stand'),
+        h('div', { width: '100%', height: p.bar * k, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: p.bg, color: p.fg, fontSize: 12 * k, padding: `0 ${2 * k}px` },
+          text(r.name, { fontWeight: 700, maxWidth: '100%', ...clamp(1) }),
+          text(`${r.days} ${r.days === 1 ? 'day' : 'days'}`, {}),
+        ),
+      )
+    }),
+  )
+}
+
+function rest(v: BoardView, fontSize: number, gap: number) {
+  if (v.rows.length === 0) return text('The board fills up as people train. One minute counts!', { fontSize, color: C.cream })
+  return h('div', { flexDirection: 'column', gap, fontSize },
+    ...v.rows.slice(3).map((r, i) => text(`${i + 4} · ${r.name} · ${r.days} ${r.days === 1 ? 'day' : 'days'}`, { ...clamp(1) })),
+  )
+}
+
+function join(v: BoardView, qrPx: number, fontSize: number) {
+  return h('div', { alignItems: 'center', gap: fontSize * 0.8 },
+    qr(v.url, qrPx),
+    h('div', { flexDirection: 'column', fontSize, lineHeight: 1.35 },
+      text(v.join, {}),
+      text(shortUrl(v.url), { fontWeight: 700, color: C.gold }),
+    ),
+  )
+}
+
+function board(v: BoardView, size: Size): El {
+  const kicker = (fs: number) => pixel(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
+  const headline = (fs: number) => pixel(v.headline, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05 })
+  if (size === 'link') {
+    return h('div', { width: 1200, height: 630, padding: 20, background: C.ink, fontFamily: BODY, color: C.cream },
+      h('div', { flexGrow: 1, gap: 40, padding: '26px 32px', background: C.plum, border: `6px solid ${C.gold}`, borderRadius: 16 },
+        h('div', { flexDirection: 'column', width: 560, gap: 14 },
+          kicker(24),
+          headline(44),
+          h('div', { flexGrow: 1 }),
+          podium(v, 2.4),
+        ),
+        h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, gap: 16, paddingTop: 8 },
+          rest(v, 24, 8),
+          h('div', { flexGrow: 1 }),
+          join(v, 150, 24),
+        ),
+      ),
+    )
+  }
+  return h('div', { width: 1080, height: 1920, alignItems: 'center', justifyContent: 'center', background: C.ink, fontFamily: BODY, color: C.cream },
+    h('div', { width: 1000, height: 1840, flexDirection: 'column', gap: 40, padding: '64px 56px', background: C.plum, border: `10px solid ${C.gold}`, borderRadius: 36 },
+      kicker(50),
+      headline(80),
+      podium(v, 3.6),
+      rest(v, 42, 14),
+      h('div', { flexGrow: 1 }),
+      join(v, 230, 44),
+    ),
+  )
+}
+
+export function layout(v: View, size: Size): El {
+  if (v.kind === 'card') return card(v, size)
+  if (v.kind === 'studio') return studioPic(v, size)
+  return board(v, size)
+}

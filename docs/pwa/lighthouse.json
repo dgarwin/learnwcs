@@ -1,0 +1,51 @@
+{
+  "tool": "lighthouse 11.7.1 (the last release with the PWA/installability audits; 12+ removed them)",
+  "command": "CHROME_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npx lighthouse@11 http://localhost:4290/ --only-categories=pwa --output=json --chrome-flags=\"--headless=new --no-sandbox\"",
+  "target": "npm run build, then vite preview of apps/web/dist",
+  "fetchTime": "2026-12-14T14:28:46.015Z",
+  "url": "http://localhost:4290/",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "pwaCategoryScore": 1,
+  "installable": true,
+  "manifestChecks": {
+    "failures": [],
+    "isParseFailure": false,
+    "hasStartUrl": true,
+    "hasIconsAtLeast144px": true,
+    "hasIconsAtLeast512px": true,
+    "fetchesIcon": true,
+    "hasPWADisplayValue": true,
+    "hasBackgroundColor": true,
+    "hasThemeColor": true,
+    "hasShortName": true,
+    "shortNameLength": true,
+    "hasName": true,
+    "hasMaskableIcon": true
+  },
+  "audits": {
+    "installable-manifest": {
+      "score": 1,
+      "title": "Web app manifest and service worker meet the installability requirements"
+    },
+    "splash-screen": {
+      "score": 1,
+      "title": "Configured for a custom splash screen"
+    },
+    "themed-omnibox": {
+      "score": 1,
+      "title": "Sets a theme color for the address bar."
+    },
+    "maskable-icon": {
+      "score": 1,
+      "title": "Manifest has a maskable icon"
+    },
+    "content-width": {
+      "score": 1,
+      "title": "Content is sized correctly for the viewport"
+    },
+    "viewport": {
+      "score": 1,
+      "title": "Has a `<meta name=\"viewport\">` tag with `width` or `initial-scale`"
+    }
+  }
+}

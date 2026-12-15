@@ -2,26 +2,197 @@
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: five parts (Dance Fundamentals, Partner Dance Fundamentals, Our First Patterns, West Coast Swing Footwork, Using Your Arms), built on the same seven lesson stages. Parts 1 and 2 split the first set of stages in two: on your own, then with a partner. The partner games are done on the floor, not on the screen.
 
-## Run it
+## Web app
+
+The new app (see `PLAN.md` and `TECH_DESIGN.md`) lives in `apps/web`: React 19, Vite, react-router and TanStack Query, in an npm-workspaces monorepo with `packages/shared` (contracts) and `services/api`.
 
 ```bash
-npm install
-npm run dev
+npm ci
+npm run dev          # Vite dev server for apps/web (http://localhost:5173)
+npm run lint         # oxlint, warnings fail
+npm run typecheck    # tsc in every workspace, plus e2e/
+npm test             # vitest: shared, api and web (router and tab bar tests run in happy-dom)
+npm run build        # apps/web/dist
+npm run size         # gzipped first-load JS from dist/index.html; fails over 250 kB
+npm run e2e          # Playwright: builds, serves with vite preview, visits every route at 390×844
 ```
 
-`npm run dev` opens `app.html`. `npm run build` makes one self-contained HTML file (see Deploy).
+- **Data.** Screens use the hooks in `apps/web/src/data/hooks.ts`, which wrap the `DataClient` with TanStack Query. `VITE_DATA=fake|firestore` picks the client: the in-memory fake (the seed world from `packages/shared`, the default) or the Firestore client (see Back end below).
+- **Layout.** `src/app/` has the routes (every route in `TECH_DESIGN.md` section 5), layouts, tab bar and error pages; `src/features/<area>/` has one screen per route; design tokens are in `src/styles/tokens.css`. Fonts (Pixelify Sans, Figtree) are self-hosted from `@fontsource`.
+- **E2E.** `npm run e2e` checks that each route returns 200 and renders its `screen-*` test id with zero console errors and 44×44 tap targets, and saves a screenshot to `e2e/screenshots/` (gitignored). It needs Chromium for `@playwright/test` 1.63.0 (`npx playwright install chromium` once, if your machine doesn't have it).
+- **CI.** `.github/workflows/ci.yml` runs all of the above on every push and pull request.
 
-## Deploy
+## Back end
 
-The site is at https://dgarwin.github.io/learnwcs/.
+`services/api` (Hono + firebase-admin on Cloud Run), `firebase/firestore.rules` and the Firestore client in `apps/web/src/data/firestore.ts`. Local work uses the Firebase Emulator Suite (Auth on 9099, Firestore on 8085, project `demo-8bitwcs`, which never touches a live project). It needs Java 21+; `firebase-tools` is a dev dependency.
 
-`npm run build` inlines the whole app into one HTML file and copies it to `./index.html` at the repository root. **That file is committed**, so GitHub Pages works when it serves the branch root directly ("Deploy from a branch"). Rebuild and commit `index.html` whenever the source changes.
+```bash
+npm run emulators      # Auth + Firestore emulators (leave running)
+npm run seed           # load the SEED world, its Auth users and the starter drills into them
+npm run test:rules     # security rules tests (needs the emulator running)
+npm run test:api       # api tests with coverage (needs the emulators; fails under 80% lines)
+npm run test:emulator  # starts the emulators, runs test:rules, test:api and seed, stops them
+```
 
-`.github/workflows/pages.yml` publishes the same file if Pages is set to "GitHub Actions" instead. Either setting serves the same page.
+Plain `npm test` needs no emulator: the emulator suites (`*.emu.test.ts`) skip themselves when `FIRESTORE_EMULATOR_HOST` is unset.
 
-The page you edit is `app.html`; `index.html` is generated.
+- **API.** Every route but `/healthz` and `GET /u/:handle` needs a Firebase ID token (`Authorization: Bearer`). Errors always have the shared `ApiError` shape. Bodies are checked with the shared zod schemas (400 `bad_request` with `details`). A per-uid token bucket (per IP on public routes) answers 429 `rate_limited`. Each request writes one JSON log line with Cloud Logging's `severity` and `httpRequest` fields. `createApp({ db, auth, unfurl, rateLimit, log, now })` takes its dependencies, so tests run it against the emulator; in production they default to firebase-admin with Application Default Credentials.
+- **Built:** `GET /u/:handle` (public fields only), `POST /handles/claim` (a transaction on `handles/{handle}`; changing handle frees the old one), `POST /friends` (one `friendships/{a_b}` per pair, idempotent; `code` is the handle in any case, with or without `@`, or a `/u/` link; blocked pairs get 403), `POST /places`, `POST /reports` (with `block`, also blocks and ends the friendship), `POST /push/register` (deduped, newest 10) and `POST /unfurl` (WS-INT). `/checkins`, `/nearby` and `/pokes` are WS-SOCIAL's (see Social below).
+- **Rules** (`firebase/firestore.rules`, tests in `firebase/test/`): signed-out callers get nothing. Owners write their profile (exact fields and types, catchphrase up to 40, the handle must be theirs in `handles/` and never changes), settings, library, drills and sessions, and their own items and circuits. Friends read each other's profiles, `friends` items and published circuits. Anyone signed in reads `public` items, events, leaderboards and public stats. Friendships, handles, stats, reminder state, leaderboards, days, places, check-ins, nearby, pokes, reports, blocks and the unfurl cache are written only by the api and jobs.
+- **Web client.** `VITE_DATA=firestore` loads `firestore.ts` (and Firebase) with a dynamic import, so the default build stays small. It reads Firestore directly, writes your own documents directly and sends cross-user writes to the api (`VITE_API_URL`, default `/api`) with your ID token. Firebase config comes from `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID` and `VITE_FIREBASE_STORAGE_BUCKET`; `VITE_USE_EMULATORS=1` points it at the local emulators instead. Seeded users sign in as `<handle>@example.test` with password `password`.
+- **Indexes** are in `firebase/firestore.indexes.json`, with TTL field overrides on `nearby.expiresAt` and `people.expiresAt` that match Terraform.
 
-## What is in it
+## PWA and push
+
+The app installs to the home screen and works offline. The code is in `apps/web/src/pwa/`; `vite-plugin-pwa` (injectManifest) builds `src/pwa/sw.ts` into `dist/sw.js` and writes `dist/manifest.webmanifest`.
+
+- **Manifest and icons.** "8 Bit WCS", standalone, `#0b0b0d`, with 192 and 512 px icons, a 512 px maskable icon and a 180 px apple-touch-icon. They are pixel art drawn by `node scripts/icons/make-icons.mjs` into `apps/web/public/icons/`. The PNGs are committed, so rerun the script only after changing the design.
+- **Offline.** The service worker precaches the app shell (JS, CSS, `index.html`, `offline.html`, icons). Every app route in `TECH_DESIGN.md` section 5 (listed in `src/pwa/navigation.ts`) is served from that shell, online or offline. Any other navigation goes to the network and falls back to the pixel `offline.html`. Fonts are cached at runtime (cache first) and images too (stale while revalidate).
+- **Updates.** `registerType: 'prompt'`. When a new worker is waiting, an "Update available" toast appears. Tapping it sends `SKIP_WAITING` and reloads into the new version. Open pages check for a new version every hour. The build id is in `<html data-build>` and `<meta name="build-id">`; it comes from `VITE_BUILD_ID`, else the git commit.
+- **Install card.** It captures `beforeinstallprompt` and, from the second visit on, shows a dismissible "Add to home screen" card on Home, Train and Ranks. It never appears in onboarding or on `/u/:handle`. On iOS Safari the card shows Share → "Add to Home Screen" instead. A dismissal is remembered in localStorage (`8bit.install.dismissed`).
+- **Push (FCM web).** The service worker shows data-only FCM messages (`{title, body, url, tag}`). On `notificationclick` it focuses or opens `url`, which must be same-origin; anything else falls back to `/`. `enablePush()` in `src/pwa/push.ts` runs only when the Reminders push toggle is switched on. It asks for Notification permission, gets an FCM token with `VITE_FIREBASE_VAPID_KEY` against the app's own service worker, and saves the token with `registerPush` through `useRegisterPush`. Firebase is loaded with `import()` (about 16 kB gz, outside the first-load budget).
+- **Config.** Push needs these at build time: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` and `VITE_FIREBASE_VAPID_KEY`. `VITE_FIREBASE_AUTH_DOMAIN` and `VITE_FIREBASE_STORAGE_BUCKET` are optional. They come from `terraform output web_app_config`. The VAPID key is in Firebase console → Project settings → Cloud Messaging → Web Push certificates. If any required value is missing, push is off: the toggle says so and no permission is asked. The deploy workflow's `npm run build -w apps/web` step still needs these passed in as repository variables.
+- **Tests.** Unit tests are `apps/web/test/pwa-*.test.ts(x)` (install logic, push flow with mocks, navigation allowlist, notification routing, the Reminders toggle). `e2e/pwa.spec.ts` covers the manifest and icon sizes, the SW controlling the page, offline reloads of `/` and `/ranks`, the offline page for unknown paths, and the update flow (it builds versions A and B into its own served dir). It also covers the install card and checks that no notification permission is requested on any route. The Lighthouse installability result is in `docs/pwa/lighthouse.json` (Lighthouse 11, the last release with those audits).
+
+### Device push test (once Firebase is applied) **[device]**
+
+Build and deploy with the `VITE_FIREBASE_*` variables set. Then, for each phone:
+
+**Android (Chrome)**
+1. Open https://8bitwcs.com, finish onboarding, and add it to the home screen (from the install card or Chrome's menu → Install app).
+2. Open the installed app → Reminders (`/settings/reminders`) → turn on **Push notifications** → Allow.
+3. Get the token. `POST /push/register` saved it to `users/{uid}/private/settings.pushTokens` in Firestore (the last entry); copy it from the Firebase console.
+4. Send a data-only test message (replace `TOKEN`; this uses your gcloud login):
+   ```bash
+   curl -X POST "https://fcm.googleapis.com/v1/projects/claude-code-484803/messages:send" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+     -d '{"message":{"token":"TOKEN","data":{"title":"Maya added a video","body":"Sugar push stretch","url":"/s/u_maya"}}}'
+   ```
+5. Pass if the notification appears with the 8 Bit WCS icon with the app closed, and again with it open in the background. Tapping it must open or focus the app on Maya's studio.
+
+**iPhone (iOS 16.4 or later)**
+1. In Safari, open https://8bitwcs.com → Share → **Add to Home Screen**, and open the app from the home screen. Push only works there; in a Safari tab the toggle explains this instead of asking.
+2. Reminders → turn on **Push notifications** → Allow.
+3. Send the same message as step 4 above with the iPhone's token (the newest entry in `pushTokens`).
+4. Pass if it appears on the lock screen and tapping it opens the app on `/s/u_maya`.
+
+Record what you saw (and screenshots) in the gate report.
+## Social: Find others, events, check-ins, nearby and pokes (WS-SOCIAL)
+
+Screens: `/find` (S12, Nearby / Tonight / New tabs), `/e/:eventId` (event page) and `/e/code/:code` (S14, a poster QR adds the place). Code in `apps/web/src/features/social/`; api routes in `services/api/src/routes/{checkins,nearby,pokes}.ts` with helpers in `services/api/src/social/`.
+
+- **`POST /checkins` {eventId, status, lat?, lng?}.** "here" needs the coordinates within 300 m of the venue (haversine) and the time inside the event's hours: its `schedule` RRULE (`FREQ=WEEKLY;BYDAY=…` or `FREQ=DAILY`), `startTime` to `endTime` in its `tz` (an end before the start runs past midnight), with an hour's grace each side. Otherwise 400 with `details.reason` = `location_needed`, `outside_hours` or `outside_geofence`. "home" is always allowed. Stored at `checkins/{eventId}_{localDay}/people/{uid}` with `expiresAt` (the end + 2 h) as a Firestore **Timestamp**; the response has it as an ISO string.
+- **`POST /nearby` {lat, lng, on} and `GET /nearby`.** On stores `nearby/{uid}` = `{geohash6, eventId?, expiresAt}` (now + 3 h, a Timestamp). The coordinates become the 6-character cell in memory and are never stored or logged. `eventId` is set when you're checked in "here" at an event tonight. GET lists people sharing in your cell or the 8 around it (`where: here/close`), or at the same event (`where: event`), with `isFriend`, only while both documents exist and haven't expired (checked in code: TTL deletion is lazy), never for blocked pairs. on:false deletes the document.
+- **`POST /pokes` {to, eventId?}.** Friends only (403). One per friend per local day of the sender (their reminder timezone, else UTC): the document is `pokes/{from}_{to}_{day}`, created once, so a second is 429 `rate_limited`. The push ("Maya poked you from Bop Night") is sent **straight from the api** through `firebase-admin/messaging` (`sendEachForMulticast`, data-only, as `src/pwa/sw.ts` expects); dead tokens are removed from the friend's `pushTokens`. Tests inject the sender: `createApp({ push })`.
+- **Privacy.** The location is requested only when you tap the "Share my studio nearby" switch or "I'm here", once per tap, never watched. The card says what's kept: an area about 1 km wide, for 3 hours, then it turns off by itself (with a countdown).
+- **Rules** (`// ---- WS-SOCIAL ----` block): you and your friends can `get` your check-in for a night (the event page's "who's here tonight"); nobody can list a night or read `nearby`.
+- **Data.** The Firestore and fake clients add `eventNight(eventId)` (my check-in and my friends' tonight), used through `features/social/data.ts`; the fake follows the same geofence, hours, neighbours, expiry, block and poke rules (both use `eventTime` and `geo` from `packages/shared`, tested in `packages/shared/test/eventTime.test.ts`).
+- **Tests.** `services/api/test/social.emu.test.ts` (check-ins, nearby on a fake clock, blocks, pokes with pruning, and a walk of the whole database for `lat`/`lng` fields). `e2e/social.spec.ts`: axe, tap targets and console on the fake client; then two browser contexts against the real api and emulators (`e2e/social/stack.ts` starts emulators on their own ports unless `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST` are set, builds the app with `VITE_DATA=firestore` and serves it with the api, whose clock the test moves). `PW_PORT` sets the preview port; the stack picks free ports for itself unless `PW_SOCIAL_PORT` pins them. It needs Java for the emulators. Screenshots are in `docs/screens/social/`.
+
+## Media
+
+Items are links, not uploads (YouTube, Spotify, Apple Music, Instagram, any page).
+
+- **`POST /unfurl`** (`services/api/src/unfurl/`) turns a link into the shared `UnfurlResult`: oEmbed for YouTube (videos and shorts, embedded from `youtube-nocookie.com`) and Spotify (track, album, playlist, episode), Open Graph for Apple Music, Instagram (link out only, "Instagram post" when the page is behind a login wall) and any other page (`og:title`, then `<title>`, then the hostname). Results are cached in `unfurlCache/{sha256(url)}` for 7 days, keyed after stripping `utm_*`, `si`, `fbclid` and similar.
+- **SSRF guard.** Every outbound fetch is http(s) on port 80/443 only, refuses localhost, private, link-local, CGNAT, IPv6 loopback/ULA/link-local and IPv4-mapped addresses in any encoding, resolves DNS and checks every address, follows at most 5 redirects by hand (re-checking each hop), caps bodies at 2 MB and times out after 5 s. In production the socket's own DNS lookup is pinned to vetted addresses (`createPinnedFetch`), so DNS rebinding can't slip through.
+- **Player.** `apps/web/src/media/`: `<MediaPlayer item />` (sandboxed, lazy iframes for YouTube, Spotify and Apple Music; a link-out card for Instagram; text for notes and drills) and `<PracticeTrack bpm />` (the synthesised groove at 80–120 BPM). `/dev/media` shows one of each.
+- **Tests.** `services/api/test/unfurl/` runs on recorded fixtures with a mock fetch and DNS, no network. `e2e/media.spec.ts` intercepts the embed hosts with `page.route` and serves a stub page, so it passes with the network blocked.
+
+## Share images and link previews (og)
+
+`services/og` (Hono on Cloud Run, satori + resvg) draws the share pictures and serves the link-preview pages. It reads Firestore with firebase-admin; `createApp({ store, shell, origin, log })` takes its dependencies, so tests run it on the in-memory SEED world (`memoryStore`) or the emulator (`firestoreStore`).
+
+- **Pictures.** `GET /img/card/:handle.png` (the dance card, S8: sprite in their studio, catchphrase, name, role and scene, a QR code of `https://8bitwcs.com/u/:handle`, the wordmark), `/img/studio/:uid.png`, `/img/board/:scope.png` (S24, top 10 by training days: `global`, `scene:dc`, or `friends-<uid>`, which is computed from friendships and `public/stats` like the client's friends board) and `/img/event/:eventId.png`, plus a generic `/img/brand.png`. `?size=link` (1200×630, default) or `?size=story` (1080×1920). The pixel art comes from the app's own `apps/web/src/pixel/` modules (`spriteSvgString`, `studioSvgString`), imported by relative path. Fonts are the local `@fontsource` WOFFs of Pixelify Sans and Figtree; nothing is fetched at runtime. QR codes are the `qrcode` matrix drawn as rects.
+- **Caching.** Pictures send `Cache-Control: public, max-age=3600, s-maxage=86400` and an `ETag` that hashes everything the picture is drawn from (plus a layout version). `If-None-Match` gives 304 without rendering. Rendered PNGs sit in an in-memory LRU (64) keyed by that hash, and concurrent requests share one render. Each render logs its time (`renderMs`); a warm card takes about 50–150 ms here.
+- **Link pages.** `GET /u/:handle` and `/e/:eventId` (also under `/og/`) answer the app's own `index.html` with `og:title`, `og:description`, `og:image` (absolute, the 1200×630 PNG, with `&v=<hash>` so unfurlers see a new URL when the card changes), `og:url` and `twitter:card=summary_large_image`, all HTML-escaped. So unfurlers get real tags and people land in the app on the same URL. The shell is fetched from Hosting (`SHELL_URL`, default `PUBLIC_ORIGIN/`; Hosting serves `/` as a static file, so this never loops back) and kept for a minute. An unknown handle or event is 404 with generic tags, and still boots the app. Any other path under `/u/`, `/e/` or `/og/` (e.g. `/e/code/…`) gets the shell with generic tags. If Firestore fails, the page still boots the app with generic tags. Pages are `public, max-age=0, s-maxage=300`, because the shell names hashed assets that a deploy replaces.
+- **Hosting rewrites** (`firebase.json`): `/api/**` → api; `/og/**`, `/img/**`, `/u/**` and `/e/**` → og; everything else → `index.html`. This means a first visit to a `/u/` link goes through Cloud Run (consider min instances 1 for og if cold starts show up in J1). Returning users are served `/u/` and `/e/` from the service worker's cached shell.
+- **Env.** `PUBLIC_ORIGIN` (default `https://8bitwcs.com`) for og:url, og:image and the QR codes; `SHELL_URL` to fetch the shell from somewhere else.
+- **Build.** `npm run bundle -w services/og` writes `dist/server.js`, `dist/fonts/` and `dist/package.json`. firebase-admin (its gRPC code reads files next to itself) and the native `@resvg/resvg-js` stay external; the image installs them from `dist/package.json` (pinned to the lockfile versions).
+- **Client.** `apps/web/src/share/`: URL builders (`cardImageUrl`, `studioImageUrl`, `boardImageUrl`, `eventImageUrl`, `profileLink`, `eventLink`) and `shareCard(handle)`, `shareStudio(uid, handle)`, `shareBoard(scope, { uid, handle })`. They fetch the story PNG and call `navigator.share({ files, url })`, falling back to sharing the link, then to downloading. Call `prefetchCard(handle)` (or `prefetchStudio`/`prefetchBoard`) when the screen mounts: Safari only allows the share sheet right after a tap, so the PNG must already be fetched. `VITE_PUBLIC_ORIGIN` sets the link origin.
+- **Tests.** `services/og/test/*.test.ts` (in `npm test`), `og.emu.test.ts` over real HTTP against the seeded emulator (`npm run test:og`, run by `npm run test:emulator` after the seed), `apps/web/test/share.test.ts`, and `e2e/og.spec.ts` (an og page boots the app with zero console errors). `node services/og/scripts/samples.ts` redraws the samples in `docs/screens/og/`.
+
+### Link preview check (after deploy) **[device]**
+
+1. Deploy og and Hosting. Check `curl -s https://8bitwcs.com/u/maya | grep 'og:'` shows the tags, and that the `og:image` URL opens a 1200×630 card. Optionally paste the link into the Facebook Sharing Debugger (developers.facebook.com/tools/debug), which also refreshes WhatsApp's cache.
+2. **iMessage:** on an iPhone, send `https://8bitwcs.com/u/<your handle>` to yourself (or a friend) in Messages. Pass if the bubble shows the card picture and the title "<Name> (@handle) on 8 Bit WCS". Tap it: Safari must open the app on the landing page.
+3. **WhatsApp:** paste the same link into a chat and wait for the preview before sending. Pass if the card picture, title and description show. Tap: the app opens.
+4. Repeat with an event link, `https://8bitwcs.com/e/ev_bop`.
+5. Change your catchphrase, then share the link again: the preview shows the new card (the `v=` hash changes). iMessage caches previews per link for a while; if it doesn't update, test in a new chat.
+6. Record what you saw, with screenshots, in the gate report.
+## Studios and content (WS-STUDIO)
+
+Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `DataClient`.
+
+- **Studio, `/s/:uid`** (`apps/web/src/features/studio/`): the owner's pixel room (`<Studio>`) with their sprite and their catchphrase in a speech bubble. Each slot (TV, record player, notebook, mat) shows the newest item of that kind marked "Show in my studio" (playlists share the record player) and opens it at `/c/:itemId`. Below the room is everything of theirs you can see, newest first, and their published circuits, each with a Save toggle. On your own studio, **Edit** changes the room (den, loft, garage, rooftop), the catchphrase (up to 40), the look (the character maker's palettes and long hair) and which items stand in the room. It saves through `saveMe` and `saveItem`.
+- **Event studio**: `/e/:eventId` embeds `<EventStudio>` (the event's mascot in the loft, plus its items and circuits). WS-SOCIAL owns the rest of that page.
+- **Content view, `/c/:itemId`** (`features/content/`, lazy-loaded): `<MediaPlayer>`, the title, type and length, the owner chip, the owner's comment and tags. It also has **Save to my library**, a toggle. For a drill, the button reads "Save to library and smart drills", because saving a drill is what puts it in your smart drills. **Share** uses `navigator.share` and falls back to copying the link. Owners get **Edit** and **Remove**; everyone else gets **Report** (`POST /reports`).
+- **Add content, `/library/add`** (`features/library/AddContent.tsx`, lazy-loaded; `?edit=<id>` edits your own item). It has a type picker, then a link field: a pasted link is unfurled straight away, a typed one when the field loses focus. The preview card prefills the title, type, provider, thumbnail and length, but never overwrites what you set yourself. Then come your words, a drill's length in seconds, tag chips (up to 10; lowercase, no `#`), "Show it in my studio" and who can see it. `addContentForm.ts` validates with the shared `ItemDoc` schema and adds what each type needs: a link for videos, songs and playlists, words for a note, and 5 s to 1 h for a drill.
+- **Data.** Both clients list items and circuits newest first. `deleteItem` also removes your own library entry. `saveToLibrary` only takes what you can see. The rules check that too: the `WS-STUDIO` block in `firebase/firestore.rules` lets a library entry point only at an existing item or circuit the read rules would show you, and removing an entry is always allowed.
+- **Tests.**
+  - Unit tests: `apps/web/test/studio-add-content.test.ts` covers validation, the unfurl prefill, tags, slots and share. `studio-screens.test.tsx` covers the three screens over the fake client.
+  - Rules: `firebase/test/studio.rules.test.ts`.
+  - Emulator: `services/api/test/studio.emu.test.ts`. A friend reads and saves a friends-only item; a non-friend can't.
+  - E2E: `e2e/studio.spec.ts`, with axe, tap targets and zero console errors. Screenshots go to `docs/screens/studio/`. Run it on your own port with `PW_PORT=4391 npx playwright test e2e/studio.spec.ts`.
+## Gentle reminders (WS-REMIND)
+
+- **Settings (S25, `/settings/reminders`):** push on or off (the only place the app asks for notification permission), the days, the time and the time zone (the phone's by default, one tap to switch back to it). Email and text are shown as coming later. Every change saves straight to `users/{uid}/private/settings` through `saveSettings` (a transaction, so a push token saved by the api at the same moment is kept).
+- **The job** (`services/jobs`, `@8bit/jobs`, Cloud Functions 2nd gen): `remindersRun` is a private HTTP function that Cloud Scheduler calls every 15 minutes (`reminders-every-15m` in `infra/modules/scheduler`, created paused). It pages through `reminderState` documents whose `nextAt` has passed, 500 at a time, and for each person:
+  - push off, no days or no device: parks the schedule until push is turned on or the app is opened;
+  - not their day or time yet (in their time zone): moves `nextAt` to the next chosen day and time;
+  - nothing new in their world since the last open or reminder: sends nothing and leaves the backoff alone;
+  - otherwise claims the send (a compare-and-set write, so overlapping runs never double-send), sends one push about the newest thing (a poke, then a friend's new item or circuit, then one of their places on tonight), prunes dead tokens, and doubles the gap (1, 2, 4, 8, 16 days, then stop). Days are counted in their local days, so sends land on days 1, 3, 7, 15 and 31 at their chosen time.
+- **App opens:** on open and on returning to the foreground, at most once an hour, the app writes `users/{uid}/private/presence {openedAt: server time}` (`apps/web/src/app/opened.ts`, Firestore builds only). The rules allow only the server time, at most every 50 minutes. The `remindersOnPresence` trigger resets the schedule; `remindersOnSettings` does the same when push is turned on or the days, time or zone change, and parks it when push is turned off. `reminderState` stays jobs-only.
+- **Tests:** `npm test` runs the pure job with a fake clock (the 60-day schedule, app opens, days/time/zones with DST, push off, nothing new, double runs, token pruning) and the copy test. `npm run test:jobs` (inside `npm run test:emulator`) runs the job against the Firestore emulator, plus a load run of 1,000 people; `REMIND_LOAD_N=10000 npm run test:jobs` runs the full 10,000.
+- **Deploy:** `npm run bundle -w services/jobs` writes `services/jobs/dist`, then `firebase deploy --config firebase.json --only functions:jobs`. Unpause the scheduler job with `reminders_paused = false`.
+
+## Training (WS-TRAIN: S15–S19, S21)
+
+- **Train** (`/train`, S15): pick 1, 5, 10 or 20 minutes, then smart drills (the SM-2 due queue from `packages/shared/src/sm2.ts`, trimmed to the budget, never empty), a circuit, or "Log practice I already did". All suggestions; nothing is due or missed.
+- **Player** (`/train/play`, S16–S18, lazy-loaded): `?mode=smart&min=5`, `?circuit=<id>`, `?item=<id>` or `?mode=log&min=5`. A timer per step, the content card (or `MediaPlayer` for media), `PracticeTrack`, and the BOOM/TICK badge. The badge reads the beat every animation frame from the groove engine's audio clock while music plays, and from the page clock otherwise, so it keeps time when audio is blocked (`features/training/beat.ts`). Smart drills are rated Hard / Just right / Easy (SM-2 qualities 3/4/5) with "Back in …" hints from SM-2 itself. Logging uses the same screen and saves the same kind of session.
+- **Session done** (S18): days trained and minutes in the last 7 days, nothing else. The session goes to `users/{uid}/sessions/{id}` (`SessionDoc`); the client never writes `days/` or `stats` (WS-RANKS jobs do), it just shows the same sum straight away.
+- **Library** (`/library`, S19): type chips, tag chips (yours and the owner's), search over titles, tags and owners, and editing your own tags.
+- **Circuit builder** (`/circuits/new`, S21): add steps from your library, reorder, ±15 s per step; the total is always the sum. Publish to your studio; "Add to smart drills" puts the circuit's drills in your library so they join the queue.
+- **Seed:** `scripts/seed/starter.ts` turns the curriculum into starter drills and published starter circuits (one per part, plus the whole curriculum).
+- **Tests:** `packages/shared/test/sm2-gate2.test.ts` (10,000 histories; queue on a fake clock), `apps/web/test/train-*.test.ts(x)` (the badge against a fake AudioContext over 60 s, plans, filters, screens), and `e2e/train.spec.ts` (fake client, plus the emulators on free ports, or `PW_TRAIN_STACK_PORT` to pin them). Screenshots: `docs/screens/train/`.
+
+## Ranks and progress (WS-RANKS: S22, S23, S24)
+
+Progress is training **days and minutes** only. A day counts from 60 seconds, and credit caps at 20 minutes a day (`packages/shared/src/scoring.ts`).
+
+- **Day credit** (`services/jobs/src/ranks/`): `ranksOnSession` fires on any write to `users/{uid}/sessions/{id}`. It takes the local day of the session's start in the session's `tz`, falling back to the reminders zone in `private/settings`, then UTC. For the day before and after the write, it re-sums every session on that local day into `days/{yyyy-mm-dd}` (`seconds` capped, `rawSeconds` uncapped), then recomputes `public/stats` (`days28`, `minutes28`), all in one transaction. It never adds to a running total, so retries, edits and deletes all converge on the same documents. A day with no sessions left is deleted.
+- **Boards:** `ranksRun` is a private HTTP function for Cloud Scheduler to call hourly. Each run:
+  1. Heals days a trigger missed by comparing recent sessions (a collection-group query on `sessions.startedAt`; the index override is in `firestore.indexes.json`) with their day documents.
+  2. Refreshes stats whose 4-week window has moved to a new local day.
+  3. Writes `leaderboards/global` and `leaderboards/scene:<homeScene>`: the top 100, ordered by days, then minutes, then name A to Z. Only people who trained in the window are listed. Scene boards that have no one left are written empty.
+- **Friends board:** computed on the client (`leaderboard('friends')` in `fake.ts` and `firestore.ts`). It shows you and your friends from their `public/stats`; friends whose stats are zero are shown as "warming up".
+- **Screens** (`apps/web/src/features/ranks/`):
+  - **S22 `/ranks`:** Friends, your home scene (DC), Global and Me, with a podium and the list. Friends with nothing logged yet are under "Warming up", without a number. If you're not on a big board, a "You" line shows your own numbers. Nobody is ever called last.
+  - **S23 `/ranks/me`:** days and minutes over 4 weeks, minutes this week, a Monday-to-Sunday calendar of the last four weeks and the minutes in each week. The mockup's "moves learned" and "social dance" are left out (product rule).
+  - **S24 `/share/board?board=friends|scene|global`:** shows the og service's story picture, fetched ahead with `prefetchBoard`. "Story" opens `navigator.share` with the PNG file and copies the link if the browser can't share. "Save image" downloads the picture, and "More…" shares just the link. If the picture can't load, the board is drawn in the page instead.
+- **Tests:**
+  - `services/jobs/test/ranks.test.ts`: scoring on fixture data, giving exact `days28`/`minutes28` and board order with ties by name, plus 23:59 in three zones.
+  - `services/jobs/test/ranks.emu.test.ts` (under `npm run test:emulator`): the trigger on 1-minute, 59-second and over-20-minute days, 23:59 local in New York, Tokyo and Auckland, retries, edits and deletes. Also the fixture board job, a session logged then one `ranksRun` updating the boards (including one whose trigger never ran), scene boards holding only that scene, and old days leaving the window.
+  - `apps/web/test/ranks.test.tsx`: the friends and DC boards on the fake client, the calendar, the share fallbacks and the screens.
+  - `e2e/ranks.spec.ts`: the three screens with axe, 44 px tap targets and no console errors. Screenshots are in `docs/screens/ranks/`.
+- **Deploy:** `firebase deploy --only functions:jobs` ships `ranksOnSession` and `ranksRun`. A Cloud Scheduler job named `ranks-hourly` (`0 * * * *`, POST `https://us-east4-<project>.cloudfunctions.net/ranksRun`) has to be added to `infra/modules/scheduler`, in the same way as `reminders-every-15m`.
+
+## Onboarding, dance card and scan (WS-ONBOARD: S1–S8, S13)
+
+- **Landing `/u/:handle` (S1)** shows the inviter's real sprite in their room, their catchphrase and what's in their studio. "Make my dancer" starts onboarding and remembers the inviter (and `?via=qr` from a scan). A signed-in visitor gets "Add <name> to your world" instead.
+- **Onboarding `/start/*`** (`apps/web/src/features/onboarding/`): character (S2) → catchphrase (S3, skippable) → starter studio with one shared item (S4, skippable) → save (S5) → first visit (S6, skippable) → dance card (S8). No choice offers more than 6 options (`ChoiceGroup` throws if one does). The picks live in a localStorage draft (`draft.ts`), so they survive the trip out to an email link.
+- **Sign-in** (`auth.ts`, `authFirebase.ts`): an anonymous Firebase account from the first step, linked on save to Google (popup) or an email sign-in link that comes back to `/start/save`. A returning player whose Google account or email already has a dancer is signed in to it. Apple is on the backlog. The fake build (`VITE_DATA=fake`) has no accounts; sign-in succeeds at once.
+- **Saving** (`finish.ts`): claims a handle from the name via `POST /handles/claim` (trying `name_NN` when taken), writes the profile, saves the one shared item (unfurled when possible), calls `POST /friends` with the inviter, and `POST /places` for a poster scanned before onboarding. Each part is safe to rerun.
+- **First visit (S6)** is a tour of the inviter's studio (or Coach Rio's) ending on their video, which opens in WS-STUDIO's content view (S7, `/c/:id`).
+- **Dance card (S8)** at `/start/card` and `/share/card`: a QR code drawn as pixel art from the `qrcode` library, holding `profileUrl(PUBLIC_ORIGIN, handle)`. "Share my card" uses `navigator.share` with the og card PNG (prefetched with `prefetchCard`, and only if it really is a PNG), else the link, else copies the link. "Show my QR code full screen" opens "My code".
+- **Scan `/scan` (S13)** (`apps/web/src/features/scan/`): the camera reads codes with `BarcodeDetector`, falling back to `@zxing/library`, loaded only when needed. A dance card (`/u/:handle`) befriends when signed in, else opens the landing; an event poster (`/e/code/:code`) goes to WS-SOCIAL's EventAdded (or onboarding first, then the event is added). Without a camera a code, `@handle` or link can be typed.
+- **Journey events** go through `src/analytics` as `journey.*` notes (`journey.ts`): link_opened, character_made, account, friend_made, first_visit, first_content, card_shown, share, my_code_shown, scan_received and the skips. First-time ones are sent once per device.
+- **Tests:** `apps/web/test/onboard.test.ts` (handles, saving against the fake, scan parsing, QR round trip through zxing, sharing). `e2e/onboard.spec.ts`: J3, axe/tap targets/console on every screen, QR decoded with `jsQR`, and J1 + J2 with two phones against the api and the Auth + Firestore emulators (email-link sign-in through the Auth emulator; the camera decode is simulated). It reuses `e2e/social/stack.ts` on free ports (`PW_ONBOARD_PORT` pins them). Screenshots: `docs/screens/onboard/`.
+
+## The old lesson game
+
+The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.
+
+### What is in it
 
 Game-first. After you pick Leader or Follower once, the app opens on your current week's **dance game**: a small top-down pixel game (240×160, like a handheld) of one social dance in seven moments. Everything is drawn in code in `src/steps/DanceGame.tsx`.
 
@@ -38,7 +209,7 @@ The music is synthesised in the browser (a swung 12-bar blues), so there are no 
 
 An earlier version had a Play tab of tapping and slot-simulator games and a Words tab. They were removed to focus on Learn and are in the git history.
 
-## Code map
+### Code map (in git history)
 
 - `src/content/curriculum.ts`: the curriculum as data. The structure is the doc's; the wording is rewritten for learners.
 - `src/content/lesson.ts`: builds a stage's steps. One builder serves all four weeks.
@@ -46,7 +217,7 @@ An earlier version had a Play tab of tapping and slot-simulator games and a Word
 - `src/audio/engine.ts`: Web Audio groove with lookahead scheduling.
 - `src/steps/`: one component per step type. `src/screens/Runner.tsx` plays a stage's steps in order; `src/screens/Menu.tsx` is the ☰ menu.
 
-## Saved progress, and accounts later
+### Saved progress, and accounts later
 
 Progress (role, completed stages, chosen words, mute, and the step you are on) is saved in the browser's localStorage, so a refresh returns you to where you were. It stays on that one device and browser. To add accounts, write another `ProgressStore` backed by an API and keyed to a user, and pass it to `<StoreProvider>` in `src/main.tsx`. Screens only talk to the interface. "Start over" in the ☰ menu erases saved progress.
 
@@ -81,7 +252,7 @@ recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `set
 
 - Events are kept in the browser (the last 2,000). From the browser console, `__eightbitwcs.download()` saves them
   as a JSON file and `__eightbitwcs.snapshot()` shows the state right now.
-- To also send them to a collector, build with `VITE_ANALYTICS_URL=https://…`. Events are POSTed as JSON arrays.
+- Only the journey funnel and the feedback answer leave the phone (see "Analytics and feedback" below).
 - The feedback email includes the session ID, so a report can be matched to its events.
 
 To replay a journey from a log (needs Playwright with Chromium, and the site served, e.g. on port 4180):
@@ -93,3 +264,76 @@ npm run replay -- events.json --session SESSION_ID --shots replay-shots --strict
 The replay loads the player's saved progress, screen size and shuffle seed, then presses what they pressed, on
 the same beat of the music while it plays. Before each action it compares the live state with the player's and
 lists any drift; `--strict` exits with 1 if the journey went another way, so a recorded journey works as a test.
+
+## World map (WS-MAP: S10, S11)
+
+`/map` is a Mario-world style map on a canvas; `/map/search` flies it to anyone in your world. Both screens are lazy chunks.
+
+- **Renderer** (`apps/web/src/pixel/MapRenderer.tsx`, `MapRendererEngine.ts`, `MapRendererScene.ts`): the static world (island, trees, roads, pins, the Metro's rails, fog over locked regions) is drawn once at world scale, then blitted at a whole number of device pixels per world pixel with smoothing off, so the pixel art stays crisp at every DPR and zoom (0.5×, 1×, 2×, 3×). Sprites come from `spritePixels`/`walkFrames` as cached bitmaps. Each layer is drawn offscreen and shown through a `bitmaprenderer` canvas, which costs the compositor nothing between redraws. Drag pans, pinch or wheel zooms in whole steps, "Me" recentres. `requestAnimationFrame` runs only while something moves and stops while the page is hidden. Wanderers (up to 30 friends) step along the roads at 12.5 fps and are only drawn on screen. A visually hidden list of pins as buttons mirrors the canvas for screen readers and keyboards (a focused one becomes visible; Enter selects). The top canvas carries `data-camera-x`, `data-camera-y` and `data-zoom`; `window.__map8bit` exposes the frame counter and wanderer positions for tests.
+- **Layout** (`apps/web/src/features/map/layout.ts`, pure): home at the centre, the Metro in a reserved cell, everyone else on a seeded grid in rings: each node takes the free cell of the innermost ring with room whose hash with its id is smallest. `world()` lists nodes in the order they joined your world (friendship and place dates), so a new friend never moves anyone. Roads are a minimum spanning tree (Manhattan length, friendships at half cost) plus a few short friend links; "Walk there" follows the shortest road route. Other scenes and "More regions" sit under fog east of the island, by rail from the Metro.
+- **Data.** `GET /world` (`services/api/src/routes/world.ts`) returns the friendships among you and your friends, leaving out anyone you blocked or who blocked you. The Firestore client's `world()` takes its roads from it (falling back to roads from you if the api is unreachable). Coaches are `coach === true` on the user document, which only admins set: the rules (WS-MAP block) deny creating a profile with it and adding, changing or removing it, and keep it through an owner's updates.
+- **Synthetic world.** With the fake client, `/map?synthetic=300` (and `/map/search?synthetic=300`) shows a seeded 300-node world for performance work.
+- **Tests.** `apps/web/test/map-layout.test.ts` (property tests: same world, same positions; adding a friend moves nobody; no shared cells; roads connect everyone; fuzzy search), `services/api/test/world.emu.test.ts`, the coach rules in `firebase/test/rules.test.ts`, and `e2e/map.spec.ts` (300 nodes and 30 wanderers under 4× CPU throttling: p95 frame time under 20 ms; no rAF ticks or moves while hidden; search centres the camera; axe; walking; screenshots in `docs/screens/map/`). Set `PW_PORT` to run the e2e on another port.
+
+## WS-TIDY (Wave 3)
+
+- **Smart drills for anything.** `DataClient.addToSmartDrills(itemId)` (fake and Firestore) saves an item to your library if needed and gives it a fresh SM-2 state; `dueDrills` counts every library item with a drill state, plus drills. "+ Smart" on library rows (a circuit row adds every step), "Add to smart drills" on the content view for anything that isn't a drill, and the circuit builder's switch adds every step.
+- **Starter content.** `POST /me/starter` (`services/api/src/routes/starter.ts`) adds the starter drills and circuits (`STARTER` in `packages/shared/src/starter.ts`, built from `scripts/seed/curriculum.ts`) to a new player's library and the drills to smart drills, once (marker `users/{uid}/private/starter`). Onboarding calls it through `DataClient.addStarter()` after the profile is saved. The fake client's `SEED` has the starter content. Rules: the `// ---- WS-TIDY ----` block lets anyone signed in read and keep the starter circuits.
+- **Dance-card nudge.** Home shows "Your dance card is ready" once after sign-up until the card is opened, shared or dismissed (`features/home/cardNudge.ts`).
+- **Tidying.** `eventTime` and `geo` live in `packages/shared` (one copy); the `DayDoc.rawSeconds` comment is fixed; the e2e stacks pick free ports (pin with `PW_SOCIAL_PORT`, `PW_TRAIN_STACK_PORT`, `PW_ONBOARD_PORT`); the content view shows its title once; share images draw pixel-font digits in Figtree ("Head Digits"), like the web app.
+- **Tests:** `apps/web/test/tidy.test.tsx`, `packages/shared/test/{starter,eventTime,scoring}.test.ts`, `services/api/test/starter.emu.test.ts`, `firebase/test/tidy.rules.test.ts`, `services/og/test/units.test.ts`, `e2e/tidy.spec.ts`. Screenshots: `docs/screens/tidy/`, and the regenerated `docs/screens/og/`.
+
+## Analytics and feedback (WS-ANALYTICS)
+
+**Journey funnel.** link opened → character made → account → first visit → first share → first scan (given or
+received) → day-2 return → day-7 return, each sent at most once per user, with an `entry` dimension (`friend` link,
+event `poster`, or `direct`, from the first path the phone opened).
+
+- `apps/web/src/analytics/funnel.ts` listens to WS-ONBOARD's `journey.*` notes and turns the funnel ones into
+  collector events, so no screen records anything twice. It adds the entry route, `first_scan {side: given}` (a QR
+  friendship this phone didn't scan) and the day-2/day-7 returns, checked on app open from `users/{uid}.createdAt`.
+- `collect.ts` keeps an outbox in localStorage and POSTs batches of up to 50 to `VITE_ANALYTICS_URL` (default
+  same-origin `/api/analytics`) with the user's ID token. Before sign-in, events wait and belong to the first user
+  (the anonymous one onboarding makes, which keeps its uid when linked). Only Firestore builds send; in the fake build
+  `__eightbitwcs.outbox()` shows what would go.
+- Privacy: the user is their uid only. No email, coordinates or free text (the feedback note is the one exception,
+  280 characters, with emails and coordinates taken out).
+
+**Collector.** `POST /analytics {events: [...]}` in `services/api` (`src/routes/analytics*.ts`): Firebase ID token
+required (anonymous users count), rate-limited, zod-validated (an allowlist of names, strict props per event, at most
+50 a batch). Each name is written once per user (ledger in `users/{uid}/private/analytics`, api-only). Rows go to an
+`EventSink`: BigQuery `analytics.events` via insertAll in production, an in-memory sink with the emulator or
+`ANALYTICS_SINK=memory`. Terraform: `infra/modules/analytics` (dataset, day-partitioned table, `dataEditor` for the
+api service account on that dataset only).
+
+**Funnel query.** `infra/analytics/funnel.sql` counts distinct users reaching each step in order, by entry route:
+
+```bash
+bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytics/funnel.sql
+```
+
+The same logic is `services/api/src/routes/analyticsFunnel.ts`; `services/api/test/analytics-funnel.test.ts` runs the
+SQL file itself on SQLite (`node:sqlite`) and checks both agree on fixtures.
+
+**Feedback prompt.** "How's 8 Bit WCS feeling?" on session done (S18) from the 3rd finished training session: four
+choices, an optional note, "Not now". Answered or dismissed, it never shows again (`users/{uid}/private/feedback`,
+rules keep `closed` once set). The answer is sent as one `feedback` event.
+
+Tests: `npm test` (collector, funnel SQL vs TS, client outbox, prompt), `npm run test:emulator` (rules, ledger), and
+`e2e/analytics.spec.ts` (a scripted J1 against the api's memory sink, read from the test stack's `GET /__analytics`;
+the prompt after the 3rd session, answered and dismissed). Screenshots: `docs/screens/analytics/`.
+
+## Launch hardening (WS-LAUNCH)
+
+- **Blocking** (`apps/web/src/features/block/`, `services/api/src/routes/blocks.ts`): "Block" on a person's studio and in Find others (nearby), with a short sheet that says what happens. Blocks live at `users/{uid}/blocks/{otherUid}` (owner reads, the api writes). A blocked person's studio, sprite, items and feed posts are hidden everywhere (`useBlocked()`), and the api refuses friending and pokes either way. `/settings/blocked` lists them with Unblock. Reporting a person with "block" set also blocks them.
+- **Moderation** (`/admin/reports`, `services/api/src/routes/admin.ts`): only for an account with the custom claim `admin: true` (set it with the Admin SDK: `getAuth().setCustomUserClaims(uid, { admin: true })`; the person signs in again to pick it up). The api checks the claim on every `/admin/*` call and the rules let only admins read `reports`, `reportsResolved` and `hiddenContent`. "Dismiss" closes a report; "Hide it" (items and circuits) moves the content to `hiddenContent/{id}`. Both move the report to `reportsResolved/{id}`. With the fake build, `localStorage['8bit.fakeAdmin'] = '1'` makes you a moderator.
+- **Privacy and terms** (`/privacy`, `/terms`): plain-words stand-ins until a lawyer reviews them (a banner says so): no exact coordinates, the 3-hour nearby area, what's public, pseudonymous analytics, deleting your account. Linked from the onboarding save step, Home and `/settings`.
+- **Delete my account** (`/settings/delete`, `DELETE /account`): removes the profile and its subcollections, items, circuits, friendships, pokes, nearby, the handle, share ids and the Auth user, then signs out.
+- **Share ids** (`POST /share/ids`): the friends board picture is at `/img/board/friends-<opaque id>.png`, and studio pictures are by handle, so no og image URL contains a uid. og reads `shareIds/{id}` (the rules deny clients; og uses the Admin SDK).
+- **Rate limits**: every signed-in route has the per-uid bucket; reports, blocks, account deletion and admin actions share a stricter one (10, then 1 per 30 s); `/u/:handle` is limited per IP. Tested in `services/api/test/launch.test.ts`.
+- **App Check**: with `REQUIRE_APP_CHECK=true` the api refuses any request without a valid `X-Firebase-AppCheck` token (401), except `/healthz` and `/openapi.json`. The web app sends one when `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` is set (not with the emulators). Turn on enforcement only after the site key is live.
+- **Event posters**: `npm run posters -- --out dist/posters [--source firestore] [--only ev_bop] [--origin https://8bitwcs.com]` writes a printable Letter PDF per event (name, when, a sprite, a large QR to `/e/code/<CODE>`, the code). `scripts/posters/posters.test.ts` decodes the QR with jsQR.
+- **Lighthouse**: `npm run build && npm run lighthouse` runs Lighthouse 11 (mobile) on `/`, `/map` and `/train` against `vite preview` and fails under 80 performance or 95 accessibility (`LH_PAGES`, `LH_PORT`, `LH_RUNS`, `CHROME_PATH`). To keep the first paint fast, `index.html` has an inline boot frame and the built CSS loads without blocking (`asyncCss` in `vite.config.ts`; `main.tsx` renders once the sheets are in).
+- **Load runs** (opt-in): `npm run load:jobs` starts the Firestore emulator and runs reminders over 10,000 people (must finish under 5 minutes) and `ranksRun` over 10,000 (under 2 minutes). Timings go to `services/jobs/load/results.json`.
+- **Checks**: `npm audit` has no high or critical issues (`tar` and `workbox-build`'s `glob` are pinned with `overrides`; the remaining moderates are inside `firebase-tools`, a dev tool). gitleaks finds nothing.
+- **Tests**: `services/api/test/launch.test.ts` and `launch.emu.test.ts`, `services/api/test/launch-web.emu.test.ts` (the Firestore web client), `firebase/test/launch.rules.test.ts`, `apps/web/test/launch.test.tsx`, and `e2e/launch.spec.ts` (axe, tap targets, console; screenshots in `docs/screens/launch/`).
