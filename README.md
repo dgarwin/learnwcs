@@ -145,6 +145,16 @@ Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `Da
 - **Tests:** `npm test` runs the pure job with a fake clock (the 60-day schedule, app opens, days/time/zones with DST, push off, nothing new, double runs, token pruning) and the copy test. `npm run test:jobs` (inside `npm run test:emulator`) runs the job against the Firestore emulator, plus a load run of 1,000 people; `REMIND_LOAD_N=10000 npm run test:jobs` runs the full 10,000.
 - **Deploy:** `npm run bundle -w services/jobs` writes `services/jobs/dist`, then `firebase deploy --config firebase/firebase.json --only functions:jobs`. Unpause the scheduler job with `reminders_paused = false`.
 
+## Training (WS-TRAIN: S15–S19, S21)
+
+- **Train** (`/train`, S15): pick 1, 5, 10 or 20 minutes, then smart drills (the SM-2 due queue from `packages/shared/src/sm2.ts`, trimmed to the budget, never empty), a circuit, or "Log practice I already did". All suggestions; nothing is due or missed.
+- **Player** (`/train/play`, S16–S18, lazy-loaded): `?mode=smart&min=5`, `?circuit=<id>`, `?item=<id>` or `?mode=log&min=5`. A timer per step, the content card (or `MediaPlayer` for media), `PracticeTrack`, and the BOOM/TICK badge. The badge reads the beat every animation frame from the groove engine's audio clock while music plays, and from the page clock otherwise, so it keeps time when audio is blocked (`features/training/beat.ts`). Smart drills are rated Hard / Just right / Easy (SM-2 qualities 3/4/5) with "Back in …" hints from SM-2 itself. Logging uses the same screen and saves the same kind of session.
+- **Session done** (S18): days trained and minutes in the last 7 days, nothing else. The session goes to `users/{uid}/sessions/{id}` (`SessionDoc`); the client never writes `days/` or `stats` (WS-RANKS jobs do), it just shows the same sum straight away.
+- **Library** (`/library`, S19): type chips, tag chips (yours and the owner's), search over titles, tags and owners, and editing your own tags.
+- **Circuit builder** (`/circuits/new`, S21): add steps from your library, reorder, ±15 s per step; the total is always the sum. Publish to your studio; "Add to smart drills" puts the circuit's drills in your library so they join the queue.
+- **Seed:** `scripts/seed/starter.ts` turns the curriculum into starter drills and published starter circuits (one per part, plus the whole curriculum).
+- **Tests:** `packages/shared/test/sm2-gate2.test.ts` (10,000 histories; queue on a fake clock), `apps/web/test/train-*.test.ts(x)` (the badge against a fake AudioContext over 60 s, plans, filters, screens), and `e2e/train.spec.ts` (fake client, plus the emulators on `PW_TRAIN_STACK_PORT`, default 4720). Screenshots: `docs/screens/train/`.
+
 ## The old lesson game
 
 The old game below is still what https://8bitwcs.com serves until the move to Firebase Hosting: the committed root `index.html` (one self-contained file, no longer rebuilt) plus `CNAME`, published by `.github/workflows/pages.yml`. Its source was removed from `apps/web` and is in the git history; its curriculum is now seed data in `scripts/seed/`.

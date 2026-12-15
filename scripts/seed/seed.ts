@@ -11,7 +11,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { COLLECTIONS, SEED } from '@8bit/shared'
 import { seedDocs } from './paths.ts'
-import { starterItems } from './starter.ts'
+import { starterCircuits, starterItems } from './starter.ts'
 
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8085'
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099'
@@ -37,7 +37,8 @@ for (const [uid, u] of Object.entries(SEED.users)) {
 const docs = seedDocs()
 for (const d of docs) COLLECTIONS[d.collection].schema.parse(d.data)
 const starters = Object.entries(starterItems()).map(([id, data]) => ({ path: `items/${id}`, data }))
-const all = [...docs, ...starters]
+const circuits = Object.entries(starterCircuits()).map(([id, data]) => ({ path: `circuits/${id}`, data }))
+const all = [...docs, ...starters, ...circuits]
 for (let i = 0; i < all.length; i += 400) {
   const batch = db.batch()
   for (const d of all.slice(i, i + 400)) batch.set(db.doc(d.path), d.data)
@@ -46,5 +47,5 @@ for (let i = 0; i < all.length; i += 400) {
 
 console.log(JSON.stringify({
   severity: 'INFO',
-  message: `seeded ${projectId}: ${Object.keys(SEED.users).length} users (${usersMade} new), ${docs.length} documents, ${starters.length} starter drills`,
+  message: `seeded ${projectId}: ${Object.keys(SEED.users).length} users (${usersMade} new), ${docs.length} documents, ${starters.length} starter drills, ${circuits.length} starter circuits`,
 }))

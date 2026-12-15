@@ -14,8 +14,6 @@ import { EventScreen } from '../features/social/EventScreen.tsx'
 import { FindOthers } from '../features/social/FindOthers.tsx'
 import { Scan } from '../features/social/Scan.tsx'
 import { StudioScreen } from '../features/studio/StudioScreen.tsx'
-import { CircuitNew } from '../features/training/CircuitNew.tsx'
-import { DrillPlay } from '../features/training/DrillPlay.tsx'
 import { Train } from '../features/training/Train.tsx'
 import { BareLayout, TabLayout, type RouteHandle } from './Layouts.tsx'
 import { NotFound } from './NotFound.tsx'
@@ -50,12 +48,13 @@ export const routes: RouteObject[] = [
           { path: 'start/:step', element: <Start /> },
           { path: 'scan', element: <Scan /> },
           { path: 'e/code/:code', element: <EventAdded /> },
-          { path: 'train/play', element: <DrillPlay /> },
+          // WS-TRAIN: the drill player (S16–S18) and the circuit builder (S21), loaded on demand.
+          { path: 'train/play', lazy: () => import('../features/training/DrillPlay.tsx').then((m) => ({ Component: m.DrillPlay })) },
           { path: 'map/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
           // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.
           { path: 'library/add', lazy: () => import('../features/library/AddContent.tsx').then((m) => ({ Component: m.AddContent })) },
           { path: 'c/:itemId', lazy: () => import('../features/content/ContentView.tsx').then((m) => ({ Component: m.ContentView })) },
-          { path: 'circuits/new', element: <CircuitNew /> },
+          { path: 'circuits/new', lazy: () => import('../features/training/CircuitNew.tsx').then((m) => ({ Component: m.CircuitNew })) },
           { path: 'share/:kind', element: <Share /> },
           { path: 'settings/reminders', element: <Reminders /> },
         ],
