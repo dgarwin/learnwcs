@@ -1,0 +1,344 @@
+/* WS-RANKS: S22 Leaderboards, S23 My progress, S24 Share board. Tokens only;
+   every control is at least 44×44. */
+.rk-share {
+  min-height: 44px;
+  padding: 0 14px;
+  font: 700 15px/1 var(--font-body);
+  box-shadow: none;
+}
+.rk-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.rk-tabs-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rk-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--chalk);
+  font: 700 16px/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.rk-tab:hover {
+  color: var(--chalk);
+  background: var(--line-soft);
+}
+.rk-tab[aria-current='page'],
+.rk-tab[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.rk-tab:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.rk-note {
+  font-size: 14px;
+}
+.rk-empty {
+  text-align: center;
+}
+
+/* ---- podium ---- */
+.rk-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-height: 150px;
+}
+.rk-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 96px;
+}
+.rk-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--line-soft);
+  text-align: center;
+  line-height: 1.2;
+  overflow: hidden;
+}
+.rk-block b {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rk-block span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rk-first {
+  background: var(--gold);
+  color: var(--ink);
+}
+.rk-first span {
+  color: var(--ink);
+}
+.rk-me {
+  background: #2a2210;
+  border: 2px solid var(--gold);
+  border-bottom: 0;
+}
+.rk-me span {
+  color: var(--gold);
+}
+
+/* ---- the rest of the board ---- */
+.rk-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.rk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.rk-list > .rk-row + .rk-row {
+  border-top: 1px solid var(--line-soft);
+}
+.rk-place {
+  width: 24px;
+  color: var(--muted);
+}
+.rk-days {
+  font-size: 14px;
+  color: var(--muted);
+}
+.rk-row-me,
+.rk-row-me .rk-days,
+.rk-row-me .rk-place {
+  color: var(--gold);
+}
+.rk-you {
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--gold);
+}
+.rk-warming {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+.rk-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 0 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px dashed var(--line);
+  font-size: 15px;
+}
+.rk-invite-link {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.rk-invite-link:hover {
+  color: var(--gold);
+}
+
+/* ---- the Me page ---- */
+.rk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rk-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.rk-stat b {
+  font: 700 24px/1.2 var(--font-head);
+}
+.rk-stat span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rk-h {
+  font: 700 15px/1.2 var(--font-body);
+}
+.rk-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.rk-weekdays {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.rk-day {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+}
+.rk-rest {
+  background: var(--line-soft);
+}
+.rk-some {
+  background: #8a6a1f;
+}
+.rk-more {
+  background: var(--gold);
+}
+.rk-ahead {
+  border: 1px dashed var(--line-soft);
+}
+.rk-today {
+  outline: 2px solid var(--chalk);
+  outline-offset: 1px;
+}
+.rk-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rk-legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rk-legend i {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.rk-weeks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.rk-week {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.rk-week-min {
+  font: 700 16px/1 var(--font-head);
+}
+.rk-bar {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 72px;
+  border-radius: 3px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.rk-bar span {
+  display: block;
+  width: 100%;
+  background: var(--teal);
+}
+.rk-week-label {
+  color: var(--muted);
+}
+
+/* ---- share board ---- */
+.rk-card-frame {
+  align-self: center;
+  margin: 0;
+}
+.rk-card-img {
+  display: block;
+  width: 280px;
+  height: 498px;
+  border-radius: 10px;
+  image-rendering: pixelated;
+}
+.rk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+  height: 498px;
+  padding: 18px 16px;
+  border-radius: 10px;
+  background: var(--wall);
+  border: 3px solid var(--gold);
+}
+.rk-card-kicker {
+  font: 700 14px/1 var(--font-head);
+  color: var(--gold);
+}
+.rk-card-head {
+  font: 700 24px/1.05 var(--font-head);
+}
+.rk-card .rk-podium {
+  min-height: 0;
+  gap: 6px;
+}
+.rk-card .rk-step {
+  width: 74px;
+}
+.rk-card .rk-block span {
+  font-size: 12px;
+}
+.rk-card-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.rk-card-join {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.rk-card-join b {
+  color: var(--gold);
+}
+.rk-outcome {
+  min-height: 20px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--muted);
+}
+.rk-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rk-actions .btn {
+  min-height: 54px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font: 700 15px/1 var(--font-body);
+  text-decoration: none;
+  box-shadow: none;
+}
