@@ -21,7 +21,22 @@ provideState('route', () => router.state.location.pathname)
 startAnalytics()
 startOpenedSignal()
 
-createRoot(document.getElementById('root')!).render(
+// ---- WS-LAUNCH ----
+// The built stylesheets load without blocking paint (vite.config.ts asyncCss);
+// render once they are in, so the app never shows unstyled. Gives up after 4 s.
+function stylesReady(): Promise<unknown> {
+  const links = [...document.querySelectorAll<HTMLLinkElement>('link[data-async-css]')]
+  const waits = links
+    .filter((l) => !(l.rel === 'stylesheet' && l.sheet))
+    .map((l) => new Promise((done) => {
+      l.addEventListener('load', done, { once: true })
+      l.addEventListener('error', done, { once: true })
+    }))
+  return Promise.race([Promise.all(waits), new Promise((done) => setTimeout(done, 4000))])
+}
+// ---- end WS-LAUNCH ----
+
+void stylesReady().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
       <Providers>
@@ -30,4 +45,4 @@ createRoot(document.getElementById('root')!).render(
       </Providers>
     </AppErrorBoundary>
   </StrictMode>,
-)
+))

@@ -26,7 +26,8 @@
     "test:emulator": "firebase emulators:exec --config firebase/firebase.json --only auth,firestore --project demo-8bitwcs \"npm run test:rules && npm run test:api && npm run test:jobs && npm run seed && npm run test:og\"",
     "test:og": "vitest run --root services/og",
     "posters": "node scripts/posters/posters.ts",
-    "load:jobs": "firebase emulators:exec --config firebase/firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\""
+    "load:jobs": "firebase emulators:exec --config firebase/firebase.json --only firestore --project demo-8bitwcs \"vitest run --config services/jobs/load/vitest.config.ts\"",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
