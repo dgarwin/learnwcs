@@ -63,7 +63,7 @@ export function useUnblock() {
 
 export function useAdminReports() {
   const c = useDataClient()
-  return useQuery({ queryKey: launchKeys.adminReports(), queryFn: () => c.adminReports(), retry: false })
+  return useQuery({ queryKey: launchKeys.adminReports(), queryFn: () => c.adminReports(), retry: false, refetchOnMount: 'always' })
 }
 
 export function useResolveReport() {

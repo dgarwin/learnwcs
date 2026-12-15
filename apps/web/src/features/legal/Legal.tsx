@@ -66,9 +66,10 @@ export function Privacy() {
 
       <h2>Deleting your account</h2>
       <p>
-        Go to <Link to="/settings/delete">Settings → Delete my account</Link>. It removes your dancer, studio, everything you shared,
+        Go to Settings → Delete my account. It removes your dancer, studio, everything you shared,
         your library, training days, friendships and sign-in straight away. Reports you sent stay with the moderators.
       </p>
+      <Link to="/settings/delete" className="btn btn-block">Delete my account</Link>
 
       <h2>Questions</h2>
       <p>Ask the organisers at your dance, or use the Report button anywhere in the app.</p>
@@ -106,7 +107,7 @@ export function Terms() {
         <li>Practise safely: warm up, and listen to your body. Drills are suggestions, never orders.</li>
         <li>If these terms change, we’ll say so in the app.</li>
       </ul>
-      <p>See also our <Link to="/privacy">privacy page</Link>.</p>
+      <Link to="/privacy" className="btn btn-block">Read the privacy page</Link>
     </LegalPage>
   )
 }

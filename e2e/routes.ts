@@ -35,6 +35,14 @@ export const ROUTES: RouteCase[] = [
   { path: '/share/card', testid: 'screen-share', tabbar: false },
   { path: '/share/board', testid: 'screen-share', tabbar: false },
   { path: '/settings/reminders', testid: 'screen-reminders', tabbar: false },
+  // ---- WS-LAUNCH ----
+  { path: '/settings', testid: 'screen-settings', tabbar: false },
+  { path: '/settings/blocked', testid: 'screen-blocked', tabbar: false },
+  { path: '/settings/delete', testid: 'screen-delete-account', tabbar: false },
+  { path: '/privacy', testid: 'screen-privacy', tabbar: false },
+  { path: '/terms', testid: 'screen-terms', tabbar: false },
+  { path: '/admin/reports', testid: 'screen-admin-reports', tabbar: false },
+  // ---- end WS-LAUNCH ----
 ]
 
 /** A file-system-safe name for a route's screenshot. */

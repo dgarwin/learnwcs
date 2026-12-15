@@ -21,6 +21,9 @@ const APP_ROUTES: RegExp[] = [
   /^\/ranks(\/me)?$/,
   /^\/share\/[^/]+$/,
   /^\/settings\/reminders$/,
+  /^\/settings(\/(blocked|delete))?$/, // WS-LAUNCH
+  /^\/(privacy|terms)$/, // WS-LAUNCH
+  /^\/admin\/reports$/, // WS-LAUNCH
   /^\/dev\/pixel$/,
 ]
 

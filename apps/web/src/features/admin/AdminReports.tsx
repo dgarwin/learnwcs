@@ -19,7 +19,10 @@ export function AdminReports() {
   return (
     <Screen name="admin-reports" title="Reports" back="/settings">
       {forbidden ? (
-        <p className="card" data-testid="admin-only">This page is for the moderators. <Link to="/">Back home</Link></p>
+        <div className="card stack" data-testid="admin-only">
+          <p>This page is for the moderators.</p>
+          <Link to="/" className="btn btn-block">Back home</Link>
+        </div>
       ) : (
         <Status loading={list.isPending} error={list.error} />
       )}
@@ -45,12 +48,12 @@ export function AdminReports() {
               </dl>
               <div className="lx-actions">
                 <button type="button" className="btn" disabled={busy} onClick={() => resolve.mutate({ id: r.id, action: 'dismiss' })}
-                  aria-label={`Dismiss the report on ${r.target?.label ?? r.targetId}`}>
+                  aria-label={`Dismiss: ${r.target?.label ?? r.targetId}`}>
                   Dismiss
                 </button>
                 {r.canHide && (
                   <button type="button" className="btn lx-danger" disabled={busy} onClick={() => resolve.mutate({ id: r.id, action: 'hide' })}
-                    aria-label={`Hide ${r.target?.label ?? r.targetId}`}>
+                    aria-label={`Hide it: ${r.target?.label ?? r.targetId}`}>
                     Hide it
                   </button>
                 )}
