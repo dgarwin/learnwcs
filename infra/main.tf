@@ -121,6 +121,35 @@ module "github_wif" {
   depends_on = [module.project_services]
 }
 
+# `firebase deploy --only functions` refuses to deploy 2nd gen functions until
+# these service-agent bindings exist, and the deployer may not set project IAM.
+# The jobs functions run as jobs-runtime; these are what the CLI checks for.
+locals {
+  functions_agent_bindings = {
+    pubsub_token_creator = {
+      member = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+      role   = "roles/iam.serviceAccountTokenCreator"
+    }
+    compute_run_invoker = {
+      member = "serviceAccount:${data.google_project.this.number}-compute@developer.gserviceaccount.com"
+      role   = "roles/run.invoker"
+    }
+    compute_event_receiver = {
+      member = "serviceAccount:${data.google_project.this.number}-compute@developer.gserviceaccount.com"
+      role   = "roles/eventarc.eventReceiver"
+    }
+  }
+}
+
+resource "google_project_iam_member" "functions_agents" {
+  for_each = local.functions_agent_bindings
+  project  = var.project_id
+  role     = each.value.role
+  member   = each.value.member
+
+  depends_on = [module.project_services]
+}
+
 # Terraform itself runs from GitHub Actions: plans on PRs, applies on main.
 module "terraform_ci" {
   source                      = "./modules/terraform-ci"
