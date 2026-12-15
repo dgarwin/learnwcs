@@ -17,7 +17,7 @@ const app = make()
 const png = async (res: Response) => Buffer.from(await res.arrayBuffer())
 
 describe('healthz', () => {
-  for (const path of ['/healthz', '/og/healthz']) {
+  for (const path of ['/healthz', '/og/healthz', '/health']) {
     it(`${path} is 200 with the shared health shape`, async () => {
       const res = await app.request(path)
       expect(res.status).toBe(200)

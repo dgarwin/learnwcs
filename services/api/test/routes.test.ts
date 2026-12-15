@@ -34,11 +34,13 @@ const post = (path: string, body: unknown, token?: string) =>
   })
 
 describe('api routes', () => {
-  it('healthz is 200', async () => {
-    const res = await app.request('/healthz')
-    expect(res.status).toBe(200)
-    expect(HealthRes.safeParse(await res.json()).success).toBe(true)
-  })
+  for (const path of ['/healthz', '/health']) {
+    it(`${path} is 200`, async () => {
+      const res = await app.request(path)
+      expect(res.status).toBe(200)
+      expect(HealthRes.safeParse(await res.json()).success).toBe(true)
+    })
+  }
   it('createApp still takes a bare version string', async () => {
     const res = await createApp('v9').request('/healthz')
     expect(((await res.json()) as { version: string }).version).toBe('v9')

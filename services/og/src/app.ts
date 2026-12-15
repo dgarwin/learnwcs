@@ -106,6 +106,8 @@ export function createApp(input: DepsInput | string = {}) {
 
   app.get('/healthz', (c) => c.json({ ok: true as const, service: 'og', version: deps.version }))
   app.get('/og/healthz', (c) => c.json({ ok: true as const, service: 'og', version: deps.version }))
+  // /health too: Cloud Run's front end answers some paths ending in z itself, so the deploy smoke test uses this one.
+  app.get('/health', (c) => c.json({ ok: true as const, service: 'og', version: deps.version }))
 
   app.get('/img/brand.png', (c) => sendImage(c, brandView(deps.origin), 'brand'))
   app.get('/img/:kind/:file', async (c) => {

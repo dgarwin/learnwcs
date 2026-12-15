@@ -58,6 +58,7 @@ describe('App Check (production mode)', () => {
   it('leaves health checks and the OpenAPI document open', async () => {
     expect((await prod.request('/healthz')).status).toBe(200)
     expect((await prod.request('/api/healthz')).status).toBe(200)
+    expect((await prod.request('/health')).status).toBe(200)
     expect((await prod.request('/openapi.json')).status).toBe(200)
   })
   it('is off by default (dev, emulator and tests)', async () => {
