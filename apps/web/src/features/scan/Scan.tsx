@@ -50,7 +50,8 @@ export function Scan() {
       target = p ? { kind: 'user', handle: h } : { kind: 'event', code: target.code }
     }
     journeyOnce('scan_received', { kind: target.kind })
-    const mine = me.data
+    // The code may be read before "me" has loaded: ask, rather than treat them as new.
+    const mine = me.data ?? (await qc.fetchQuery({ queryKey: keys.me(), queryFn: () => client.me() }).catch(() => null))
     if (target.kind === 'event') {
       // EventAdded (WS-SOCIAL) adds the place; a new player makes a dancer first, then it's added.
       await navigate(mine ? `/e/code/${target.code}` : `/start?event=${target.code}`)
@@ -111,7 +112,7 @@ export function Scan() {
         const v = video.current
         if (!v) return
         v.srcObject = stream
-        await v.play().catch(() => {})
+        void v.play().catch(() => {})
         setCamera('on')
         const decoder = await createDecoder()
         const tick = async () => {

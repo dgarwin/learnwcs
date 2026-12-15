@@ -27,10 +27,11 @@ export function handleBase(name: string): string {
 export function handleCandidates(name: string, count = 6, random: () => number = Math.random): string[] {
   const base = handleBase(name)
   const out = [base]
-  while (out.length < count) {
-    const n = Math.floor(10 + random() * (out.length < 3 ? 90 : 9990))
-    const h = `${base}_${n}`
-    if (!out.includes(h)) out.push(h)
+  for (let tries = 0; out.length < count && tries < count * 4; tries++) {
+    let n = Math.floor(10 + random() * (out.length < 3 ? 90 : 9990))
+    // A repeat (or a fixed random source in tests) moves on to the next number.
+    while (out.includes(`${base}_${n}`)) n++
+    out.push(`${base}_${n}`)
   }
   return out.filter((h) => Handle.safeParse(h).success)
 }

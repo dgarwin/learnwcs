@@ -47,14 +47,16 @@ export function Start() {
     if (step !== 'visit' && step !== 'card') void onboardAuth().ensureAnonymous()
   }, [step, known])
 
+  const [params] = useSearchParams()
   if (!known) return <NotFound />
-  return <StepScreen step={step as StartStepId} />
+  const from = params.get('from')?.toLowerCase() ?? readDraft().from
+  return <StepScreen step={step as StartStepId} from={from && HANDLE.test(from) ? from : undefined} />
 }
 
-function StepScreen({ step }: { step: StartStepId }) {
+function StepScreen({ step, from }: { step: StartStepId; from?: string }) {
   switch (step) {
     case 'dancer':
-      return <MakeDancer back={readDraft().from ? `/u/${readDraft().from}` : undefined} />
+      return <MakeDancer back={from ? `/u/${from}` : undefined} />
     case 'catchphrase':
       return <Catchphrase />
     case 'studio':
