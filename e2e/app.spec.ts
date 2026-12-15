@@ -23,6 +23,8 @@ function watchErrors(page: Page) {
 async function smallTargets(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [role="button"]')]
+      // Links inside a sentence are exempt (WCAG 2.5.8 "inline"), as in launch.spec.ts.
+      .filter((el) => !(el.tagName === 'A' && el.closest('p')))
       .filter((el) => {
         const r = el.getBoundingClientRect()
         const s = getComputedStyle(el)

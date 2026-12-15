@@ -50,7 +50,7 @@ jobs:
             --expires 7d \
             --project "$PROJECT_ID" \
             --non-interactive \
-            --json > "$RUNNER_TEMP/channel.json"
+            --json > "$RUNNER_TEMP/channel.json" || { cat "$RUNNER_TEMP/channel.json"; exit 1; }
           cat "$RUNNER_TEMP/channel.json"
           url="$(jq -r '[.result[]?.url] | first // empty' "$RUNNER_TEMP/channel.json")"
           expires="$(jq -r '[.result[]?.expireTime] | first // empty' "$RUNNER_TEMP/channel.json")"
