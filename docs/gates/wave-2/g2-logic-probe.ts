@@ -1,5 +1,5 @@
 import { newDrillState, rate, dueQueue, MIN_EASE } from '../../../packages/shared/src/sm2.ts'
-import { localDay, creditDay, dayCounts, stats28, sortBoard } from '../../../packages/shared/src/scoring.ts'
+import { localDay, creditDay, dayCounts, sortBoard } from '../../../packages/shared/src/scoring.ts'
 import { onAppOpen, isDue, afterSend } from '../../../packages/shared/src/backoff.ts'
 let fail = 0; const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FAIL', m) } }
 const DAY = 864e5; let seed = 42; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
