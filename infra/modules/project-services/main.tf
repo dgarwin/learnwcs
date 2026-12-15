@@ -26,6 +26,7 @@ locals {
     "fcm.googleapis.com",
     "fcmregistrations.googleapis.com",
     "firebase.googleapis.com",
+    "firebaseappcheck.googleapis.com", # App Check for the api
     "firebasehosting.googleapis.com",
     "firebaseinstallations.googleapis.com",
     "firebaserules.googleapis.com",
@@ -36,6 +37,7 @@ locals {
     "logging.googleapis.com",
     "monitoring.googleapis.com",
     "pubsub.googleapis.com",
+    "recaptchaenterprise.googleapis.com", # App Check provider for the web app
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "serviceusage.googleapis.com",

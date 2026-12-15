@@ -190,9 +190,37 @@ terraform output -json github_variables | jq -r 'to_entries[] | "\(.key) \(.valu
 gh variable list --repo dgarwin/learnwcs
 ```
 
-This sets `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOYER_SA`
-and `GCP_AR_REPO`. If the default Hosting site isn't named after the project,
-also set `GCP_HOSTING_SITE`.
+This sets `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOYER_SA`,
+`GCP_AR_REPO`, the public web config (`VITE_FIREBASE_API_KEY`,
+`VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_STORAGE_BUCKET`,
+`VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`) and the App Check
+site key `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`. If the default Hosting site isn't
+named after the project, also set `GCP_HOSTING_SITE`.
+
+One value isn't in Terraform: the **web push key**. In the Firebase console,
+open Project settings > Cloud Messaging > Web configuration > Web Push
+certificates, click **Generate key pair**, and set it:
+
+```sh
+gh variable set VITE_FIREBASE_VAPID_KEY --body '<the key pair string>' --repo dgarwin/learnwcs
+```
+
+## 6b. Turn on App Check for the api
+
+Terraform creates a reCAPTCHA Enterprise key and registers it as the web app's
+App Check provider (`module.app_check`). The api only *enforces* App Check when
+`require_app_check = true`. Turn it on **after** a deploy whose web build had
+`VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` set, or every request from the live app
+will be refused:
+
+```sh
+echo 'require_app_check = true' >> terraform.tfvars
+terraform plan -out=tfplan     # expect one in-place update: the api's REQUIRE_APP_CHECK env
+terraform apply tfplan
+```
+
+To check it: `curl -s -o /dev/null -w '%{http_code}\n' "$(terraform output -raw api_url)/u/anyone"`
+should print `401`, while the app at https://8bitwcs.com still loads profiles.
 
 ## 7. DNS for 8bitwcs.com
 
@@ -298,10 +326,14 @@ projects can still have Google's own grants, though:
 - **Turning on Identity Platform.** If the project used plain Firebase Auth,
   importing the config upgrades it to Identity Platform. Pricing is the same
   for these sign-in methods within the free tier (about 50k monthly active users).
-- **Later workstreams.** WS-REMIND/WS-RANKS add Scheduler jobs through
-  `var.scheduler_jobs`, plus Cloud Functions deploys. When they land, give
-  `gh-deployer` `roles/cloudfunctions.developer` (it can already act as
-  `jobs-runtime`).
+- **The jobs functions.** CI deploys them (`firebase deploy --only functions:jobs`)
+  as `gh-deployer`, which has `roles/cloudfunctions.developer` and can act as
+  `jobs-runtime`. Their Firestore triggers run in `us-east4`, so the Firestore
+  database should be in `us-east4` too (preflight tells you where it is). The
+  Scheduler jobs `reminders-every-15m` and `ranks-hourly` start paused: resume
+  them after the first deploy with
+  `gcloud scheduler jobs resume reminders-every-15m --location=us-east4` (and the
+  same for `ranks-hourly`).
 
 ## Validation done without credentials
 

@@ -84,6 +84,7 @@ locals {
     "roles/firebaserules.admin",               # firestore.rules
     "roles/datastore.indexAdmin",              # firestore.indexes.json
     "roles/serviceusage.serviceUsageConsumer", # firebase CLI checks APIs are on
+    "roles/cloudfunctions.developer",          # firebase deploy --only functions:jobs
   ]
 }
 

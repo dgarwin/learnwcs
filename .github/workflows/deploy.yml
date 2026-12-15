@@ -1,11 +1,12 @@
 # Deploys everything on a push to main: the api and og images to Cloud Run,
-# then the web app and Firestore rules/indexes to Firebase.
+# then the web app, Firestore rules/indexes and the jobs functions to Firebase.
 #
 # Auth is keyless (Workload Identity Federation, see infra/). Set these
 # repository variables (Settings > Secrets and variables > Actions > Variables),
 # from `terraform output github_variables`:
 #   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_AR_REPO,
-#   GCP_HOSTING_SITE
+#   VITE_FIREBASE_*, VITE_RECAPTCHA_ENTERPRISE_SITE_KEY (and optionally
+#   GCP_HOSTING_SITE). VITE_FIREBASE_VAPID_KEY comes from the Firebase console.
 name: Deploy
 
 on:
@@ -109,6 +110,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
+          VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: ${{ vars.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY }}
           VITE_BUILD_ID: ${{ github.sha }}
 
       - uses: google-github-actions/auth@v2
@@ -123,7 +125,7 @@ jobs:
         working-directory: firebase
         run: |
           npx --yes "$FIREBASE_TOOLS" deploy \
-            --only hosting,firestore \
+            --only hosting,firestore,functions:jobs \
             --project "$PROJECT_ID" \
             --non-interactive \
             --message "deploy ${GITHUB_SHA::7}"

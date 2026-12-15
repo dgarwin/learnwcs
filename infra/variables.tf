@@ -120,3 +120,9 @@ variable "analytics_location" {
   type        = string
   default     = "US"
 }
+
+variable "require_app_check" {
+  description = "Make the api refuse requests without a valid App Check token. Turn on after a web build that sends tokens is deployed."
+  type        = bool
+  default     = false
+}

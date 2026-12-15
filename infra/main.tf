@@ -31,6 +31,20 @@ module "firebase" {
   depends_on = [module.project_services]
 }
 
+module "app_check" {
+  source     = "./modules/app-check"
+  project_id = var.project_id
+  web_app_id = module.firebase.web_app_id
+  domains = [
+    var.custom_domain,
+    "www.${var.custom_domain}",
+    "${local.hosting_site_id}.web.app",
+    "${local.hosting_site_id}.firebaseapp.com",
+  ]
+
+  depends_on = [module.project_services]
+}
+
 module "auth" {
   source                     = "./modules/auth"
   project_id                 = var.project_id
@@ -75,6 +89,9 @@ module "run_api" {
     # WS-ANALYTICS: where POST /analytics streams events.
     ANALYTICS_DATASET = module.analytics.dataset_id
     ANALYTICS_TABLE   = module.analytics.table_id
+    # WS-LAUNCH: refuse requests without an App Check token. Turn on once a
+    # web build with VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is live.
+    REQUIRE_APP_CHECK = tostring(var.require_app_check)
   }
 
   depends_on = [module.project_services]
