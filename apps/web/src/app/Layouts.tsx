@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration, useMatches } from 'react-router'
+import { useMe } from '../data/hooks.ts'
 import { TabBar } from './TabBar.tsx'
 import type { TabId } from './tabs.ts'
 
@@ -7,14 +8,15 @@ export interface RouteHandle {
   tab?: TabId
 }
 
-/** Routes in the four tabbed areas: content plus the bottom tab bar. */
+/** Routes in the four tabbed areas: content plus the bottom tab bar, shown only once you have a dancer. */
 export function TabLayout() {
   const matches = useMatches()
+  const signedIn = !!useMe().data
   const active = [...matches].reverse().map((m) => (m.handle as RouteHandle | undefined)?.tab).find(Boolean) ?? null
   return (
-    <div className="app has-tabs">
+    <div className={signedIn ? 'app has-tabs' : 'app'}>
       <Outlet />
-      <TabBar active={active} />
+      {signedIn && <TabBar active={active} />}
       <ScrollRestoration />
     </div>
   )

@@ -10,7 +10,7 @@ const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'pag
 describe('tab bar', () => {
   it('has Home, Map, Train and Ranks, in order, pointing at their areas', async () => {
     renderApp('/')
-    await screen.findByTestId('screen-home')
+    await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Home', '/'],
       ['Map', '/map'],
@@ -23,7 +23,7 @@ describe('tab bar', () => {
   it('moves between the four areas and lights the current tab', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/')
-    await screen.findByTestId('screen-home')
+    await screen.findByTestId('tabbar')
     expect(current()).toBe('Home')
 
     for (const [label, path, testid] of [
@@ -51,7 +51,7 @@ describe('tab bar', () => {
   it('back navigation returns to the previous tab', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/')
-    await screen.findByTestId('screen-home')
+    await screen.findByTestId('tabbar')
     await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Map' }))
     await screen.findByTestId('screen-map')
     await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Ranks' }))
