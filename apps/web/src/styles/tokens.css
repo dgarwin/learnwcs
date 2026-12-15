@@ -1,5 +1,22 @@
 /* Design tokens from the canvas mockups ("8 Bit WCS screens"). Screens use these
    variables and helper classes, never raw hex values. */
+/* Pixelify Sans draws "5" so it reads as "S". Headings take their digits from
+   Figtree (same weights) and keep the pixel letters. */
+@font-face {
+  font-family: 'Head Digits';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/figtree/files/figtree-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: 'Head Digits';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/figtree/files/figtree-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+}
+
 :root {
   /* colours */
   --floor: #0b0b0d; /* page background */
@@ -20,7 +37,7 @@
   --wood: #6b4a32; /* studio floor */
 
   /* type */
-  --font-head: 'Pixelify Sans', ui-monospace, system-ui, sans-serif;
+  --font-head: 'Head Digits', 'Pixelify Sans', ui-monospace, system-ui, sans-serif;
   --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* radii */
