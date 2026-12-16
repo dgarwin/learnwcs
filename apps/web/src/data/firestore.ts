@@ -34,7 +34,7 @@ export interface FirestoreClientOptions {
   now?: () => Date
   /** WS-LAUNCH: extra headers for api calls (App Check). Default: from the Firebase app's App Check, if on. */
   apiHeaders?: () => Promise<Record<string, string>>
-  /** WS-LAUNCH: signs out after the account is deleted. Default: Firebase Auth signOut. */
+  /** Signs out (log out, and after the account is deleted). Default: Firebase Auth signOut. */
   signOut?: () => Promise<void>
 }
 
@@ -537,6 +537,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async resolveReport(reportId, action: ReportAction) {
       await api('POST', `/admin/reports/${encodeURIComponent(reportId)}`, { action })
+    },
+    async signOut() {
+      await (opts.signOut ?? (async () => {
+        const { signOut } = await import('firebase/auth')
+        await signOut(auth)
+      }))()
     },
     async deleteAccount() {
       await api('DELETE', '/account')
