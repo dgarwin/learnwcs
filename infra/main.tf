@@ -105,6 +105,10 @@ module "run_og" {
   service_account_email = module.service_accounts.emails["og-runtime"]
   env = {
     GCP_PROJECT = var.project_id
+    # Where og fetches the app's index.html for /u and /e pages. The Hosting
+    # site's own address, not the custom domain, so a domain that's still
+    # moving (or pointing elsewhere) can't serve the wrong page.
+    SHELL_URL = "https://${var.project_id}.web.app/"
   }
 
   depends_on = [module.project_services]

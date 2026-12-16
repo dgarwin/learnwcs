@@ -199,6 +199,8 @@ export interface DataClient {
   /** The moderators' list. Throws forbidden without the admin claim. */
   adminReports(): Promise<AdminReport[]>
   resolveReport(reportId: string, action: ReportAction): Promise<void>
+  /** Logs out of this device. Nothing is deleted; logging back in brings it all back. */
+  signOut(): Promise<void>
   /** Deletes my account and everything in it, then signs out. */
   deleteAccount(): Promise<void>
   /** The opaque id for my friends board picture (og /img/board/friends-<id>.png). */

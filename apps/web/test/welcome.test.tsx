@@ -39,3 +39,19 @@ describe('welcome (signed out)', () => {
     expect(screen.getByTestId('tabbar')).toBeTruthy()
   })
 })
+
+describe('log out', () => {
+  it('logs out from Settings, back to the landing with no tab bar, and logs back in', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/settings')
+    await user.click(await screen.findByTestId('log-out'))
+    await screen.findByTestId('screen-welcome')
+    expect(router.state.location.pathname).toBe('/')
+    expect(screen.queryByTestId('tabbar')).toBeNull()
+
+    await user.click(screen.getByRole('link', { name: 'I already have a dancer · Log in' }))
+    await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await screen.findByTestId('tabbar')
+    expect(router.state.location.pathname).toBe('/')
+  })
+})

@@ -2,6 +2,7 @@
 // against it; it follows the same rules the real back end will (handles are
 // unique, friendships are two-sided and idempotent, one poke per friend per
 // day, nearby stores a geohash only).
+import { fakeSession } from './fakeSession.ts'
 import {
   AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, scoring, sm2,
 } from '@8bit/shared'
@@ -37,6 +38,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const db: Seed = structuredClone(SEED)
   const now = opts.now ?? (() => new Date(SEED.now))
   const uid = SEED.me
+  fakeSession.signedOut = false
   if (opts.newUser) {
     const h = db.users[uid].handle
     delete (db.users as Record<string, UserDoc>)[uid]
@@ -108,7 +110,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     uid,
 
     async me() {
-      return wait(db.users[uid] ? withId(uid, db.users[uid]) : null)
+      return wait(db.users[uid] && !fakeSession.signedOut ? withId(uid, db.users[uid]) : null)
     },
     async saveMe(patch: ProfilePatch & { handle?: string }) {
       const prev = db.users[uid]
@@ -581,6 +583,10 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         else throw new DataError('bad_request', 'hide works on items and circuits')
       }
       delete (db.reports as Record<string, unknown>)[reportId]
+      return wait(undefined)
+    },
+    async signOut() {
+      fakeSession.signedOut = true
       return wait(undefined)
     },
     async deleteAccount() {

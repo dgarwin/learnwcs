@@ -172,6 +172,10 @@ describe('fake DataClient against the schemas', async () => {
     expect(await mod.item('it_maya_note')).toBeNull()
     expect(await mod.adminReports()).toEqual([])
 
+    const out = track(createFakeClient())
+    await out.signOut()
+    expect(await out.me()).toBeNull()
+
     const gone = track(createFakeClient())
     await gone.deleteAccount()
     expect(await gone.me()).toBeNull()

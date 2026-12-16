@@ -5,6 +5,7 @@
 //
 // The Firestore build uses Firebase Auth, loaded on demand (authFirebase.ts).
 // The fake build has no accounts: every call succeeds straight away.
+import { fakeSession } from '../../data/fakeSession.ts'
 import { dataKind } from '../../data/select.ts'
 
 export interface AuthState {
@@ -38,10 +39,12 @@ export function fakeAuth(): OnboardAuth {
       return s
     },
     async google() {
+      fakeSession.signedOut = false
       s = { signedIn: true, anonymous: false, displayName: null }
       return s
     },
     async sendEmailLink() {
+      fakeSession.signedOut = false
       s = { signedIn: true, anonymous: false }
       return 'done'
     },
@@ -49,6 +52,7 @@ export function fakeAuth(): OnboardAuth {
       return false
     },
     async completeEmailLink() {
+      fakeSession.signedOut = false
       s = { signedIn: true, anonymous: false }
       return s
     },
