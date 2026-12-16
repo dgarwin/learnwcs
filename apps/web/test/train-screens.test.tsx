@@ -21,7 +21,7 @@ describe('Train picker (S15)', () => {
     expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
     const circuits = await screen.findByTestId('train-circuits')
     expect(within(circuits).getByRole('link', { name: /Ten-minute warm-up/ }).getAttribute('href')).toBe('/train/play?circuit=ci_rio_warmup')
-    expect(screen.getByRole('link', { name: 'Log practice I already did' }).getAttribute('href')).toBe('/train/play?mode=log&min=5')
+    expect(screen.getByRole('link', { name: 'Log past practice' }).getAttribute('href')).toBe('/train/play?mode=log&min=5')
     // Nothing guilt-tripping on the picker.
     expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
   })

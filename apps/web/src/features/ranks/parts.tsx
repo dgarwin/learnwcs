@@ -28,7 +28,7 @@ export function RanksTabs({ active, scene }: { active: BoardTab | 'me'; scene?: 
 const HEIGHTS = { 1: 80, 2: 56, 3: 44 } as Record<number, number>
 
 /** The top three on blocks: 2nd, 1st, 3rd. You are marked gold. */
-export function Podium({ rows, meId, size = 46 }: { rows: BoardRow[]; meId?: string; size?: number }) {
+export function Podium({ rows, meId, size = 46, scale = 1 }: { rows: BoardRow[]; meId?: string; size?: number; scale?: number }) {
   if (rows.length === 0) return null
   return (
     <ol className="rk-podium" data-testid="podium" aria-label="Top three">
@@ -38,7 +38,7 @@ export function Podium({ rows, meId, size = 46 }: { rows: BoardRow[]; meId?: str
         return (
           <li key={row.uid} className="rk-step">
             <Sprite look={row.sprite} height={size} pose={place === 1 ? 'dance' : 'stand'} />
-            <div className={cls} style={{ height: HEIGHTS[place] }}>
+            <div className={cls} style={{ height: Math.round(HEIGHTS[place] * scale) }}>
               <b>{me ? 'You' : row.displayName}</b>
               <span>{plural(row.days28, 'day')}</span>
               <span className="sr-only">, {plural(row.minutes28, 'minute')}, place {place}</span>

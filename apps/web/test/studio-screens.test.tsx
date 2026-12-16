@@ -188,13 +188,16 @@ describe('add content (S20)', () => {
 })
 
 describe('your own studio', () => {
-  it('has a + to add something, Share my studio as the big button, and no Build a circuit', async () => {
+  it('has no +: adding is in Edit; Share my studio is the big button, and no Build a circuit', async () => {
+    const user = userEvent.setup()
     renderApp('/s/u_me')
-    const add = await screen.findByTestId('studio-add')
-    expect(add.getAttribute('href')).toBe('/library/add')
-    expect(add.getAttribute('aria-label')).toBe('Add something to share')
-    const share = screen.getByRole('link', { name: 'Share my studio' })
+    const share = await screen.findByRole('link', { name: 'Share my studio' })
+    expect(screen.queryByTestId('studio-add')).toBeNull()
     expect(share.className).toContain('btn-primary')
     expect(screen.queryByRole('link', { name: 'Build a circuit' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect((await screen.findByTestId('studio-add')).getAttribute('href')).toBe('/library/add?back=%2Fs%2Fu_me')
+    await user.click(screen.getByTestId('studio-add'))
+    expect((await screen.findByRole('link', { name: 'Back' })).getAttribute('href')).toBe('/s/u_me')
   })
 })

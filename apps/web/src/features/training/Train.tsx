@@ -5,7 +5,9 @@ import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { useBlocked } from '../block/hooks.ts'
 import { plural, scopeOf, splitBoard } from '../ranks/progress.ts'
+import { Podium } from '../ranks/parts.tsx'
 import { BUDGETS, parseBudget, roughMinutes, smartPlan } from './plan.ts'
+import '../ranks/ranks.css'
 import './training.css'
 
 /**
@@ -53,8 +55,6 @@ export function Train() {
 
   return (
     <Screen name="train" title="Train" action={start}>
-      <p className="muted train-sub">No pressure. Even a minute counts.</p>
-
       <div className="stack" style={{ gap: 8 }}>
         <span id="budget-label" className="label" style={{ color: 'var(--chalk)' }}>How long have you got?</span>
         <div className="budget-grid" role="group" aria-labelledby="budget-label">
@@ -71,22 +71,18 @@ export function Train() {
           <b className="smart-title">Smart drills</b>
           <span className="tag-gold">SUGGESTED</span>
         </span>
-        <span id="smart-what" className="smart-what">
+        <span id="smart-what" className="muted smart-list" data-testid={drills.length > 0 ? 'due-drills' : undefined}>
           {due.isPending
             ? 'Picking drills…'
             : drills.length > 0
-              ? `${drills.length} ${drills.length === 1 ? 'drill' : 'drills'} for ${budget} min. We picked them from how they felt last time.`
+              ? drills.map((d) => d.item!.title).join(' · ')
               : 'Save a drill from any studio and it shows up here.'}
         </span>
-        {drills.length > 0 && (
-          <span className="muted smart-list" data-testid="due-drills">{drills.map((d) => d.item!.title).join(' · ')}</span>
-        )}
       </Link>
       <Status error={due.error} />
 
-      <h2 className="section-label">OR PICK A CIRCUIT</h2>
       <Status loading={library.isPending} error={library.error ?? mine.error} />
-      <ul className="stack" style={{ gap: 8 }} data-testid="train-circuits">
+      <ul className="stack" style={{ gap: 8 }} data-testid="train-circuits" aria-label="Or pick a circuit">
         {circuits.map((c) => (
           <li key={c.id}>
             <Link to={`/train/play?circuit=${encodeURIComponent(c.id)}`} className="pick-row">
@@ -104,36 +100,32 @@ export function Train() {
       </ul>
 
       <div className="row train-links">
-        <Link to="/library">Pick from my library</Link>
-        <Link to={`/train/play?mode=log&min=${budget}`}>Log practice I already did</Link>
+        <Link to="/library">My library</Link>
+        <Link to={`/train/play?mode=log&min=${budget}`}>Log past practice</Link>
       </div>
 
-      <BoardLine meId={me.data?.id} scene={me.data?.homeScene} />
+      <BoardCard meId={me.data?.id} scene={me.data?.homeScene} />
     </Screen>
   )
 }
 
 /** Where you stand among friends, in one line; the full boards open from it. */
-function BoardLine({ meId, scene }: { meId?: string; scene?: string }) {
+function BoardCard({ meId, scene }: { meId?: string; scene?: string }) {
   const board = useLeaderboard(scopeOf('friends', scene))
   const blocked = useBlocked()
   const split = board.data ? splitBoard(blocked.visible(board.data.rows, (r) => r.uid)) : null
   const mine = split?.ranked.find((r) => r.uid === meId)
-  const text = !split
-    ? 'Training days with friends'
-    : mine
-      ? `You · ${plural(mine.days28, 'day')} · ${ordinal(mine.place)} of ${split.ranked.length} this month`
-      : 'A minute of practice puts you on the board'
+  const text = split ? 'A minute of practice puts you on the board' : 'Training days with friends'
   return (
-    <Link to="/ranks" className="pick-row train-board" data-testid="train-board">
-      <Icon name="ranks" size={20} />
-      <span className="stack grow" style={{ gap: 0 }}>
-        <b>Ranks</b>
-        <span className="muted pick-meta">{text}</span>
+    <Link to="/ranks" className="train-board" data-testid="train-board">
+      <span className="row train-board-head">
+        <Icon name="ranks" size={20} />
+        <b className="grow">Ranks</b>
+        <span aria-hidden="true" className="pick-len">See all ›</span>
       </span>
-      <span aria-hidden="true" className="pick-len">›</span>
+      {/* The podium says where you stand; the line is for when you're not on it yet. */}
+      {!mine && <span className="muted pick-meta">{text}</span>}
+      {split && split.ranked.length > 0 && <Podium rows={split.ranked} meId={meId} size={28} scale={0.6} />}
     </Link>
   )
 }
-
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`

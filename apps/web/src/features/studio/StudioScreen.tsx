@@ -84,8 +84,7 @@ export function StudioScreen() {
           items={items.data}
           circuits={circuits.data ?? []}
           mine={mine}
-          addHref={mine ? '/library/add' : undefined}
-          empty={mine ? 'Nothing shared yet. Tap + to add a video, a song or a few words.' : 'Nothing shared here yet.'}
+          empty={mine ? 'Nothing shared yet. Tap Edit to add a video, a song or a few words.' : 'Nothing shared here yet.'}
         />
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}

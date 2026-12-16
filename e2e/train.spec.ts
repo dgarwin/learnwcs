@@ -114,7 +114,7 @@ test.describe('training screens on the fake client', () => {
   test('logging practice is the same screen and lands on the same session done', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
-    await page.getByRole('link', { name: 'Log practice I already did' }).click()
+    await page.getByRole('link', { name: 'Log past practice' }).click()
     await expect(page.getByTestId('log-minutes')).toHaveText('1:00')
     await page.getByRole('button', { name: '+5 min' }).click()
     await checkScreen(page, 'S15-log-practice.png')

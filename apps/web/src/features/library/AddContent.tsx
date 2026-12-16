@@ -34,8 +34,14 @@ export function AddContent() {
   return <AddContentFormView initial={emptyForm()} />
 }
 
+/** Where Back goes when adding: `?back=` (an in-app path, e.g. your studio), else the library. */
+function backOf(raw: string | null): string {
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/library'
+}
+
 function AddContentFormView({ initial, itemId }: { initial: AddContentForm; itemId?: string }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [form, setForm] = useState<AddContentForm>(initial)
   const [errors, setErrors] = useState<FormErrors>({})
   const [tagDraft, setTagDraft] = useState('')
@@ -113,7 +119,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
   const previewDur = humanDuration(preview?.durationSec ?? null)
 
   return (
-    <Screen name="library-add" title={editing ? 'Edit what you shared' : 'Add to your studio'} back={editing ? itemHref(itemId!) : '/library'}>
+    <Screen name="library-add" title={editing ? 'Edit what you shared' : 'Add to your studio'} back={editing ? itemHref(itemId!) : backOf(params.get('back'))}>
       <form
         className="stack"
         style={{ gap: 14 }}
