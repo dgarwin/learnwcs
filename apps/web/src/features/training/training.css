@@ -13,12 +13,14 @@
 }
 .budget-grid .chip {
   font-size: 15px;
+  padding: 0 4px;
+  white-space: nowrap;
 }
 .smart-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
+  gap: 2px;
+  padding: 8px 12px;
   border-radius: var(--r-md);
   background: var(--card);
   border: 3px solid var(--gold);
@@ -30,7 +32,7 @@
   background: #1f1f26;
 }
 .smart-title {
-  font-size: 18px;
+  font-size: 16px;
 }
 .tag-gold {
   padding: 3px 8px;
@@ -82,8 +84,9 @@
   font-weight: 700;
 }
 .train-links {
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
+  row-gap: 0;
 }
 .train-links a,
 .inline-link {
@@ -510,4 +513,37 @@
   font-size: 19px;
   line-height: 1.15;
   padding: 8px 16px;
+}
+
+/* The friends board on Train: a small podium that opens the full boards. */
+.train-board {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.train-board:hover {
+  color: var(--chalk);
+  border-color: var(--gold);
+}
+.train-board-head {
+  align-items: center;
+  gap: 8px;
+}
+.train-board-head b {
+  font-size: 17px;
+}
+.train-board .rk-podium {
+  min-height: 0;
+}
+.train-board .rk-step {
+  width: 84px;
+}
+.train-board .rk-block {
+  font-size: 13px;
 }
