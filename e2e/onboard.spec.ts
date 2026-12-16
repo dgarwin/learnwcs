@@ -125,12 +125,16 @@ test.describe('onboarding on the fake client', () => {
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('link', { name: 'Next' }).click()
 
-    // 2. Catchphrase: skippable.
+    // 2. Want to learn West Coast Swing? Two answers.
+    await expect(page.getByTestId('screen-start-learn')).toBeVisible()
+    await page.getByRole('button', { name: 'I already dance' }).click()
+
+    // 3. Catchphrase: skippable.
     await expect(page.getByTestId('screen-start-catchphrase')).toBeVisible()
     expect(await expectAtMostSixChoices(page)).toEqual([['Or borrow one', 5]])
     await page.getByRole('button', { name: 'Skip for now' }).click()
 
-    // 3. Studio: skippable.
+    // 4. Studio: skippable.
     await expect(page.getByTestId('screen-start-studio')).toBeVisible()
     expect(await expectAtMostSixChoices(page)).toEqual([['Room', 4], ['Share one thing', 4]])
     await page.getByRole('button', { name: 'Skip sharing for now' }).click()
@@ -163,6 +167,7 @@ test.describe('onboarding on the fake client', () => {
   const SCREENS: { path: string; testid: string; shot: string }[] = [
     { path: '/u/maya', testid: 'screen-landing', shot: 's1-landing.png' },
     { path: '/start?from=maya', testid: 'screen-start-dancer', shot: 's2-make-dancer.png' },
+    { path: '/start/learn', testid: 'screen-start-learn', shot: 's2b-learn-wcs.png' },
     { path: '/start/catchphrase', testid: 'screen-start-catchphrase', shot: 's3-catchphrase.png' },
     { path: '/start/studio', testid: 'screen-start-studio', shot: 's4-starter-studio.png' },
     { path: '/start/save?from=maya', testid: 'screen-start-save', shot: 's5-save-dancer.png' },
@@ -392,6 +397,8 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await tap(pageA.getByRole('button', { name: 'Follow' }))
     await tap(pageA.getByRole('button', { name: 'Outfit colour 4' }))
     await tap(pageA.getByRole('link', { name: 'Next' }))
+    // Learn WCS: yes.
+    await tap(pageA.getByRole('button', { name: 'Yes, teach me' }))
     // S3 catchphrase.
     await tap(pageA.getByRole('button', { name: 'One more song!' }))
     await tap(pageA.getByRole('button', { name: 'Next' }))

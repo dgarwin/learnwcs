@@ -1,111 +1,138 @@
-// Starter content for every new player: each curriculum part's solo movement
-// and solo dancing exercises as public drills (owned by the two stand-in
-// coaches), each part as a published two-step circuit (move on purpose, then
-// to music), and all the parts together as one longer circuit.
+// Starter content for anyone who says yes to "Want to learn West Coast
+// Swing?" at sign-up: four drill circuits, one per curriculum part (the beat,
+// first patterns, footwork, arms). Each circuit is four public one-minute
+// drills, all from Coach Wren: notice, move on purpose, now to music, and
+// with a partner.
 //
 // The curriculum itself lives in scripts/seed/curriculum.ts. PARTS copies the
 // few fields the starter drills need from it, so the api (which adds starter
-// content at sign-up), the fake client's SEED and the emulator seed all share
-// one list; packages/shared/test/starter.test.ts keeps PARTS equal to the
-// curriculum.
+// content at sign-up, writing it first on a project that doesn't have it yet),
+// the fake client's SEED and the emulator seed all share one list;
+// packages/shared/test/starter.test.ts keeps PARTS equal to the curriculum.
 import type { CircuitDoc, ItemDoc } from './types.ts'
 
 /** When the starter content was made: before the seed's "now", so it never shows as news. */
 export const STARTER_AT = '2026-10-25T12:00:00.000Z'
 
-/** The fields of each curriculum part (scripts/seed/curriculum.ts WEEKS) the starter drills use. */
-export const PARTS: readonly { n: number; title: string; soloMove: string; soloDance: string }[] = [
+/** Who owns the starter content: the house coach. */
+export const STARTER_OWNER = 'u_wren'
+
+/** The curriculum parts (scripts/seed/curriculum.ts WEEKS) the four circuits teach, in order. */
+export const STARTER_WEEKS = [1, 3, 4, 5] as const
+
+/** The fields of those parts the starter drills use. */
+export const PARTS: readonly {
+  n: number
+  title: string
+  yours: string
+  feel: readonly string[]
+  soloMove: string
+  soloDance: string
+  leaderGame: string
+  followerGame: string
+}[] = [
   {
     n: 1,
     title: 'Dance Fundamentals',
+    yours: 'your body',
+    feel: ['heavy', 'light', 'tall', 'wobbly', 'loose', 'stiff', 'warm', 'buzzy', 'calm', 'grounded'],
     soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
     soloDance: 'Keep walking. Sink a little on each down beat and rise a little on each up beat.',
-  },
-  {
-    n: 2,
-    title: 'Partner Dance Fundamentals',
-    soloMove: 'Walk around your space. Speed up, slow down, turn, stop, start again. Decide each change before you make it.',
-    soloDance: 'Keep walking. Sink a little on each down beat and rise a little on each up beat.',
+    leaderGame: 'Take yourself and your partner for a comfortable trip along the slot, initiating movement on down beats.',
+    followerGame: 'Keep moving comfortably until you feel your partner change something. Then change with them.',
   },
   {
     n: 3,
     title: 'Our First Patterns',
+    yours: 'your torso',
+    feel: ['tall', 'twisted', 'open', 'closed', 'tight', 'soft', 'leaning', 'centered', 'wide', 'steady'],
     soloMove: 'Walk a straight line. Point your chest left, then right, then back to center, and let your feet follow your chest.',
     soloDance: 'Walk your line to the music. Change where your chest points only on a down beat.',
+    leaderGame: 'Send your partner to your left, to your right, and toward you. Use your body, not your arms.',
+    followerGame: 'Keep traveling down the slot and take whichever path your partner leaves open: past their left, past their right, or in and back out.',
   },
   {
     n: 4,
     title: 'West Coast Swing Footwork',
+    yours: 'your feet',
+    feel: ['heavy', 'light', 'flat', 'springy', 'quiet', 'quick', 'slow', 'rooted', 'sticky', 'sure'],
     soloMove: 'Step in place at a steady speed. Fit two steps into a slow “one, two”. Then three. Then four.',
     soloDance: 'Step to the music: walks, then quads, then triples. Make the up beat feel different from the down beat.',
+    leaderGame: 'Change your own step speed and see if your partner’s changes with it.',
+    followerGame: 'Match your partner’s step speed. Keep the speed you have until you feel theirs change.',
   },
   {
     n: 5,
     title: 'Using Your Arms',
+    yours: 'your arms',
+    feel: ['heavy', 'floppy', 'toned', 'stretched', 'tense', 'loose', 'long', 'springy', 'quiet', 'ready'],
     soloMove: 'Lift one hand high, above your head, then lower it to your waist. Keep your shoulders down. Swap arms.',
     soloDance: 'Walk to the music. Change your arm height only on a down beat.',
+    leaderGame: 'Send your partner left, right and toward you again, this time changing your arm height.',
+    followerGame: 'Keep traveling down the slot. If your joined hands go high, pass under them. If they stay low, pass beside them.',
   },
 ]
 
+const DRILLS = ['notice', 'move', 'dance', 'partner'] as const
+
+function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number]): { title: string; text: string } {
+  switch (kind) {
+    case 'notice':
+      return {
+        title: `${p.title}: notice`,
+        text: `Stand still for a few breaths. Notice ${p.yours}. Pick a word for how it feels: ${p.feel.slice(0, 5).join(', ')}…`,
+      }
+    case 'move':
+      return { title: `${p.title}: move on purpose`, text: p.soloMove }
+    case 'dance':
+      return { title: `${p.title}: now to music`, text: p.soloDance }
+    case 'partner':
+      return { title: `${p.title}: with a partner`, text: `Leaders: ${p.leaderGame} Followers: ${p.followerGame}` }
+  }
+}
+
 export function starterItems(): Record<string, ItemDoc> {
   const out: Record<string, ItemDoc> = {}
-  for (const w of PARTS) {
-    const base = { type: 'drill', tags: ['starter', `part-${w.n}`], inStudio: true, visibility: 'public', createdAt: STARTER_AT } as const
-    out[`it_starter_p${w.n}_move`] = {
-      ...base,
-      tags: [...base.tags],
-      owner: { kind: 'user', id: 'u_wren' },
-      title: `Part ${w.n}, ${w.title}: move on purpose`.slice(0, 100),
-      text: w.soloMove,
-      durationSec: 60,
-    }
-    out[`it_starter_p${w.n}_dance`] = {
-      ...base,
-      tags: [...base.tags],
-      owner: { kind: 'user', id: 'u_rio' },
-      title: `Part ${w.n}, ${w.title}: now to music`.slice(0, 100),
-      text: w.soloDance,
-      durationSec: 60,
+  for (const p of PARTS) {
+    for (const kind of DRILLS) {
+      const { title, text } = drillText(p, kind)
+      out[`it_starter_p${p.n}_${kind}`] = {
+        type: 'drill',
+        owner: { kind: 'user', id: STARTER_OWNER },
+        title: title.slice(0, 100),
+        text: text.slice(0, 2000),
+        durationSec: 60,
+        tags: ['starter', `part-${p.n}`],
+        inStudio: true,
+        visibility: 'public',
+        createdAt: STARTER_AT,
+      }
     }
   }
   return out
 }
 
-/** The starter circuits: one per part, plus the whole curriculum, owned by Coach Wren and published. */
+/** The four "Learn WCS" circuits, owned by the house coach and published. */
 export function starterCircuits(): Record<string, CircuitDoc> {
   const out: Record<string, CircuitDoc> = {}
-  const all: { itemId: string; seconds: number }[] = []
-  for (const w of PARTS) {
-    const steps = [
-      { itemId: `it_starter_p${w.n}_move`, seconds: 60 },
-      { itemId: `it_starter_p${w.n}_dance`, seconds: 60 },
-    ]
-    all.push(...steps)
-    out[`ci_starter_p${w.n}`] = {
-      owner: { kind: 'user', id: 'u_wren' },
-      name: `Part ${w.n}: ${w.title}`.slice(0, 60),
+  PARTS.forEach((p, i) => {
+    const steps = DRILLS.map((kind) => ({ itemId: `it_starter_p${p.n}_${kind}`, seconds: 60 }))
+    out[`ci_starter_p${p.n}`] = {
+      owner: { kind: 'user', id: STARTER_OWNER },
+      name: `Learn WCS ${i + 1}: ${p.title}`.slice(0, 60),
       steps,
       published: true,
       totalSec: steps.reduce((t, x) => t + x.seconds, 0),
       createdAt: STARTER_AT,
     }
-  }
-  const steps = all.slice(0, 30)
-  out.ci_starter_all = {
-    owner: { kind: 'user', id: 'u_wren' },
-    name: 'The whole starter curriculum',
-    steps,
-    published: true,
-    totalSec: steps.reduce((t, x) => t + x.seconds, 0),
-    createdAt: STARTER_AT,
-  }
+  })
   return out
 }
 
 /**
- * What a new player gets at sign-up (POST /me/starter, and the fake client's
- * first saveMe): these items and circuits in their library, and the items
- * enrolled in smart drills.
+ * What a player who wants to learn gets at sign-up (POST /me/starter, and the
+ * fake client's addStarter): these items and circuits in their library, and
+ * the items enrolled in smart drills.
  */
 export const STARTER = {
   items: Object.keys(starterItems()),

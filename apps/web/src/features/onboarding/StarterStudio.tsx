@@ -26,7 +26,7 @@ export function StarterStudio() {
 
   return (
     <main className="screen onb" data-testid="screen-start-studio">
-      <StepHead step={3} back="/start/catchphrase" />
+      <StepHead step={4} back="/start/catchphrase" />
       <h1>Your studio</h1>
       <p className="onb-lede">Where friends visit you. Pick a room to start in.</p>
       <div className="onb-group">

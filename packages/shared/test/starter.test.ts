@@ -3,25 +3,32 @@
 import { describe, expect, it } from 'vitest'
 import { WEEKS } from '../../../scripts/seed/curriculum.ts'
 import { CircuitDoc, ItemDoc, SEED, STARTER, starterCircuits, starterItems } from '../src/index.ts'
-import { PARTS } from '../src/starter.ts'
+import { PARTS, STARTER_WEEKS } from '../src/starter.ts'
 
 describe('starter content', () => {
   it('copies each curriculum part exactly', () => {
-    expect(PARTS).toEqual(WEEKS.map((w) => ({ n: w.n, title: w.title, soloMove: w.soloMove, soloDance: w.soloDance })))
+    const weeks = STARTER_WEEKS.map((n) => WEEKS.find((w) => w.n === n)!)
+    expect(PARTS).toEqual(weeks.map((w) => ({
+      n: w.n, title: w.title, yours: w.yours, feel: w.feel, soloMove: w.soloMove, soloDance: w.soloDance, leaderGame: w.leaderGame, followerGame: w.followerGame,
+    })))
   })
-  it('is two public coach drills per part, a circuit per part and one for the whole curriculum', () => {
+  it('is four circuits of four public one-minute drills from the house coach', () => {
     const items = starterItems()
     const circuits = starterCircuits()
-    expect(STARTER.items).toHaveLength(2 * PARTS.length)
-    expect(STARTER.circuits).toEqual([...PARTS.map((p) => `ci_starter_p${p.n}`), 'ci_starter_all'])
+    expect(STARTER.items).toHaveLength(16)
+    expect(STARTER.circuits).toEqual(['ci_starter_p1', 'ci_starter_p3', 'ci_starter_p4', 'ci_starter_p5'])
+    expect(Object.values(circuits).map((c) => c.name)).toEqual([
+      'Learn WCS 1: Dance Fundamentals', 'Learn WCS 2: Our First Patterns', 'Learn WCS 3: West Coast Swing Footwork', 'Learn WCS 4: Using Your Arms',
+    ])
     for (const it of Object.values(items)) {
       ItemDoc.parse(it)
       expect(it).toMatchObject({ type: 'drill', visibility: 'public', owner: { kind: 'user' } })
-      expect(['u_rio', 'u_wren']).toContain(it.owner.id)
+      expect(it.owner.id).toBe('u_wren')
     }
     for (const c of Object.values(circuits)) {
       CircuitDoc.parse(c)
       expect(c.published).toBe(true)
+      expect(c.steps).toHaveLength(4)
       for (const s of c.steps) expect(items[s.itemId]).toBeDefined()
     }
   })

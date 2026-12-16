@@ -27,6 +27,8 @@ export interface Draft {
   catchphrase: string
   room: Room
   share?: StarterShare
+  /** Yes on "Want to learn West Coast Swing?": the save step adds the four starter circuits. */
+  learn?: boolean
   /** The name on the save step. */
   name?: string
   /** The address an email sign-in link went to, needed to finish it. */

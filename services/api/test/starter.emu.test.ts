@@ -75,13 +75,23 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     // Practised one, removed another.
     const practised = sm2.rate(sm2.newDrillState(new Date(SEED.now)), 'easy', new Date(SEED.now))
     await h.db.doc(`users/${d.uid}/drills/it_starter_p1_move`).set(practised)
-    await h.db.doc(`users/${d.uid}/library/it_starter_p2_dance`).delete()
+    await h.db.doc(`users/${d.uid}/library/it_starter_p4_dance`).delete()
     const before = await ids(d.uid, 'library')
     // Twice more, at once: still nothing new.
     const again = await Promise.all([starter(d.idToken), starter(d.idToken)])
     expect(again).toEqual([{ added: false, items: 0, circuits: 0 }, { added: false, items: 0, circuits: 0 }])
     expect(await ids(d.uid, 'library')).toEqual(before)
     expect((await h.db.doc(`users/${d.uid}/drills/it_starter_p1_move`).get()).data()).toEqual(practised)
+  })
+
+  it('writes the starter content first where the project lacks it (a fresh production)', async () => {
+    await h.db.doc('items/it_starter_p5_partner').delete()
+    await h.db.doc('circuits/ci_starter_p5').delete()
+    const d = await dancer(h)
+    expect(await starter(d.idToken)).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length })
+    expect((await h.db.doc('items/it_starter_p5_partner').get()).data()).toEqual(starterItems().it_starter_p5_partner)
+    expect((await h.db.doc('circuits/ci_starter_p5').get()).data()).toEqual(starterCircuits().ci_starter_p5)
+    expect((await h.db.doc('users/u_wren').get()).exists).toBe(true)
   })
 
   it('needs a profile and a token, and takes no fields', async () => {

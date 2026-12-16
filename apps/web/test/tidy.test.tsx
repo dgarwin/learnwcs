@@ -51,11 +51,18 @@ describe('addToSmartDrills (fake client)', () => {
 })
 
 describe('starter content at sign-up (fake client)', () => {
-  it('finishing onboarding adds the starter drills and circuits once; the drills are smart', async () => {
+  it('saying no to learning WCS adds no starter content', async () => {
+    const c = createFakeClient({ newUser: true })
+    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, learn: false, name: 'Sam Rivera' }, { random: () => 0.1 })
+    expect(res.starter).toBeUndefined()
+    const lib = await c.library()
+    for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)).toBeUndefined()
+  })
+  it('yes to learning WCS adds the four starter circuits and their drills once; the drills are smart', async () => {
     const c = createFakeClient({ newUser: true })
     // A player who knows no coach still sees the starter circuits.
     for (const id of Object.keys(c.db.friendships)) delete c.db.friendships[id]
-    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera' }, { random: () => 0.1 })
+    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, learn: true, name: 'Sam Rivera' }, { random: () => 0.1 })
     expect(res.starter).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length })
     const lib = await c.library()
     for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)?.circuit?.id).toBe(id)

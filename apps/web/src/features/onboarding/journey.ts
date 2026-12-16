@@ -9,6 +9,8 @@ export type JourneyStep =
   | 'link_opened'
   | 'onboard_started'
   | 'character_made'
+  | 'learn_yes'
+  | 'learn_no'
   | 'catchphrase_set'
   | 'catchphrase_skipped'
   | 'studio_set'

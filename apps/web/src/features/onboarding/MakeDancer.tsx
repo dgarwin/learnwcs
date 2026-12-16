@@ -49,7 +49,7 @@ export function MakeDancer({ back }: { back?: string }) {
       <div className="onb-spacer" />
       <div className="onb-actions">
         <Link
-          to="/start/catchphrase"
+          to="/start/learn"
           className="btn btn-primary btn-block"
           onClick={() => journey('character_made', { role: d.role, from: d.from })}
         >
