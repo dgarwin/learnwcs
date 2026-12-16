@@ -9,7 +9,7 @@ import { Screen } from '../../ui/Screen.tsx'
 import { Podium } from './parts.tsx'
 import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
-import { BOARD_TABS, calendar, monthName, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
+import { BOARD_TABS, calendar, monthName, monthStats, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
 import { ME_HEADLINE, meCardFile, type MeCardData } from './meCard.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
@@ -135,14 +135,14 @@ function MeShare() {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [saved, setSaved] = useState(false)
-  const s = progress.data?.stats
   const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
+  const month = monthStats(progress.data?.days ?? {}, day)
   const data: MeCardData | null = me.data
     ? {
         name: me.data.displayName,
         look: me.data.sprite,
-        days28: s?.days28 ?? 0,
-        minutes28: s?.minutes28 ?? 0,
+        days: month.days,
+        minutes: month.minutes,
         weekMinutes: week?.minutes ?? 0,
         month: monthName(day),
         link: profileLink(me.data.handle),
@@ -205,8 +205,8 @@ function MeShare() {
             <b>{me.data?.displayName}</b>
           </span>
           <span className="rk-stats" data-testid="share-me-stats">
-            <span className="rk-stat"><b>{data?.days28 ?? 0}</b><span>days</span></span>
-            <span className="rk-stat"><b>{data?.minutes28 ?? 0}</b><span>minutes</span></span>
+            <span className="rk-stat"><b>{data?.days ?? 0}</b><span>days this month</span></span>
+            <span className="rk-stat"><b>{data?.minutes ?? 0}</b><span>min this month</span></span>
             <span className="rk-stat"><b>{data?.weekMinutes ?? 0}</b><span>min this week</span></span>
           </span>
           <span className="grow" />

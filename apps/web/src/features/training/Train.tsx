@@ -3,7 +3,7 @@ import { useMyStats } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
-import { calendar } from '../ranks/progress.ts'
+import { calendar, monthStats } from '../ranks/progress.ts'
 import { useToday } from '../ranks/useToday.ts'
 import '../ranks/ranks.css'
 import './training.css'
@@ -49,8 +49,8 @@ export function Train() {
 function BoardCard() {
   const progress = useMyStats()
   const day = useToday()
-  const s = progress.data?.stats
   const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
+  const month = monthStats(progress.data?.days ?? {}, day)
   return (
     <Link to="/ranks" className="train-board" data-testid="train-board">
       <span className="row train-board-head">
@@ -59,8 +59,8 @@ function BoardCard() {
         <span aria-hidden="true" className="pick-len">Ranks ›</span>
       </span>
       <span className="rk-stats" data-testid="train-stats">
-        <span className="rk-stat"><b>{s?.days28 ?? 0}</b><span>days, 4 wks</span></span>
-        <span className="rk-stat"><b>{s?.minutes28 ?? 0}</b><span>minutes, 4 wks</span></span>
+        <span className="rk-stat"><b>{month.days}</b><span>days this month</span></span>
+        <span className="rk-stat"><b>{month.minutes}</b><span>min this month</span></span>
         <span className="rk-stat"><b>{week?.minutes ?? 0}</b><span>min this week</span></span>
       </span>
     </Link>

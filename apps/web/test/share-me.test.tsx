@@ -12,13 +12,21 @@ describe('Share my practice', () => {
     await user.click(await screen.findByRole('link', { name: /Share/ }))
     await waitFor(() => expect(router.state.location.search).toBe('?board=me'))
     const card = await screen.findByTestId('share-card-me')
-    await waitFor(() => expect(within(card).getByText(/^I trained \d+ days? in the last 4 weeks$/)).toBeTruthy())
+    await waitFor(() => expect(within(card).getByText(/^I trained \d+ days? this month$/)).toBeTruthy())
     expect(screen.getByTestId('share-tab-me').getAttribute('aria-pressed')).toBe('true')
     expect(within(screen.getByTestId('share-me-stats')).getByText('min this week')).toBeTruthy()
   })
 
   it('says day for one day', () => {
-    expect(ME_HEADLINE({ days28: 1 })).toBe('I trained 1 day in the last 4 weeks')
-    expect(ME_HEADLINE({ days28: 3 })).toBe('I trained 3 days in the last 4 weeks')
+    expect(ME_HEADLINE({ days: 1 })).toBe('I trained 1 day this month')
+    expect(ME_HEADLINE({ days: 3 })).toBe('I trained 3 days this month')
+  })
+})
+
+describe('this month', () => {
+  it('counts days with practice and minutes in this calendar month only, up to today', async () => {
+    const { monthStats } = await import('../src/features/ranks/progress.ts')
+    const d = (seconds: number) => ({ seconds, rawSeconds: seconds })
+    expect(monthStats({ '2026-11-30': d(600), '2026-12-01': d(61), '2026-12-02': d(0), '2026-12-14': d(120), '2026-12-15': d(300) }, '2026-12-14')).toEqual({ days: 2, minutes: 4 })
   })
 })

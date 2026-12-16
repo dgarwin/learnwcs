@@ -1,3 +1,4 @@
+import { monthStats, today as progressToday } from '../src/features/ranks/progress.ts'
 // WS-RANKS (S22–S24): the friends board holds only you and your friends, the
 // DC board only homeScene: dc people, the Me calendar and weekly minutes, and
 // sharing a board (the picture, else the link copied).
@@ -148,8 +149,12 @@ describe('screens', () => {
   it('S23 shows days, minutes, the calendar and weekly minutes only', async () => {
     renderApp('/ranks')
     const stats = await screen.findByTestId('my-stats')
-    expect(within(stats).getByTestId('stat-days').textContent).toBe(String(SEED.stats.u_me.days28))
-    expect(within(stats).getByTestId('stat-minutes').textContent).toBe(String(SEED.stats.u_me.minutes28))
+    const today = progressToday(new Date())
+    const mine = Object.fromEntries(Object.entries(SEED.days).filter(([k]) => k.startsWith('u_me/')).map(([k, d]) => [k.slice(5), d]))
+    const month = monthStats(mine, today)
+    expect(within(stats).getByTestId('stat-days').textContent).toBe(String(month.days))
+    expect(within(stats).getByTestId('stat-minutes').textContent).toBe(String(month.minutes))
+    expect(within(stats).getByText('days this month')).toBeTruthy()
     expect(screen.getByTestId('calendar').querySelectorAll('li')).toHaveLength(28)
     expect(screen.getByTestId('weeks').querySelectorAll('li')).toHaveLength(4)
     expect(document.body.textContent).not.toMatch(/moves|streak|learned/i)
