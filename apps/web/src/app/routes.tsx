@@ -16,6 +16,7 @@ import { NotFound } from './NotFound.tsx'
 import { RouteError } from './RouteError.tsx'
 
 const tab = (t: RouteHandle['tab']): RouteHandle => ({ tab: t })
+const members = (t: RouteHandle['tab']): RouteHandle => ({ tab: t, members: true })
 
 // WS-ONBOARD: the landing and onboarding screens, one lazy chunk.
 const onboarding = (name: 'Landing' | 'Start' | 'LogIn') => () =>
@@ -30,14 +31,14 @@ export const routes: RouteObject[] = [
         element: <TabLayout />,
         children: [
           { index: true, element: <Home />, handle: tab('home') },
-          { path: 'map', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: tab('map') },
-          { path: 'find', element: <FindOthers />, handle: tab('map') },
+          { path: 'map', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: members('map') },
+          { path: 'find', element: <FindOthers />, handle: members('map') },
           { path: 's/:uid', element: <StudioScreen />, handle: tab('map') },
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
-          { path: 'train', element: <Train />, handle: tab('train') },
-          { path: 'library', element: <Library />, handle: tab('train') },
-          { path: 'ranks', element: <Ranks />, handle: tab('ranks') },
-          { path: 'ranks/me', element: <RanksMe />, handle: tab('ranks') },
+          { path: 'train', element: <Train />, handle: members('train') },
+          { path: 'library', element: <Library />, handle: members('train') },
+          { path: 'ranks', element: <Ranks />, handle: members('ranks') },
+          { path: 'ranks/me', element: <RanksMe />, handle: members('ranks') },
         ],
       },
       {

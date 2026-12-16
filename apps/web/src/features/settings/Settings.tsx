@@ -13,7 +13,6 @@ const ROWS = [
   { to: '/settings/blocked', label: 'Blocked', hint: 'People you blocked, and unblocking' },
   { to: '/privacy', label: 'Privacy', hint: 'What we keep, and what others can see' },
   { to: '/terms', label: 'Terms', hint: 'The few house rules' },
-  { to: '/settings/delete', label: 'Delete my account', hint: 'Remove your dancer and everything in it' },
 ] as const
 
 export function Settings() {
@@ -36,6 +35,19 @@ export function Settings() {
         </ul>
       </nav>
       {me.data && <LogOut />}
+      {me.data && (
+        <ul className="list lx-menu" style={{ marginTop: 24 }}>
+          <li>
+            <Link to="/settings/delete" className="list-row">
+              <span className="grow stack" style={{ gap: 2 }}>
+                <b>Delete my account</b>
+                <small className="muted">Remove your dancer and everything in it</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          </li>
+        </ul>
+      )}
     </Screen>
   )
 }
