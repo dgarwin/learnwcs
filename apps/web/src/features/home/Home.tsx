@@ -31,10 +31,16 @@ export function Home() {
     <main className="screen" data-testid="screen-home">
       <div className="screen-head">
         <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 26 }}>Hi, {user.displayName}</span>
-        <Link to="/scan" className="btn" style={{ fontSize: 14 }}>
-          <Icon name="qr" size={18} />
-          Scan · My card
-        </Link>
+        <div className="row" style={{ gap: 6 }}>
+          <Link to="/scan" className="btn" style={{ fontSize: 14 }}>
+            <Icon name="qr" size={18} />
+            Scan · My card
+          </Link>
+          {/* WS-LAUNCH: settings (reminders, blocked, privacy, terms, account) */}
+          <Link to="/settings" className="btn btn-icon" aria-label="Settings" data-testid="home-settings">
+            <Icon name="list" size={18} />
+          </Link>
+        </div>
       </div>
 
       <StudioRoom
@@ -48,12 +54,12 @@ export function Home() {
 
       <CardNudge />
 
-      <section className="card stack" style={{ gap: 6 }} aria-labelledby="since-last-time">
+      {!(feedList && feedList.length === 0) && (
+      <section className="card stack home-news" style={{ gap: 2 }} aria-labelledby="since-last-time">
         <h2 id="since-last-time" className="label" style={{ fontFamily: 'var(--font-body)' }}>Since last time</h2>
         <Status loading={feed.isPending} error={feed.error} />
-        {feedList && feedList.length === 0 && <p className="muted">All quiet. A good day to add something.</p>}
         <ul className="stack" style={{ gap: 0 }} data-testid="since-last-time">
-          {feedList?.slice(0, 4).map((e) => (
+          {feedList?.slice(0, 2).map((e) => (
             <li key={e.id}>
               <Link to={e.href} className="row" style={{ minHeight: 44, color: 'var(--chalk)', textDecoration: 'none', fontSize: 15 }}>
                 <span><b style={{ color: 'var(--teal)' }}>{e.who.name}</b> {e.text}</span>
@@ -62,36 +68,25 @@ export function Home() {
           ))}
         </ul>
       </section>
+      )}
 
-      <h1 style={{ fontSize: 22, marginTop: 4 }}>What do you feel like doing?</h1>
-      <nav aria-label="Choices" className="stack" data-testid="home-choices">
-        <Link to="/train" className="choice">
+      <h1 className="sr-only">What do you feel like doing?</h1>
+      <nav aria-label="Choices" className="choices-grid" data-testid="home-choices">
+        <Link to="/train" className="choice-tile">
           <Icon name="train" size={28} color="var(--coral)" />
-          <span className="stack" style={{ gap: 0 }}>
-            <b>Do drills</b>
-            <small>{drills > 0 ? `Got a minute? ${drills} ${drills === 1 ? 'drill is' : 'drills are'} ready.` : 'Got a minute? Pick a circuit.'}</small>
-          </span>
+          <b>Do drills</b>
+          {drills > 0 && <small>{drills} ready</small>}
         </Link>
-        <Link to="/find" className="choice">
+        <Link to="/find" className="choice-tile">
           <Icon name="people" size={28} color="var(--teal)" />
-          <span className="stack" style={{ gap: 0 }}>
-            <b>Find others</b>
-            <small>{people > 0 ? `${people} people are nearby` : 'Who’s new, who’s nearby, what’s on tonight'}</small>
-          </span>
+          <b>Find others</b>
+          {people > 0 && <small>{people} nearby</small>}
         </Link>
-        <Link to={`/s/${user.id}`} className="choice">
+        <Link to={`/s/${user.id}`} className="choice-tile">
           <Icon name="sparkle" size={28} color="var(--gold)" />
-          <span className="stack" style={{ gap: 0 }}>
-            <b>Enhance your world</b>
-            <small>Add a song, a video or a new look</small>
-          </span>
+          <b>Enhance your world</b>
         </Link>
       </nav>
-      {/* WS-LAUNCH: settings (reminders, blocked, privacy, terms, account) */}
-      <div className="lx-links">
-        <Link to="/settings" className="lx-quiet">Settings</Link>
-        <Link to="/privacy" className="lx-quiet">Privacy</Link>
-      </div>
     </main>
   )
 }

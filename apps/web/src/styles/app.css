@@ -193,6 +193,40 @@ a.list-row:hover {
   color: var(--muted);
 }
 
+/* Home's three choices: one row of tiles, so Home fits without scrolling */
+.choices-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.choice-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+  color: var(--chalk);
+  text-align: center;
+  text-decoration: none;
+}
+.choice-tile:hover {
+  border-color: var(--gold);
+  color: var(--chalk);
+}
+.choice-tile b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.choice-tile small {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* the studio stage: wall, floor and a sprite */
 .stage {
   position: relative;
@@ -331,4 +365,11 @@ a.list-row:hover {
 }
 .stat b {
   font: 700 24px/1 var(--font-head);
+}
+
+/* A square icon-only button (Home's Settings). */
+.btn-icon {
+  width: var(--tap);
+  min-width: var(--tap);
+  padding: 0;
 }

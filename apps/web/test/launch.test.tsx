@@ -44,9 +44,10 @@ describe('block', () => {
     const client = createFakeClient()
     await client.block('u_maya')
     renderAt('/', { client })
-    const news = await screen.findByTestId('since-last-time')
+    await screen.findByTestId('home-choices')
     await waitFor(() => expect(screen.queryByText(/Loading/)).toBeNull())
-    expect(news.textContent).not.toMatch(/Maya/)
+    // An empty news list is hidden; either way Maya isn't in it.
+    expect(screen.queryByTestId('since-last-time')?.textContent ?? '').not.toMatch(/Maya/)
   })
 
   it('a blocked dancer is not on the global board', async () => {
