@@ -109,15 +109,16 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
     studio: { room: draft.room },
     move: draft.move ?? 'floss',
     ...(draft.focus ? { focus: draft.focus } : {}),
+    ...(draft.level ? { level: draft.level } : {}),
   })
   const out: FinishResult = { handle }
 
   // Said yes to learning West Coast Swing: the starter drills and circuits go
   // into the new library, once (the api adds nothing on a re-run). A nicety:
   // the dancer is saved either way.
-  if (draft.learn) {
+  if (draft.learn || (draft.level && draft.level !== 'social')) {
     try {
-      out.starter = await client.addStarter()
+      out.starter = await client.addStarter(draft.level)
     } catch {
       // Offline or an older server: the player can still find them in Coach Wren's studio.
     }

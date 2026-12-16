@@ -51,6 +51,8 @@ export const OwnerRef = z.strictObject({
 export const DanceMove = z.enum(['floss', 'twerk', 'ghost-lead', 'ghost-follow', 'carlton'])
 /** What the app is mostly for: friends (opens on the map) or training (opens on Train). */
 export const Focus = z.enum(['friends', 'train'])
+/** Social dancer, or a competitor's WSDC level. */
+export const DancerLevel = z.enum(['social', 'newcomer', 'novice', 'intermediate', 'advanced', 'allstar', 'champion'])
 
 /** users/{uid} */
 export const UserDoc = z.strictObject({
@@ -66,6 +68,7 @@ export const UserDoc = z.strictObject({
   coach: z.boolean().optional(),
   move: DanceMove.optional(),
   focus: Focus.optional(),
+  level: DancerLevel.optional(),
 })
 
 /** users/{uid}/private/settings */
@@ -383,8 +386,8 @@ export const WorldEdgesRes = z.strictObject({
   edges: z.array(z.strictObject({ from: Id, to: Id })),
 })
 
-/** POST /me/starter: no fields. */
-export const StarterReq = z.strictObject({})
+/** POST /me/starter: optionally the dancer's level, which picks the starter circuit. */
+export const StarterReq = z.strictObject({ level: DancerLevel.optional() })
 /**
  * POST /me/starter: the starter drills and circuits added to a new player's
  * library (drills enrolled in smart drills), once. `added` is false when they
@@ -432,6 +435,7 @@ export type Weekday = z.infer<typeof Weekday>
 export type OwnerRef = z.infer<typeof OwnerRef>
 export type DanceMove = z.infer<typeof DanceMove>
 export type Focus = z.infer<typeof Focus>
+export type DancerLevel = z.infer<typeof DancerLevel>
 export type UserDoc = z.infer<typeof UserDoc>
 export type SettingsDoc = z.infer<typeof SettingsDoc>
 export type ReminderStateDoc = z.infer<typeof ReminderStateDoc>

@@ -13,19 +13,20 @@
 // brings back something the player removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { SEED, STARTER, STARTER_OWNER, StarterReq, sm2, starterCircuits, starterItems } from '@8bit/shared'
+import { SEED, STARTER, STARTER_OWNER, StarterReq, levelCircuits, sm2, starterCircuitIds, starterCircuits, starterItems } from '@8bit/shared'
 import type { LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
 
 export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
-  await body(c, StarterReq)
+  const { level } = await body(c, StarterReq)
+  const circuitIdList = starterCircuitIds(level)
   const uid = c.get('uid')
   const { db, now } = c.var.deps
   const userRef = db.doc(`users/${uid}`)
   const marker = db.doc(`users/${uid}/private/starter`)
   const itemRefs = STARTER.items.map((id) => db.doc(`items/${id}`))
-  const circuitRefs = STARTER.circuits.map((id) => db.doc(`circuits/${id}`))
+  const circuitRefs = circuitIdList.map((id) => db.doc(`circuits/${id}`))
   const libRef = (id: string) => db.doc(`users/${uid}/library/${id}`)
   const drillRef = (id: string) => db.doc(`users/${uid}/drills/${id}`)
 
@@ -38,7 +39,7 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     if (!user.exists) throw new HttpError('bad_request', 'make your dancer first')
     if (mark.exists) return { added: false, items: 0, circuits: 0 }
     const itemIds = [...STARTER.items]
-    const circuitIds = [...STARTER.circuits]
+    const circuitIds = [...circuitIdList]
     const ids = [...itemIds, ...circuitIds]
     const [items, circuits, owner, ownerHandle, libs, drills] = await Promise.all([
       tx.getAll(...itemRefs),
@@ -55,7 +56,7 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     }
     const docs = starterItems()
     for (const s of items) if (!s.exists) tx.create(s.ref, docs[s.id])
-    const cdocs = starterCircuits()
+    const cdocs = { ...starterCircuits(), ...levelCircuits() }
     for (const s of circuits) if (!s.exists) tx.create(s.ref, cdocs[s.id])
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))

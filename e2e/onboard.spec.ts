@@ -135,6 +135,11 @@ test.describe('onboarding on the fake client', () => {
     // 3. What are you here for? Three answers.
     await expect(page.getByTestId('screen-start-learn')).toBeVisible()
     await page.getByRole('button', { name: 'Train: I already dance' }).click()
+    // Social or competitor; a competitor picks a WSDC level (six).
+    await page.getByRole('button', { name: 'Competitor' }).click()
+    expect(await expectAtMostSixChoices(page)).toEqual([['WSDC level', 6]])
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('button', { name: 'Social dancer' }).click()
 
     // 4. Catchphrase: skippable.
     await expect(page.getByTestId('screen-start-catchphrase')).toBeVisible()

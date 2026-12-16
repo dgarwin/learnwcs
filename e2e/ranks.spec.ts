@@ -167,7 +167,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   expect(await axe(page), 'axe serious/critical').toEqual([])
   expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
 
-  await page.getByTestId('share-story').click()
+  await page.getByTestId('share-sheet').click()
   await expect(page.getByTestId('share-outcome')).toHaveText(/Shared/)
   const shared = await page.evaluate(() => (window as unknown as { shared: { url: string; files: [string, string, number][] }[] }).shared)
   expect(shared).toHaveLength(1)
@@ -179,7 +179,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   await page.getByRole('group', { name: 'Which board' }).getByRole('button', { name: 'DC' }).click()
   await expect(img).toHaveAttribute('src', '/img/board/scene%3Adc.png?size=story')
   await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }))
-  await page.getByTestId('share-story').click()
+  await page.getByTestId('share-sheet').click()
   await expect(page.getByTestId('share-outcome')).toHaveText('Link copied. Paste it anywhere.')
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(['https://8bitwcs.com/u/dani'])
   await expect(page.getByTestId('share-save')).toHaveAttribute('download', '8bitwcs-board-scene.png')

@@ -4,10 +4,10 @@
 // day, nearby stores a geohash only).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, scoring, sm2,
+  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, levelCircuits, scoring, sm2, starterCircuitIds,
 } from '@8bit/shared'
 import type {
-  AddFriendReq, CheckinReq, CircuitDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, Rating, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
@@ -142,11 +142,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     // As the api: once, after the profile exists; only what is there; never
     // resets a drill already practised.
-    async addStarter() {
+    async addStarter(level?: DancerLevel) {
       requireMe()
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
+      // The level circuits (placeholder content) are written the first time someone needs one, as the api does.
+      const levels = levelCircuits()
+      for (const id of starterCircuitIds(level)) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])
       const items = STARTER.items.filter((id) => db.items[id])
-      const circuits = STARTER.circuits.filter((id) => db.circuits[id])
+      const circuits = starterCircuitIds(level).filter((id) => db.circuits[id])
       if (items.length + circuits.length === 0) return wait({ added: false, items: 0, circuits: 0 })
       for (const id of items) {
         addLibrary('item', id)

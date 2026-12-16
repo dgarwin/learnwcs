@@ -9,7 +9,7 @@
 // content at sign-up, writing it first on a project that doesn't have it yet),
 // the fake client's SEED and the emulator seed all share one list;
 // packages/shared/test/starter.test.ts keeps PARTS equal to the curriculum.
-import type { CircuitDoc, ItemDoc } from './types.ts'
+import type { CircuitDoc, DancerLevel, ItemDoc } from './types.ts'
 
 /** When the starter content was made: before the seed's "now", so it never shows as news. */
 export const STARTER_AT = '2026-10-25T12:00:00.000Z'
@@ -138,3 +138,40 @@ export const STARTER = {
   items: Object.keys(starterItems()),
   circuits: Object.keys(starterCircuits()),
 } as const
+
+/** The WSDC levels, in order, with their names. */
+export const WSDC_LEVELS: readonly { id: Exclude<DancerLevel, 'social'>; label: string }[] = [
+  { id: 'newcomer', label: 'Newcomer' },
+  { id: 'novice', label: 'Novice' },
+  { id: 'intermediate', label: 'Intermediate' },
+  { id: 'advanced', label: 'Advanced' },
+  { id: 'allstar', label: 'All-Star' },
+  { id: 'champion', label: 'Champion' },
+]
+
+/**
+ * PLACEHOLDER content: one starting circuit per WSDC level for competitors,
+ * built from the starter drills until the real level circuits are written.
+ * Social dancers (and anyone who doesn't say) get the four Learn WCS circuits.
+ */
+export function levelCircuits(): Record<string, CircuitDoc> {
+  const out: Record<string, CircuitDoc> = {}
+  const pick = ['it_starter_p1_notice', 'it_starter_p4_dance', 'it_starter_p3_move', 'it_starter_p5_partner']
+  for (const l of WSDC_LEVELS) {
+    const steps = pick.map((itemId) => ({ itemId, seconds: 60 }))
+    out[`ci_starter_${l.id}`] = {
+      owner: { kind: 'user', id: STARTER_OWNER },
+      name: `${l.label} comp prep (placeholder)`.slice(0, 60),
+      steps,
+      published: true,
+      totalSec: steps.reduce((t, x) => t + x.seconds, 0),
+      createdAt: STARTER_AT,
+    }
+  }
+  return out
+}
+
+/** The circuits a new player starts with: their level's circuit for competitors, else the Learn WCS four. */
+export function starterCircuitIds(level?: DancerLevel): string[] {
+  return level && level !== 'social' ? [`ci_starter_${level}`] : [...STARTER.circuits]
+}

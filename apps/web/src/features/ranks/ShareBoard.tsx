@@ -11,14 +11,15 @@ import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
 import { BOARD_TABS, calendar, monthName, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
 import { ME_HEADLINE, meCardFile, type MeCardData } from './meCard.ts'
-import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardLink, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
+import { Icon } from '../../pixel/icons.tsx'
+import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
 import './ranks.css'
 
 /**
  * S24 Share your board (ShareBoard.dc.html). The picture is the og service's
- * story-size board (WS-OG), fetched as the screen opens. "Story" opens the
- * share sheet with the picture, "Save image" downloads it and "More…" shares
- * the link; where the browser can't share, the link is copied.
+ * story-size board (WS-OG), fetched as the screen opens. Share opens the
+ * phone's share sheet with the picture and link (Save Image is in the sheet);
+ * where the browser can't share, the link is copied.
  */
 export function ShareBoard() {
   const [params, setParams] = useSearchParams()
@@ -88,15 +89,17 @@ export function ShareBoard() {
         )}
       </figure>
       <p className="rk-outcome" role="status" data-testid="share-outcome">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-      <div className="rk-actions">
-        <button type="button" className="btn btn-primary" disabled={!target} onClick={() => run(shareBoardPicture)} data-testid="share-story">Story</button>
-        {image ? (
-          <a className="btn" href={image} download={`8bitwcs-board-${tab}.png`} data-testid="share-save">Save image</a>
-        ) : (
-          <button type="button" className="btn" disabled>Save image</button>
-        )}
-        <button type="button" className="btn" disabled={!target} onClick={() => run(shareBoardLink)} data-testid="share-more">More…</button>
-      </div>
+      <div className="row share-buttons">
+          <button type="button" className="btn btn-primary grow share-sheet" disabled={!target} onClick={() => void run(shareBoardPicture)} data-testid="share-sheet">
+          <Icon name="share" size={18} />
+          Share
+        </button>
+          {image ? (
+            <a className="btn grow" href={image} download={`8bitwcs-board-${tab}.png`} data-testid="share-save">Save image</a>
+          ) : (
+            <button type="button" className="btn grow" disabled>Save image</button>
+          )}
+        </div>
     </Screen>
   )
 }
@@ -122,7 +125,7 @@ function BoardCard({ tab, scene, meId, link }: { tab: BoardTab; scene?: string; 
   )
 }
 
-type Outcome = BoardShareOutcome | 'saved'
+type Outcome = BoardShareOutcome
 
 /** "Me": your own days and minutes, as a picture drawn here, for your story or to save. */
 function MeShare() {
@@ -131,6 +134,7 @@ function MeShare() {
   const day = useToday()
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [file, setFile] = useState<File | null>(null)
+  const [saved, setSaved] = useState(false)
   const s = progress.data?.stats
   const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
   const data: MeCardData | null = me.data
@@ -159,6 +163,7 @@ function MeShare() {
   const share = async (withPicture: boolean) => {
     if (!data) return
     setOutcome(null)
+    setSaved(false)
     const nav = typeof navigator === 'undefined' ? undefined : navigator
     const text = `${ME_HEADLINE(data)} on 8 Bit WCS. Practice with me!`
     if (nav?.share) {
@@ -177,6 +182,7 @@ function MeShare() {
       setOutcome('failed')
     }
   }
+
   const save = () => {
     if (!file) return
     const url = URL.createObjectURL(file)
@@ -185,17 +191,17 @@ function MeShare() {
     a.download = file.name
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-    setOutcome('saved')
+    setSaved(true)
   }
 
   return (
     <>
       <figure className="rk-card-frame" data-testid="share-preview">
-        <div className="rk-card" data-testid="share-card-me">
+        <div className="rk-card rk-card-me" data-testid="share-card-me">
           <span className="rk-card-kicker">8 BIT WCS · {monthName(day)}</span>
           <span className="rk-card-head">{data ? ME_HEADLINE(data) : ''}</span>
           <span className="rk-me-dancer">
-            <MovingSprite look={me.data?.sprite} move={me.data?.move} size={5} />
+            <MovingSprite look={me.data?.sprite} move={me.data?.move} size={3} />
             <b>{me.data?.displayName}</b>
           </span>
           <span className="rk-stats" data-testid="share-me-stats">
@@ -207,12 +213,14 @@ function MeShare() {
           <span className="rk-card-join">Practice with me<br /><b>{data?.link.replace(/^https?:\/\//, '')}</b></span>
         </div>
       </figure>
-      <p className="rk-outcome" role="status" data-testid="share-outcome">{outcome === 'saved' ? 'Saved.' : outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-      <div className="rk-actions">
-        <button type="button" className="btn btn-primary" disabled={!data} onClick={() => void share(true)} data-testid="share-story">Story</button>
-        <button type="button" className="btn" disabled={!file} onClick={save} data-testid="share-save">Save image</button>
-        <button type="button" className="btn" disabled={!data} onClick={() => void share(false)} data-testid="share-more">More…</button>
-      </div>
+      <p className="rk-outcome" role="status" data-testid="share-outcome">{saved ? 'Saved. Look in your photos or downloads.' : outcome ? OUTCOME_TEXT[outcome] : ''}</p>
+        <div className="row share-buttons">
+          <button type="button" className="btn btn-primary grow share-sheet" disabled={!data} onClick={() => void share(true)} data-testid="share-sheet">
+          <Icon name="share" size={18} />
+          Share
+        </button>
+          <button type="button" className="btn grow" disabled={!file} onClick={save} data-testid="share-save">Save image</button>
+        </div>
     </>
   )
 }

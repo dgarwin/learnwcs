@@ -3,6 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
+import type { DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile, Rating,
@@ -131,7 +132,8 @@ export interface DataClient {
    * go into my library and the drills into my smart drills (POST /me/starter).
    * Idempotent: later calls add nothing.
    */
-  addStarter(): Promise<StarterRes>
+  /** The starter drills and circuits: the Learn WCS four, or a competitor's level circuit. */
+  addStarter(level?: DancerLevel): Promise<StarterRes>
   profile(handle: string): Promise<PublicProfile | null>
   user(uid: string): Promise<WithId<UserDoc> | null>
   friends(): Promise<WithId<UserDoc>[]>
