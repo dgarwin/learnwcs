@@ -153,6 +153,8 @@ test('add a YouTube link with tags; it appears in my studio', async ({ page }) =
   await expect(page.getByTestId('content-title')).toHaveText('Anchor study')
   await expect(page.getByText('You said')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible()
+  // Your own things are already yours: no Save to my library.
+  await expect(page.getByTestId('save-to-library')).toHaveCount(0)
   await checkScreen(page, 'S7-content-mine.png')
 
   await page.getByRole('link', { name: 'Back', exact: true }).click()

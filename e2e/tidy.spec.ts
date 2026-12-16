@@ -71,11 +71,12 @@ test('S19 Library: a video joins smart drills from its row', async ({ page }) =>
   expect(errors).toEqual([])
 })
 
-test('S7 Content view: a note is just its words', async ({ page }) => {
+test('S7 Content view: someone else\'s note has Save and Share, no smart drills or back-to-studio', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/c/it_maya_note')
   await expect(page.getByTestId('media-note')).toBeVisible()
-  await expect(page.getByTestId('save-to-library')).toHaveCount(0)
+  await expect(page.getByTestId('save-to-library')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Share/ })).toBeVisible()
   await expect(page.getByTestId('add-to-smart')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)
   await check(page, errors, 'content-note.png')

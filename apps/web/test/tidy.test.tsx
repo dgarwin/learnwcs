@@ -93,15 +93,22 @@ describe('library and content view: Add to smart drills', () => {
     await waitFor(() => expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Smart')).toBeTruthy())
     expect(await smartIds(client)).toContain('it_rio_sugar')
   })
-  it('a note shows just its words: no save, smart drills, share or back-to-studio buttons', async () => {
+  it("someone else's note: Save and Share, no smart drills or back-to-studio buttons", async () => {
     renderApp('/c/it_maya_note')
     await screen.findByTestId('media-note')
-    expect(screen.queryByTestId('save-to-library')).toBeNull()
+    expect(await screen.findByTestId('save-to-library')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Share/ })).toBeTruthy()
     expect(screen.queryByTestId('add-to-smart')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Back to the studio' })).toBeNull()
     // The back arrow still goes to the owner's studio.
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_maya')
+  })
+  it('your own note: Share, Edit and Remove, but no Save to my library', async () => {
+    renderApp('/c/it_me_note')
+    await screen.findByTestId('media-note')
+    expect(await screen.findByRole('button', { name: /Share/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByTestId('save-to-library')).toBeNull()
   })
   it('a drill has no extra button: saving it is what makes it smart', async () => {
     renderApp('/c/it_wren_walk')

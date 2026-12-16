@@ -11,10 +11,11 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
 import { humanDuration, ownerHref, possessive, TYPE_LABEL, TYPE_THING } from './format.ts'
+import { shareLink, type ShareOutcome } from './share.ts'
 
 const PROVIDER_NAME = { youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Music', instagram: 'Instagram', web: 'the web' } as const
 
-/** /c/:itemId (S7). One shared thing: play it, save it. */
+/** /c/:itemId (S7). One shared thing: play it, save it (if it's someone else's), share it. */
 export function ContentView() {
   const { itemId = '' } = useParams()
   const item = useItem(itemId)
@@ -85,7 +86,8 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         </ul>
       )}
       <div className="grow" />
-      {!note && <SaveButton item={item} />}
+      {!owner.mine && <SaveButton item={item} />}
+      <ShareButton item={item} />
       {owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
     </Screen>
   )
@@ -127,6 +129,32 @@ function SaveButton({ item }: { item: WithId<ItemDoc> }) {
             : 'Keep it in your library to use in your circuits.'}
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
       </p>
+    </div>
+  )
+}
+
+const SHARE_MSG: Record<ShareOutcome, string> = {
+  shared: 'Shared.',
+  copied: 'Link copied.',
+  cancelled: '',
+  failed: 'Couldn’t share from here. Copy the address bar instead.',
+}
+
+function ShareButton({ item }: { item: WithId<ItemDoc> }) {
+  const [msg, setMsg] = useState('')
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <button
+        type="button"
+        className="btn btn-block"
+        onClick={async () => {
+          const url = `${window.location.origin}/c/${encodeURIComponent(item.id)}`
+          setMsg(SHARE_MSG[await shareLink({ title: item.title, text: `${item.title} on 8 Bit WCS`, url })])
+        }}
+      >
+        <Icon name="share" size={16} /> Share
+      </button>
+      <p className="muted content-hint" aria-live="polite" data-testid="share-status">{msg}</p>
     </div>
   )
 }
