@@ -88,7 +88,6 @@ test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
     expected.slice(3).map((r, i) => new RegExp(`^${i + 4}${name(r.uid)}${r.days28} days?`)),
   )
   await expect(board).not.toContainText('Sam')
-  await expect(page.getByText('More friends, more fun. Add someone?')).toBeVisible()
   await expect(page.locator('body')).not.toContainText(/you[’']re last|streak|missed/i)
   await shot(page, 'S22-ranks-friends.png')
   expect(await axe(page), 'axe serious/critical').toEqual([])

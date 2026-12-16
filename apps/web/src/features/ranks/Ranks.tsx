@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Podium, RanksTabs } from './parts.tsx'
@@ -69,12 +69,6 @@ export function Ranks() {
             </div>
           )}
         </section>
-      )}
-      {tab === 'friends' && (
-        <div className="rk-invite">
-          <span className="grow">More friends, more fun. Add someone?</span>
-          <Link to="/share/card" className="rk-invite-link">My card</Link>
-        </div>
       )}
     </Screen>
   )

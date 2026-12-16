@@ -6,8 +6,7 @@ import { Studio } from '../../pixel/Studio.tsx'
 import { prefetchCard } from '../../share/index.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { cardNudgeDone } from '../home/cardNudge.ts'
-import { journey, journeyOnce } from '../onboarding/journey.ts'
-import { MyCode } from './MyCode.tsx'
+import { journeyOnce } from '../onboarding/journey.ts'
 import { QrCode } from './QrCode.tsx'
 import { cardLink, cardLinkText, shareMyCard, type CardShareOutcome } from './shareCard.ts'
 import './share.css'
@@ -23,7 +22,7 @@ const OUTCOME_TEXT: Record<CardShareOutcome, string> = {
   failed: 'Sharing isn’t available here. Your link is below to copy.',
 }
 
-/** S8. Your dance card: sprite in your studio, catchphrase, QR code; share it or show the code full screen. */
+/** S8. Your dance card: sprite in your studio, catchphrase, QR code; share it. */
 export function DanceCard({ name, back }: { name: string; back?: string }) {
   const me = useMe()
   if (me.isPending) return <Screen name={name} title="Your dance card" back={back}><Status loading /></Screen>
@@ -41,7 +40,6 @@ export function DanceCard({ name, back }: { name: string; back?: string }) {
 
 function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<UserDoc> }) {
   const [outcome, setOutcome] = useState<CardShareOutcome | null>(null)
-  const [full, setFull] = useState(false)
   const link = cardLink(me.handle)
 
   useEffect(() => {
@@ -87,20 +85,8 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       <p className="dc-status" role="status" aria-live="polite">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
       <div style={{ flexGrow: 1 }} />
       <div className="stack" style={{ gap: 12 }}>
-        <button
-          type="button"
-          className="btn btn-block"
-          style={{ minHeight: 54, fontSize: 16 }}
-          onClick={() => {
-            journey('my_code_shown', { from: 'card' })
-            setFull(true)
-          }}
-        >
-          Show my QR code full screen
-        </button>
         <Link to="/" className="btn btn-block dc-quiet">Go to my world</Link>
       </div>
-      {full && <MyCode me={me} onClose={() => setFull(false)} />}
     </main>
   )
 }

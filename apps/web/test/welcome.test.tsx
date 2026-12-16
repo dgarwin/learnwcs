@@ -87,3 +87,11 @@ describe('your studio', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_me'))
   })
 })
+
+describe('first visit', () => {
+  it('with nobody to visit (an unknown inviter), goes straight to your world', async () => {
+    const { router } = renderApp('/start/visit?from=nobody_here')
+    await screen.findByTestId('screen-map')
+    expect(router.state.location.pathname).toBe('/map')
+  })
+})

@@ -19,7 +19,7 @@ export const PROGRESS_STEPS = 5
 export const CATCHPHRASE_PRESETS = ['One more song!', 'Anchor’s away!', 'Who’s DJing tonight?', 'I’m just here for the blues', 'Sugar push, sugar push!']
 
 /** Where the first visit goes when nobody brought you in. */
-export const STARTER_HANDLE = 'coach_rio'
+export const STARTER_HANDLE = 'coach_wren'
 
 /** No step offers more than this many options in one choice (J3). */
 export const MAX_CHOICES = 6

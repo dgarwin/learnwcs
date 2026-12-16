@@ -40,6 +40,11 @@ export function FirstVisit() {
   useEffect(() => {
     if (p) journeyOnce('first_visit', { owner: p.handle, friend: isFriend })
   }, [p, isFriend])
+  // Nobody to visit (an old link, or no house coach yet): straight to your world.
+  const missing = profile.isSuccess && !p
+  useEffect(() => {
+    if (missing) void navigate('/map', { replace: true })
+  }, [missing, navigate])
 
   const name = p?.displayName ?? 'Your friend'
   const step = target ? TOUR[target.slot] : null
@@ -84,7 +89,7 @@ export function FirstVisit() {
       <div className="onb-visit-actions">
         {target && step ? (
           <>
-            <Link to="/start/card" className="btn" onClick={() => journey('tour_skipped', { owner: handle })}>Skip tour</Link>
+            <Link to="/map" className="btn" onClick={() => journey('tour_skipped', { owner: handle })}>Skip tour</Link>
             <button
               type="button"
               className="btn btn-primary"
@@ -97,7 +102,7 @@ export function FirstVisit() {
             </button>
           </>
         ) : (
-          <Link to="/start/card" className="btn btn-primary btn-block">See my dance card</Link>
+          <Link to="/map" className="btn btn-primary btn-block">Go to my world</Link>
         )}
       </div>
     </main>

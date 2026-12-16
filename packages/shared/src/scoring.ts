@@ -1,10 +1,10 @@
-// Progress is training days and minutes, nothing else. A day counts once it
-// has at least a minute in it, and credit caps at 20 minutes a day, so a
-// marathon session can't buy a week of days.
+// Progress is training days and minutes, nothing else. Any practice makes
+// the day count ("That counts. Every minute does."), and credit caps at 20
+// minutes a day, so a marathon session can't buy a week of days.
 import type { BoardRow, DayDoc } from './types.ts'
 
 export const DAY_CAP_SEC = 20 * 60
-export const DAY_MIN_SEC = 60
+export const DAY_MIN_SEC = 1
 export const WINDOW_DAYS = 28
 
 /** The local calendar day (yyyy-mm-dd) of an instant in a timezone. */

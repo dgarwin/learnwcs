@@ -156,11 +156,9 @@ test.describe('onboarding on the fake client', () => {
     await expectAtMostSixChoices(page)
     await page.getByRole('link', { name: 'Skip tour' }).click()
 
-    // 6. Dance card: "Go to my world" skips sharing.
-    await expect(page.getByTestId('screen-start-card')).toBeVisible()
-    await expectAtMostSixChoices(page)
-    await page.getByRole('link', { name: 'Go to my world' }).click()
+    // 6. Straight to your world (your QR code is the button on the map).
     await expect(page.getByTestId('screen-map')).toBeVisible()
+    await expect(page.getByTestId('map-qr')).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -206,7 +204,7 @@ test.describe('onboarding on the fake client', () => {
     expect(errors).toEqual([])
   })
 
-  test('S8: the card QR decodes to my own /u/ link; share falls back to copying; My code goes full screen', async ({ page, context }) => {
+  test('S8: the card QR decodes to my own /u/ link; share falls back to copying', async ({ page, context }) => {
     const errors = watchErrors(page)
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.addInitScript(() => {
@@ -222,22 +220,14 @@ test.describe('onboarding on the fake client', () => {
     await expect(page.getByRole('status')).toHaveText('Link copied. Paste it anywhere.')
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://8bitwcs.com/u/dani')
 
-    await page.getByRole('button', { name: 'Show my QR code full screen' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Dani' })
-    await expect(dialog).toBeVisible()
-    expect(await decodeQr(page.getByTestId('my-code-qr'))).toBe('https://8bitwcs.com/u/dani')
-    await shot(page, 's8-my-code.png')
     expect(await seriousAxe(page)).toEqual([])
     expect(await smallTargets(page)).toEqual([])
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
 
     // The journey events went through the analytics log, once each.
     const names = await page.evaluate(() =>
       (window as unknown as { __eightbitwcs: { log: () => { name: string }[] } }).__eightbitwcs.log().map((e) => e.name))
     expect(names.filter((n) => n === 'journey.card_shown')).toHaveLength(1)
     expect(names.filter((n) => n === 'journey.share')).toHaveLength(1)
-    expect(names).toContain('journey.my_code_shown')
     expect(errors).toEqual([])
   })
 
