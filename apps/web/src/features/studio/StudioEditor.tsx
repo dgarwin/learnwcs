@@ -1,5 +1,6 @@
 import type { ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
+import { Link } from 'react-router'
 import { useSaveItem, useSaveMe } from '../../data/hooks.ts'
 import { ROOMS } from '../../pixel/studio.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -135,6 +136,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
       )}
 
       {error && <p role="alert" className="muted">{error}</p>}
+      <Link to={`/library/add?back=${encodeURIComponent(`/s/${me.id}`)}`} className="btn btn-block" data-testid="studio-add">Add a video, song or note</Link>
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong}>
         {busy ? 'Saving…' : 'Save my studio'}
       </button>
