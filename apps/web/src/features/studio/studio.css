@@ -297,3 +297,18 @@
   z-index: 2;
   border-radius: inherit;
 }
+
+/* Your own studio: Edit sits on the subtitle row, so the title stays on one line. */
+.studio-sub-row {
+  margin-top: -10px;
+  align-items: center;
+  gap: 8px;
+}
+.studio-sub-row .studio-sub {
+  margin: 0;
+}
+.studio-edit {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 14px;
+}

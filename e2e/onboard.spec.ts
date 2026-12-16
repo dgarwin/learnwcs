@@ -160,7 +160,7 @@ test.describe('onboarding on the fake client', () => {
     await expect(page.getByTestId('screen-start-card')).toBeVisible()
     await expectAtMostSixChoices(page)
     await page.getByRole('link', { name: 'Go to my world' }).click()
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     expect(errors).toEqual([])
   })
 

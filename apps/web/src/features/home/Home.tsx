@@ -1,123 +1,18 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
-import { useDueDrills, useItems, useMe, useNearby, useSinceLastTime } from '../../data/hooks.ts'
-import { StudioRoom } from '../studio/StudioRoom.tsx'
-import { Icon } from '../../pixel/icons.tsx'
+import { Link, Navigate } from 'react-router'
+import { useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { DEFAULT_LOOK } from '../../pixel/sprite.ts'
-import { cardNudgeDone, showCardNudge } from './cardNudge.ts'
-import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
-import '../block/block.css' // WS-LAUNCH
-
-/** S9. Home: your studio, "Since last time", and three equal choices (J5). Nothing here nags. */
-export function Home() {
-  const me = useMe()
-  const feed = useSinceLastTime()
-  const due = useDueDrills(60)
-  const nearby = useNearby()
-  const blocked = useBlocked() // WS-LAUNCH: blocked people's news is hidden
-  const myItems = useItems({ kind: 'user', id: me.data?.id ?? '' })
-
-  if (me.isPending) return <Screen name="home" title="What do you feel like doing?"><Status loading /></Screen>
-  const user = me.data
-  if (!user) return <Welcome />
-
-  const drills = due.data?.length ?? 0
-  const people = nearby.data?.on ? blocked.visible(nearby.data.people, (p) => p.uid).length : 0
-  const feedList = feed.data && blocked.visible(feed.data, (e) => (e.who.ref.kind === 'user' ? e.who.ref.id : null))
-
-  return (
-    <main className="screen" data-testid="screen-home">
-      <div className="screen-head">
-        <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 26 }}>Hi, {user.displayName}</span>
-        <div className="row" style={{ gap: 6 }}>
-          <Link to="/scan" className="btn" style={{ fontSize: 14 }}>
-            <Icon name="qr" size={18} />
-            Scan · My card
-          </Link>
-          {/* WS-LAUNCH: settings (reminders, blocked, privacy, terms, account) */}
-          <Link to="/settings" className="btn btn-icon" aria-label="Settings" data-testid="home-settings">
-            <Icon name="list" size={18} />
-          </Link>
-        </div>
-      </div>
-
-      <StudioRoom
-        label="Your studio"
-        href={`/s/${user.id}`}
-        room={user.studio.room}
-        look={user.sprite}
-        catchphrase={user.catchphrase}
-        items={myItems.data ?? []}
-      />
-
-      <CardNudge />
-
-      {!(feedList && feedList.length === 0) && (
-      <section className="card stack home-news" style={{ gap: 2 }} aria-labelledby="since-last-time">
-        <h2 id="since-last-time" className="label" style={{ fontFamily: 'var(--font-body)' }}>Since last time</h2>
-        <Status loading={feed.isPending} error={feed.error} />
-        <ul className="stack" style={{ gap: 0 }} data-testid="since-last-time">
-          {feedList?.slice(0, 2).map((e) => (
-            <li key={e.id}>
-              <Link to={e.href} className="row" style={{ minHeight: 44, color: 'var(--chalk)', textDecoration: 'none', fontSize: 15 }}>
-                <span><b style={{ color: 'var(--teal)' }}>{e.who.name}</b> {e.text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      )}
-
-      <h1 className="sr-only">What do you feel like doing?</h1>
-      <nav aria-label="Choices" className="choices-grid" data-testid="home-choices">
-        <Link to="/train" className="choice-tile">
-          <Icon name="train" size={28} color="var(--coral)" />
-          <b>Do drills</b>
-          {drills > 0 && <small>{drills} ready</small>}
-        </Link>
-        <Link to="/find" className="choice-tile">
-          <Icon name="people" size={28} color="var(--teal)" />
-          <b>Find others</b>
-          {people > 0 && <small>{people} nearby</small>}
-        </Link>
-        <Link to={`/s/${user.id}`} className="choice-tile">
-          <Icon name="sparkle" size={28} color="var(--gold)" />
-          <b>Enhance your world</b>
-        </Link>
-      </nav>
-    </main>
-  )
-}
 
 /**
- * A one-time nudge for a new player who hasn't opened their dance card yet
- * (the tour can end on the inviter's video instead). Gone once the card is
- * opened or shared, or with "Not now". Never comes back.
+ * "/": there is no Home screen. A signed-in dancer goes straight to the map,
+ * which opens on their own home; a visitor with no dancer gets the front door.
  */
-function CardNudge() {
-  const [shown, setShown] = useState(showCardNudge)
-  if (!shown) return null
-  return (
-    <section className="card card-nudge stack" style={{ gap: 8, border: '2px solid var(--gold)' }} aria-labelledby="card-nudge-title" data-testid="card-nudge">
-      <h2 id="card-nudge-title" style={{ fontSize: 18 }}>Your dance card is ready</h2>
-      <p className="muted" style={{ fontSize: 15 }}>Whenever you like: anyone who scans it can add you, and gets their own dancer too.</p>
-      <div className="row" style={{ gap: 8 }}>
-        <Link to="/share/card" className="btn btn-primary grow" onClick={cardNudgeDone}>See my card</Link>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            cardNudgeDone()
-            setShown(false)
-          }}
-        >
-          Not now
-        </button>
-      </div>
-    </section>
-  )
+export function Home() {
+  const me = useMe()
+  if (me.isPending) return <Screen name="home" title="8 Bit WCS"><Status loading /></Screen>
+  if (!me.data) return <Welcome />
+  return <Navigate to="/map" replace />
 }
 
 const POINTS: [string, string][] = [

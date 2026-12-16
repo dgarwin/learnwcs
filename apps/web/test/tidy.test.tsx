@@ -137,7 +137,7 @@ describe('library and content view: Add to smart drills', () => {
   })
 })
 
-describe('dance-card nudge on Home', () => {
+describe('dance-card nudge', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     localStorage.clear()
@@ -156,17 +156,6 @@ describe('dance-card nudge on Home', () => {
     renderApp('/')
     await screen.findByTestId('screen-home')
     expect(screen.queryByTestId('card-nudge')).toBeNull()
-  })
-  it('links to the card, and “Not now” puts it away', async () => {
-    const user = userEvent.setup()
-    cardNudgePending()
-    renderApp('/')
-    const card = await screen.findByTestId('card-nudge')
-    expect(within(card).getByRole('heading', { name: 'Your dance card is ready' })).toBeTruthy()
-    expect(within(card).getByRole('link', { name: 'See my card' }).getAttribute('href')).toBe('/share/card')
-    await user.click(within(card).getByRole('button', { name: 'Not now' }))
-    expect(screen.queryByTestId('card-nudge')).toBeNull()
-    expect(showCardNudge()).toBe(false)
   })
   it('opening the card clears it', async () => {
     cardNudgePending()

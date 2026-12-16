@@ -63,6 +63,7 @@ describe('drill player, rating and session done (S16–S18)', () => {
     await user.click(screen.getByRole('button', { name: 'Log 6 minutes' }))
     expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
     expect(screen.getByTestId('screen-session-done').textContent).toContain('NICE WORK · 6 MINUTES')
+    expect(screen.getByTestId('done-share').textContent).toBe('Share my practice')
     await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360)).toBe(true))
   })
 

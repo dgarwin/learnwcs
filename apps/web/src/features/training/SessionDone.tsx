@@ -1,8 +1,9 @@
 import type { DayDoc, SessionKind } from '@8bit/shared'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Studio } from '../../pixel/Studio.tsx'
+import { prefetchStudio, shareSession } from '../../share/index.ts'
 import { lastSevenDays } from './plan.ts'
 // ---- WS-ANALYTICS: feedback prompt mount ----
 import { FeedbackPrompt } from '../feedback/FeedbackPrompt.tsx'
@@ -45,6 +46,18 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const ready = !!result && !!stats.data
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
+  const handle = me.data?.handle
+  const [shareNote, setShareNote] = useState('')
+  // Fetch the studio picture now, so the share sheet opens straight from the tap.
+  useEffect(() => {
+    if (uid && handle) void prefetchStudio(uid, handle)
+  }, [uid, handle])
+  const practised = session.seconds < 60 ? plural(session.seconds, 'second') : plural(mins, 'minute')
+  const share = async () => {
+    if (!handle) return
+    const out = await shareSession(handle, `I just practiced ${practised} of West Coast Swing on 8 Bit WCS. Come dance with me!`)
+    setShareNote(out === 'downloaded' ? 'Saved the picture. Share it anywhere.' : out === 'cancelled' ? '' : 'Shared.')
+  }
 
   return (
     <main className="screen session-done" data-testid="screen-session-done">
@@ -80,9 +93,12 @@ export function SessionDone({ session, result, failed, onRetry }: {
 
       <div className="grow" />
       <div className="row player-actions">
-        <Link to="/share/board" className="btn grow">Share</Link>
-        <Link to="/" className="btn btn-primary grow-2">Done</Link>
+        <Link to="/train" className="btn grow">Done</Link>
+        <button type="button" className="btn btn-primary grow-2" disabled={!handle} onClick={() => void share()} data-testid="done-share">
+          Share my practice
+        </button>
       </div>
+      <p className="muted" role="status" aria-live="polite" style={{ minHeight: '1.2em', margin: 0, textAlign: 'center' }}>{shareNote}</p>
     </main>
   )
 }

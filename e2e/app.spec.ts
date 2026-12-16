@@ -58,16 +58,17 @@ test('unknown paths show the 404 page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('the tab bar moves between Home, Map, Train and Ranks, and back works', async ({ page }) => {
+test('the tab bar moves between Map, Train and Ranks, and back works', async ({ page }) => {
   const errors = watchErrors(page)
+  // No Home screen: "/" opens the map.
   await page.goto('/')
-  await expect(page.getByTestId('screen-home')).toBeVisible()
+  await expect(page).toHaveURL('/map')
+  await expect(page.getByTestId('screen-map')).toBeVisible()
   const tabbar = page.getByRole('navigation', { name: 'Main' })
   const steps = [
-    ['Map', '/map', 'screen-map'],
     ['Train', '/train', 'screen-train'],
     ['Ranks', '/ranks', 'screen-ranks'],
-    ['Home', '/', 'screen-home'],
+    ['Map', '/map', 'screen-map'],
   ] as const
   for (const [label, path, testid] of steps) {
     await tabbar.getByRole('link', { name: label }).click()
@@ -75,30 +76,23 @@ test('the tab bar moves between Home, Map, Train and Ranks, and back works', asy
     await expect(page.getByTestId(testid)).toBeVisible()
     await expect(tabbar.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
   }
-  // Back through the history: Ranks, Train, Map, Home.
-  for (const [label, path, testid] of [steps[2], steps[1], steps[0]]) {
+  // Back through the history: Ranks, Train.
+  for (const [label, path, testid] of [steps[1], steps[0]]) {
     await page.goBack()
     await expect(page).toHaveURL(path)
     await expect(page.getByTestId(testid)).toBeVisible()
     await expect(tabbar.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
   }
-  await page.goBack()
-  await expect(page).toHaveURL('/')
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  // And forward again.
   await page.goForward()
-  await expect(page.getByTestId('screen-map')).toBeVisible()
+  await expect(page.getByTestId('screen-ranks')).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('Home links to the three choices', async ({ page }) => {
-  await page.goto('/')
-  const choices = page.getByTestId('home-choices').getByRole('link')
-  await expect(choices).toHaveCount(3)
-  await choices.filter({ hasText: 'Find others' }).click()
-  await expect(page.getByTestId('screen-find')).toBeVisible()
-  await page.goBack()
-  await page.getByTestId('home-choices').getByRole('link', { name: /Enhance your world/ }).click()
+test('your home on the map takes you inside your studio', async ({ page }) => {
+  await page.goto('/map')
+  await page.getByTestId('map-nodes').getByRole('button', { name: /^You, your home/ }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByTestId('map-card').getByRole('button', { name: 'Go inside' }).click()
   await expect(page).toHaveURL('/s/u_me')
   await expect(page.getByRole('heading', { level: 1, name: 'Your studio' })).toBeVisible()
 })

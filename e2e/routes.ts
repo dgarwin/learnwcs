@@ -17,7 +17,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/start/save', testid: 'screen-start-save', tabbar: false },
   { path: '/start/visit?from=maya', testid: 'screen-start-visit', tabbar: false },
   { path: '/start/card', testid: 'screen-start-card', tabbar: false },
-  { path: '/', testid: 'screen-home', tabbar: true },
+  { path: '/', testid: 'screen-map', tabbar: true },
   { path: '/map', testid: 'screen-map', tabbar: true },
   { path: '/map/search', testid: 'screen-map-search', tabbar: false },
   { path: '/s/u_maya', testid: 'screen-studio', tabbar: true },

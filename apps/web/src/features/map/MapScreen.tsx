@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { WorldNode } from '../../data/client.ts'
 import { Status } from '../../ui/Screen.tsx'
+import { Icon } from '../../pixel/icons.tsx'
 import { MapRenderer, type MapCameraTarget, type MapHandle, type MapWalker } from '../../pixel/MapRenderer.tsx'
 import { routePoints, shortestPath } from './layout.ts'
 import { NodeCard } from './NodeCard.tsx'
@@ -60,6 +61,8 @@ export function MapScreen() {
 
   const walkThere = async () => {
     if (!layout || !node) return
+    // Your own home: you're already there, so straight inside.
+    if (node.kind === 'me') return void navigate(nodeHref(node))
     const me = layout.meId
     const route = (me && shortestPath(layout.roads, layout.pos, me, node.id)) || [node.id]
     setWalking(true)
@@ -109,7 +112,13 @@ export function MapScreen() {
         <button type="button" className="map-tool" aria-label="Zoom out" onClick={() => map.current?.zoomBy(-1)}>−</button>
         <button type="button" className="map-tool map-me" aria-label="Back to me" onClick={() => map.current?.recenter()}>Me</button>
       </div>
-      {node && <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} />}
+      {/* The bottom of the map: your QR code, always there, above the pin card when one is open. */}
+      <div className="map-bottom">
+        <Link to="/scan" className="map-qr" aria-label="Scan · My card" data-testid="map-qr">
+          <Icon name="qr" size={34} />
+        </Link>
+        {node && <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} />}
+      </div>
     </main>
   )
 }

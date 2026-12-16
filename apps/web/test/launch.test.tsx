@@ -1,5 +1,5 @@
 // WS-LAUNCH screens over the fake client: block from a studio and from Find
-// others, blocked people vanish from Home, the map, the boards and the event,
+// others, blocked people vanish from the map, the boards and the event,
 // unblock in Settings, the admin list, legal pages and deleting the account.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -38,16 +38,6 @@ describe('block', () => {
     await u.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(Object.keys(client.db.blocks)).toEqual([])
-  })
-
-  it('blocked people vanish from Home’s news, the boards, the event and their content', async () => {
-    const client = createFakeClient()
-    await client.block('u_maya')
-    renderAt('/', { client })
-    await screen.findByTestId('home-choices')
-    await waitFor(() => expect(screen.queryByText(/Loading/)).toBeNull())
-    // An empty news list is hidden; either way Maya isn't in it.
-    expect(screen.queryByTestId('since-last-time')?.textContent ?? '').not.toMatch(/Maya/)
   })
 
   it('a blocked dancer is not on the global board', async () => {

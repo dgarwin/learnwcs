@@ -102,37 +102,6 @@ test('S21 Circuit builder: "Add to smart drills" adds every step', async ({ page
   expect(errors).toEqual([])
 })
 
-test('S9 Home: "Your dance card is ready" until opened, then gone for good', async ({ page }) => {
-  const errors = watchErrors(page)
-  // As right after sign-up (SaveDancer marks it pending).
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('8bit.cardNudge')) localStorage.setItem('8bit.cardNudge', 'pending')
-  })
-  await start(page, '/')
-  const card = page.getByTestId('card-nudge')
-  await expect(card.getByRole('heading', { name: 'Your dance card is ready' })).toBeVisible()
-  await check(page, errors, 'home-card-nudge.png')
-  await card.getByRole('link', { name: 'See my card' }).click()
-  await expect(page).toHaveURL(/\/share\/card$/)
-  await expect(page.getByTestId('dance-card')).toBeVisible()
-  await page.goto('/')
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
-  expect(errors.filter((e) => !/share|img|og/i.test(e))).toEqual([])
-})
-
-test('S9 Home: "Not now" dismisses the card', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('8bit.cardNudge')) localStorage.setItem('8bit.cardNudge', 'pending')
-  })
-  await start(page, '/')
-  await page.getByTestId('card-nudge').getByRole('button', { name: 'Not now' }).click()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
-})
-
 test('e2e stacks pick free, distinct ports unless pinned', async () => {
   const a = await stackPorts()
   const b = await stackPorts()

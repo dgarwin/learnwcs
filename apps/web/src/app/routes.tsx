@@ -30,7 +30,7 @@ export const routes: RouteObject[] = [
       {
         element: <TabLayout />,
         children: [
-          { index: true, element: <Home />, handle: tab('home') },
+          { index: true, element: <Home /> },
           { path: 'map', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: members('map') },
           { path: 'find', element: <FindOthers />, handle: members('map') },
           { path: 's/:uid', element: <StudioScreen />, handle: tab('map') },

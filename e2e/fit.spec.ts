@@ -8,10 +8,10 @@ const PHONES = [
 ]
 
 for (const phone of PHONES) {
-  test(`Home fits without scrolling on a ${phone.name} (${phone.width}×${phone.height})`, async ({ page }) => {
+  test(`Your studio fits without scrolling on a ${phone.name} (${phone.width}×${phone.height})`, async ({ page }) => {
     await page.setViewportSize({ width: phone.width, height: phone.height })
-    await page.goto('/')
-    await expect(page.getByTestId('home-choices')).toBeVisible()
+    await page.goto('/s/u_me')
+    await expect(page.getByTestId('studio-room')).toBeVisible()
     await page.waitForTimeout(300)
     const { scroll, view } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, view: window.innerHeight }))
     console.log(`${phone.name}: content ${scroll} / screen ${view}`)
