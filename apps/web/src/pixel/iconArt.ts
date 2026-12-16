@@ -20,6 +20,7 @@ export const PIXEL_ICONS = {
   map: mono([16, 16], 'M1 3h4v11H1zM6 2h4v11H6zM11 3h4v11h-4z'),
   train: mono([16, 16], 'M1 6h2v4H1zM3 4h2v8H3zM5 7h6v2H5zM11 4h2v8h-2zM13 6h2v4h-2z'),
   ranks: mono([16, 16], 'M6 2h4v12H6zM1 6h4v8H1zM11 9h4v5h-4z'),
+  settings: mono([16, 16], 'M4 4h8v8H4zM6 6h4v4H6zM7 1h2v3H7zM7 12h2v3H7zM1 7h3v2H1zM12 7h3v2h-3zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2z', true),
   // home choices (Home.dc.html)
   people: mono([16, 16], 'M3 2h3v3H3zM2 6h5v6H2zM10 2h3v3h-3zM9 6h5v6H9zM3 12h1v3H3zM5 12h1v3H5zM10 12h1v3h-1zM12 12h1v3h-1z'),
   sparkle: mono([16, 16], 'M7 1h2v4H7zM7 11h2v4H7zM1 7h4v2H1zM11 7h4v2h-4zM6 6h4v4H6z'),

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCircuits, useFriends, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { Icon } from '../../pixel/icons.tsx'
 import { possessive } from '../content/format.ts'
 import { StudioEditor } from './StudioEditor.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
@@ -67,7 +66,6 @@ export function StudioScreen() {
       {mine ? (
         <div className="row studio-sub-row">
           <p className="muted studio-sub grow">{sub}</p>
-          <Link to="/settings" className="btn btn-icon studio-edit" aria-label="Settings" data-testid="studio-settings"><Icon name="list" size={18} /></Link>
           <button type="button" className="btn studio-edit" onClick={() => setEditing(true)}>Edit</button>
         </div>
       ) : (

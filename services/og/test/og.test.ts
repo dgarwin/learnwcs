@@ -172,8 +172,8 @@ describe('share pictures', () => {
     })
   }
 
-  it('cache headers are public, an hour in browsers and a day on the CDN', () => {
-    expect(IMAGE_CACHE_CONTROL).toBe('public, max-age=3600, s-maxage=86400')
+  it('cache headers are public and a minute long, so a board shows today', () => {
+    expect(IMAGE_CACHE_CONTROL).toBe('public, max-age=60, s-maxage=60')
   })
 
   it('If-None-Match with the ETag gives 304 and no body, without rendering', async () => {

@@ -66,7 +66,7 @@ describe('the 28-day window', () => {
   it('gives exactly the expected days28 and minutes28 on the fixture', () => {
     const got = Object.fromEntries(people().map((p) => [p.uid, [p.stats.days28, p.stats.minutes28]]))
     expect(got).toEqual({
-      u_ana: [3, 21], // 20 + 1 + 0:59 min; the 59-second day counts too
+      u_ana: [3, 22], // 20 + 1 + 0:59 min; the 59-second day counts too
       u_dee: [2, 20],
       u_ben: [2, 20],
       u_cal: [1, 20],
@@ -92,7 +92,7 @@ describe('boards', () => {
     expect(names('global')).toEqual(['Ana', 'Ben', 'Dee', 'Cal', 'Zed'])
     expect(names('scene:dc')).toEqual(['Ana', 'Ben', 'Dee', 'Cal'])
     expect(names('scene:nyc')).toEqual(['Zed'])
-    expect(boards[0].rows[0]).toEqual({ uid: 'u_ana', handle: 'ana', displayName: 'Ana', sprite, days28: 3, minutes28: 21 })
+    expect(boards[0].rows[0]).toEqual({ uid: 'u_ana', handle: 'ana', displayName: 'Ana', sprite, days28: 3, minutes28: 22 })
     expect(boards.every((b) => b.updatedAt === NOW.toISOString())).toBe(true)
   })
 

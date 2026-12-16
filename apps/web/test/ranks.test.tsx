@@ -71,7 +71,7 @@ describe('progress helpers', () => {
     expect(weekdayOf('2026-12-14')).toBe(0)
     const weeks = calendar(days, '2026-12-14')
     expect(weeks.map((w) => w.start)).toEqual(['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])
-    expect(weeks.map((w) => w.minutes)).toEqual([10, 0, 23, 7])
+    expect(weeks.map((w) => w.minutes)).toEqual([10, 0, 24, 7])
     expect(weeks.map((w) => w.trained)).toEqual([1, 0, 3, 1])
     const flat = weeks.flatMap((w) => w.days)
     expect(flat).toHaveLength(28)

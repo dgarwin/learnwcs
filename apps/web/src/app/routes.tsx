@@ -37,8 +37,10 @@ export const routes: RouteObject[] = [
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
           { path: 'train', element: <Train />, handle: members('train') },
           { path: 'library', element: <Library />, handle: members('train') },
-          { path: 'ranks', element: <Ranks />, handle: members('ranks') },
-          { path: 'ranks/me', element: <RanksMe />, handle: members('ranks') },
+          { path: 'ranks', element: <Ranks />, handle: members('train') },
+          { path: 'ranks/me', element: <RanksMe />, handle: members('train') },
+          // WS-LAUNCH: settings (a tab), loaded on demand; its inner pages are full-screen.
+          { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })), handle: members('settings') },
         ],
       },
       {
@@ -63,7 +65,6 @@ export const routes: RouteObject[] = [
           { path: 'share/:kind', lazy: () => import('../features/share/Share.tsx').then((m) => ({ Component: m.Share })) },
           { path: 'settings/reminders', element: <Reminders /> },
           // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
-          { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })) },
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
           { path: 'settings/delete', lazy: () => import('../features/settings/DeleteAccount.tsx').then((m) => ({ Component: m.DeleteAccount })) },
           { path: 'privacy', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Privacy })) },

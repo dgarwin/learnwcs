@@ -77,6 +77,15 @@
 .map-top > * {
   pointer-events: auto;
 }
+.map-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map-search-row .map-search-link {
+  flex: 1;
+  min-width: 0;
+}
 .map-search-link {
   display: flex;
   align-items: center;
@@ -138,40 +147,6 @@
 }
 .map-bottom > * {
   pointer-events: auto;
-}
-.map-qr {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--r-md);
-  background: var(--chalk);
-  color: var(--ink, #0b0b0d);
-  border: 3px solid var(--gold);
-  position: relative;
-}
-/* The glow is a fixed shadow whose opacity breathes: opacity runs on the
-   compositor, so the map's canvas frames don't pay for a repaint. */
-.map-qr::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  box-shadow: 0 0 0 3px rgba(255, 201, 74, 0.55), 0 0 14px 2px rgba(255, 201, 74, 0.35);
-  opacity: 0;
-  animation: tap-pulse-opacity 2.4s ease-in-out infinite;
-  pointer-events: none;
-  will-change: opacity;
-}
-@keyframes tap-pulse-opacity {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .map-qr::after {
-    animation: none;
-    opacity: 0.6;
-  }
 }
 .map-card {
   align-self: stretch;

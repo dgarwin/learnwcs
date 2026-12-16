@@ -104,7 +104,8 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText(/^\d+ days?$/)
     await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
-    await expect(page.getByText(/NICE WORK · 1 MINUTE/)).toBeVisible()
+    // 66 seconds of practice: minutes round up.
+    await expect(page.getByText(/NICE WORK · 2 MINUTES/)).toBeVisible()
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await checkScreen(page, 'S18-session-done.png')
     expect(errors).toEqual([])
@@ -266,7 +267,7 @@ test.describe('training against the emulators', () => {
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^1 min$/)
+    await expect(page.getByTestId('done-minutes')).toHaveText(/^2 min$/) // a minute and a bit rounds up
 
     const sessions = await db.collection(`users/${ana.uid}/sessions`).get()
     expect(sessions.size).toBe(1)
