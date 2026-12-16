@@ -62,7 +62,7 @@ output "github_variables" {
     GCP_TERRAFORM_PLAN_SA = module.terraform_ci.plan_email
     # Public web config for the build (none of it is secret).
     VITE_FIREBASE_API_KEY              = module.firebase.web_app_config.apiKey
-    VITE_FIREBASE_AUTH_DOMAIN          = module.firebase.web_app_config.authDomain
+    VITE_FIREBASE_AUTH_DOMAIN          = var.custom_domain != "" ? var.custom_domain : module.firebase.web_app_config.authDomain
     VITE_FIREBASE_STORAGE_BUCKET       = module.firebase.web_app_config.storageBucket
     VITE_FIREBASE_MESSAGING_SENDER_ID  = module.firebase.web_app_config.messagingSenderId
     VITE_FIREBASE_APP_ID               = module.firebase.web_app_id
