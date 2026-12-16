@@ -206,8 +206,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     claimHandle(handle) {
       return api<{ handle: string }>('POST', '/handles/claim', { handle })
     },
-    addStarter() {
-      return api<StarterRes>('POST', '/me/starter', {})
+    addStarter(level) {
+      return api<StarterRes>('POST', '/me/starter', level ? { level } : {})
     },
     async profile(handle) {
       try {

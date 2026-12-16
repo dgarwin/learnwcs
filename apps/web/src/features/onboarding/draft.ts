@@ -2,7 +2,7 @@
 // account. It lives in localStorage so it survives a reload and the trip out
 // to an email sign-in link and back. Nothing here is sent anywhere until the
 // save step.
-import type { DanceMove, Focus, ItemType, Role, Room, SpriteLook } from '@8bit/shared'
+import type { DanceMove, DancerLevel, Focus, ItemType, Role, Room, SpriteLook } from '@8bit/shared'
 import { useCallback, useSyncExternalStore } from 'react'
 import { PALETTES } from '../studio/look.ts'
 
@@ -29,6 +29,8 @@ export interface Draft {
   share?: StarterShare
   /** The move visitors see them doing in their studio. */
   move?: DanceMove
+  /** Social dancer, or a competitor's WSDC level: picks the starter circuit. */
+  level?: DancerLevel
   /** What they're here for: the page the app opens on. */
   focus?: Focus
   /** "Teach me West Coast Swing": the save step adds the four starter circuits. */

@@ -4,11 +4,13 @@ import { Icon } from '../../pixel/icons.tsx'
 import { MAX_CHOICES, PROGRESS_STEPS } from './steps.ts'
 
 /** The top of steps 1–6: back, a six-part progress bar, "n of 6". */
-export function StepHead({ step, back }: { step: number; back?: string }) {
+export function StepHead({ step, back }: { step: number; back?: string | (() => void) }) {
   return (
     <div className="onb-head">
-      {back ? (
+      {typeof back === 'string' ? (
         <Link to={back} className="back" aria-label="Back"><Icon name="back" size={20} /></Link>
+      ) : back ? (
+        <button type="button" className="back" aria-label="Back" onClick={back}><Icon name="back" size={20} /></button>
       ) : (
         <span style={{ width: 'var(--tap)' }} aria-hidden="true" />
       )}

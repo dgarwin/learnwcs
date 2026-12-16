@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { SEED, STARTER, StarterRes, sm2, starterCircuits, starterItems } from '@8bit/shared'
+import { SEED, STARTER, StarterRes, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -14,8 +14,8 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
   let h: Harness
   const apps: FirebaseApp[] = []
 
-  const starter = async (token: string) => {
-    const res = await call(h, 'POST', '/me/starter', { token, body: {} })
+  const starter = async (token: string, body: Record<string, unknown> = {}) => {
+    const res = await call(h, 'POST', '/me/starter', { token, body })
     expect(res.status).toBe(200)
     return StarterRes.parse(await res.json())
   }
@@ -94,7 +94,16 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     expect((await h.db.doc('users/u_wren').get()).exists).toBe(true)
   })
 
-  it('needs a profile and a token, and takes no fields', async () => {
+  it('a competitor starts with their WSDC level’s circuit (placeholder), written where missing', async () => {
+    const d = await dancer(h)
+    expect(await starter(d.idToken, { level: 'advanced' })).toEqual({ added: true, items: STARTER.items.length, circuits: 1 })
+    expect(await ids(d.uid, 'library')).toEqual([...STARTER.items, 'ci_starter_advanced'].sort())
+    expect((await h.db.doc('circuits/ci_starter_advanced').get()).data()).toEqual(levelCircuits().ci_starter_advanced)
+    const e = await dancer(h)
+    await expectError(await call(h, 'POST', '/me/starter', { token: e.idToken, body: { level: 'pro' } }), 400, 'bad_request')
+  })
+
+  it('needs a profile and a token, and takes no other fields', async () => {
     const u = await signUp()
     await expectError(await call(h, 'POST', '/me/starter', { token: u.idToken, body: {} }), 400, 'bad_request')
     expect(await ids(u.uid, 'library')).toEqual([])

@@ -53,3 +53,29 @@ describe('dance moves', () => {
     expect(moveFrame(undefined, 3)).toEqual({ pose: 'dance' })
   })
 })
+
+describe('social or competitor', () => {
+  it('a competitor picks a WSDC level, and starts with that level’s circuit', async () => {
+    const { createFakeClient: make } = await import('../src/data/fake.ts')
+    const client = make({ newUser: true })
+    const user = userEvent.setup()
+    const { router } = renderApp('/start/learn', client)
+    await user.click(await screen.findByTestId('learn-no'))
+    await screen.findByRole('heading', { level: 1, name: 'How do you dance?' })
+    await user.click(screen.getByTestId('kind-competitor'))
+    await screen.findByRole('heading', { level: 1, name: 'Your WSDC level' })
+    expect(screen.getAllByRole('button').filter((b) => b.dataset.testid?.startsWith('level-'))).toHaveLength(6)
+    await user.click(screen.getByTestId('level-novice'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/start/catchphrase'))
+    const { readDraft } = await import('../src/features/onboarding/draft.ts')
+    expect(readDraft()).toMatchObject({ focus: 'train', learn: false, level: 'novice' })
+  })
+
+  it('the starter circuit follows the level (placeholder content)', async () => {
+    const { starterCircuitIds, levelCircuits, STARTER } = await import('@8bit/shared')
+    expect(starterCircuitIds('novice')).toEqual(['ci_starter_novice'])
+    expect(starterCircuitIds('social')).toEqual([...STARTER.circuits])
+    expect(starterCircuitIds()).toEqual([...STARTER.circuits])
+    expect(Object.keys(levelCircuits())).toHaveLength(6)
+  })
+})

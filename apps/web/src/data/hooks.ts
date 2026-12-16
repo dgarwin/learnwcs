@@ -2,6 +2,7 @@
 // queries; writes are mutations that invalidate the reads they change.
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import type { DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, Rating, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
@@ -208,7 +209,7 @@ export function useAddStarter() {
   const c = useDataClient()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => c.addStarter(),
+    mutationFn: (level?: DancerLevel) => c.addStarter(level),
     onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
   })
 }

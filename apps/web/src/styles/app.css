@@ -472,3 +472,12 @@ a.list-row:hover {
 .share-action-status:empty {
   display: none;
 }
+
+/* Share screens: Share (the share sheet) and Save image, side by side. */
+.share-buttons {
+  gap: 8px;
+}
+.share-buttons > .btn {
+  flex: 1 1 0;
+  min-height: 52px;
+}

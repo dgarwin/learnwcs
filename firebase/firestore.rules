@@ -114,10 +114,11 @@ service cloud.firestore {
     // validation (a plain false), never by an evaluation error.
     function validUser(d) {
       return d is map
-        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach', 'move', 'focus'])
+        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach', 'move', 'focus', 'level'])
         && d.get('coach', false) is bool
         && d.get('move', 'floss') in ['floss', 'twerk', 'ghost-lead', 'ghost-follow', 'carlton']
         && d.get('focus', 'friends') in ['friends', 'train']
+        && d.get('level', 'social') in ['social', 'newcomer', 'novice', 'intermediate', 'advanced', 'allstar', 'champion']
         && d.handle is string && d.handle.matches('^[a-z0-9_]{3,20}$')
         && strLen(d.displayName, 1, 40) && d.displayName.matches('.*[^ ].*')
         && d.role is string && d.role in ['lead', 'follow', 'both']

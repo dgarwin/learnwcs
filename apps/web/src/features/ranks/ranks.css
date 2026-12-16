@@ -357,3 +357,20 @@
 .rk-card .rk-stats {
   margin-top: 8px;
 }
+.rk-card-me {
+  height: auto;
+  gap: 6px;
+  padding: 14px 14px 12px;
+}
+.rk-card-me .rk-me-dancer {
+  padding-top: 0;
+}
+.rk-card-me .rk-card-head {
+  font-size: 20px;
+}
+.rk-card-me .rk-stat {
+  padding: 6px 8px;
+}
+.rk-card-me .rk-stat > span {
+  font-size: 12px;
+}

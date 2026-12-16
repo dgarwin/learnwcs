@@ -5,7 +5,8 @@ import { NotFound } from '../../app/NotFound.tsx'
 import { useItems, useMe } from '../../data/hooks.ts'
 import { StudioRoom } from '../studio/StudioRoom.tsx'
 import { Screen } from '../../ui/Screen.tsx'
-import { prefetchStudio, saveStudio, shareStudio, shareStudioLink, studioImageUrl } from '../../share/index.ts'
+import { prefetchStudio, saveStudio, shareStudio, studioImageUrl } from '../../share/index.ts'
+import { Icon } from '../../pixel/icons.tsx'
 import { DanceCard } from './DanceCard.tsx'
 
 const KINDS: Record<string, { title: string; back: string }> = {
@@ -74,11 +75,13 @@ export function Share() {
         <div className="card card-outline" style={{ minHeight: 200 }} data-testid="share-preview" />
       )}
       <p className="muted" role="status" aria-live="polite" data-testid="share-outcome">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-      <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="btn btn-primary grow" style={{ fontSize: 16 }} disabled={!ready} onClick={() => void run(shareStudio)} data-testid="share-story">Story</button>
-        <button type="button" className="btn grow" disabled={!ready} onClick={() => void run(saveStudio)} data-testid="share-save">Save image</button>
-        <button type="button" className="btn grow" disabled={!ready} onClick={() => void run(shareStudioLink)} data-testid="share-more">More…</button>
-      </div>
+        <div className="row share-buttons">
+          <button type="button" className="btn btn-primary grow share-sheet" disabled={!ready} onClick={() => void run(shareStudio)} data-testid="share-sheet">
+          <Icon name="share" size={18} />
+          Share
+        </button>
+          <button type="button" className="btn grow" disabled={!ready} onClick={() => void run(saveStudio)} data-testid="share-save">Save image</button>
+        </div>
     </Screen>
   )
 }
