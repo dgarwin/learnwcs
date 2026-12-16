@@ -12,6 +12,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
 import { humanDuration, ownerHref, possessive, TYPE_LABEL, TYPE_THING } from './format.ts'
 import { shareLink, type ShareOutcome } from './share.ts'
+import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const PROVIDER_NAME = { youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Music', instagram: 'Instagram', web: 'the web' } as const
 
@@ -59,6 +60,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       name="content"
       title={<span className="content-head"><Icon name={item.type} size={24} />{owner.mine ? `Your ${TYPE_THING[item.type]}` : `${possessive(owner.name)} ${TYPE_THING[item.type]}`}</span>}
       back={back}
+      action={<ShareAction onShare={() => shareItem(item)} />}
     >
       <MediaPlayer item={item} showTitle={false} />
       {!note && (
@@ -87,7 +89,6 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       )}
       <div className="grow" />
       {!owner.mine && <SaveButton item={item} />}
-      <ShareButton item={item} />
       {owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
     </Screen>
   )
@@ -140,23 +141,9 @@ const SHARE_MSG: Record<ShareOutcome, string> = {
   failed: 'Couldn’t share from here. Copy the address bar instead.',
 }
 
-function ShareButton({ item }: { item: WithId<ItemDoc> }) {
-  const [msg, setMsg] = useState('')
-  return (
-    <div className="stack" style={{ gap: 4 }}>
-      <button
-        type="button"
-        className="btn btn-block"
-        onClick={async () => {
-          const url = `${window.location.origin}/c/${encodeURIComponent(item.id)}`
-          setMsg(SHARE_MSG[await shareLink({ title: item.title, text: `${item.title} on 8 Bit WCS`, url })])
-        }}
-      >
-        <Icon name="share" size={16} /> Share
-      </button>
-      <p className="muted content-hint" aria-live="polite" data-testid="share-status">{msg}</p>
-    </div>
-  )
+const shareItem = async (item: WithId<ItemDoc>) => {
+  const url = `${window.location.origin}/c/${encodeURIComponent(item.id)}`
+  return SHARE_MSG[await shareLink({ title: item.title, text: `${item.title} on 8 Bit WCS`, url })]
 }
 
 function OwnerActions({ item }: { item: WithId<ItemDoc> }) {

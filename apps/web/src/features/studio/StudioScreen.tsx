@@ -8,6 +8,7 @@ import { StudioEditor } from './StudioEditor.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
 import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
+import { ShareAction } from '../../ui/ShareAction.tsx'
 
 /** /s/:uid (S6). Anyone's studio, or yours, with an editor for your own. */
 export function StudioScreen() {
@@ -61,16 +62,12 @@ export function StudioScreen() {
       name="studio"
       title={title}
       back="/map"
-      action={mine ? (
-        <div className="row" style={{ gap: 6 }}>
-          <Link to="/scan" className="btn btn-icon" aria-label="Scan · My card" data-testid="studio-scan"><Icon name="qr" size={18} /></Link>
-          <Link to="/settings" className="btn btn-icon" aria-label="Settings" data-testid="studio-settings"><Icon name="list" size={18} /></Link>
-        </div>
-      ) : undefined}
+      action={mine ? <ShareAction to="/share/studio" label="Share my studio" /> : undefined}
     >
       {mine ? (
         <div className="row studio-sub-row">
           <p className="muted studio-sub grow">{sub}</p>
+          <Link to="/settings" className="btn btn-icon studio-edit" aria-label="Settings" data-testid="studio-settings"><Icon name="list" size={18} /></Link>
           <button type="button" className="btn studio-edit" onClick={() => setEditing(true)}>Edit</button>
         </div>
       ) : (
@@ -92,11 +89,6 @@ export function StudioScreen() {
           addHref={mine ? '/library/add' : undefined}
           empty={mine ? 'Nothing shared yet. Tap + to add a video, a song or a few words.' : 'Nothing shared here yet.'}
         />
-      )}
-      {mine && (
-        <div className="stack">
-          <Link to="/share/studio" className="btn btn-primary btn-block">Share my studio</Link>
-        </div>
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}
     </Screen>

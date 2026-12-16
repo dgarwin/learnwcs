@@ -1,9 +1,10 @@
 import type { DayDoc, SessionKind } from '@8bit/shared'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Studio } from '../../pixel/Studio.tsx'
 import { prefetchStudio, shareSession } from '../../share/index.ts'
+import { ShareAction } from '../../ui/ShareAction.tsx'
 import { lastSevenDays } from './plan.ts'
 // ---- WS-ANALYTICS: feedback prompt mount ----
 import { FeedbackPrompt } from '../feedback/FeedbackPrompt.tsx'
@@ -47,22 +48,24 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
   const handle = me.data?.handle
-  const [shareNote, setShareNote] = useState('')
   // Fetch the studio picture now, so the share sheet opens straight from the tap.
   useEffect(() => {
     if (uid && handle) void prefetchStudio(uid, handle)
   }, [uid, handle])
   const practised = session.seconds < 60 ? plural(session.seconds, 'second') : plural(mins, 'minute')
   const share = async () => {
-    if (!handle) return
+    if (!handle) return ''
     const out = await shareSession(handle, `I just practiced ${practised} of West Coast Swing on 8 Bit WCS. Come dance with me!`)
-    setShareNote(out === 'downloaded' ? 'Saved the picture. Share it anywhere.' : out === 'cancelled' ? '' : 'Shared.')
+    return out === 'downloaded' ? 'Saved the picture.' : out === 'cancelled' ? '' : 'Shared.'
   }
 
   return (
     <main className="screen session-done" data-testid="screen-session-done">
       <div className="stack" style={{ gap: 6 }}>
-        <span className="eyebrow">NICE WORK · {session.seconds < 60 ? plural(session.seconds, 'SECOND', 'SECONDS') : plural(mins, 'MINUTE', 'MINUTES')}</span>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="eyebrow">NICE WORK · {session.seconds < 60 ? plural(session.seconds, 'SECOND', 'SECONDS') : plural(mins, 'MINUTE', 'MINUTES')}</span>
+          <ShareAction onShare={share} label="Share my practice" disabled={!handle} testid="done-share" />
+        </div>
         <h1 className="done-title">That counts. Every minute does.</h1>
       </div>
       <div className="done-studio">
@@ -93,12 +96,8 @@ export function SessionDone({ session, result, failed, onRetry }: {
 
       <div className="grow" />
       <div className="row player-actions">
-        <Link to="/train" className="btn grow">Done</Link>
-        <button type="button" className="btn btn-primary grow-2" disabled={!handle} onClick={() => void share()} data-testid="done-share">
-          Share my practice
-        </button>
+        <Link to="/train" className="btn btn-primary grow">Done</Link>
       </div>
-      <p className="muted" role="status" aria-live="polite" style={{ minHeight: '1.2em', margin: 0, textAlign: 'center' }}>{shareNote}</p>
     </main>
   )
 }

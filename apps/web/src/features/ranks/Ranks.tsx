@@ -5,6 +5,7 @@ import { Podium, RanksTabs } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import { plural, sceneLabel, scopeOf, splitBoard, tabOf } from './progress.ts'
 import './ranks.css'
+import { ShareAction } from '../../ui/ShareAction.tsx'
 
 /**
  * S22 Leaderboards (Leaderboards.dc.html): Friends, your home scene, Global,
@@ -26,7 +27,7 @@ export function Ranks() {
   const share = `/share/board${tab === 'friends' ? '' : `?board=${tab}`}`
 
   return (
-    <Screen name="ranks" title="Ranks" action={<Link to={share} className="btn btn-primary rk-share">Share</Link>}>
+    <Screen name="ranks" title="Ranks" action={<ShareAction to={share} label="Share my board" />}>
       <RanksTabs active={tab} scene={scene} />
       <p className="muted rk-note">Training days in the last 4 weeks. Up to 20 minutes counts each day.</p>
       <Status loading={board.isPending} error={board.error} />
