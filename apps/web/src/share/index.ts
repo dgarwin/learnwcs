@@ -86,6 +86,31 @@ function download(file: File | undefined, image: string, filename: string) {
   if (file) setTimeout(() => URL.revokeObjectURL(href), 10_000)
 }
 
+/** Downloads a picture (the phone saves it or opens it to save). */
+export async function savePicture(image: string, filename: string): Promise<'downloaded'> {
+  download(await prefetchImage(image, filename), image, filename)
+  return 'downloaded'
+}
+
+/** The share sheet with just a link, else the link copied. */
+export async function shareLink(req: { url: string; title: string; text?: string }): Promise<'shared-link' | 'copied' | 'cancelled' | 'failed'> {
+  const nav = typeof navigator === 'undefined' ? undefined : navigator
+  try {
+    if (nav?.share) {
+      await nav.share(req)
+      return 'shared-link'
+    }
+  } catch (err) {
+    if (isAbort(err)) return 'cancelled'
+  }
+  try {
+    await nav?.clipboard?.writeText(req.url)
+    return nav?.clipboard ? 'copied' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
 /** The share sheet with the picture, else with just the link, else a download. */
 export async function sharePicture(req: ShareRequest): Promise<ShareOutcome> {
   const file = await prefetchImage(req.image, req.filename)
@@ -129,6 +154,8 @@ const studioRequest = (_uid: string, handle: string): ShareRequest => ({
 })
 export const prefetchStudio = (uid: string, handle: string) => prefetchImage(studioImageUrl(handle, 'story'), studioRequest(uid, handle).filename)
 export const shareStudio = (uid: string, handle: string) => sharePicture(studioRequest(uid, handle))
+export const saveStudio = (uid: string, handle: string) => savePicture(studioImageUrl(handle, 'story'), studioRequest(uid, handle).filename)
+export const shareStudioLink = (uid: string, handle: string) => shareLink(studioRequest(uid, handle))
 
 const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: string; size?: ShareSize }): ShareRequest => ({
   image: boardImageUrl(scope, { uid: opts.uid, size: opts.size ?? 'story' }),
