@@ -148,11 +148,29 @@
   background: var(--chalk);
   color: var(--ink, #0b0b0d);
   border: 3px solid var(--gold);
-  animation: tap-pulse 2.4s ease-in-out infinite;
+  position: relative;
+}
+/* The glow is a fixed shadow whose opacity breathes: opacity runs on the
+   compositor, so the map's canvas frames don't pay for a repaint. */
+.map-qr::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px rgba(255, 201, 74, 0.55), 0 0 14px 2px rgba(255, 201, 74, 0.35);
+  opacity: 0;
+  animation: tap-pulse-opacity 2.4s ease-in-out infinite;
+  pointer-events: none;
+  will-change: opacity;
+}
+@keyframes tap-pulse-opacity {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map-qr {
+  .map-qr::after {
     animation: none;
+    opacity: 0.6;
   }
 }
 .map-card {

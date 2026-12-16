@@ -8,7 +8,7 @@ import { prefetchStudio, saveStudio, shareStudio, shareStudioLink, studioImageUr
 import { DanceCard } from './DanceCard.tsx'
 
 const KINDS: Record<string, { title: string; back: string }> = {
-  card: { title: 'Your dance card is ready', back: '/' },
+  card: { title: 'Your dance card', back: '/' },
   studio: { title: 'Share your studio', back: '/' },
 }
 

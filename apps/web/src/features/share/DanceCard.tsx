@@ -11,6 +11,7 @@ import { MyCode } from './MyCode.tsx'
 import { QrCode } from './QrCode.tsx'
 import { cardLink, cardLinkText, shareMyCard, type CardShareOutcome } from './shareCard.ts'
 import './share.css'
+import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const ROLE_TEXT = { lead: 'Leads', follow: 'Follows', both: 'Leads and follows' } as const
 
@@ -40,7 +41,6 @@ export function DanceCard({ name, back }: { name: string; back?: string }) {
 
 function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<UserDoc> }) {
   const [outcome, setOutcome] = useState<CardShareOutcome | null>(null)
-  const [busy, setBusy] = useState(false)
   const [full, setFull] = useState(false)
   const link = cardLink(me.handle)
 
@@ -56,7 +56,17 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
     <main className="screen dc" data-testid={`screen-${name}`}>
       <div className="screen-head">
         {back && <Link to={back} className="back" aria-label="Back"><BackIcon /></Link>}
-        <h1 className="grow dc-title">Your dance card is ready</h1>
+        <h1 className="grow dc-title">Your dance card</h1>
+        <ShareAction
+          label="Share my card"
+          testid="card-share"
+          onShare={async () => {
+            const r = await shareMyCard(me.handle)
+            setOutcome(r)
+            if (r !== 'cancelled' && r !== 'failed') journeyOnce('share', { what: 'card', how: r })
+            return ''
+          }}
+        />
       </div>
       <p className="dc-lede">Anyone who scans it can add you, and gets their own dancer too.</p>
       <article className="dc-card" data-testid="dance-card" aria-label={`${me.displayName}’s dance card`}>
@@ -77,20 +87,6 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       <p className="dc-status" role="status" aria-live="polite">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
       <div style={{ flexGrow: 1 }} />
       <div className="stack" style={{ gap: 12 }}>
-        <button
-          type="button"
-          className="btn btn-primary btn-block dc-share"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            const r = await shareMyCard(me.handle)
-            setBusy(false)
-            setOutcome(r)
-            if (r !== 'cancelled' && r !== 'failed') journeyOnce('share', { what: 'card', how: r })
-          }}
-        >
-          Share my card
-        </button>
         <button
           type="button"
           className="btn btn-block"

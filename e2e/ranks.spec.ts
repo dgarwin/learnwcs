@@ -156,7 +156,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
     })
   })
   await start(page, '/ranks')
-  await page.getByTestId('screen-ranks').getByRole('link', { name: 'Share' }).click()
+  await page.getByTestId('screen-ranks').getByRole('link', { name: 'Share my board' }).click()
   await expect(page).toHaveURL(/\/share\/board$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Share your board' })).toBeVisible()
   const img = page.getByTestId('share-image')

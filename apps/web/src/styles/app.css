@@ -413,3 +413,29 @@ a.list-row:hover {
     box-shadow: none;
   }
 }
+
+/* The one Share button (ui/ShareAction.tsx): top right of the header, everywhere. */
+.share-action-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.share-action {
+  min-height: 44px;
+  padding: 0 14px;
+  gap: 6px;
+  font: 700 15px/1 var(--font-body);
+  box-shadow: none;
+}
+.share-action-status {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 3;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.share-action-status:empty {
+  display: none;
+}

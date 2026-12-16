@@ -76,9 +76,9 @@ describe('find others, tonight', () => {
 })
 
 describe('your studio', () => {
-  it('has Scan · My card and Settings (there is no Home screen)', async () => {
+  it('has Share at the top right and Settings by Edit (there is no Home screen)', async () => {
     renderApp('/s/u_me')
-    expect((await screen.findByTestId('studio-scan')).getAttribute('href')).toBe('/scan')
+    expect((await screen.findByRole('link', { name: 'Share my studio' })).getAttribute('href')).toBe('/share/studio')
     expect(screen.getByTestId('studio-settings').getAttribute('href')).toBe('/settings')
   })
   it('Settings goes back to your studio', async () => {

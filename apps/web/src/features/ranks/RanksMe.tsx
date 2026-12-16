@@ -1,10 +1,10 @@
-import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { RanksTabs } from './parts.tsx'
 import { useToday } from './useToday.ts'
 import { barScale, calendar, dayLabel, plural, shortDay } from './progress.ts'
 import './ranks.css'
+import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -23,7 +23,7 @@ export function RanksMe() {
   const scale = barScale(weeks)
 
   return (
-    <Screen name="ranks-me" title="Ranks" action={<Link to="/share/board" className="btn btn-primary rk-share">Share</Link>}>
+    <Screen name="ranks-me" title="Ranks" action={<ShareAction to="/share/board" label="Share my board" />}>
       <RanksTabs active="me" scene={me.data?.homeScene} />
       <h2 className="sr-only">My progress</h2>
       <Status loading={progress.isPending} error={progress.error} />
