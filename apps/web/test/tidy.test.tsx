@@ -132,7 +132,7 @@ describe('library and content view: Add to smart drills', () => {
     }
     await user.click(screen.getByRole('switch', { name: 'Add to smart drills' }))
     await user.click(screen.getByRole('button', { name: 'Save circuit' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/circuits'))
     expect(await smartIds(client)).toEqual(expect.arrayContaining(['it_maya_video', 'it_rio_anchor']))
   })
 })

@@ -7,23 +7,39 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
 
 describe('Train picker (S15)', () => {
-  it('offers a budget, smart drills, circuits and logging; the budget changes the queue', async () => {
-    const user = userEvent.setup()
-    const { router } = renderApp('/train')
+  it('has four ways in and the friends podium', async () => {
+    renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
+    const ways = within(screen.getByRole('navigation', { name: 'Ways to train' })).getAllByRole('link')
+    expect(ways.map((a) => [a.querySelector('b')!.textContent, a.getAttribute('href')])).toEqual([
+      ['Smart circuit', '/train/smart'],
+      ['Circuit', '/train/circuits'],
+      ['À la carte', '/library'],
+      ['Log', '/train/play?mode=log'],
+    ])
+    expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
+    // Nothing guilt-tripping on the picker.
+    expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
+  })
+
+  it('smart circuit: a budget and the drills it picked; tapping them starts', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/train/smart')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Smart circuit' })).toBeTruthy()
     await waitFor(() => expect(screen.getByTestId('due-drills').textContent).toBe('Anchor triple, 8 counts'))
     expect(screen.getByTestId('start-smart').getAttribute('href')).toBe('/train/play?mode=smart&min=1')
     await user.click(screen.getByRole('button', { name: '5 min' }))
     await waitFor(() => expect(screen.getByTestId('due-drills').textContent).toContain('Sugar push stretch'))
-    expect(screen.getByTestId('start-smart').getAttribute('aria-label')).toBe('Start 5 minutes of smart drills')
-    expect(screen.getByTestId('start-smart').textContent).toBe('Start')
+    expect(screen.getByTestId('start-smart').getAttribute('href')).toBe('/train/play?mode=smart&min=5')
+    expect(screen.queryByRole('link', { name: 'Start' })).toBeNull()
     expect(router.state.location.search).toBe('?min=5')
-    expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/train')
+  })
+
+  it('circuit: yours and saved ones, each opens the player', async () => {
+    renderApp('/train/circuits')
     const circuits = await screen.findByTestId('train-circuits')
-    expect(within(circuits).getByRole('link', { name: /Ten-minute warm-up/ }).getAttribute('href')).toBe('/train/play?circuit=ci_rio_warmup')
-    expect(screen.getByRole('link', { name: 'Log past practice' }).getAttribute('href')).toBe('/train/play?mode=log&min=5')
-    // Nothing guilt-tripping on the picker.
-    expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
+    expect((await within(circuits).findByRole('link', { name: /Ten-minute warm-up/ })).getAttribute('href')).toBe('/train/play?circuit=ci_rio_warmup')
   })
 })
 
@@ -131,7 +147,7 @@ describe('circuit builder (S21)', () => {
     await user.click(screen.getByRole('switch', { name: 'Add to smart drills' }))
     expect(screen.getByRole('switch', { name: 'Publish to my studio' }).getAttribute('aria-checked')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Save circuit' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/circuits'))
 
     const [id, c] = Object.entries(client.db.circuits).find(([, x]) => x.name === 'Morning triples')!
     expect(c.published).toBe(true)

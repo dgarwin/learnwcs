@@ -18,7 +18,7 @@ const ROWS = [
 export function Settings() {
   const me = useMe()
   return (
-    <Screen name="settings" title="Settings">
+    <Screen name="settings" title="Settings" action={me.data ? <LogOut /> : undefined}>
       <nav aria-label="Settings">
         <ul className="list lx-menu">
           {ROWS.map((r) => (
@@ -34,7 +34,6 @@ export function Settings() {
           ))}
         </ul>
       </nav>
-      {me.data && <LogOut />}
       {me.data && (
         <ul className="list lx-menu" style={{ marginTop: 24 }}>
           <li>
@@ -71,11 +70,11 @@ function LogOut() {
   }
 
   return (
-    <div className="stack" style={{ gap: 8, marginTop: 16 }}>
-      <button type="button" className="btn btn-block" disabled={state === 'busy'} onClick={() => void logOut()} data-testid="log-out">
+    <span className="share-action-wrap">
+      <button type="button" className="btn share-action" disabled={state === 'busy'} onClick={() => void logOut()} data-testid="log-out">
         {state === 'busy' ? 'Logging out…' : 'Log out'}
       </button>
-      {state === 'error' && <p className="muted" role="alert">We couldn’t log you out just now. Please try again.</p>}
-    </div>
+      {state === 'error' && <span className="share-action-status" role="alert">Couldn’t log out. Try again.</span>}
+    </span>
   )
 }

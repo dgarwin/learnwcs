@@ -24,11 +24,6 @@ function LegalPage({ name, title, children }: { name: string; title: string; chi
         Adapted from the <a href="https://github.com/basecamp/policies">Basecamp open-source policies</a> /{' '}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       </p>
-      <div className="lx-links">
-        <Link to="/privacy">Privacy</Link>
-        <Link to="/terms">Terms</Link>
-        <Link to="/settings">Settings</Link>
-      </div>
     </Screen>
   )
 }
@@ -196,7 +191,6 @@ export function Privacy() {
         friendships and sign-in from our live database straight away. Reports you sent stay with the moderators.
         Analytics records stay under your random id, which no longer leads to you once your account is gone.
       </p>
-      <Link to="/settings/delete" className="btn btn-block">Delete my account</Link>
       <p>
         Otherwise we keep your information while your account exists, and only as long as we need it for the purposes above or
         to meet legal obligations.
@@ -317,7 +311,6 @@ export function Terms() {
       <p>
         Questions about these Terms? Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
       </p>
-      <Link to="/privacy" className="btn btn-block">Read the privacy policy</Link>
     </LegalPage>
   )
 }

@@ -547,3 +547,16 @@
 .train-board .rk-block {
   font-size: 13px;
 }
+
+/* Train's four ways in, two by two. */
+.train-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.train-ways .choice-tile {
+  min-height: 112px;
+}
+.train-ways .choice-tile b {
+  font-size: 17px;
+}

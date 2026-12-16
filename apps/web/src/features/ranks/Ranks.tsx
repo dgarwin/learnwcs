@@ -5,6 +5,7 @@ import { Podium, RanksTabs } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import { plural, sceneLabel, scopeOf, splitBoard, tabOf } from './progress.ts'
 import './ranks.css'
+import { RanksMe } from './RanksMe.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
 /**
@@ -13,6 +14,12 @@ import { ShareAction } from '../../ui/ShareAction.tsx'
  * nobody is called last, friends with nothing logged yet are "warming up"
  * without a number, and if you're not on a big board you get your own line.
  */
+/** /ranks opens on your own progress (Me); ?board= picks a board. */
+export function RanksIndex() {
+  const [params] = useSearchParams()
+  return params.get('board') ? <Ranks /> : <RanksMe />
+}
+
 export function Ranks() {
   const [params] = useSearchParams()
   const tab = tabOf(params.get('board'))

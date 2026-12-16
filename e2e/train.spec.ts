@@ -74,6 +74,7 @@ test.describe('training screens on the fake client', () => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
+    await page.getByTestId('way-smart').click()
     await page.getByRole('button', { name: '5 min' }).click()
     await expect(page.getByTestId('due-drills')).toContainText('Sugar push stretch')
     await checkScreen(page, 'S15-train.png')
@@ -114,7 +115,7 @@ test.describe('training screens on the fake client', () => {
   test('logging practice is the same screen and lands on the same session done', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
-    await page.getByRole('link', { name: 'Log past practice' }).click()
+    await page.getByTestId('way-log').click()
     await expect(page.getByTestId('log-minutes')).toHaveText('1:00')
     await page.getByRole('button', { name: '+5 min' }).click()
     await checkScreen(page, 'S15-log-practice.png')
@@ -157,7 +158,7 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('circuit-total')).toHaveText(`${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')} total`)
     await checkScreen(page, 'S21-circuit-builder.png')
     await page.getByRole('button', { name: 'Save circuit' }).click()
-    await expect(page).toHaveURL(/\/train$/)
+    await expect(page).toHaveURL(/\/train\/circuits$/)
     await expect(page.getByTestId('train-circuits')).toContainText('Morning triples')
     expect(errors).toEqual([])
   })
@@ -253,7 +254,7 @@ test.describe('training against the emulators', () => {
 
   test('pick a budget, do a drill, rate it: session done shows days and minutes and the session is written', async ({ browser }) => {
     const { page, errors } = await phone(browser, ana)
-    await page.goto('/train')
+    await page.goto('/train/smart')
     await page.getByRole('button', { name: '5 min' }).click()
     await expect(page.getByTestId('due-drills')).toContainText('Anchor triple, 8 counts')
     await page.getByTestId('start-smart').click()
@@ -296,7 +297,7 @@ test.describe('training against the emulators', () => {
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
     await expect(a.page.getByRole('switch', { name: 'Publish to my studio' })).toHaveAttribute('aria-checked', 'true')
     await a.page.getByRole('button', { name: 'Save circuit' }).click()
-    await expect(a.page).toHaveURL(/\/train$/)
+    await expect(a.page).toHaveURL(/\/train\/circuits$/)
 
     const circuits = await db.collection('circuits').where('owner.id', '==', ana.uid).get()
     expect(circuits.size).toBe(1)
@@ -316,7 +317,7 @@ test.describe('training against the emulators', () => {
     const saved = await db.doc(`users/${ben.uid}/library/${c.id}`).get()
     expect(saved.data()?.kind).toBe('circuit')
     // Ben sees it on his Train picker with the same total.
-    await b.page.goto('/train')
+    await b.page.goto('/train/circuits')
     await expect(b.page.getByTestId('train-circuits')).toContainText('Ana’s warm-up')
     await expect(b.page.getByTestId('train-circuits')).toContainText('From Ana · 4 steps')
     await expect(b.page.getByTestId('train-circuits')).toContainText('5 min')
