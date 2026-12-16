@@ -1,10 +1,9 @@
 // Every route in TECH_DESIGN.md section 5. Routes in a tabbed area sit under
 // TabLayout and name their tab in `handle`; the rest are full-screen.
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router'
 import { Home } from '../features/home/Home.tsx'
 import { Library } from '../features/library/Library.tsx'
-import { Ranks } from '../features/ranks/Ranks.tsx'
-import { RanksMe } from '../features/ranks/RanksMe.tsx'
+import { RanksIndex } from '../features/ranks/Ranks.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
 import { EventAdded } from '../features/social/EventAdded.tsx'
 import { EventScreen } from '../features/social/EventScreen.tsx'
@@ -37,8 +36,10 @@ export const routes: RouteObject[] = [
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
           { path: 'train', element: <Train />, handle: members('train') },
           { path: 'library', element: <Library />, handle: members('train') },
-          { path: 'ranks', element: <Ranks />, handle: members('train') },
-          { path: 'ranks/me', element: <RanksMe />, handle: members('train') },
+          { path: 'train/smart', lazy: () => import('../features/training/TrainPick.tsx').then((m) => ({ Component: m.TrainSmart })), handle: members('train') },
+          { path: 'train/circuits', lazy: () => import('../features/training/TrainPick.tsx').then((m) => ({ Component: m.TrainCircuits })), handle: members('train') },
+          { path: 'ranks', element: <RanksIndex />, handle: members('train') },
+          { path: 'ranks/me', element: <Navigate to="/ranks" replace />, handle: members('train') },
           // WS-LAUNCH: settings (a tab), loaded on demand; its inner pages are full-screen.
           { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })), handle: members('settings') },
         ],

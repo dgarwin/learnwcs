@@ -72,7 +72,7 @@ export function CircuitNew() {
       // Yours shows in your library and on the Train picker; with smart drills on, every step joins the queue too.
       await saveToLibrary.mutateAsync({ kind: 'circuit', id: c.id })
       if (smart) for (const id of new Set(steps.map((s) => s.item.id))) await addSmart.mutateAsync(id)
-      navigate('/train')
+      navigate('/train/circuits')
     } catch {
       setError('We couldn’t save it just now. Try again in a moment.')
     }

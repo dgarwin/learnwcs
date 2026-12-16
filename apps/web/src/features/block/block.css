@@ -120,3 +120,13 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* Privacy and Terms are long: the header (back + title) stays at the top. */
+.screen:has(> .lx-prose) > .screen-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: calc(-1 * (var(--s-5) + var(--safe-top))) calc(-1 * var(--s-5)) 0;
+  padding: calc(8px + var(--safe-top)) var(--s-5) 8px;
+  background: var(--floor);
+}

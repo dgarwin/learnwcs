@@ -95,9 +95,10 @@ test('S21 Circuit builder: "Add to smart drills" adds every step', async ({ page
   await expect(page.getByText('Each step comes back based on how it feels')).toBeVisible()
   await check(page, errors, 'circuit-smart.png')
   await page.getByRole('button', { name: 'Save circuit' }).click()
-  await expect(page).toHaveURL(/\/train$/)
+  await expect(page).toHaveURL(/\/train\/circuits$/)
   // Client-side navigation keeps the fake's memory: the video is Smart now.
-  await page.getByRole('link', { name: 'My library' }).click()
+  await page.getByRole('link', { name: 'Back' }).click()
+  await page.getByTestId('way-carte').click()
   await expect(page.getByTestId('lib-it_maya_video').getByText('Smart')).toBeVisible()
   expect(errors).toEqual([])
 })

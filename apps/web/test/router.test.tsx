@@ -57,7 +57,7 @@ describe('screens show seed data from the fake client', () => {
   })
 
   it('Ranks lists the friends board', async () => {
-    renderApp('/ranks')
+    renderApp('/ranks?board=friends')
     const board = await screen.findByTestId('board')
     await waitFor(() => expect(within(board).getAllByRole('listitem').length).toBe(8))
     for (const name of ['You', 'Maya', 'Coach Rio', 'Coach Wren', 'Jun', 'Priya', 'Theo', 'Lena']) {

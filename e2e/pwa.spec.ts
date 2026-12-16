@@ -101,7 +101,7 @@ test.describe('service worker and offline', () => {
     await expect(page.locator('html')).toHaveAttribute('data-build', /.+/)
 
     await page.goto('/ranks')
-    await expect(page.getByTestId('screen-ranks')).toBeVisible()
+    await expect(page.getByTestId('screen-ranks-me')).toBeVisible()
     await page.goto('/start/visit?from=maya')
     await expect(page.getByTestId('screen-start-visit')).toBeVisible()
 

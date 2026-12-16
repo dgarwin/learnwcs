@@ -69,7 +69,7 @@ const name = (uid: string) => (uid === SEED.me ? 'You' : SEED.users[uid as keyof
 
 test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
   const errors = watchErrors(page)
-  await start(page, '/ranks')
+  await start(page, '/ranks?board=friends')
   const screen = page.getByTestId('screen-ranks')
   await expect(screen.getByRole('heading', { level: 1, name: 'Ranks' })).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Boards' })
@@ -115,9 +115,11 @@ test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
 
 test('S23 Me: days, minutes, calendar and weekly minutes', async ({ page }) => {
   const errors = watchErrors(page)
+  // Ranks opens on Me, the first tab.
   await start(page, '/ranks')
-  await page.getByRole('navigation', { name: 'Boards' }).getByRole('link', { name: 'Me' }).click()
-  await expect(page).toHaveURL(/\/ranks\/me$/)
+  const tabs = page.getByRole('navigation', { name: 'Boards' })
+  await expect(tabs.getByRole('link')).toHaveText(['Me', 'Friends', 'DC', 'Global'])
+  await expect(tabs.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
   const stats = page.getByTestId('my-stats')
   await expect(stats.getByTestId('stat-days')).toHaveText(String(SEED.stats.u_me.days28))
   await expect(stats.getByTestId('stat-minutes')).toHaveText(String(SEED.stats.u_me.minutes28))
@@ -154,7 +156,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
       configurable: true,
     })
   })
-  await start(page, '/ranks')
+  await start(page, '/ranks?board=friends')
   await page.getByTestId('screen-ranks').getByRole('link', { name: 'Share my board' }).click()
   await expect(page).toHaveURL(/\/share\/board$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Share your board' })).toBeVisible()

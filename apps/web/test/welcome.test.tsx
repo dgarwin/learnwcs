@@ -71,7 +71,7 @@ describe('find others, tonight', () => {
     renderApp('/find?tab=tonight')
     const empty = await screen.findByTestId('tonight-empty').catch(() => null)
     expect(empty).not.toBeNull()
-    expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train')
+    expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train/smart')
   })
 })
 

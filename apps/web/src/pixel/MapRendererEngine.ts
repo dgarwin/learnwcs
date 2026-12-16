@@ -573,7 +573,7 @@ export class MapEngine {
       const cx = ox + (r.x + r.w / 2) * s
       const top = oy + (r.y + 8) * s
       if (cx < -200 * this.dpr || cx > W + 200 * this.dpr || top < -40 * this.dpr || top > H) continue
-      this.label(ctx, `${r.label} · by train`, cx, top, MAP_COLORS.grey, true)
+      this.label(ctx, r.label, cx, top, MAP_COLORS.grey, true)
     }
   }
 

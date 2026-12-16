@@ -128,7 +128,7 @@ describe('screens', () => {
   afterEach(() => vi.useRealTimers())
 
   it('S22 shows the friends podium and the rest, me as "You", no one called last', async () => {
-    renderApp('/ranks')
+    renderApp('/ranks?board=friends')
     const board = await screen.findByTestId('board')
     const podium = within(board).getByTestId('podium')
     expect(within(podium).getAllByRole('listitem')).toHaveLength(3)
@@ -146,7 +146,7 @@ describe('screens', () => {
   })
 
   it('S23 shows days, minutes, the calendar and weekly minutes only', async () => {
-    renderApp('/ranks/me')
+    renderApp('/ranks')
     const stats = await screen.findByTestId('my-stats')
     expect(within(stats).getByTestId('stat-days').textContent).toBe(String(SEED.stats.u_me.days28))
     expect(within(stats).getByTestId('stat-minutes').textContent).toBe(String(SEED.stats.u_me.minutes28))

@@ -45,7 +45,7 @@ export function ShareBoard() {
   }
 
   return (
-    <Screen name="share" title="Share your board" back={tab === 'friends' ? '/ranks' : `/ranks?board=${tab}`}>
+    <Screen name="share" title="Share your board" back={`/ranks?board=${tab}`}>
       <div className="rk-tabs rk-tabs-3" role="group" aria-label="Which board">
         {BOARD_TABS.map((t) => (
           <button key={t} type="button" className="rk-tab" aria-pressed={t === tab} onClick={() => setParams(t === 'friends' ? {} : { board: t }, { replace: true })}>

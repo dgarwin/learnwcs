@@ -188,7 +188,7 @@ function TonightPanel({ now, world }: { now: Date; world: ReturnType<typeof useW
       {!world.isPending && tonight.length === 0 && (
         <div className="stack" style={{ gap: 12 }} data-testid="tonight-empty">
           <p className="muted" style={{ margin: 0 }}>No dances on tonight in your world. Practice a minute at home, or see what’s coming up.</p>
-          <Link to="/train" className="btn btn-primary btn-block">Do a quick drill</Link>
+          <Link to="/train/smart" className="btn btn-primary btn-block">Do a quick drill</Link>
         </div>
       )}
       {tonight.map((we) => <TonightEvent key={we.event.id} we={we} now={now} />)}

@@ -72,7 +72,7 @@ test('the tab bar has Map, Train and Settings, Ranks opens from Train, and back 
   // The boards open from Train and go back to it.
   await page.getByTestId('train-board').click()
   await expect(page).toHaveURL('/ranks')
-  await expect(page.getByTestId('screen-ranks')).toBeVisible()
+  await expect(page.getByTestId('screen-ranks-me')).toBeVisible()
   await expect(tabbar.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('link', { name: 'Back' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()

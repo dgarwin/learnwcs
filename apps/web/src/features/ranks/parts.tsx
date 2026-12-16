@@ -4,15 +4,15 @@ import type { BoardRow } from '@8bit/shared'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { plural, podiumOrder, sceneLabel, type BoardTab } from './progress.ts'
 
-const href = (tab: BoardTab) => (tab === 'friends' ? '/ranks' : `/ranks?board=${tab}`)
+const href = (tab: BoardTab) => `/ranks?board=${tab}`
 
-/** Friends, the home scene, Global and Me, as in the mockups' segmented control. */
+/** Me first (where Ranks opens), then Friends, the home scene and Global. */
 export function RanksTabs({ active, scene }: { active: BoardTab | 'me'; scene?: string }) {
   const tabs: { key: BoardTab | 'me'; label: string; to: string }[] = [
+    { key: 'me', label: 'Me', to: '/ranks' },
     { key: 'friends', label: 'Friends', to: href('friends') },
     { key: 'scene', label: sceneLabel(scene), to: href('scene') },
     { key: 'global', label: 'Global', to: href('global') },
-    { key: 'me', label: 'Me', to: '/ranks/me' },
   ]
   return (
     <nav className="rk-tabs" aria-label="Boards">
