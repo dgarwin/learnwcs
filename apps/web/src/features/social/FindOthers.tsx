@@ -24,7 +24,7 @@ export function FindOthers() {
   const now = useNow()
   const world = useWorldEvents(now)
   return (
-    <Screen name="find" title="Find others" action={<Link to="/scan" className="btn">Scan a code</Link>}>
+    <Screen name="find" title="Find others">
       <div className="seg" role="tablist" aria-label="Find others">
         {TABS.map((t) => (
           <button

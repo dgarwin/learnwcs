@@ -87,7 +87,7 @@ export function Landing() {
       <div className="onb-spacer" />
       <div className="stack" style={{ gap: 12 }}>
         {mine ? (
-          <Link to="/share/card" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Show my dance card</Link>
+          <Link to="/map" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Go to my world</Link>
         ) : signedIn ? (
           <>
             <button

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { scoring } from '../src/index.ts'
 
 describe('day credit', () => {
-  it('a 1-minute session counts that day', () => {
+  it('any practice counts that day ("every minute does"), nothing does not', () => {
+    expect(scoring.dayCounts(scoring.creditDay(undefined, 8))).toBe(true)
     expect(scoring.dayCounts(scoring.creditDay(undefined, 60))).toBe(true)
-    expect(scoring.dayCounts(scoring.creditDay(undefined, 59))).toBe(false)
+    expect(scoring.dayCounts(scoring.creditDay(undefined, 0))).toBe(false)
+    expect(scoring.dayCounts(undefined)).toBe(false)
   })
   it('a day caps at 20 minutes', () => {
     const d = scoring.creditDay(scoring.creditDay(undefined, 900), 900)
@@ -25,9 +27,9 @@ describe('stats28', () => {
       '2026-12-14': scoring.creditDay(undefined, 600),
       '2026-11-17': scoring.creditDay(undefined, 600), // 27 days ago: in
       '2026-11-16': scoring.creditDay(undefined, 600), // 28 days ago: out
-      '2026-12-01': scoring.creditDay(undefined, 30), // too short to count as a day
+      '2026-12-01': scoring.creditDay(undefined, 30), // short, but it still counts as a day
     }
-    expect(scoring.stats28(days, '2026-12-14')).toEqual({ days28: 2, minutes28: 20 })
+    expect(scoring.stats28(days, '2026-12-14')).toEqual({ days28: 3, minutes28: 20 })
   })
   it('sums credited seconds, not rawSeconds, into minutes28 (as the DayDoc comment says)', () => {
     // An hour practised in one day credits 20 minutes: minutes28 is 20, not 60.

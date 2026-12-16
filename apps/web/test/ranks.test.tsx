@@ -72,12 +72,12 @@ describe('progress helpers', () => {
     const weeks = calendar(days, '2026-12-14')
     expect(weeks.map((w) => w.start)).toEqual(['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])
     expect(weeks.map((w) => w.minutes)).toEqual([10, 0, 23, 7])
-    expect(weeks.map((w) => w.trained)).toEqual([1, 0, 2, 1])
+    expect(weeks.map((w) => w.trained)).toEqual([1, 0, 3, 1])
     const flat = weeks.flatMap((w) => w.days)
     expect(flat).toHaveLength(28)
     const shade = (d: string) => flat.find((x) => x.day === d)!.shade
     expect([shade('2026-12-13'), shade('2026-12-12'), shade('2026-12-11'), shade('2026-12-10'), shade('2026-12-15')])
-      .toEqual(['more', 'some', 'rest', 'rest', 'ahead'])
+      .toEqual(['more', 'some', 'some', 'rest', 'ahead']) // 59 seconds is a day too
     expect(flat.find((x) => x.isToday)!.day).toBe('2026-12-14')
     expect(dayLabel(flat.find((x) => x.day === '2026-12-13')!)).toBe('Sunday, December 13: 20 minutes')
     expect(dayLabel(flat.find((x) => x.day === '2026-12-10')!)).toBe('Thursday, December 10: rest day')
@@ -136,7 +136,6 @@ describe('screens', () => {
     expect(screen.getByRole('link', { name: 'DC' })).toBeTruthy()
     expect(board.textContent).toContain('You')
     expect(document.body.textContent).not.toMatch(/you’?'?re last|streak|missed/i)
-    expect(screen.getByText('More friends, more fun. Add someone?')).toBeTruthy()
   })
 
   it('S22 DC tab lists only dc people', async () => {

@@ -67,11 +67,11 @@ describe('plans', () => {
   it('the summary is days and minutes in the last 7 days, nothing else', () => {
     const days = {
       '2026-12-14': { seconds: 420, rawSeconds: 420 },
-      '2026-12-13': { seconds: 30, rawSeconds: 30 }, // under a minute: not a day yet
+      '2026-12-13': { seconds: 30, rawSeconds: 30 }, // under a minute still counts as a day
       '2026-12-08': { seconds: 1200, rawSeconds: 1500 },
       '2026-12-07': { seconds: 600, rawSeconds: 600 }, // 8 days ago: outside
     }
-    expect(lastSevenDays(days, '2026-12-14')).toEqual({ days: 2, minutes: 27 })
+    expect(lastSevenDays(days, '2026-12-14')).toEqual({ days: 3, minutes: 27 })
     expect(Object.keys(lastSevenDays(days, '2026-12-14')).sort()).toEqual(['days', 'minutes'])
   })
 })
