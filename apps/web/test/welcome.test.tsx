@@ -14,9 +14,19 @@ describe('welcome (signed out)', () => {
     expect(screen.queryByTestId('tabbar')).toBeNull()
   })
 
-  it('hides the tab bar on other tabbed routes too', async () => {
-    renderApp('/train', createFakeClient({ newUser: true }))
-    await new Promise((r) => setTimeout(r, 50))
+  it('sends signed-out visitors from member-only tabs to the landing page', async () => {
+    for (const path of ['/train', '/map', '/ranks', '/library']) {
+      const { router, unmount } = renderApp(path, createFakeClient({ newUser: true }))
+      await screen.findByTestId('screen-welcome')
+      expect(router.state.location.pathname).toBe('/')
+      expect(screen.queryByTestId('tabbar')).toBeNull()
+      unmount()
+    }
+  })
+
+  it('keeps shared studio links open to signed-out visitors', async () => {
+    renderApp('/s/u_maya', createFakeClient({ newUser: true }))
+    await screen.findByTestId('screen-studio')
     expect(screen.queryByTestId('tabbar')).toBeNull()
   })
 
@@ -53,5 +63,14 @@ describe('log out', () => {
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
     await screen.findByTestId('tabbar')
     expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('find others, tonight', () => {
+  it('offers a quick drill when no dances are on tonight', async () => {
+    renderApp('/find?tab=tonight')
+    const empty = await screen.findByTestId('tonight-empty').catch(() => null)
+    expect(empty).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train')
   })
 })

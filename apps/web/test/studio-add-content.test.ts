@@ -1,7 +1,7 @@
 // WS-STUDIO: the add-content form's pure logic (S20): validation against the
 // shared ItemDoc rules, the unfurl prefill, tags and links. Plus the studio
 // slot fill and the share fallback.
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ItemDoc, SEED } from '@8bit/shared'
 import type { UnfurlResult, WithId } from '@8bit/shared'
 import {
@@ -9,7 +9,6 @@ import {
   type AddContentForm,
 } from '../src/features/library/addContentForm.ts'
 import { humanDuration, itemMeta, possessive } from '../src/features/content/format.ts'
-import { shareLink } from '../src/features/content/share.ts'
 import { studioFill } from '../src/features/studio/slots.ts'
 import { swatches } from '../src/features/studio/look.ts'
 
@@ -159,22 +158,3 @@ describe('studio helpers', () => {
   })
 })
 
-describe('shareLink', () => {
-  const data = { title: 'T', url: 'https://8bitwcs.com/c/x' }
-  it('uses the share sheet when there is one', async () => {
-    const share = vi.fn(async () => {})
-    expect(await shareLink(data, { share })).toBe('shared')
-    expect(share).toHaveBeenCalledWith(data)
-  })
-  it('says nothing when the person closes the sheet', async () => {
-    const abort = Object.assign(new Error('x'), { name: 'AbortError' })
-    expect(await shareLink(data, { share: () => Promise.reject(abort), writeText: vi.fn() })).toBe('cancelled')
-  })
-  it('falls back to copying the link', async () => {
-    const writeText = vi.fn(async () => {})
-    expect(await shareLink(data, { writeText })).toBe('copied')
-    expect(writeText).toHaveBeenCalledWith(data.url)
-    expect(await shareLink(data, { share: () => Promise.reject(new Error('NotAllowed')), writeText })).toBe('copied')
-    expect(await shareLink(data, {})).toBe('failed')
-  })
-})

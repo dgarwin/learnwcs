@@ -93,17 +93,15 @@ describe('library and content view: Add to smart drills', () => {
     await waitFor(() => expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Smart')).toBeTruthy())
     expect(await smartIds(client)).toContain('it_rio_sugar')
   })
-  it('the content view adds a note, and shows the title once', async () => {
-    const user = userEvent.setup()
-    const { client } = renderApp('/c/it_maya_note')
-    const btn = await screen.findByTestId('add-to-smart')
-    await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false))
-    expect(screen.getAllByText('Notes from Bop Night')).toHaveLength(1)
-    await user.click(btn)
-    await waitFor(() => expect(screen.getByTestId('add-to-smart').textContent).toContain('In your smart drills'))
-    expect(await smartIds(client)).toContain('it_maya_note')
-    // Back goes to the owner's studio (after the first-visit tour, the inviter's).
-    expect(screen.getByRole('link', { name: 'Back to the studio' }).getAttribute('href')).toBe('/s/u_maya')
+  it('a note shows just its words: no save, smart drills, share or back-to-studio buttons', async () => {
+    renderApp('/c/it_maya_note')
+    await screen.findByTestId('media-note')
+    expect(screen.queryByTestId('save-to-library')).toBeNull()
+    expect(screen.queryByTestId('add-to-smart')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Back to the studio' })).toBeNull()
+    // The back arrow still goes to the owner's studio.
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_maya')
   })
   it('a drill has no extra button: saving it is what makes it smart', async () => {
     renderApp('/c/it_wren_walk')

@@ -73,25 +73,25 @@ describe('studio (S6)', () => {
 describe('content view (S7)', () => {
   it('shows the item and toggles "Save to my library"', async () => {
     const user = userEvent.setup()
-    const { client } = renderApp('/c/it_maya_note')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s notebook' })).toBeTruthy()
-    expect(screen.getByTestId('content-title').textContent).toBe('Notes from Bop Night')
-    expect(screen.getByText('#anchor')).toBeTruthy()
+    const { client } = renderApp('/c/it_maya_song')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s record player' })).toBeTruthy()
+    expect(screen.getByTestId('content-title').textContent).toBe('Slow groove for practice')
+    expect(screen.getByText('#slow')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Shared by Maya: visit their studio' }).getAttribute('href')).toBe('/s/u_maya')
     const save = await screen.findByRole('button', { name: /Save to my library/ })
     await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false))
     await user.click(save)
     await waitFor(() => expect(screen.getByTestId('save-to-library').getAttribute('aria-pressed')).toBe('true'))
     expect(screen.getByTestId('save-to-library').textContent).toContain('Saved to your library')
-    expect((await client.library()).some((l) => l.id === 'it_maya_note')).toBe(true)
+    expect((await client.library()).some((l) => l.id === 'it_maya_song')).toBe(true)
     await user.click(screen.getByTestId('save-to-library'))
-    await waitFor(async () => expect((await client.library()).some((l) => l.id === 'it_maya_note')).toBe(false))
+    await waitFor(async () => expect((await client.library()).some((l) => l.id === 'it_maya_song')).toBe(false))
     // Not mine: report, not edit.
     expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Report' }))
     await user.click(screen.getByRole('button', { name: 'Send report' }))
     expect(await screen.findByText(/Thanks for telling us/)).toBeTruthy()
-    expect(Object.values(client.db.reports)).toEqual([expect.objectContaining({ targetKind: 'item', targetId: 'it_maya_note' })])
+    expect(Object.values(client.db.reports)).toEqual([expect.objectContaining({ targetKind: 'item', targetId: 'it_maya_song' })])
   })
 
   it('makes clear that saving a drill adds it to smart drills', async () => {

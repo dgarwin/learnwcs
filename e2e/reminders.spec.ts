@@ -91,7 +91,7 @@ test('S25 Reminders: settings, accessibility, screenshot', async ({ page }) => {
 
   // Survives leaving and coming back (same session).
   await page.getByRole('link', { name: 'Back' }).click()
-  await expect(page.getByTestId('screen-home')).toBeVisible()
+  await expect(page.getByTestId('screen-settings')).toBeVisible()
   await page.goBack()
   await expect(page.getByLabel('Time', { exact: true })).toHaveValue('07:15')
   await expect(days.getByRole('button', { name: 'Tuesday' })).toHaveAttribute('aria-pressed', 'true')

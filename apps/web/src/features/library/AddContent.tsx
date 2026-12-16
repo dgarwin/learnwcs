@@ -269,7 +269,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
           </span>
         </div>
 
-        <div className="switch-row">
+        <div className="add-switch-row">
           <span className="stack" style={{ gap: 0 }} id={`${ids.vis}-studio`}>
             <b style={{ fontSize: 15 }}>Show it in my studio</b>
             <span className="muted" style={{ fontSize: 13 }}>Friends see it in your room</span>
@@ -277,7 +277,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
           <button
             type="button"
             role="switch"
-            className="switch"
+            className="add-switch"
             aria-checked={form.inStudio}
             aria-labelledby={`${ids.vis}-studio`}
             onClick={() => set({ inStudio: !form.inStudio })}

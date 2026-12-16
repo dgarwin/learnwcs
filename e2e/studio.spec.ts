@@ -155,7 +155,7 @@ test('add a YouTube link with tags; it appears in my studio', async ({ page }) =
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible()
   await checkScreen(page, 'S7-content-mine.png')
 
-  await page.getByRole('link', { name: 'Back to the studio' }).click()
+  await page.getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL('/s/u_me')
   await expect(page.getByRole('button', { name: 'Video: Anchor study' })).toBeVisible()
   await expect(page.getByTestId('studio-items')).toContainText('Anchor study')

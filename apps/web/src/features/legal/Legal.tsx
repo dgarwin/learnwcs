@@ -15,9 +15,9 @@ const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 
 function LegalPage({ name, title, children }: { name: string; title: string; children: ReactNode }) {
   const navigate = useNavigate()
-  const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/'))
+  const back = () => void (window.history.length > 1 ? navigate(-1) : navigate('/'))
   return (
-    <Screen name={name} title={title} action={<button type="button" className="btn" onClick={back}>Back</button>}>
+    <Screen name={name} title={title} back={back}>
       <p className="muted">Last updated {UPDATED}</p>
       <article className="lx-prose">{children}</article>
       <p className="muted lx-attribution" data-testid="legal-attribution">

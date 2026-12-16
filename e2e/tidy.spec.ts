@@ -1,5 +1,5 @@
 // WS-TIDY at 390×844 on the fake data: "Add to smart drills" on library rows
-// and the content view (the title shown once), the circuit builder, the
+// and the circuit builder, a note's content view, the
 // one-time "Your dance card is ready" card on Home, and the e2e stacks'
 // free ports. Each screen: axe finds nothing serious or critical, every tap
 // target is at least 44×44, and there are no console errors. Screenshots go to
@@ -71,20 +71,16 @@ test('S19 Library: a video joins smart drills from its row', async ({ page }) =>
   expect(errors).toEqual([])
 })
 
-test('S7 Content view: a note joins smart drills; its title shows once', async ({ page }) => {
+test('S7 Content view: a note is just its words', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/c/it_maya_note')
-  await expect(page.getByTestId('content-title')).toHaveText('Notes from Bop Night')
-  await expect(page.getByText('Notes from Bop Night', { exact: true })).toHaveCount(1)
-  const btn = page.getByTestId('add-to-smart')
-  await expect(btn).toHaveText('Add to smart drills')
-  await check(page, errors, 'content-smart.png')
-  await btn.click()
-  await expect(btn).toContainText('In your smart drills')
-  await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveAttribute('href', '/s/u_maya')
-  await page.screenshot({ path: join(SHOTS, 'content-smart-added.png'), fullPage: true })
-  // The note is now in the smart-drill queue.
-  await page.getByRole('link', { name: 'Back to the studio' }).click()
+  await expect(page.getByTestId('media-note')).toBeVisible()
+  await expect(page.getByTestId('save-to-library')).toHaveCount(0)
+  await expect(page.getByTestId('add-to-smart')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)
+  await check(page, errors, 'content-note.png')
+  await page.getByRole('link', { name: 'Back', exact: true }).click()
+  await expect(page).toHaveURL('/s/u_maya')
   expect(errors).toEqual([])
 })
 

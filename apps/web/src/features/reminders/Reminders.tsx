@@ -107,7 +107,7 @@ export function Reminders() {
   }
 
   return (
-    <Screen name="reminders" title="Reminders" back="/">
+    <Screen name="reminders" title="Reminders" back="/settings">
       <div className="rm-preview" aria-label="Example reminder" role="img">
         <span className="rm-preview-icon" aria-hidden="true">8B</span>
         <span className="rm-preview-text" aria-hidden="true">

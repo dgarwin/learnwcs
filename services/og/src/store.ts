@@ -88,8 +88,9 @@ export function firestoreStore(db: Firestore): Store {
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined
       if (!scope.startsWith('friends-')) {
+        // Not computed yet (the hourly ranks job hasn't run): an empty board, like the friends one.
         const snap = await db.doc(`leaderboards/${scope}`).get()
-        if (!snap.exists) return undefined
+        if (!snap.exists) return { scope, rows: [], updatedAt: new Date().toISOString() }
         const b = snap.data() as LeaderboardDoc
         return { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt }
       }
@@ -141,7 +142,7 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
       if (!SCOPE_RE.test(scope)) return undefined
       if (!scope.startsWith('friends-')) {
         const b = seed.leaderboards[scope]
-        return b ? { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt } : undefined
+        return b ? { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt } : { scope, rows: [], updatedAt: new Date().toISOString() }
       }
       const uid = shareIds[scope.slice('friends-'.length)]
       const owner = uid ? await dancer(uid) : undefined

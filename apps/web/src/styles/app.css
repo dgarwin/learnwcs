@@ -109,6 +109,13 @@ ol {
   margin-left: calc(-1 * var(--s-3));
   color: var(--chalk);
 }
+button.back {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
 .muted {
   color: var(--muted);
 }
