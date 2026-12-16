@@ -92,3 +92,15 @@ test('your home on the map takes you inside your studio', async ({ page }) => {
   await expect(page).toHaveURL('/s/u_me')
   await expect(page.getByRole('heading', { level: 1, name: 'Your studio' })).toBeVisible()
 })
+
+test('landscape on a phone: the tab bar is a rail on the left and covers nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 860, height: 390 })
+  for (const path of ['/train', '/map', '/settings']) {
+    await page.goto(path)
+    const bar = await page.getByTestId('tabbar').boundingBox()
+    const main = await page.locator('main').first().boundingBox()
+    expect(bar!.height, path).toBeGreaterThan(300)
+    expect(bar!.width, path).toBeLessThan(120)
+    expect(main!.x, path).toBeGreaterThanOrEqual(bar!.x + bar!.width - 1)
+  }
+})

@@ -6,6 +6,12 @@
   overflow: hidden;
   background: #1b3a5c;
 }
+@media (orientation: landscape) and (max-height: 560px) {
+  .map-screen {
+    height: calc(100dvh - var(--safe-bottom));
+    min-height: 0;
+  }
+}
 .map-search.map-screen {
   height: 100dvh;
 }
