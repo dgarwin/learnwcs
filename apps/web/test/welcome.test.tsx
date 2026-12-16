@@ -94,4 +94,9 @@ describe('first visit', () => {
     await screen.findByTestId('screen-map')
     expect(router.state.location.pathname).toBe('/map')
   })
+  it("on a friend's link, Log in goes to log in, not the last step of making a dancer", async () => {
+    renderApp('/u/maya', createFakeClient({ newUser: true }))
+    await screen.findByTestId('screen-landing')
+    expect((await screen.findByTestId('landing-login')).getAttribute('href')).toBe('/login')
+  })
 })

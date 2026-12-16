@@ -263,7 +263,8 @@ a.list-row:hover {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   max-width: var(--screen-max);
   min-height: calc(var(--tabbar-h) + var(--safe-bottom));
   margin: 0 auto;

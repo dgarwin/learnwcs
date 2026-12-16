@@ -53,7 +53,9 @@ export function Landing() {
     <main className="screen onb onb-landing" data-testid="screen-landing">
       <div className="screen-head">
         <span className="onb-brand">8 BIT WCS</span>
-        {!me.data && <Link to={`/start/save?from=${encodeURIComponent(p.handle)}&via=${via}`} className="onb-link" onClick={remember}>Sign in</Link>}
+        {/* Log in, not the last onboarding step: a new dancer who tapped this
+            used to skip making their dancer and got an empty default one. */}
+        {!me.data && <Link to="/login" className="onb-link" onClick={remember} data-testid="landing-login">Log in</Link>}
       </div>
       <div className="studio-frame" style={{ position: 'relative' }} data-testid="landing-studio">
         <Studio
