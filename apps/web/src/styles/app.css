@@ -373,3 +373,43 @@ a.list-row:hover {
   min-width: var(--tap);
   padding: 0;
 }
+
+/*
+ * "Clickable things should pulse": things you can tap that don't look like
+ * buttons (studio items, your studio on Home, the Home choices) breathe a
+ * soft gold glow. With reduced motion they keep a still gold ring instead.
+ */
+@keyframes tap-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 201, 74, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(255, 201, 74, 0.55), 0 0 14px 2px rgba(255, 201, 74, 0.35); }
+}
+/* The studio frame clips, so its glow is drawn inside. */
+@keyframes tap-pulse-in {
+  0%, 100% { box-shadow: inset 0 0 0 0 rgba(255, 201, 74, 0); }
+  50% { box-shadow: inset 0 0 0 3px rgba(255, 201, 74, 0.7), inset 0 0 18px 4px rgba(255, 201, 74, 0.35); }
+}
+.pixel-hotspot,
+.choice-tile {
+  animation: tap-pulse 2.4s ease-in-out infinite;
+}
+.studio-frame-link {
+  animation: tap-pulse-in 2.4s ease-in-out infinite;
+}
+/* Home: the room is one link, so it pulses as a whole, not item by item. */
+.studio-frame:has(.studio-frame-link) .pixel-hotspot {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-hotspot,
+  .choice-tile {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(255, 201, 74, 0.45);
+  }
+  .studio-frame-link {
+    animation: none;
+    box-shadow: inset 0 0 0 2px rgba(255, 201, 74, 0.6);
+  }
+  .studio-frame:has(.studio-frame-link) .pixel-hotspot {
+    box-shadow: none;
+  }
+}
