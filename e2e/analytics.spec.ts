@@ -164,7 +164,9 @@ test.describe('J1 funnel events reach the collector', () => {
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     await page.getByRole('button', { name: 'Follow' }).click()
     await page.getByRole('link', { name: 'Next' }).click()
-    await page.getByRole('button', { name: 'I already dance' }).click()
+    await expect(page.getByTestId('screen-start-move')).toBeVisible()
+    await page.getByRole('link', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Train: I already dance' }).click()
     await page.getByRole('button', { name: 'Skip for now' }).click()
     await page.getByRole('button', { name: 'Skip sharing for now' }).click()
 
