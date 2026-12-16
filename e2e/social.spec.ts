@@ -360,7 +360,7 @@ test.describe('two phones against the api and the emulators', () => {
     await expect(pageB).toHaveURL(/\/map$/)
   })
 
-  test('S12: friends tonight, a poke with a gentle push, and 429 for a second poke the same day', async () => {
+  test('S12: friends tonight, a poke, and 429 for a second poke the same day', async () => {
     await pageA.goto('/find')
     await share(pageA, true)
     await expect(row(pageA, ben)).toBeVisible()
@@ -374,8 +374,6 @@ test.describe('two phones against the api and the emulators', () => {
     await pageA.getByRole('button', { name: 'Poke: come! Maya' }).click()
     expect((await first).status()).toBe(200)
     await expect(pageA.getByRole('button', { name: 'Poked Maya' }).first()).toBeDisabled()
-    const pushes = (await (await fetch(`${stack.web}/__pushes`)).json()) as { tokens: string[]; msg: { title: string; body: string; url: string } }[]
-    expect(pushes.at(-1)).toMatchObject({ tokens: ['maya-phone'], msg: { title: 'Ana poked you from Bop Night', url: '/e/ev_bop' } })
 
     await pageA.reload()
     const second = pageA.waitForResponse((r) => r.url().endsWith('/api/pokes'))

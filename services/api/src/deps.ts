@@ -6,7 +6,6 @@ import { getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { getAppCheck } from 'firebase-admin/app-check'
-import type { PushSender } from './social/push.ts'
 import type { AnalyticsDeps } from './routes/analyticsSink.ts'
 import type { UnfurlDeps } from './unfurl/index.ts'
 
@@ -44,8 +43,6 @@ export interface Deps {
   version: string
   /** POST /unfurl's fetch, DNS and cache. Default: defaultUnfurlDeps over `db`. */
   unfurl: UnfurlDeps
-  /** WS-SOCIAL: sends the poke push. Default: FCM through firebase-admin/messaging. */
-  push: PushSender
   /** WS-ANALYTICS: POST /analytics's sink and once-per-user ledger. Default: defaultAnalyticsDeps. */
   analytics: AnalyticsDeps
   /** WS-LAUNCH: refuse requests without a valid App Check token. Default: REQUIRE_APP_CHECK=true. */

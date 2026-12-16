@@ -277,8 +277,10 @@
 }
 .rk-card-img {
   display: block;
-  width: 280px;
-  height: 498px;
+  /* Every share picture is the same 9:16 size, shrunk to fit short screens so nothing scrolls. */
+  height: min(498px, calc(100dvh - 290px));
+  width: auto;
+  aspect-ratio: 280 / 498;
   border-radius: 10px;
   image-rendering: pixelated;
 }
@@ -358,7 +360,6 @@
   margin-top: 8px;
 }
 .rk-card-me {
-  height: auto;
   gap: 6px;
   padding: 14px 14px 12px;
 }
@@ -373,4 +374,59 @@
 }
 .rk-card-me .rk-stat > span {
   font-size: 12px;
+}
+
+/* Practice log */
+.rk-stats-log {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+.rk-stat-log {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 56px;
+  padding: 10px 8px;
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.rk-stat-log span {
+  font-weight: 700;
+}
+.rk-log-month {
+  align-items: center;
+}
+.rk-log-h {
+  margin: 0;
+  text-align: center;
+  font: 700 20px/1.2 var(--font-head);
+}
+.rk-log-sum {
+  margin: 0;
+  text-align: center;
+}
+.rk-log {
+  /* The page never scrolls: a long month scrolls inside its own list. */
+  max-height: calc(100dvh - 300px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rk-log-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rk-log-dayh {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.rk-log-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

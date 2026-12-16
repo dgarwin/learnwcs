@@ -8,8 +8,6 @@ import { START, dailyNews, settings, sim, BOP } from './world.ts'
 const AT = '2027-01-05T12:00:00.000Z'
 const TYPES: ItemType[] = ['video', 'song', 'playlist', 'note', 'drill']
 const SAMPLES: News[] = [
-  { kind: 'poke', at: AT, from: { uid: 'u_maya', name: 'Maya' } },
-  { kind: 'poke', at: AT, from: { uid: 'u_rio', name: 'Coach Rio' }, eventName: 'Bop Night' },
   ...TYPES.map((t): News => ({ kind: 'item', at: AT, from: { uid: 'u_wren', name: 'Coach Wren' }, itemId: 'it_1', itemType: t, title: 'Anchor step, slow' })),
   { kind: 'circuit', at: AT, from: { uid: 'u_jun', name: 'Jun' }, circuitId: 'c1', title: 'Ten-minute warm-up' },
   { kind: 'event', at: AT, eventId: 'ev_bop', eventName: 'Bop Night', startTime: '20:00' },
@@ -19,7 +17,6 @@ const SAMPLES: News[] = [
 function check(news: News, body: string) {
   expect(body, body).toContain(concreteName(news))
   if (news.kind === 'item' || news.kind === 'circuit') expect(body).toContain(news.title)
-  if (news.kind === 'poke' && news.eventName) expect(body).toContain(news.eventName)
   expect(body, body).not.toMatch(BANNED)
   expect(body, body).not.toMatch(/missed|streak|haven't|haven’t|you have not|come back|days? in a row|lost/i)
 }

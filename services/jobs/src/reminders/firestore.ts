@@ -5,13 +5,13 @@
 // (single-field index in firebase/firestore.indexes.json), 500 at a time.
 // Only reminderState documents have nextAt, so settings and presence never match.
 //
-// News is read from the news side, once per run (pokes, items and circuits of
+// News is read from the news side, once per run (items and circuits of
 // the last 32 days), so a run costs a few reads per due person, not a
 // friendship query each.
 import { type DocumentSnapshot, type Firestore, type Query, type Timestamp } from 'firebase-admin/firestore'
 import { FieldValue } from 'firebase-admin/firestore'
 import { EventDoc, ReminderStateDoc, SettingsDoc } from '@8bit/shared'
-import type { DueState, NewPoke, NewThing, ReminderStore } from './job.ts'
+import type { DueState, NewThing, ReminderStore } from './job.ts'
 
 /** A safety cap on one run's news reads. */
 const NEWS_CAP = 20_000
@@ -150,15 +150,6 @@ export function firestoreStore(db: Firestore, log: (e: Record<string, unknown>) 
     async removeTokens(uid, tokens) {
       if (tokens.length === 0) return
       await db.doc(`users/${uid}/private/settings`).update({ pushTokens: FieldValue.arrayRemove(...tokens) })
-    },
-
-    async recentPokes(since) {
-      const docs = await readAll(db.collection('pokes').where('createdAt', '>', since).orderBy('createdAt', 'desc'), log, 'pokes')
-      return docs.flatMap((d): NewPoke[] => {
-        const [to, from, createdAt, eventId] = [d.get('to'), d.get('from'), d.get('createdAt'), d.get('eventId')]
-        if (typeof to !== 'string' || typeof from !== 'string' || typeof createdAt !== 'string') return []
-        return [{ to, from, createdAt, ...(typeof eventId === 'string' ? { eventId } : {}) }]
-      })
     },
 
     async recentItems(since) {

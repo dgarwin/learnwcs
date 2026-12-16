@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { QrCode } from '../share/QrCode.tsx'
 import type { BoardRow } from '@8bit/shared'
 import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
 import { MovingSprite } from '../../pixel/MovingSprite.tsx'
@@ -160,6 +161,12 @@ function MeShare() {
     }
   }, [key])
 
+  // The preview is the picture itself, so what you see is exactly what gets shared and saved.
+  const fileUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => {
+    if (fileUrl) URL.revokeObjectURL(fileUrl)
+  }, [fileUrl])
+
   const share = async (withPicture: boolean) => {
     if (!data) return
     setOutcome(null)
@@ -197,6 +204,9 @@ function MeShare() {
   return (
     <>
       <figure className="rk-card-frame" data-testid="share-preview">
+        {fileUrl ? (
+          <img src={fileUrl} width={280} height={498} className="rk-card-img" alt={data ? `${ME_HEADLINE(data)}: my practice as a story picture` : ''} data-testid="share-image" />
+        ) : (
         <div className="rk-card rk-card-me" data-testid="share-card-me">
           <span className="rk-card-kicker">8 BIT WCS · {monthName(day)}</span>
           <span className="rk-card-head">{data ? ME_HEADLINE(data) : ''}</span>
@@ -210,8 +220,12 @@ function MeShare() {
             <span className="rk-stat"><b>{data?.weekMinutes ?? 0}</b><span>min this week</span></span>
           </span>
           <span className="grow" />
-          <span className="rk-card-join">Practice with me<br /><b>{data?.link.replace(/^https?:\/\//, '')}</b></span>
+          <span className="rk-card-join row">
+            {data && <QrCode text={data.link} size={60} label="QR code for my link" />}
+            <span>Practice with me<br /><b>{data?.link.replace(/^https?:\/\//, '')}</b></span>
+          </span>
         </div>
+        )}
       </figure>
       <p className="rk-outcome" role="status" data-testid="share-outcome">{saved ? 'Saved. Look in your photos or downloads.' : outcome ? OUTCOME_TEXT[outcome] : ''}</p>
         <div className="row share-buttons">

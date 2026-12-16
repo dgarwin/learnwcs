@@ -20,7 +20,6 @@ import { reportRoutes } from './routes/reports.ts'
 import { checkinRoutes } from './routes/checkins.ts'
 import { nearbyRoutes } from './routes/nearby.ts'
 import { pokeRoutes } from './routes/pokes.ts'
-import { fcmSender } from './social/push.ts'
 import { worldRoutes } from './routes/world.ts'
 import { starterRoutes } from './routes/starter.ts'
 import { analyticsRoutes } from './routes/analytics.ts'
@@ -53,7 +52,6 @@ export function createApp(input: DepsInput | string = {}) {
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
     // The unfurl cache reaches Firestore only when used, through the same lazy db.
     unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
-    push: opts.push ?? fcmSender(),
     // WS-ANALYTICS: the sink and ledger are made on first use, so the db stays lazy.
     get analytics() {
       analytics ??= { ...defaultAnalyticsDeps(() => deps.db), ...opts.analytics }

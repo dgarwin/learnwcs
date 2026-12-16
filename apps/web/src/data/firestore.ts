@@ -6,7 +6,7 @@
 // Sign-in itself is the onboarding screens' job: this client uses whoever is
 // signed in to the Firebase Auth instance it is given.
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, runTransaction, setDoc, where,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where,
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
 import type { Auth, User } from 'firebase/auth'
@@ -440,6 +440,11 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const prev = await readOrNull<DayDoc>(mine(uid, 'days', day))
       const credit = scoring.creditDay(prev ? { seconds: prev.seconds, rawSeconds: prev.rawSeconds } : undefined, s.seconds)
       return { day, credit }
+    },
+    async mySessions() {
+      const uid = await myUid()
+      const snap = await fs(() => getDocs(query(collection(db, 'users', uid, 'sessions'), orderBy('startedAt', 'desc'), limit(200))))
+      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as SessionDoc) }))
     },
     async myStats() {
       const uid = await myUid()

@@ -134,7 +134,7 @@ describe('something new, or nothing', () => {
     expect(s.sends).toHaveLength(1)
   })
 
-  it('priority: a poke, then a friend’s item or circuit, then an event tonight', async () => {
+  it('priority: a friend’s item or circuit, then an event tonight', async () => {
     const s = sim()
     await s.open(START)
     const thu = zonedInstant(2027, 1, 7, 18, 30, TZ) // a Thursday: Bop Night is on
@@ -158,9 +158,10 @@ describe('something new, or nothing', () => {
     reset()
     s.w.reminderState.u_me.gapDays = 1
     s.w.reminderState.u_me.lastSentAt = null
+    // Pokes never send a push: they wait on the map.
     s.w.pokes.push({ from: 'u_maya', to: 'u_me', eventId: 'ev_bop', createdAt: new Date(thu.getTime() - 7200_000).toISOString() })
     await processOne(s.store, s.sender, due(), thu)
-    expect(s.sender.sent.at(-1)!.msg.body).toBe('Maya poked you from Bop Night. Say hi?')
+    expect(s.sender.sent.at(-1)!.msg.kind).not.toBe('poke')
   })
 
   it('ignores news from people they blocked, and unpublished circuits', async () => {
