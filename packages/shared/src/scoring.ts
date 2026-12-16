@@ -38,7 +38,7 @@ export function stats28(days: Record<string, DayDoc>, today: string): { days28: 
     if (dayCounts(d)) n++
     sec += d?.seconds ?? 0
   }
-  return { days28: n, minutes28: Math.floor(sec / 60) }
+  return { days28: n, minutes28: Math.ceil(sec / 60) }
 }
 
 /** Board order: most days, then most minutes, then name A to Z. */

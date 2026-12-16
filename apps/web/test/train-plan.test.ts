@@ -71,7 +71,7 @@ describe('plans', () => {
       '2026-12-08': { seconds: 1200, rawSeconds: 1500 },
       '2026-12-07': { seconds: 600, rawSeconds: 600 }, // 8 days ago: outside
     }
-    expect(lastSevenDays(days, '2026-12-14')).toEqual({ days: 3, minutes: 27 })
+    expect(lastSevenDays(days, '2026-12-14')).toEqual({ days: 3, minutes: 28 })
     expect(Object.keys(lastSevenDays(days, '2026-12-14')).sort()).toEqual(['days', 'minutes'])
   })
 })

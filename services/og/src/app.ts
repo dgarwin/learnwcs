@@ -24,7 +24,8 @@ import {
   type CardView, type View,
 } from './views.ts'
 
-export const IMAGE_CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400'
+/** Short: boards, cards and studios change whenever someone practices or edits. ETags keep re-checks cheap. */
+export const IMAGE_CACHE_CONTROL = 'public, max-age=60, s-maxage=60'
 /** Pages are short-lived: the shell names hashed assets that a new deploy replaces. */
 export const PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300'
 

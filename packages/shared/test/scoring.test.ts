@@ -29,7 +29,7 @@ describe('stats28', () => {
       '2026-11-16': scoring.creditDay(undefined, 600), // 28 days ago: out
       '2026-12-01': scoring.creditDay(undefined, 30), // short, but it still counts as a day
     }
-    expect(scoring.stats28(days, '2026-12-14')).toEqual({ days28: 3, minutes28: 20 })
+    expect(scoring.stats28(days, '2026-12-14')).toEqual({ days28: 3, minutes28: 21 })
   })
   it('sums credited seconds, not rawSeconds, into minutes28 (as the DayDoc comment says)', () => {
     // An hour practised in one day credits 20 minutes: minutes28 is 20, not 60.

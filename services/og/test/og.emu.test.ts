@@ -76,7 +76,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
   it('304 on a matching ETag', async () => {
     const first = await get('/img/card/maya.png?size=story')
     const etag = first.headers.get('etag')!
-    expect(first.headers.get('cache-control')).toBe('public, max-age=3600, s-maxage=86400')
+    expect(first.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=60')
     const res = await get('/img/card/maya.png?size=story', { 'if-none-match': etag })
     expect(res.status).toBe(304)
   })

@@ -43,7 +43,7 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const days: Record<string, DayDoc> = { ...(stats.data?.days ?? {}) }
   if (result && (days[result.day]?.rawSeconds ?? 0) < result.credit.rawSeconds) days[result.day] = result.credit
   const week = lastSevenDays(days, session.today)
-  const mins = Math.max(1, Math.round(session.seconds / 60))
+  const mins = Math.max(1, Math.ceil(session.seconds / 60))
   const ready = !!result && !!stats.data
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS

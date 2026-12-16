@@ -86,7 +86,7 @@ export function totalSeconds(steps: readonly { seconds: number }[]): number {
 
 /** Rounded the friendly way for the picker: "5 min" for 4:30 and above, "1 min" at least. */
 export function roughMinutes(sec: number): string {
-  return `${Math.max(1, Math.round(sec / 60))} min`
+  return `${Math.max(1, Math.ceil(sec / 60))} min`
 }
 
 /** "Back tomorrow", "Back in 3 days", "Back in a week": when a rating brings the drill back. */
@@ -113,7 +113,7 @@ export function lastSevenDays(days: Record<string, DayDoc>, today: string): { da
     if (scoring.dayCounts(d)) n++
     sec += d?.seconds ?? 0
   }
-  return { days: n, minutes: Math.floor(sec / 60) }
+  return { days: n, minutes: Math.ceil(sec / 60) }
 }
 
 /** The device's timezone, so the day credit lands on the local day. */

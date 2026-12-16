@@ -47,9 +47,11 @@ variable "ranks_uri" {
   default = ""
 }
 
+# On: the scene and global boards are only written by this job, so with it
+# paused they stay empty however much people train.
 variable "ranks_paused" {
   type    = bool
-  default = true
+  default = false
 }
 
 locals {

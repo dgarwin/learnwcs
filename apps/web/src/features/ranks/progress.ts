@@ -99,7 +99,7 @@ export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks =
     for (let i = 0; i < 7; i++) {
       const day = scoring.addDays(start, i)
       const d = days[day]
-      const minutes = Math.floor((d?.seconds ?? 0) / 60)
+      const minutes = Math.ceil((d?.seconds ?? 0) / 60)
       const ahead = day > todayKey
       const counts = scoring.dayCounts(d)
       week.push({
@@ -109,7 +109,7 @@ export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks =
     }
     out.push({
       start, days: week,
-      minutes: Math.floor(week.reduce((n, d) => n + (days[d.day]?.seconds ?? 0), 0) / 60),
+      minutes: Math.ceil(week.reduce((n, d) => n + (days[d.day]?.seconds ?? 0), 0) / 60),
       trained: week.filter((d) => d.counts).length,
     })
   }
