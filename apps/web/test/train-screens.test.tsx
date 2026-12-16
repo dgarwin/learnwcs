@@ -10,6 +10,7 @@ describe('Train picker (S15)', () => {
   it('has four ways in and the friends podium', async () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
+    expect(screen.getByTestId('train-lede').textContent).toMatch(/guided practice/)
     const ways = within(screen.getByRole('navigation', { name: 'Ways to train' })).getAllByRole('link')
     expect(ways.map((a) => [a.querySelector('b')!.textContent, a.getAttribute('href')])).toEqual([
       ['Smart circuit', '/train/smart'],
