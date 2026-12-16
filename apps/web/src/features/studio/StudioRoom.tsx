@@ -14,6 +14,8 @@ export interface StudioRoomProps {
   look?: SpriteLook
   catchphrase?: string
   items: readonly WithId<ItemDoc>[]
+  /** Makes the whole room one link (Home: tap your studio to open it). */
+  href?: string
 }
 
 /**
@@ -21,7 +23,7 @@ export interface StudioRoomProps {
  * speech bubble, and a tappable TV, record player, notebook and mat for the
  * newest item of each kind they chose to show. Tapping one opens it (/c/:id).
  */
-export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoomProps) {
+export function StudioRoom({ label, room, look, catchphrase, items, href }: StudioRoomProps) {
   const navigate = useNavigate()
   const fill = studioFill(items)
   return (
@@ -33,9 +35,11 @@ export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoom
         aria-label={label}
         onItemTap={(slot) => {
           const id = fill.ids[slot]
-          if (id) void navigate(itemHref(id))
+          if (href) void navigate(href)
+          else if (id) void navigate(itemHref(id))
         }}
       />
+      {href && <Link to={href} className="studio-frame-link" aria-label={`Open ${label.toLowerCase()}`} data-testid="studio-room-link" />}
       {catchphrase && (
         <p className="studio-bubble" data-testid="studio-bubble">
           <span className="sr-only">Catchphrase: </span>
@@ -47,16 +51,25 @@ export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoom
 }
 
 /** Everything an owner shares that you can see: items (newest first), then published circuits. */
-export function StudioContents({ items, circuits, mine, empty }: {
+export function StudioContents({ items, circuits, mine, empty, addHref }: {
   items: readonly WithId<ItemDoc>[]
   circuits: readonly WithId<CircuitDoc>[]
   mine: boolean
   empty: string
+  /** Shows a + button by the heading that goes here (your own studio). */
+  addHref?: string
 }) {
   const shown = mine ? circuits : circuits.filter((c) => c.published)
   return (
     <>
-      <h2>Shared here</h2>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2>Shared here</h2>
+        {addHref && (
+          <Link to={addHref} className="btn studio-add" aria-label="Add something to share" data-testid="studio-add">
+            <span aria-hidden="true">+</span>
+          </Link>
+        )}
+      </div>
       <ul className="list" data-testid="studio-items">
         {[...items].sort(byNewest).map((it) => (
           <li key={it.id}>

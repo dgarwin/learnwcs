@@ -110,12 +110,15 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
   })
   const out: FinishResult = { handle }
 
-  // The starter drills and circuits go into the new library, once (the api
-  // adds nothing on a re-run). A nicety: the dancer is saved either way.
-  try {
-    out.starter = await client.addStarter()
-  } catch {
-    // Offline or an older server: the player can still find them in the coaches' studios.
+  // Said yes to learning West Coast Swing: the starter drills and circuits go
+  // into the new library, once (the api adds nothing on a re-run). A nicety:
+  // the dancer is saved either way.
+  if (draft.learn) {
+    try {
+      out.starter = await client.addStarter()
+    } catch {
+      // Offline or an older server: the player can still find them in Coach Wren's studio.
+    }
   }
 
   // One shared thing, once: a re-run after a failure doesn't add it twice.

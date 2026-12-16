@@ -92,12 +92,12 @@ test.describe('service worker and offline', () => {
 
   test('offline: the app shell loads from cache, and unknown pages show the offline page', async ({ page, context }) => {
     await page.goto('/')
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     await controlled(page)
     await context.setOffline(true)
 
     await page.reload()
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-build', /.+/)
 
     await page.goto('/ranks')
@@ -186,7 +186,7 @@ test.describe('update flow', () => {
     await toast.getByRole('button').click()
     await expect(page.locator('html')).toHaveAttribute('data-build', 'build-B', { timeout: 30_000 })
     await expect(page.locator('meta[name="build-id"]')).toHaveAttribute('content', 'build-B')
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     await expect(page.getByTestId('update-toast')).toHaveCount(0)
   })
 })
@@ -206,12 +206,12 @@ test.describe('install card', () => {
 
   test('not on a first visit', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     await offerInstall(page)
     await expect(page.getByTestId('install-card')).toHaveCount(0)
   })
 
-  test('on a later visit it shows on Home, never in onboarding, and a dismissal is remembered', async ({ page }) => {
+  test('on a later visit it shows on Train, never in onboarding, and a dismissal is remembered', async ({ page }) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('8bit.visits')) localStorage.setItem('8bit.visits', '1')
     })
@@ -220,8 +220,8 @@ test.describe('install card', () => {
     await offerInstall(page)
     await expect(page.getByTestId('install-card')).toHaveCount(0)
 
-    await page.goto('/')
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await page.goto('/train')
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await offerInstall(page)
     const card = page.getByTestId('install-card')
     await expect(card).toBeVisible()
@@ -237,7 +237,7 @@ test.describe('install card', () => {
     await expect(card).toHaveCount(0)
 
     await page.reload()
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await offerInstall(page)
     await expect(page.getByTestId('install-card')).toHaveCount(0)
   })
@@ -246,7 +246,7 @@ test.describe('install card', () => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('8bit.visits')) localStorage.setItem('8bit.visits', '1')
     })
-    await page.goto('/')
+    await page.goto('/train')
     await offerInstall(page)
     await page.getByTestId('install-card').getByRole('button', { name: 'Not now' }).click()
     await expect(page.getByTestId('install-card')).toHaveCount(0)
@@ -263,7 +263,7 @@ test.describe('install card', () => {
     })
     const page = await context.newPage()
     await page.addInitScript(() => localStorage.setItem('8bit.visits', '3'))
-    await page.goto('/')
+    await page.goto('/train')
     const card = page.getByTestId('install-card')
     await expect(card).toBeVisible()
     await expect(card).toHaveAttribute('data-mode', 'ios')

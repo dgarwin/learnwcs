@@ -6,7 +6,7 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { eventTime } from '@8bit/shared'
 import { cardTitle, KIND_COLOR, KIND_LABEL } from './nodeHref.ts'
 
-/** The bottom card for the selected pin: who or what it is, and "Walk there". */
+/** The bottom card for the selected pin: who or what it is, and "Walk there" (your own home: "Go inside"). */
 export function NodeCard({ node, walking, onWalk, onClose }: { node: WorldNode; walking: boolean; onWalk: () => void; onClose: () => void }) {
   const person = node.ref?.kind === 'user' && node.kind !== 'me' ? node.ref.id : ''
   const user = useUser(person)
@@ -45,7 +45,7 @@ export function NodeCard({ node, walking, onWalk, onClose }: { node: WorldNode; 
       </div>
       <div className="row" style={{ gap: 10 }}>
         <button type="button" className="btn btn-primary grow" style={{ flexGrow: 2 }} onClick={onWalk} disabled={walking}>
-          {walking ? 'Walking…' : 'Walk there'}
+          {node.kind === 'me' ? 'Go inside' : walking ? 'Walking…' : 'Walk there'}
         </button>
         {canPoke && (
           <button type="button" className="btn grow" style={{ minHeight: 54 }} onClick={doPoke} disabled={poke.isPending}>Poke</button>

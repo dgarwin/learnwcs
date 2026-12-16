@@ -16,6 +16,23 @@
   src: url('@fontsource/figtree/files/figtree-latin-800-normal.woff2') format('woff2');
   unicode-range: U+0030-0039;
 }
+/* Pixelify Sans's "C" and "c" barely open, so they read as "O" and "o".
+   These two glyphs are Pixelify Sans with a wider mouth (the same outlines,
+   the right-hand terminals shortened; OFL, see assets/fonts). */
+@font-face {
+  font-family: 'Head Digits';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/pixelify-sans-open-c-500.woff2') format('woff2');
+  unicode-range: U+0043, U+0063;
+}
+@font-face {
+  font-family: 'Head Digits';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/pixelify-sans-open-c-700.woff2') format('woff2');
+  unicode-range: U+0043, U+0063;
+}
 
 :root {
   /* colours */

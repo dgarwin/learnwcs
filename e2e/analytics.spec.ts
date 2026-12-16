@@ -164,6 +164,7 @@ test.describe('J1 funnel events reach the collector', () => {
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     await page.getByRole('button', { name: 'Follow' }).click()
     await page.getByRole('link', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'I already dance' }).click()
     await page.getByRole('button', { name: 'Skip for now' }).click()
     await page.getByRole('button', { name: 'Skip sharing for now' }).click()
 
@@ -207,7 +208,7 @@ test.describe('J1 funnel events reach the collector', () => {
     const reopen = async (hoursAgo: number) => {
       await db.doc(`users/${aUid}`).update({ createdAt: new Date(Date.now() - hoursAgo * 3600_000).toISOString() })
       await page.goto('/')
-      await expect(page.getByTestId('screen-home')).toBeVisible()
+      await expect(page.getByTestId('screen-map')).toBeVisible()
     }
     await reopen(26)
     await sent(7)
@@ -216,7 +217,7 @@ test.describe('J1 funnel events reach the collector', () => {
     // Opening again (and later still) sends nothing new.
     await reopen(30 * 24)
     await page.reload()
-    await expect(page.getByTestId('screen-home')).toBeVisible()
+    await expect(page.getByTestId('screen-map')).toBeVisible()
     await page.waitForTimeout(1500)
 
     const mine = (await rows()).filter((r) => r.uid === aUid)

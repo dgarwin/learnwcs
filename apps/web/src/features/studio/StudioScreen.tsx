@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCircuits, useFriends, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
+import { Icon } from '../../pixel/icons.tsx'
 import { possessive } from '../content/format.ts'
 import { StudioEditor } from './StudioEditor.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
@@ -60,9 +61,21 @@ export function StudioScreen() {
       name="studio"
       title={title}
       back="/map"
-      action={mine ? <button type="button" className="btn" onClick={() => setEditing(true)}>Edit</button> : undefined}
+      action={mine ? (
+        <div className="row" style={{ gap: 6 }}>
+          <Link to="/scan" className="btn btn-icon" aria-label="Scan · My card" data-testid="studio-scan"><Icon name="qr" size={18} /></Link>
+          <Link to="/settings" className="btn btn-icon" aria-label="Settings" data-testid="studio-settings"><Icon name="list" size={18} /></Link>
+        </div>
+      ) : undefined}
     >
-      <p className="muted studio-sub">{sub}</p>
+      {mine ? (
+        <div className="row studio-sub-row">
+          <p className="muted studio-sub grow">{sub}</p>
+          <button type="button" className="btn studio-edit" onClick={() => setEditing(true)}>Edit</button>
+        </div>
+      ) : (
+        <p className="muted studio-sub">{sub}</p>
+      )}
       <StudioRoom
         label={mine ? 'Your studio' : `${possessive(u.displayName)} studio`}
         room={u.studio.room}
@@ -76,14 +89,13 @@ export function StudioScreen() {
           items={items.data}
           circuits={circuits.data ?? []}
           mine={mine}
-          empty={mine ? 'Nothing shared yet. Add a video, a song or a few words.' : 'Nothing shared here yet.'}
+          addHref={mine ? '/library/add' : undefined}
+          empty={mine ? 'Nothing shared yet. Tap + to add a video, a song or a few words.' : 'Nothing shared here yet.'}
         />
       )}
       {mine && (
         <div className="stack">
-          <Link to="/library/add" className="btn btn-primary btn-block">Add something to share</Link>
-          <Link to="/circuits/new" className="btn btn-block">Build a circuit</Link>
-          <Link to="/share/studio" className="btn btn-block">Share my studio</Link>
+          <Link to="/share/studio" className="btn btn-primary btn-block">Share my studio</Link>
         </div>
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}

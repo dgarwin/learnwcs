@@ -280,3 +280,35 @@
   color: var(--ink);
   border-color: var(--ink);
 }
+
+/* The + by "Shared here" on your own studio. */
+.studio-add {
+  width: var(--tap);
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  font: 700 28px/1 var(--font-head);
+}
+
+/* Home: the whole room is one tap target that opens your studio. */
+.studio-frame-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+/* Your own studio: Edit sits on the subtitle row, so the title stays on one line. */
+.studio-sub-row {
+  margin-top: -10px;
+  align-items: center;
+  gap: 8px;
+}
+.studio-sub-row .studio-sub {
+  margin: 0;
+}
+.studio-edit {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 14px;
+}

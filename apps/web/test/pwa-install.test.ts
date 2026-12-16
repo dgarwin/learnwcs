@@ -8,7 +8,7 @@ import {
 import { isIos, isIosSafari, isStandalone } from '../src/pwa/platform.ts'
 
 const base: InstallState = {
-  pathname: '/',
+  pathname: '/train',
   dismissed: false,
   standalone: false,
   visits: 2,

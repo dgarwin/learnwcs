@@ -186,3 +186,15 @@ describe('add content (S20)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Can’t edit this' })).toBeTruthy()
   })
 })
+
+describe('your own studio', () => {
+  it('has a + to add something, Share my studio as the big button, and no Build a circuit', async () => {
+    renderApp('/s/u_me')
+    const add = await screen.findByTestId('studio-add')
+    expect(add.getAttribute('href')).toBe('/library/add')
+    expect(add.getAttribute('aria-label')).toBe('Add something to share')
+    const share = screen.getByRole('link', { name: 'Share my studio' })
+    expect(share.className).toContain('btn-primary')
+    expect(screen.queryByRole('link', { name: 'Build a circuit' })).toBeNull()
+  })
+})

@@ -71,11 +71,12 @@ test('S19 Library: a video joins smart drills from its row', async ({ page }) =>
   expect(errors).toEqual([])
 })
 
-test('S7 Content view: a note is just its words', async ({ page }) => {
+test('S7 Content view: someone else\'s note has Save and Share, no smart drills or back-to-studio', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/c/it_maya_note')
   await expect(page.getByTestId('media-note')).toBeVisible()
-  await expect(page.getByTestId('save-to-library')).toHaveCount(0)
+  await expect(page.getByTestId('save-to-library')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Share/ })).toBeVisible()
   await expect(page.getByTestId('add-to-smart')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)
   await check(page, errors, 'content-note.png')
@@ -99,37 +100,6 @@ test('S21 Circuit builder: "Add to smart drills" adds every step', async ({ page
   await page.getByRole('link', { name: 'Pick from my library' }).click()
   await expect(page.getByTestId('lib-it_maya_video').getByText('Smart')).toBeVisible()
   expect(errors).toEqual([])
-})
-
-test('S9 Home: "Your dance card is ready" until opened, then gone for good', async ({ page }) => {
-  const errors = watchErrors(page)
-  // As right after sign-up (SaveDancer marks it pending).
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('8bit.cardNudge')) localStorage.setItem('8bit.cardNudge', 'pending')
-  })
-  await start(page, '/')
-  const card = page.getByTestId('card-nudge')
-  await expect(card.getByRole('heading', { name: 'Your dance card is ready' })).toBeVisible()
-  await check(page, errors, 'home-card-nudge.png')
-  await card.getByRole('link', { name: 'See my card' }).click()
-  await expect(page).toHaveURL(/\/share\/card$/)
-  await expect(page.getByTestId('dance-card')).toBeVisible()
-  await page.goto('/')
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
-  expect(errors.filter((e) => !/share|img|og/i.test(e))).toEqual([])
-})
-
-test('S9 Home: "Not now" dismisses the card', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('8bit.cardNudge')) localStorage.setItem('8bit.cardNudge', 'pending')
-  })
-  await start(page, '/')
-  await page.getByTestId('card-nudge').getByRole('button', { name: 'Not now' }).click()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  await expect(page.getByTestId('card-nudge')).toHaveCount(0)
 })
 
 test('e2e stacks pick free, distinct ports unless pinned', async () => {

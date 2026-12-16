@@ -267,8 +267,8 @@ export function layoutWorld(world: World): WorldLayout {
   const island: MapRect = {
     x: minX - CELL_W, y: minY - CELL_H, w: maxX - minX + 2 * CELL_W, h: maxY - minY + 2 * CELL_H,
   }
-  // Locked regions: one per other scene among the nodes, then "More regions",
-  // out at sea east of the island, reached by rail from the Metro.
+  // Locked regions: one per other scene among the nodes, then "More regions
+  // coming soon", out at sea east of the island.
   const home = me?.scene ?? 'dc'
   const scenes = [...new Set(world.nodes.map((n) => n.scene).filter((s) => s !== home))].sort()
   const RW = 176
@@ -276,9 +276,9 @@ export function layoutWorld(world: World): WorldLayout {
   const rx = island.x + island.w + 56
   const regions: MapRegion[] = [
     ...scenes.map((s) => ({ id: `region:${s}`, label: `${sceneName(s)} region`, x: rx, y: 0, w: RW, h: RH })),
-    { id: 'region:more', label: 'More regions', x: rx, y: 0, w: RW, h: RH },
+    { id: 'region:more', label: 'More regions coming soon', x: rx, y: 0, w: RW, h: RH },
   ]
-  const metroY = pos.get('metro')?.y ?? 0
+  const metroY = pos.get('metro')?.y ?? (meId ? pos.get(meId)?.y : undefined) ?? 0
   const top = Math.min(island.y + 24, metroY - Math.round((regions.length * (RH + 32)) / 2))
   regions.forEach((r, i) => {
     r.y = top + i * (RH + 32)

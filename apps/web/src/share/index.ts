@@ -156,6 +156,8 @@ export const prefetchStudio = (uid: string, handle: string) => prefetchImage(stu
 export const shareStudio = (uid: string, handle: string) => sharePicture(studioRequest(uid, handle))
 export const saveStudio = (uid: string, handle: string) => savePicture(studioImageUrl(handle, 'story'), studioRequest(uid, handle).filename)
 export const shareStudioLink = (uid: string, handle: string) => shareLink(studioRequest(uid, handle))
+/** After a practice session: the studio picture, with a line about the practice and the /u/ link. */
+export const shareSession = (handle: string, text: string) => sharePicture({ ...studioRequest('', handle), text })
 
 const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: string; size?: ShareSize }): ShareRequest => ({
   image: boardImageUrl(scope, { uid: opts.uid, size: opts.size ?? 'story' }),

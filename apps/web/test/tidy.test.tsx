@@ -51,11 +51,18 @@ describe('addToSmartDrills (fake client)', () => {
 })
 
 describe('starter content at sign-up (fake client)', () => {
-  it('finishing onboarding adds the starter drills and circuits once; the drills are smart', async () => {
+  it('saying no to learning WCS adds no starter content', async () => {
+    const c = createFakeClient({ newUser: true })
+    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, learn: false, name: 'Sam Rivera' }, { random: () => 0.1 })
+    expect(res.starter).toBeUndefined()
+    const lib = await c.library()
+    for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)).toBeUndefined()
+  })
+  it('yes to learning WCS adds the four starter circuits and their drills once; the drills are smart', async () => {
     const c = createFakeClient({ newUser: true })
     // A player who knows no coach still sees the starter circuits.
     for (const id of Object.keys(c.db.friendships)) delete c.db.friendships[id]
-    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera' }, { random: () => 0.1 })
+    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, learn: true, name: 'Sam Rivera' }, { random: () => 0.1 })
     expect(res.starter).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length })
     const lib = await c.library()
     for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)?.circuit?.id).toBe(id)
@@ -93,15 +100,22 @@ describe('library and content view: Add to smart drills', () => {
     await waitFor(() => expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Smart')).toBeTruthy())
     expect(await smartIds(client)).toContain('it_rio_sugar')
   })
-  it('a note shows just its words: no save, smart drills, share or back-to-studio buttons', async () => {
+  it("someone else's note: Save and Share, no smart drills or back-to-studio buttons", async () => {
     renderApp('/c/it_maya_note')
     await screen.findByTestId('media-note')
-    expect(screen.queryByTestId('save-to-library')).toBeNull()
+    expect(await screen.findByTestId('save-to-library')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Share/ })).toBeTruthy()
     expect(screen.queryByTestId('add-to-smart')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Share/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Back to the studio' })).toBeNull()
     // The back arrow still goes to the owner's studio.
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_maya')
+  })
+  it('your own note: Share, Edit and Remove, but no Save to my library', async () => {
+    renderApp('/c/it_me_note')
+    await screen.findByTestId('media-note')
+    expect(await screen.findByRole('button', { name: /Share/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByTestId('save-to-library')).toBeNull()
   })
   it('a drill has no extra button: saving it is what makes it smart', async () => {
     renderApp('/c/it_wren_walk')
@@ -123,7 +137,7 @@ describe('library and content view: Add to smart drills', () => {
   })
 })
 
-describe('dance-card nudge on Home', () => {
+describe('dance-card nudge', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     localStorage.clear()
@@ -142,17 +156,6 @@ describe('dance-card nudge on Home', () => {
     renderApp('/')
     await screen.findByTestId('screen-home')
     expect(screen.queryByTestId('card-nudge')).toBeNull()
-  })
-  it('links to the card, and “Not now” puts it away', async () => {
-    const user = userEvent.setup()
-    cardNudgePending()
-    renderApp('/')
-    const card = await screen.findByTestId('card-nudge')
-    expect(within(card).getByRole('heading', { name: 'Your dance card is ready' })).toBeTruthy()
-    expect(within(card).getByRole('link', { name: 'See my card' }).getAttribute('href')).toBe('/share/card')
-    await user.click(within(card).getByRole('button', { name: 'Not now' }))
-    expect(screen.queryByTestId('card-nudge')).toBeNull()
-    expect(showCardNudge()).toBe(false)
   })
   it('opening the card clears it', async () => {
     cardNudgePending()

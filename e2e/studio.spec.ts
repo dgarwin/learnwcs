@@ -153,6 +153,8 @@ test('add a YouTube link with tags; it appears in my studio', async ({ page }) =
   await expect(page.getByTestId('content-title')).toHaveText('Anchor study')
   await expect(page.getByText('You said')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible()
+  // Your own things are already yours: no Save to my library.
+  await expect(page.getByTestId('save-to-library')).toHaveCount(0)
   await checkScreen(page, 'S7-content-mine.png')
 
   await page.getByRole('link', { name: 'Back', exact: true }).click()
@@ -176,10 +178,13 @@ test('edit my studio room and catchphrase; it stays after navigating away', asyn
   await expect(page.getByTestId('studio-room')).toHaveAttribute('data-room', 'garage')
   await expect(page.getByTestId('studio-bubble')).toContainText('One more triple?')
 
-  // Away (tab bar) and back (Home → Enhance your world).
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
-  await expect(page.getByTestId('screen-home')).toBeVisible()
-  await page.getByRole('link', { name: /Enhance your world/ }).click()
+  // Away (tab bar) and back (Map → your home → Go inside).
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Train' }).click()
+  await expect(page.getByTestId('screen-train')).toBeVisible()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Map' }).click()
+  await page.getByTestId('map-nodes').getByRole('button', { name: /^You, your home/ }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByTestId('map-card').getByRole('button', { name: 'Go inside' }).click()
   await expect(page).toHaveURL('/s/u_me')
   await expect(page.getByTestId('studio-room')).toHaveAttribute('data-room', 'garage')
   await expect(page.getByTestId('studio-bubble')).toContainText('One more triple?')

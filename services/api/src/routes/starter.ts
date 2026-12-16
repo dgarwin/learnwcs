@@ -1,6 +1,8 @@
-// POST /me/starter (WS-TIDY): gives a new player the starter drills and
-// circuits (packages/shared starter.ts). It runs once, after the profile is
-// made: each starter item and circuit that exists goes into
+// POST /me/starter (WS-TIDY): gives a new player who wants to learn West
+// Coast Swing the starter drills and circuits (packages/shared starter.ts).
+// It runs once, after the profile is made. A project that doesn't have the
+// starter content yet (a fresh production) gets it written first, with its
+// owner, the house coach. Then each starter item and circuit goes into
 // users/{uid}/library, and each starter item gets a fresh smart-drill state
 // (sm2.newDrillState) in users/{uid}/drills, so they come back on their own.
 //
@@ -11,7 +13,7 @@
 // brings back something the player removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { STARTER, StarterReq, sm2 } from '@8bit/shared'
+import { SEED, STARTER, STARTER_OWNER, StarterReq, sm2, starterCircuits, starterItems } from '@8bit/shared'
 import type { LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
@@ -27,20 +29,34 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
   const libRef = (id: string) => db.doc(`users/${uid}/library/${id}`)
   const drillRef = (id: string) => db.doc(`users/${uid}/drills/${id}`)
 
+  const house = SEED.users[STARTER_OWNER]
+  const ownerRef = db.doc(`users/${STARTER_OWNER}`)
+  const ownerHandleRef = db.doc(`handles/${house.handle}`)
+
   const res = await db.runTransaction(async (tx): Promise<StarterRes> => {
     const [user, mark] = await Promise.all([tx.get(userRef), tx.get(marker)])
     if (!user.exists) throw new HttpError('bad_request', 'make your dancer first')
     if (mark.exists) return { added: false, items: 0, circuits: 0 }
-    const [items, circuits] = await Promise.all([tx.getAll(...itemRefs), tx.getAll(...circuitRefs)])
-    const itemIds = items.filter((s) => s.exists).map((s) => s.id)
-    const circuitIds = circuits.filter((s) => s.exists).map((s) => s.id)
-    // Nothing seeded yet (a fresh project): leave it to a later call.
-    if (itemIds.length + circuitIds.length === 0) return { added: false, items: 0, circuits: 0 }
+    const itemIds = [...STARTER.items]
+    const circuitIds = [...STARTER.circuits]
     const ids = [...itemIds, ...circuitIds]
-    const [libs, drills] = await Promise.all([
+    const [items, circuits, owner, ownerHandle, libs, drills] = await Promise.all([
+      tx.getAll(...itemRefs),
+      tx.getAll(...circuitRefs),
+      tx.get(ownerRef),
+      tx.get(ownerHandleRef),
       tx.getAll(...ids.map(libRef)),
-      itemIds.length ? tx.getAll(...itemIds.map(drillRef)) : Promise.resolve([]),
+      tx.getAll(...itemIds.map(drillRef)),
     ])
+    // The house content, written once on a project that doesn't have it yet.
+    if (!owner.exists) {
+      tx.create(ownerRef, house)
+      if (!ownerHandle.exists) tx.create(ownerHandleRef, { uid: STARTER_OWNER })
+    }
+    const docs = starterItems()
+    for (const s of items) if (!s.exists) tx.create(s.ref, docs[s.id])
+    const cdocs = starterCircuits()
+    for (const s of circuits) if (!s.exists) tx.create(s.ref, cdocs[s.id])
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))
     const haveDrill = new Set(drills.filter((s) => s.exists).map((s) => s.id))

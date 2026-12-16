@@ -7,7 +7,7 @@ export const VISITS_KEY = '8bit.visits'
 const VISIT_COUNTED_KEY = '8bit.visit.counted'
 
 /** The card shows only on these tab roots, and only from the second visit: gentle, and never during onboarding. */
-export const INSTALL_PATHS = ['/', '/train', '/ranks']
+export const INSTALL_PATHS = ['/train', '/ranks']
 export const MIN_VISITS = 2
 
 /** Chrome's install prompt event (not in lib.dom). */

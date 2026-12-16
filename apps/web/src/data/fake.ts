@@ -206,12 +206,11 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       }
       joined.sort((x, y) => x.at.localeCompare(y.at) || x.node.id.localeCompare(y.node.id))
       const nodes: WorldNode[] = [node(uid, me), ...joined.map((j) => j.node)]
-      nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
       const inWorld = new Set(nodes.map((n) => n.id))
       const edges = Object.values(db.friendships)
         .filter((f) => inWorld.has(f.a) && inWorld.has(f.b))
         .map((f) => ({ from: f.a, to: f.b }))
-      for (const n of nodes) if (n.kind === 'event' || n.kind === 'metro') edges.push({ from: uid, to: n.id })
+      for (const n of nodes) if (n.kind === 'event') edges.push({ from: uid, to: n.id })
       return wait({ nodes, edges })
     },
     async sinceLastTime() {

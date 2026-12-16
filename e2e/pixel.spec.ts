@@ -169,7 +169,8 @@ test.describe('canvas mockup side by side', () => {
         `<!doctype html><body style="margin:0;padding:16px;background:${BACKGROUND}"><div id="m" style="display:inline-block;line-height:0;${width ? `width:${width}px` : ''}">${html}</div></body>`,
       )
       const mock = await mockPage.locator('#m').screenshot()
-      const ours = await page.getByTestId(p.ours).screenshot()
+      // The tap glow (an infinite pulse) rests at no shadow, so only the art is compared.
+      const ours = await page.getByTestId(p.ours).screenshot({ animations: 'disabled' })
       const a = await decode(page, mock)
       const b = await decode(page, ours)
       expect([b.width, b.height], `${p.title}: size`).toEqual([a.width, a.height])

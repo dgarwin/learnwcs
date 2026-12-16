@@ -7,6 +7,7 @@ import { Catchphrase } from './Catchphrase.tsx'
 import { readDraft, writeDraft } from './draft.ts'
 import { FirstVisit } from './FirstVisit.tsx'
 import { journey } from './journey.ts'
+import { LearnWcs } from './LearnWcs.tsx'
 import { MakeDancer } from './MakeDancer.tsx'
 import { SaveDancer } from './SaveDancer.tsx'
 import { StarterStudio } from './StarterStudio.tsx'
@@ -57,6 +58,8 @@ function StepScreen({ step, from }: { step: StartStepId; from?: string }) {
   switch (step) {
     case 'dancer':
       return <MakeDancer back={from ? `/u/${from}` : undefined} />
+    case 'learn':
+      return <LearnWcs />
     case 'catchphrase':
       return <Catchphrase />
     case 'studio':

@@ -39,21 +39,10 @@ describe('router', () => {
 })
 
 describe('screens show seed data from the fake client', () => {
-  it('Home asks one question with exactly three choices and shows "Since last time"', async () => {
-    renderApp('/')
-    const nav = await screen.findByTestId('home-choices')
-    const home = screen.getByTestId('screen-home')
-    expect(within(home).getByRole('heading', { level: 1 }).textContent).toBe('What do you feel like doing?')
-    const choices = within(nav).getAllByRole('link')
-    expect(choices.map((a) => [a.querySelector('b')?.textContent, a.getAttribute('href')])).toEqual([
-      ['Do drills', '/train'],
-      ['Find others', '/find'],
-      ['Enhance your world', '/s/u_me'],
-    ])
-    const feed = await screen.findByTestId('since-last-time')
-    await waitFor(() => expect(within(feed).getAllByRole('link').length).toBeGreaterThan(0))
-    expect(feed.textContent).toContain('Maya')
-    expect(screen.getByText('Hi, Dani')).toBeTruthy()
+  it('there is no Home screen: a signed-in dancer opens on the map', async () => {
+    const { router } = renderApp('/')
+    await screen.findByTestId('screen-map')
+    expect(router.state.location.pathname).toBe('/map')
   })
 
   it('a landing page shows that profile’s name and catchphrase', async () => {

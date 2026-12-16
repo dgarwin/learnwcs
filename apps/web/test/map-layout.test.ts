@@ -89,7 +89,7 @@ describe('map layout', () => {
     const before = positions(await c.world())
     await c.addFriend({ handle: 'sam', via: 'qr' })
     const world = await c.world()
-    expect(world.nodes.at(-2)?.id).toBe('u_sam')
+    expect(world.nodes.at(-1)?.id).toBe('u_sam')
     const after = positions(world)
     for (const [id, p] of Object.entries(before)) expect(after[id]).toEqual(p)
   })
@@ -123,7 +123,7 @@ describe('map layout', () => {
   it('puts locked regions (other scenes, More regions) outside the island', () => {
     const w: World = { nodes: [node('u_me', 'me'), { ...node('omar'), scene: 'nyc' }, node('metro', 'metro')], edges: [] }
     const { regions, island } = layoutWorld(w)
-    expect(regions.map((r) => r.label)).toEqual(['NYC region', 'More regions'])
+    expect(regions.map((r) => r.label)).toEqual(['NYC region', 'More regions coming soon'])
     for (const r of regions) expect(r.x).toBeGreaterThan(island.x + island.w)
   })
 })

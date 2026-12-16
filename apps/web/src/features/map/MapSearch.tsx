@@ -64,7 +64,7 @@ export function MapSearch() {
                 <span className="map-swatch map-swatch-locked" />
                 <span className="stack grow" style={{ gap: 0 }}>
                   <b>{r.label}</b>
-                  <span className="map-result-sub">Region · locked · take the train from the Metro</span>
+                  <span className="map-result-sub">Region · coming soon</span>
                 </span>
               </li>
             ))}

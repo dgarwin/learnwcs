@@ -1,5 +1,5 @@
 // Signed out: a front door with "Make my dancer" and "Log in", and no tab bar.
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
@@ -40,12 +40,12 @@ describe('welcome (signed out)', () => {
     await screen.findByTestId('login-no-dancer')
   })
 
-  it('sends a returning dancer home after logging in', async () => {
+  it('sends a returning dancer to their map after logging in', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/login')
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
-    await screen.findByTestId('screen-home')
-    expect(router.state.location.pathname).toBe('/')
+    await screen.findByTestId('screen-map')
+    expect(router.state.location.pathname).toBe('/map')
     expect(screen.getByTestId('tabbar')).toBeTruthy()
   })
 })
@@ -62,7 +62,7 @@ describe('log out', () => {
     await user.click(screen.getByRole('link', { name: 'I already have a dancer · Log in' }))
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
     await screen.findByTestId('tabbar')
-    expect(router.state.location.pathname).toBe('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/map'))
   })
 })
 
@@ -72,5 +72,18 @@ describe('find others, tonight', () => {
     const empty = await screen.findByTestId('tonight-empty').catch(() => null)
     expect(empty).not.toBeNull()
     expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train')
+  })
+})
+
+describe('your studio', () => {
+  it('has Scan · My card and Settings (there is no Home screen)', async () => {
+    renderApp('/s/u_me')
+    expect((await screen.findByTestId('studio-scan')).getAttribute('href')).toBe('/scan')
+    expect(screen.getByTestId('studio-settings').getAttribute('href')).toBe('/settings')
+  })
+  it('Settings goes back to your studio', async () => {
+    renderApp('/settings')
+    await screen.findByTestId('log-out')
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_me'))
   })
 })
