@@ -217,7 +217,7 @@ describe('share pictures', () => {
 
   it('unknown people, studios, boards, events and kinds are 404; a bad size is 400', async () => {
     for (const p of [
-      '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/nobody_here.png', '/img/board/scene:nowhere.png',
+      '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/nobody_here.png',
       '/img/board/friends-sbnotarealshareid.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png', '/img/card',
     ]) {
       const res = await app.request(p)
@@ -272,5 +272,12 @@ describe('board data', () => {
     const empty = make(memoryStore(seedWith((s) => (s.leaderboards.global.rows = []))))
     const res = await empty.request('/img/board/global.png?size=story')
     expect(pngSize(await png(res))).toEqual({ width: 1080, height: 1920 })
+  })
+  it('a scene or global board the ranks job has not written yet draws empty, not 404', async () => {
+    const none = make(memoryStore(seedWith((s) => delete (s.leaderboards as Record<string, unknown>).global)))
+    const res = await none.request('/img/board/global.png?size=story')
+    expect(res.status).toBe(200)
+    expect(pngSize(await png(res))).toEqual({ width: 1080, height: 1920 })
+    expect((await none.request('/img/board/scene:nowhere.png')).status).toBe(200)
   })
 })

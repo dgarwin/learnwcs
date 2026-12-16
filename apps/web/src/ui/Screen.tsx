@@ -8,8 +8,8 @@ interface ScreenProps {
   title: ReactNode
   /** Hide the h1 visually (screens whose mockup has no visible title, e.g. the map). */
   hideTitle?: boolean
-  /** Shows a 44×44 back link to this path. */
-  back?: string
+  /** Shows the 44×44 back arrow: a link to this path, or a button that runs this. */
+  back?: string | (() => void)
   /** Shown at the right of the title row. */
   action?: ReactNode
   children?: ReactNode
@@ -21,10 +21,15 @@ export function Screen({ name, title, hideTitle, back, action, children }: Scree
     <main className="screen" data-testid={`screen-${name}`}>
       {(back || action || !hideTitle) && (
         <div className="screen-head">
-          {back && (
+          {typeof back === 'string' && (
             <Link to={back} className="back" aria-label="Back">
               <Icon name="back" size={20} />
             </Link>
+          )}
+          {typeof back === 'function' && (
+            <button type="button" className="back" aria-label="Back" onClick={back}>
+              <Icon name="back" size={20} />
+            </button>
           )}
           <h1 className={hideTitle ? 'sr-only' : 'grow'}>{title}</h1>
           {action}

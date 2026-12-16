@@ -65,3 +65,12 @@ describe('log out', () => {
     expect(router.state.location.pathname).toBe('/')
   })
 })
+
+describe('find others, tonight', () => {
+  it('offers a quick drill when no dances are on tonight', async () => {
+    renderApp('/find?tab=tonight')
+    const empty = await screen.findByTestId('tonight-empty').catch(() => null)
+    expect(empty).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train')
+  })
+})
