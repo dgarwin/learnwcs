@@ -1,8 +1,8 @@
+import { ShareAction } from '../../ui/ShareAction.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { WorldNode } from '../../data/client.ts'
 import { Status } from '../../ui/Screen.tsx'
-import { Icon } from '../../pixel/icons.tsx'
 import { MapRenderer, type MapCameraTarget, type MapHandle, type MapWalker } from '../../pixel/MapRenderer.tsx'
 import { routePoints, shortestPath } from './layout.ts'
 import { NodeCard } from './NodeCard.tsx'
@@ -94,10 +94,13 @@ export function MapScreen() {
         />
       )}
       <div className="map-top">
-        <Link to={mapLink('/map/search', keep)} className="map-search-link">
-          <SearchIcon />
-          Search people, studios, events
-        </Link>
+        <div className="map-search-row">
+          <Link to={mapLink('/map/search', keep)} className="map-search-link">
+            <SearchIcon />
+            Search
+          </Link>
+          <ShareAction to="/share/card" label="Share my dance card" testid="map-share" />
+        </div>
         <div className="map-chips" role="group" aria-label="Show on the map">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
@@ -112,11 +115,7 @@ export function MapScreen() {
         <button type="button" className="map-tool" aria-label="Zoom out" onClick={() => map.current?.zoomBy(-1)}>−</button>
         <button type="button" className="map-tool map-me" aria-label="Back to me" onClick={() => map.current?.recenter()}>Me</button>
       </div>
-      {/* The bottom of the map: your QR code, always there, above the pin card when one is open. */}
       <div className="map-bottom">
-        <Link to="/scan" className="map-qr" aria-label="Scan · My card" data-testid="map-qr">
-          <Icon name="qr" size={34} />
-        </Link>
         {node && <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} />}
       </div>
     </main>

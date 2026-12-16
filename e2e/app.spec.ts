@@ -58,33 +58,29 @@ test('unknown paths show the 404 page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('the tab bar moves between Map, Train and Ranks, and back works', async ({ page }) => {
+test('the tab bar has Map, Train and Settings, Ranks opens from Train, and back works', async ({ page }) => {
   const errors = watchErrors(page)
   // No Home screen: "/" opens the map.
   await page.goto('/')
   await expect(page).toHaveURL('/map')
   await expect(page.getByTestId('screen-map')).toBeVisible()
   const tabbar = page.getByRole('navigation', { name: 'Main' })
-  const steps = [
-    ['Train', '/train', 'screen-train'],
-    ['Ranks', '/ranks', 'screen-ranks'],
-    ['Map', '/map', 'screen-map'],
-  ] as const
-  for (const [label, path, testid] of steps) {
-    await tabbar.getByRole('link', { name: label }).click()
-    await expect(page).toHaveURL(path)
-    await expect(page.getByTestId(testid)).toBeVisible()
-    await expect(tabbar.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
-  }
-  // Back through the history: Ranks, Train.
-  for (const [label, path, testid] of [steps[1], steps[0]]) {
-    await page.goBack()
-    await expect(page).toHaveURL(path)
-    await expect(page.getByTestId(testid)).toBeVisible()
-    await expect(tabbar.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
-  }
-  await page.goForward()
+  await expect(tabbar.getByRole('link')).toHaveText(['Map', 'Train', 'Settings'])
+  await tabbar.getByRole('link', { name: 'Train' }).click()
+  await expect(page).toHaveURL('/train')
+  await expect(page.getByTestId('screen-train')).toBeVisible()
+  // The boards open from Train and go back to it.
+  await page.getByTestId('train-board').click()
+  await expect(page).toHaveURL('/ranks')
   await expect(page.getByTestId('screen-ranks')).toBeVisible()
+  await expect(tabbar.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(page.getByTestId('screen-train')).toBeVisible()
+  await tabbar.getByRole('link', { name: 'Map' }).click()
+  await expect(page.getByTestId('screen-map')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('screen-train')).toBeVisible()
+  await expect(tabbar.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page')
   expect(errors).toEqual([])
 })
 

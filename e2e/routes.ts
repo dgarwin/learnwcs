@@ -38,7 +38,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/share/board', testid: 'screen-share', tabbar: false },
   { path: '/settings/reminders', testid: 'screen-reminders', tabbar: false },
   // ---- WS-LAUNCH ----
-  { path: '/settings', testid: 'screen-settings', tabbar: false },
+  { path: '/settings', testid: 'screen-settings', tabbar: true },
   { path: '/settings/blocked', testid: 'screen-blocked', tabbar: false },
   { path: '/settings/delete', testid: 'screen-delete-account', tabbar: false },
   { path: '/privacy', testid: 'screen-privacy', tabbar: false },

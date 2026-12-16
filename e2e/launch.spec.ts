@@ -78,7 +78,7 @@ test.beforeEach(async ({ context, page }) => {
 test('Settings lists reminders, blocked, privacy, terms and delete', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_me')
-  await page.getByTestId('screen-studio').getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings' }).click()
   const screen = page.getByTestId('screen-settings')
   await expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   for (const name of ['Reminders', 'Blocked', 'Privacy', 'Terms', 'Delete my account']) {

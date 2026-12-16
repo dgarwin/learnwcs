@@ -1,14 +1,18 @@
 import type { CircuitDoc, WithId } from '@8bit/shared'
 import { Link, useSearchParams } from 'react-router'
-import { useCircuits, useDueDrills, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useCircuits, useDueDrills, useFriends, useLeaderboard, useLibrary, useMe } from '../../data/hooks.ts'
+import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
+import { useBlocked } from '../block/hooks.ts'
+import { plural, scopeOf, splitBoard } from '../ranks/progress.ts'
 import { BUDGETS, parseBudget, roughMinutes, smartPlan } from './plan.ts'
 import './training.css'
 
 /**
  * S15. Train: how long have you got, then smart drills, a circuit, or logging
- * what you already did. Everything here is a suggestion: nothing is due, owed
- * or missed.
+ * what you already did, with Start at the top right. Everything here is a
+ * suggestion: nothing is due, owed or missed. The friends board is one line
+ * here; the full boards (Ranks) open from it.
  */
 export function Train() {
   const [params, setParams] = useSearchParams()
@@ -40,9 +44,15 @@ export function Train() {
     return p
   }, { replace: true })
   const smartHref = `/train/play?mode=smart&min=${budget}`
+  const start = (
+    <Link to={smartHref} className="btn btn-primary share-action" aria-label={`Start ${plural(budget, 'minute')} of smart drills`} data-testid="start-smart">
+      <Icon name="play" size={16} />
+      Start
+    </Link>
+  )
 
   return (
-    <Screen name="train" title="Train">
+    <Screen name="train" title="Train" action={start}>
       <p className="muted train-sub">No pressure. Even a minute counts.</p>
 
       <div className="stack" style={{ gap: 8 }}>
@@ -98,10 +108,32 @@ export function Train() {
         <Link to={`/train/play?mode=log&min=${budget}`}>Log practice I already did</Link>
       </div>
 
-      <div className="grow" />
-      <Link to={smartHref} className="btn btn-primary btn-block start-smart" data-testid="start-smart">
-        Start {budget} {budget === 1 ? 'minute' : 'minutes'} of smart drills
-      </Link>
+      <BoardLine meId={me.data?.id} scene={me.data?.homeScene} />
     </Screen>
   )
 }
+
+/** Where you stand among friends, in one line; the full boards open from it. */
+function BoardLine({ meId, scene }: { meId?: string; scene?: string }) {
+  const board = useLeaderboard(scopeOf('friends', scene))
+  const blocked = useBlocked()
+  const split = board.data ? splitBoard(blocked.visible(board.data.rows, (r) => r.uid)) : null
+  const mine = split?.ranked.find((r) => r.uid === meId)
+  const text = !split
+    ? 'Training days with friends'
+    : mine
+      ? `You · ${plural(mine.days28, 'day')} · ${ordinal(mine.place)} of ${split.ranked.length} this month`
+      : 'A minute of practice puts you on the board'
+  return (
+    <Link to="/ranks" className="pick-row train-board" data-testid="train-board">
+      <Icon name="ranks" size={20} />
+      <span className="stack grow" style={{ gap: 0 }}>
+        <b>Ranks</b>
+        <span className="muted pick-meta">{text}</span>
+      </span>
+      <span aria-hidden="true" className="pick-len">›</span>
+    </Link>
+  )
+}
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`

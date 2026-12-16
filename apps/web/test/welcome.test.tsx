@@ -1,5 +1,5 @@
 // Signed out: a front door with "Make my dancer" and "Log in", and no tab bar.
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
@@ -76,15 +76,16 @@ describe('find others, tonight', () => {
 })
 
 describe('your studio', () => {
-  it('has Share at the top right and Settings by Edit (there is no Home screen)', async () => {
+  it('has Share at the top right and no menu button (Settings is a tab)', async () => {
     renderApp('/s/u_me')
     expect((await screen.findByRole('link', { name: 'Share my studio' })).getAttribute('href')).toBe('/share/studio')
-    expect(screen.getByTestId('studio-settings').getAttribute('href')).toBe('/settings')
+    expect(screen.queryByTestId('studio-settings')).toBeNull()
   })
-  it('Settings goes back to your studio', async () => {
+  it('Settings is a tab, with no back button', async () => {
     renderApp('/settings')
     await screen.findByTestId('log-out')
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_me'))
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+    expect(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
   })
 })
 

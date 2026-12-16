@@ -18,7 +18,7 @@ const ROWS = [
 export function Settings() {
   const me = useMe()
   return (
-    <Screen name="settings" title="Settings" back={me.data ? `/s/${me.data.id}` : '/'}>
+    <Screen name="settings" title="Settings">
       <nav aria-label="Settings">
         <ul className="list lx-menu">
           {ROWS.map((r) => (

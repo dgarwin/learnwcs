@@ -27,7 +27,7 @@ export function Ranks() {
   const share = `/share/board${tab === 'friends' ? '' : `?board=${tab}`}`
 
   return (
-    <Screen name="ranks" title="Ranks" action={<ShareAction to={share} label="Share my board" />}>
+    <Screen name="ranks" title="Ranks" back="/train" action={<ShareAction to={share} label="Share my board" />}>
       <RanksTabs active={tab} scene={scene} />
       <p className="muted rk-note">Training days in the last 4 weeks. Up to 20 minutes counts each day.</p>
       <Status loading={board.isPending} error={board.error} />

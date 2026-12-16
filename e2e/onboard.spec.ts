@@ -156,9 +156,9 @@ test.describe('onboarding on the fake client', () => {
     await expectAtMostSixChoices(page)
     await page.getByRole('link', { name: 'Skip tour' }).click()
 
-    // 6. Straight to your world (your QR code is the button on the map).
+    // 6. Straight to your world (Share, top right, shows your dance card).
     await expect(page.getByTestId('screen-map')).toBeVisible()
-    await expect(page.getByTestId('map-qr')).toBeVisible()
+    await expect(page.getByTestId('map-share')).toBeVisible()
     expect(errors).toEqual([])
   })
 
