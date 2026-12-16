@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useAddToSmartDrills, useFriends, useLibrary, useMe, useSaveToLibrary, useSmartDrills } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import {
-  allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, normTag, tagsOf, titleOf, type KindFilter,
+  allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, normTag, practiceOnly, tagsOf, titleOf, type KindFilter,
 } from './filter.ts'
 import { isSmart, smartTargets } from './smart.ts'
 import '../training/training.css'
@@ -12,8 +12,13 @@ import '../training/training.css'
 const TYPE_LABEL = { drill: 'Drill', video: 'Video', song: 'Song', playlist: 'Playlist', note: 'Note' } as const
 const MAX_TAG_CHIPS = 8
 
-/** S19. Library: everything you've unlocked, with type filters, tags and search. Tap a thing to open or play it. */
+/**
+ * S19. Library: everything you've unlocked, with type filters, tags and search. Tap a thing to open or play it.
+ * Opened from Train (?for=train) it is À la carte: only what you can practice (drills, videos, circuits).
+ */
 export function Library() {
+  const [params] = useSearchParams()
+  const carte = params.get('for') === 'train'
   const library = useLibrary()
   const smart = useSmartDrills()
   const me = useMe()
@@ -26,20 +31,20 @@ export function Library() {
   if (me.data) names.set(me.data.id, 'Yours')
   const ownerName = (id: string) => names.get(id) ?? ''
 
-  const entries = library.data ?? []
+  const entries = carte ? practiceOnly(library.data ?? []) : (library.data ?? [])
   const counts = kindCounts(entries)
   const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
   const shown = filterLibrary(entries, { kind, tag, q }, ownerName)
   const smartIds = new Set((smart.data ?? []).map((d) => d.item.id))
 
   return (
-    <Screen name="library" title="Library" action={<Link to="/library/add" className="btn">+ Add</Link>}>
+    <Screen name="library" title={carte ? 'À la carte' : 'Library'} back="/train" action={<Link to="/library/add" className="btn">+ Add</Link>}>
       <label className="sr-only" htmlFor="library-q">Search your library</label>
       <input
         id="library-q"
         className="input"
         type="search"
-        placeholder="Search your library"
+        placeholder={carte ? 'Search drills, videos and circuits' : 'Search your library'}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         data-testid="library-search"

@@ -142,7 +142,7 @@ test('privacy and terms: linked from the save step and Settings, attribution sho
   for (const words of ['exact', '3 hours', 'Delete my account']) await expect(privacy).toContainText(words)
   await check(page, errors, 'privacy.png')
 
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('link', { name: 'Back' }).click()
   await expect(page.getByTestId('screen-start-save')).toBeVisible()
   await page.getByTestId('save-legal').getByRole('link', { name: 'Terms' }).click()
   await expect(page.getByTestId('screen-terms')).toBeVisible()

@@ -2,7 +2,7 @@
 // (CC BY 4.0, https://github.com/basecamp/policies), rewritten to say what
 // 8 Bit WCS actually does. If the app changes what it collects, change this.
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { Screen } from '../../ui/Screen.tsx'
 import '../block/block.css'
 
@@ -14,10 +14,8 @@ export const CONTACT = 'privacy@8bitwcs.com'
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 
 function LegalPage({ name, title, children }: { name: string; title: string; children: ReactNode }) {
-  const navigate = useNavigate()
-  const back = () => void (window.history.length > 1 ? navigate(-1) : navigate('/'))
   return (
-    <Screen name={name} title={title} back={back}>
+    <Screen name={name} title={title} back="/">
       <p className="muted">Last updated {UPDATED}</p>
       <article className="lx-prose">{children}</article>
       <p className="muted lx-attribution" data-testid="legal-attribution">

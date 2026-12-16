@@ -264,7 +264,7 @@ test.describe('training against the emulators', () => {
     await page.clock.setFixedTime(new Date(Date.now() + 70_000))
     await expect(page.getByRole('heading', { level: 1, name: `How did “${first}” feel?` })).toBeVisible()
     await page.getByRole('button', { name: /^Just right/ }).click()
-    await page.getByRole('button', { name: 'Stop' }).click()
+    await page.getByRole('button', { name: 'Back' }).click()
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')

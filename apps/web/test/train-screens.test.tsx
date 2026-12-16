@@ -15,7 +15,7 @@ describe('Train picker (S15)', () => {
     expect(ways.map((a) => [a.querySelector('b')!.textContent, a.getAttribute('href')])).toEqual([
       ['Smart circuit', '/train/smart'],
       ['Circuit', '/train/circuits'],
-      ['À la carte', '/library'],
+      ['À la carte', '/library?for=train'],
       ['Log', '/train/play?mode=log'],
     ])
     expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')

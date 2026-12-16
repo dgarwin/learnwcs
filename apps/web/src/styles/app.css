@@ -106,15 +106,19 @@ ol {
   flex-shrink: 0;
   width: var(--tap);
   height: var(--tap);
-  margin-left: calc(-1 * var(--s-3));
-  color: var(--chalk);
-}
-button.back {
+  box-sizing: border-box;
   padding: 0;
-  border: 0;
-  background: none;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--line);
+  color: var(--chalk);
   font: inherit;
   cursor: pointer;
+}
+.back:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line);
 }
 .muted {
   color: var(--muted);

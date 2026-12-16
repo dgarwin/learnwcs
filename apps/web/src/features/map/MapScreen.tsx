@@ -74,7 +74,6 @@ export function MapScreen() {
 
   return (
     <main className="map-screen" data-testid="screen-map">
-      <h1 className="sr-only">World map</h1>
       {layout && (
         <MapRenderer
           ref={map}
@@ -94,13 +93,14 @@ export function MapScreen() {
         />
       )}
       <div className="map-top">
-        <div className="map-search-row">
-          <Link to={mapLink('/map/search', keep)} className="map-search-link">
-            <SearchIcon />
-            Search
-          </Link>
+        <div className="screen-head map-head">
+          <h1 className="grow">Map</h1>
           <ShareAction to="/share/card" label="Share my dance card" testid="map-share" />
         </div>
+        <Link to={mapLink('/map/search', keep)} className="map-search-link">
+          <SearchIcon />
+          Search
+        </Link>
         <div className="map-chips" role="group" aria-label="Show on the map">
           {FILTERS.map((f) => (
             <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>

@@ -262,3 +262,11 @@
   border-radius: var(--r-sm);
   align-self: flex-start;
 }
+
+/* The map's header: the same title row as every other screen, on a solid band. */
+.map-head {
+  margin: calc(-20px - var(--safe-top)) -16px 0;
+  padding: calc(12px + var(--safe-top)) 16px 10px;
+  background: var(--floor);
+  border-bottom: 2px solid var(--line);
+}

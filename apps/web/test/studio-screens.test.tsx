@@ -17,7 +17,7 @@ describe('studio (S6)', () => {
     expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(
       expect.arrayContaining(['/c/it_maya_video', '/c/it_maya_song', '/c/it_maya_note']),
     )
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Edit my studio' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Video: Stretch and anchor demo' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/it_maya_video'))
   })
@@ -37,7 +37,7 @@ describe('studio (S6)', () => {
   it('edits my room, catchphrase, look and what is in the room', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/s/u_me')
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit my studio' }))
     await user.click(screen.getByRole('button', { name: 'Rooftop' }))
     const phrase = screen.getByLabelText('Catchphrase')
     await user.clear(phrase)
@@ -195,7 +195,7 @@ describe('your own studio', () => {
     expect(screen.queryByTestId('studio-add')).toBeNull()
     expect(share.className).toContain('btn-primary')
     expect(screen.queryByRole('link', { name: 'Build a circuit' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Edit my studio' }))
     expect((await screen.findByTestId('studio-add')).getAttribute('href')).toBe('/library/add?back=%2Fs%2Fu_me')
     await user.click(screen.getByTestId('studio-add'))
     expect((await screen.findByRole('link', { name: 'Back' })).getAttribute('href')).toBe('/s/u_me')

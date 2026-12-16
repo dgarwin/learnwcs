@@ -169,7 +169,7 @@ test('edit my studio room and catchphrase; it stays after navigating away', asyn
   await page.goto('/s/u_me')
   await expect(page.getByRole('heading', { level: 1, name: 'Your studio' })).toBeVisible()
   await expect(page.getByTestId('studio-room')).toHaveAttribute('data-room', 'den')
-  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Edit my studio' }).click()
   await page.getByRole('button', { name: 'Garage' }).click()
   await page.getByLabel('Catchphrase').fill('One more triple?')
   await page.getByRole('button', { name: 'Outfit colour 3' }).click()

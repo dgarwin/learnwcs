@@ -1,6 +1,8 @@
+import { BackLink } from '../../ui/BackLink.tsx'
+import { useGoBack } from '../../ui/back.ts'
 import { scoring, type Rating } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useCircuit, useDueDrills, useEvent, useItem, useLogSession, useMe, useRateDrill, useUser } from '../../data/hooks.ts'
 import { MediaPlayer, PracticeTrack } from '../../media/index.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -81,7 +83,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="screen" data-testid="screen-train-play">
       <div className="screen-head">
-        <Link to="/train" className="back" aria-label="Back to Train"><Icon name="back" size={20} /></Link>
+        <BackLink fallback="/train" label="Back"><Icon name="back" size={20} /></BackLink>
         <h1 className="grow">{title}</h1>
       </div>
       {children}
@@ -122,7 +124,7 @@ function useStopwatch() {
 }
 
 function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
-  const navigate = useNavigate()
+  const goBack = useGoBack('/train')
   const me = useMe()
   const rateDrill = useRateDrill()
   const log = useLogSession()
@@ -170,7 +172,7 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   }
   const stop = () => {
     if (watch.exact() >= 1000) finish()
-    else navigate('/train')
+    else goBack()
   }
 
   if (phase.name === 'done' && finished) {
@@ -181,7 +183,7 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   // Logging practice you already did: the same frame and the same session, you just set the minutes.
   if (phase.name === 'log' || phase.name === 'done') {
     return (
-      <PlayerFrame steps={1} at={0} label="Log practice" onStop={() => navigate('/train')} stopLabel="Back to Train">
+      <PlayerFrame steps={1} at={0} label="Log practice" onStop={goBack}>
         <h1 className="sr-only">Log practice</h1>
         <div className="row timer-row">
           <span className="timer" data-testid="log-minutes">{logMinutes}:00</span>
@@ -237,17 +239,15 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   )
 }
 
-function PlayerFrame({ steps, at, label, onStop, stopLabel = 'Stop', children }: {
+function PlayerFrame({ steps, at, label, onStop, stopLabel = 'Back', children }: {
   steps: number; at: number; label: string; onStop?: () => void; stopLabel?: string; children: ReactNode
 }) {
   return (
     <main className="screen player" data-testid="screen-train-play">
       <div className="row player-head">
         {onStop ? (
-          <button type="button" className="icon-btn" aria-label={stopLabel} onClick={onStop}>
-            <svg width="18" height="18" viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true">
-              <path d="M0 0h2v2H0zM2 2h2v2H2zM4 4h1v1H4zM5 5h2v2H5zM7 7h2v2H7zM7 0h2v2H7zM5 2h2v2H5zM2 5h2v2H2zM0 7h2v2H0z" fill="currentColor" />
-            </svg>
+          <button type="button" className="back" aria-label={stopLabel} onClick={onStop}>
+            <Icon name="back" size={20} />
           </button>
         ) : (
           <span className="icon-btn" aria-hidden="true" />

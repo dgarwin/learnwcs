@@ -1,3 +1,4 @@
+import { BackLink } from '../../ui/BackLink.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -54,12 +55,12 @@ export function Scan() {
     const mine = me.data ?? (await qc.fetchQuery({ queryKey: keys.me(), queryFn: () => client.me() }).catch(() => null))
     if (target.kind === 'event') {
       // EventAdded (WS-SOCIAL) adds the place; a new player makes a dancer first, then it's added.
-      await navigate(mine ? `/e/code/${target.code}` : `/start?event=${target.code}`)
+      await navigate(mine ? `/e/code/${target.code}` : `/start?event=${target.code}`, { replace: true })
       return
     }
     if (target.kind !== 'user') return
     if (!mine) {
-      await navigate(`/u/${target.handle}?via=qr`)
+      await navigate(`/u/${target.handle}?via=qr`, { replace: true })
       return
     }
     if (target.handle === mine.handle) {
@@ -69,7 +70,7 @@ export function Scan() {
     setPhase({ kind: 'busy', text: `Adding @${target.handle}…` })
     const res = await addFriend.mutateAsync({ handle: target.handle, via: 'qr' })
     journey('friend_made', { from: target.handle, via: 'qr', created: res.created })
-    await navigate(`/s/${res.friend.uid}`)
+    await navigate(`/s/${res.friend.uid}`, { replace: true })
   }, [addFriend, client, me.data, navigate, qc])
 
   const handle = useCallback(async (raw: string) => {
@@ -145,7 +146,7 @@ export function Scan() {
   return (
     <main className="screen scan" data-testid="screen-scan">
       <div className="scan-top">
-        <Link to="/map" className="back" aria-label="Back"><Icon name="back" size={20} /></Link>
+        <BackLink fallback="/map"><Icon name="back" size={20} /></BackLink>
         <div className="scan-tabs" role="group" aria-label="Scan or show my code">
           <button type="button" className="scan-tab" aria-pressed={!myCode} onClick={() => setMyCode(false)}>Scan</button>
           {me.data ? (

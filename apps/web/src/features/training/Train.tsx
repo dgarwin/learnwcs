@@ -29,7 +29,7 @@ export function Train() {
           <b>Circuit</b>
           <small>Pick one</small>
         </Link>
-        <Link to="/library" className="choice-tile" data-testid="way-carte">
+        <Link to="/library?for=train" className="choice-tile" data-testid="way-carte">
           <Icon name="drill" size={24} />
           <b>À la carte</b>
           <small>Your library</small>

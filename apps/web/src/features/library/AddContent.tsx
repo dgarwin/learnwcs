@@ -108,7 +108,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
     setErrors({})
     try {
       const saved = await save.mutateAsync({ input: v.input, itemId })
-      void navigate(itemHref(saved.id), { replace: editing })
+      void navigate(itemHref(saved.id), { replace: true })
     } catch {
       setErrors({ title: 'That didn’t save. Please try again.' })
     }
