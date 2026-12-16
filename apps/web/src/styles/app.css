@@ -292,6 +292,34 @@ a.list-row:hover {
   color: var(--gold);
 }
 
+/* Landscape on a phone: the tab bar becomes a rail down the left, so the
+   short screen keeps its whole height for the content. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app.has-tabs {
+    --rail-w: 88px;
+    max-width: calc(var(--screen-max) + var(--rail-w));
+    padding-left: calc(var(--rail-w) + var(--safe-left));
+    padding-bottom: var(--safe-bottom);
+  }
+  .tabbar {
+    top: 0;
+    bottom: 0;
+    right: auto;
+    left: max(0px, calc(50% - (var(--screen-max) + 88px) / 2));
+    width: calc(88px + var(--safe-left));
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    grid-auto-flow: row;
+    grid-auto-rows: max-content;
+    align-content: center;
+    gap: 8px;
+    padding: calc(8px + var(--safe-top)) 4px calc(8px + var(--safe-bottom)) calc(4px + var(--safe-left));
+    border-top: 0;
+    border-right: 2px solid var(--line-soft);
+  }
+}
+
 /* ---- forms ---- */
 .field {
   display: flex;
