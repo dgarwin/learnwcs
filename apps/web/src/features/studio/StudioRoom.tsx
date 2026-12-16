@@ -47,16 +47,25 @@ export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoom
 }
 
 /** Everything an owner shares that you can see: items (newest first), then published circuits. */
-export function StudioContents({ items, circuits, mine, empty }: {
+export function StudioContents({ items, circuits, mine, empty, addHref }: {
   items: readonly WithId<ItemDoc>[]
   circuits: readonly WithId<CircuitDoc>[]
   mine: boolean
   empty: string
+  /** Shows a + button by the heading that goes here (your own studio). */
+  addHref?: string
 }) {
   const shown = mine ? circuits : circuits.filter((c) => c.published)
   return (
     <>
-      <h2>Shared here</h2>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2>Shared here</h2>
+        {addHref && (
+          <Link to={addHref} className="btn studio-add" aria-label="Add something to share" data-testid="studio-add">
+            <span aria-hidden="true">+</span>
+          </Link>
+        )}
+      </div>
       <ul className="list" data-testid="studio-items">
         {[...items].sort(byNewest).map((it) => (
           <li key={it.id}>

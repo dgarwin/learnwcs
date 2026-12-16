@@ -76,14 +76,13 @@ export function StudioScreen() {
           items={items.data}
           circuits={circuits.data ?? []}
           mine={mine}
-          empty={mine ? 'Nothing shared yet. Add a video, a song or a few words.' : 'Nothing shared here yet.'}
+          addHref={mine ? '/library/add' : undefined}
+          empty={mine ? 'Nothing shared yet. Tap + to add a video, a song or a few words.' : 'Nothing shared here yet.'}
         />
       )}
       {mine && (
         <div className="stack">
-          <Link to="/library/add" className="btn btn-primary btn-block">Add something to share</Link>
-          <Link to="/circuits/new" className="btn btn-block">Build a circuit</Link>
-          <Link to="/share/studio" className="btn btn-block">Share my studio</Link>
+          <Link to="/share/studio" className="btn btn-primary btn-block">Share my studio</Link>
         </div>
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}
