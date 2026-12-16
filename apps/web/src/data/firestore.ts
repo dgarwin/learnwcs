@@ -266,13 +266,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       ])
       joined.sort((x, y) => x.at.localeCompare(y.at) || x.node.id.localeCompare(y.node.id))
       const nodes = [person({ ...me, id: uid }), ...joined.map((j) => j.node)]
-      nodes.push({ id: 'metro', kind: 'metro', name: 'Metro', ref: null, scene: me.homeScene, isNew: false })
       const inWorld = new Set(nodes.map((n) => n.id))
       // Without the api (offline, or an older server), roads run from you.
       const edges = roads
         ? roads.edges.filter((e) => inWorld.has(e.from) && inWorld.has(e.to))
         : joined.map((j) => ({ from: uid, to: j.node.id }))
-      for (const n of nodes) if (n.kind === 'event' || n.kind === 'metro') edges.push({ from: uid, to: n.id })
+      for (const n of nodes) if (n.kind === 'event') edges.push({ from: uid, to: n.id })
       return { nodes, edges }
     },
     async sinceLastTime() {

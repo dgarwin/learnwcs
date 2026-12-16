@@ -75,7 +75,7 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     expect((await b.client.friends()).map((f) => f.id)).toEqual([a.uid])
     expect((await a.client.friends()).map((f) => f.id)).toEqual([b.uid])
     const world = await b.client.world()
-    expect(world.nodes.map((n) => n.kind).sort()).toEqual(['friend', 'me', 'metro'])
+    expect(world.nodes.map((n) => n.kind).sort()).toEqual(['friend', 'me'])
     const feed = await b.client.sinceLastTime()
     expect(feed.map((f) => f.id).sort()).toEqual([note.id, pub.id].sort())
 

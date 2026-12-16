@@ -65,7 +65,7 @@ test.describe('S10 world map', () => {
     // Home is in the middle.
     expect(await camera(page)).toMatchObject({ x: 0, y: 0, zoom: 1 })
     const list = page.getByTestId('map-nodes')
-    await expect(list.getByRole('button')).toHaveCount(10)
+    await expect(list.getByRole('button')).toHaveCount(9)
     await expect(list.getByRole('button', { name: 'Coach Rio, Coach' })).toHaveCount(1)
     await expect(list.getByRole('button', { name: 'Bop Night, Event' })).toHaveCount(1)
     await expect(list.getByRole('button', { name: /^Maya, Friend, something new/ })).toHaveCount(1)
