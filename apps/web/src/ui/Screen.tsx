@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { BackLink } from './BackLink.tsx'
 import { Icon } from './icons.tsx'
 
 interface ScreenProps {
@@ -8,7 +8,10 @@ interface ScreenProps {
   title: ReactNode
   /** Hide the h1 visually (screens whose mockup has no visible title, e.g. the map). */
   hideTitle?: boolean
-  /** Shows the 44×44 back arrow: a link to this path, or a button that runs this. */
+  /**
+   * Shows the 44×44 back arrow. A path: back to the page you came from, or to
+   * this path when there is none. A function: a button that runs it.
+   */
   back?: string | (() => void)
   /** Shown at the right of the title row. */
   action?: ReactNode
@@ -22,9 +25,9 @@ export function Screen({ name, title, hideTitle, back, action, children }: Scree
       {(back || action || !hideTitle) && (
         <div className="screen-head">
           {typeof back === 'string' && (
-            <Link to={back} className="back" aria-label="Back">
+            <BackLink fallback={back}>
               <Icon name="back" size={20} />
-            </Link>
+            </BackLink>
           )}
           {typeof back === 'function' && (
             <button type="button" className="back" aria-label="Back" onClick={back}>

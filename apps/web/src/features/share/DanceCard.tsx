@@ -1,3 +1,4 @@
+import { BackLink } from '../../ui/BackLink.tsx'
 import type { UserDoc, WithId } from '@8bit/shared'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -53,7 +54,7 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
   return (
     <main className="screen dc" data-testid={`screen-${name}`}>
       <div className="screen-head">
-        {back && <Link to={back} className="back" aria-label="Back"><BackIcon /></Link>}
+        {back && <BackLink fallback={back}><BackIcon /></BackLink>}
         <h1 className="grow dc-title">Your dance card</h1>
         <ShareAction
           label="Share my card"

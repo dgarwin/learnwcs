@@ -117,10 +117,16 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
             ))}
           </div>
         </div>
-        <label className="toggle" htmlFor={ids.long}>
-          <span>Long hair</span>
-          <input id={ids.long} type="checkbox" checked={look.hairLong} onChange={(e) => setLook({ ...look, hairLong: e.target.checked })} />
-        </label>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span id={ids.long}>Hair length</span>
+          <span role="group" aria-labelledby={ids.long} className="row" style={{ gap: 4 }}>
+            {([[false, 'Short'], [true, 'Long']] as const).map(([v, label]) => (
+              <button key={label} type="button" className="chip" aria-pressed={look.hairLong === v} onClick={() => setLook({ ...look, hairLong: v })}>
+                {label}
+              </button>
+            ))}
+          </span>
+        </div>
       </fieldset>
 
       {items.length > 0 && (

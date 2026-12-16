@@ -63,14 +63,7 @@ export function StudioScreen() {
       back="/map"
       action={mine ? <ShareAction to="/share/studio" label="Share my studio" /> : undefined}
     >
-      {mine ? (
-        <div className="row studio-sub-row">
-          <p className="muted studio-sub grow">{sub}</p>
-          <button type="button" className="btn studio-edit" onClick={() => setEditing(true)}>Edit</button>
-        </div>
-      ) : (
-        <p className="muted studio-sub">{sub}</p>
-      )}
+      <p className="muted studio-sub">{sub}</p>
       <StudioRoom
         label={mine ? 'Your studio' : `${possessive(u.displayName)} studio`}
         room={u.studio.room}
@@ -79,13 +72,18 @@ export function StudioScreen() {
         catchphrase={u.catchphrase}
         items={items.data ?? []}
       />
+      {mine && (
+        <button type="button" className="btn btn-block studio-edit" data-testid="studio-edit" onClick={() => setEditing(true)}>
+          Edit my studio
+        </button>
+      )}
       <Status loading={items.isPending} error={items.error} />
       {items.data && (
         <StudioContents
           items={items.data}
           circuits={circuits.data ?? []}
           mine={mine}
-          empty={mine ? 'Nothing shared yet. Tap Edit to add a video, a song or a few words.' : 'Nothing shared here yet.'}
+          empty={mine ? 'Nothing shared yet. Tap Edit my studio to add a video, a song or a few words.' : 'Nothing shared here yet.'}
         />
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}

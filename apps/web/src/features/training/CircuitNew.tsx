@@ -1,6 +1,6 @@
+import { useGoBack } from '../../ui/back.ts'
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { useAddToSmartDrills, useFriends, useLibrary, useMe, useSaveCircuit, useSaveToLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { clock, lengthLabel, STEP_MAX_SEC, STEP_MIN_SEC, stepSeconds, totalSeconds } from './plan.ts'
@@ -23,7 +23,7 @@ const MAX_STEPS = 30
  * videos alike) comes back on its own.
  */
 export function CircuitNew() {
-  const navigate = useNavigate()
+  const goBack = useGoBack('/train/circuits')
   const me = useMe()
   const library = useLibrary()
   const friends = useFriends()
@@ -72,7 +72,8 @@ export function CircuitNew() {
       // Yours shows in your library and on the Train picker; with smart drills on, every step joins the queue too.
       await saveToLibrary.mutateAsync({ kind: 'circuit', id: c.id })
       if (smart) for (const id of new Set(steps.map((s) => s.item.id))) await addSmart.mutateAsync(id)
-      navigate('/train/circuits')
+      // Back where you started it (the circuit list or your library).
+      goBack()
     } catch {
       setError('We couldn’t save it just now. Try again in a moment.')
     }

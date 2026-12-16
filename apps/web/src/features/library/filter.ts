@@ -9,6 +9,17 @@ export const KIND_LABEL: Record<KindFilter, string> = {
   all: 'All', drill: 'Drills', video: 'Videos', song: 'Songs', note: 'Notes', circuit: 'Circuits',
 }
 
+/** What À la carte (the library opened from Train) shows: things you can practice. */
+export const PRACTICE_KINDS: readonly Exclude<KindFilter, 'all'>[] = ['drill', 'video', 'circuit']
+
+/** Only the entries you can practice. */
+export function practiceOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  return entries.filter((e) => {
+    const k = kindOf(e)
+    return k !== null && PRACTICE_KINDS.includes(k)
+  })
+}
+
 /** Songs and playlists share a chip, as in the mockup. */
 export function kindOf(e: LibraryEntry): Exclude<KindFilter, 'all'> | null {
   if (e.circuit) return 'circuit'

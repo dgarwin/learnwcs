@@ -15,7 +15,7 @@ describe('Train picker (S15)', () => {
     expect(ways.map((a) => [a.querySelector('b')!.textContent, a.getAttribute('href')])).toEqual([
       ['Smart circuit', '/train/smart'],
       ['Circuit', '/train/circuits'],
-      ['À la carte', '/library'],
+      ['À la carte', '/library?for=train'],
       ['Log', '/train/play?mode=log'],
     ])
     expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
@@ -77,13 +77,16 @@ describe('drill player, rating and session done (S16–S18)', () => {
     const user = userEvent.setup()
     const { client } = renderApp('/train/play?mode=log&min=5')
     expect(await screen.findByTestId('log-minutes')).toBeTruthy()
-    expect(screen.getByTestId('log-minutes').textContent).toBe('5:00')
-    await user.click(screen.getByRole('button', { name: '+1 min' }))
+    expect(screen.getByTestId('log-minutes').textContent).toBe('5 min')
+    await user.click(screen.getByRole('button', { name: 'One minute more' }))
+    await user.click(screen.getByRole('button', { name: 'Library' }))
+    const library = await screen.findByRole('radiogroup', { name: 'Your library' })
+    await user.click(within(library).getAllByRole('radio')[0])
     await user.click(screen.getByRole('button', { name: 'Log 6 minutes' }))
     expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
     expect(screen.getByTestId('screen-session-done').textContent).toContain('NICE WORK · 6 MINUTES')
     expect(screen.getByRole('button', { name: 'Share my practice' })).toBeTruthy()
-    await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360)).toBe(true))
+    await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360 && s.items.length === 1 && !!s.note)).toBe(true))
   })
 
   it('a circuit plays every step in order, without rating', async () => {
