@@ -76,8 +76,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const publicProfile = (id: string, u: UserDoc): PublicProfile => {
     const counts = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
     for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio) counts[it.type]++
-    const { handle, displayName, role, sprite, catchphrase, studio, homeScene } = u
-    return { uid: id, handle, displayName, role, sprite, catchphrase, studio, homeScene, counts }
+    const { handle, displayName, role, sprite, catchphrase, studio, homeScene, move } = u
+    return { uid: id, handle, displayName, role, sprite, catchphrase, studio, homeScene, ...(move ? { move } : {}), counts }
   }
   const uidOfHandle = (h: string) => db.handles[h]?.uid
 
@@ -126,6 +126,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         studio: patch.studio ?? prev?.studio ?? { room: 'den' },
         homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
         createdAt: prev?.createdAt ?? iso(),
+        ...((patch.move ?? prev?.move) ? { move: patch.move ?? prev?.move } : {}),
+        ...((patch.focus ?? prev?.focus) ? { focus: patch.focus ?? prev?.focus } : {}),
         // Admin-set: kept as it is, never set from the client.
         ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }

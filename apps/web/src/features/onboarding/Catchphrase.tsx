@@ -15,7 +15,7 @@ export function Catchphrase() {
 
   return (
     <main className="screen onb" data-testid="screen-start-catchphrase">
-      <StepHead step={3} back="/start/learn" />
+      <StepHead step={4} back="/start/learn" />
       <h1>Your catchphrase</h1>
       <p className="onb-lede">You say it every time someone visits you. The sillier, the better.</p>
       <div className="onb-stage" style={{ minHeight: 200 }}>

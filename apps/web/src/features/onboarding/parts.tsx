@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../../pixel/icons.tsx'
 import { MAX_CHOICES, PROGRESS_STEPS } from './steps.ts'
 
-/** The top of steps 1–5: back, a five-part progress bar, "n of 5". */
+/** The top of steps 1–6: back, a six-part progress bar, "n of 6". */
 export function StepHead({ step, back }: { step: number; back?: string }) {
   return (
     <div className="onb-head">

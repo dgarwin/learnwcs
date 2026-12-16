@@ -1,7 +1,9 @@
 import type { Room } from '@8bit/shared'
 import type { CSSProperties } from 'react'
 import './pixel.css'
+import type { DanceMove } from '@8bit/shared'
 import { spritePaths, type SpriteArt } from './sprite.ts'
+import { useMoveFrame } from './useMove.ts'
 import {
   OWNER_SPOT,
   ROOM_COLORS,
@@ -30,6 +32,8 @@ export interface StudioProps {
   look?: SpriteArt['look']
   /** The owner sprite with a pose. Defaults to dancing, facing front. */
   owner?: SpriteArt
+  /** The owner's dance move, played over and over (with `look`). */
+  move?: DanceMove
   /** Integer scale (each studio unit is `scale` CSS px). Omit to fill the width, as in the mockup. */
   scale?: number
   /** Accessible name of the whole studio, e.g. "Maya’s studio". */
@@ -54,10 +58,11 @@ const pct = (n: number, of: number) => `${(n / of) * 100}%`
  * <button> over its art: focusable, named "Video: <title>", and calls
  * `onItemTap(slot)`.
  */
-export function Studio({ room = 'den', colors, items = {}, onItemTap, look, owner, scale, className, style, 'aria-label': label, 'data-testid': testid }: StudioProps) {
+export function Studio({ room = 'den', colors, items = {}, onItemTap, look, owner, move, scale, className, style, 'aria-label': label, 'data-testid': testid }: StudioProps) {
   const c = { ...ROOM_COLORS[room], ...colors }
   const s = scale === undefined ? undefined : Math.max(1, Math.round(scale))
-  const who: SpriteArt | undefined = owner ?? (look ? { look, pose: 'dance' } : undefined)
+  const { dy = 0, ...frame } = useMoveFrame(owner ? undefined : move)
+  const who: SpriteArt | undefined = owner ?? (look ? { look, ...frame } : undefined)
   const filled = STUDIO_SLOTS.filter((slot) => items[slot])
   return (
     <div
@@ -84,7 +89,7 @@ export function Studio({ room = 'den', colors, items = {}, onItemTap, look, owne
           </g>
         ))}
         {who && (
-          <g transform={`translate(${OWNER_SPOT.x + OWNER_SPOT.scale} ${OWNER_SPOT.y + OWNER_SPOT.scale}) scale(${OWNER_SPOT.scale})`} data-owner="">
+          <g transform={`translate(${OWNER_SPOT.x + OWNER_SPOT.scale} ${OWNER_SPOT.y + OWNER_SPOT.scale + dy * OWNER_SPOT.scale}) scale(${OWNER_SPOT.scale})`} data-owner="" data-move={move ?? ''}>
             {spritePaths(who).map((p, i) => <path key={i} d={p.d} fill={p.fill} fillOpacity={p.opacity} />)}
           </g>
         )}

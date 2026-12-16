@@ -37,6 +37,10 @@ export const DEFAULT_LOOK: SpriteLook = {
 }
 
 export interface SpritePoseProps {
+  /** Custom body rectangles (a dance move frame), used in place of the pose. */
+  rects?: Rect[]
+  /** Custom eye rectangles to go with `rects`. */
+  eyes?: [x: number, y: number, w: number, h: number][]
   facing?: Facing
   pose?: Pose
   arms?: Arms
@@ -63,7 +67,7 @@ export interface SpritePixel {
   layer: PixelLayer
 }
 
-type Rect = [x: number, y: number, w: number, h: number, part: SpritePart]
+export type Rect = [x: number, y: number, w: number, h: number, part: SpritePart]
 
 /** The body rectangles, exactly as the mockup's renderVals() builds `P`. */
 export function spriteRects(art: SpritePoseProps & { long?: boolean }): Rect[] {
@@ -71,7 +75,10 @@ export function spriteRects(art: SpritePoseProps & { long?: boolean }): Rect[] {
   const dance = (art.pose ?? 'stand') === 'dance'
   const long = art.long === true
   let P: Rect[]
-  if (facing === 'side') {
+  if (art.rects) {
+    P = [...art.rects]
+    if (long && facing !== 'side') P.push([6, 5, 1, 5, 'hair'], [13, 5, 1, 5, 'hair'])
+  } else if (facing === 'side') {
     P = [[8, 1, 5, 6, 'skin'], [13, 4, 1, 1, 'skin'], [9, 7, 2, 1, 'skin'], [7, 0, 6, 2, 'hair'], [7, 2, 1, 4, 'hair'], [8, 8, 4, 7, 'top'], [8, 15, 4, 2, 'bottom']]
     if (long) P.push([6, 4, 2, 6, 'hair'])
     if ((art.legs ?? 'together') === 'step') P.push([8, 17, 2, 4, 'bottom'], [6, 21, 2, 4, 'bottom'], [5, 25, 3, 2, 'shoes'], [10, 17, 2, 4, 'bottom'], [12, 21, 2, 4, 'bottom'], [12, 25, 4, 2, 'shoes'])
@@ -140,7 +147,7 @@ export function spritePixels(art: SpriteArt = {}): SpritePixel[] {
   for (const part of PART_ORDER) {
     for (const [x, y, w, h, p] of P) if (p === part) out.push({ x: mirror(x, w), y, w, h, color: look[part], layer: 'body' })
   }
-  for (const [x, y, w, h] of eyeRects(facing)) out.push({ x: mirror(x, w), y, w, h, color: OUTLINE, layer: 'eyes' })
+  for (const [x, y, w, h] of art.eyes ?? eyeRects(facing)) out.push({ x: mirror(x, w), y, w, h, color: OUTLINE, layer: 'eyes' })
   return out
 }
 

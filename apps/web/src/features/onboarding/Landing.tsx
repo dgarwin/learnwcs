@@ -61,6 +61,7 @@ export function Landing() {
         <Studio
           room={p.studio.room}
           look={p.sprite}
+          move={p.move}
           items={previewItems(p)}
           aria-label={`${possessive(p.displayName)} studio`}
           onItemTap={() => {

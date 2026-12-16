@@ -2,7 +2,7 @@
 // account. It lives in localStorage so it survives a reload and the trip out
 // to an email sign-in link and back. Nothing here is sent anywhere until the
 // save step.
-import type { ItemType, Role, Room, SpriteLook } from '@8bit/shared'
+import type { DanceMove, Focus, ItemType, Role, Room, SpriteLook } from '@8bit/shared'
 import { useCallback, useSyncExternalStore } from 'react'
 import { PALETTES } from '../studio/look.ts'
 
@@ -27,7 +27,11 @@ export interface Draft {
   catchphrase: string
   room: Room
   share?: StarterShare
-  /** Yes on "Want to learn West Coast Swing?": the save step adds the four starter circuits. */
+  /** The move visitors see them doing in their studio. */
+  move?: DanceMove
+  /** What they're here for: the page the app opens on. */
+  focus?: Focus
+  /** "Teach me West Coast Swing": the save step adds the four starter circuits. */
   learn?: boolean
   /** The name on the save step. */
   name?: string

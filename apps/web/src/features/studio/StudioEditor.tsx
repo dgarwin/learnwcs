@@ -1,7 +1,8 @@
-import type { ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
+import type { DanceMove, ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useSaveItem, useSaveMe } from '../../data/hooks.ts'
+import { DANCE_MOVES, MOVES } from '../../pixel/moves.ts'
 import { ROOMS } from '../../pixel/studio.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { itemMeta } from '../content/format.ts'
@@ -22,6 +23,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
   const [room, setRoom] = useState<Room>(me.studio.room)
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
   const [look, setLook] = useState<SpriteLook>(me.sprite)
+  const [move, setMove] = useState<DanceMove>(me.move ?? 'floss')
   const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.inStudio])))
   const [error, setError] = useState<string | null>(null)
   const saveMe = useSaveMe()
@@ -36,7 +38,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
     setError(null)
     if (tooLong) return
     try {
-      await saveMe.mutateAsync({ studio: { room }, catchphrase: catchphrase.trim(), sprite: look })
+      await saveMe.mutateAsync({ studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move })
       for (const it of items) {
         if (shown[it.id] !== undefined && shown[it.id] !== it.inStudio) {
           await saveItem.mutateAsync({ input: { ...asInput(it), inStudio: shown[it.id] }, itemId: it.id })
@@ -56,7 +58,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
         void save()
       }}
     >
-      <StudioRoom label="Preview of your studio" room={room} look={look} catchphrase={catchphrase.trim()} items={preview} />
+      <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} />
 
       <fieldset className="studio-fieldset">
         <legend className="label">Room</legend>
@@ -64,6 +66,17 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
           {ROOMS.map((r) => (
             <button key={r} type="button" className="chip" aria-pressed={room === r} onClick={() => setRoom(r)}>
               {ROOM_LABEL[r]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="studio-fieldset">
+        <legend className="label">Your move</legend>
+        <div className="row wrap" style={{ gap: 8 }}>
+          {DANCE_MOVES.map((m) => (
+            <button key={m} type="button" className="chip" aria-pressed={move === m} data-testid={`edit-move-${m}`} onClick={() => setMove(m)}>
+              {MOVES[m].label}
             </button>
           ))}
         </div>
