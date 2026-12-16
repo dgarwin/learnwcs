@@ -267,7 +267,7 @@ test.describe('training against the emulators', () => {
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^1 min$/)
+    await expect(page.getByTestId('done-minutes')).toHaveText(/^2 min$/) // a minute and a bit rounds up
 
     const sessions = await db.collection(`users/${ana.uid}/sessions`).get()
     expect(sessions.size).toBe(1)
