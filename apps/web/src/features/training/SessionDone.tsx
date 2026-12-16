@@ -18,6 +18,8 @@ export interface FinishedSession {
   items: string[]
   startedAt: string
   tz: string
+  /** Logged practice: what you worked on. */
+  note?: string
   /** The local day it finished on, in `tz`. */
   today: string
 }

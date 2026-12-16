@@ -200,12 +200,13 @@ service cloud.firestore {
       // Sessions are logged once: the day credit (jobs) is computed from them.
       match /sessions/{id} {
         function validSession(d) {
-          return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], [])
+          return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], ['note'])
             && isIso(d.startedAt)
             && d.seconds is int && d.seconds >= 0 && d.seconds <= 21600
             && d.kind in ['smart', 'circuit', 'item', 'log']
             && d.items is list && d.items.size() <= 100
-            && strLen(d.tz, 1, 64);
+            && strLen(d.tz, 1, 64)
+            && strLen(d.get('note', ''), 0, 140);
         }
         allow read: if isMe(uid);
         allow create: if isMe(uid) && validSession(request.resource.data);

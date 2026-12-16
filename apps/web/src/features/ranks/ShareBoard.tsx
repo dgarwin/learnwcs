@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { BoardRow } from '@8bit/shared'
-import { useLeaderboard, useMe } from '../../data/hooks.ts'
+import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
+import { MovingSprite } from '../../pixel/MovingSprite.tsx'
+import { profileLink } from '../../share/index.ts'
 import { boardImageUrl } from '../../share/index.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { Podium } from './parts.tsx'
 import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
-import { BOARD_TABS, monthName, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
+import { BOARD_TABS, calendar, monthName, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
+import { ME_HEADLINE, meCardFile, type MeCardData } from './meCard.ts'
 import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardLink, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
 import './ranks.css'
 
@@ -19,6 +22,7 @@ import './ranks.css'
  */
 export function ShareBoard() {
   const [params, setParams] = useSearchParams()
+  const isMe = params.get('board') === 'me'
   const tab = tabOf(params.get('board'))
   const me = useMe()
   const scene = me.data?.homeScene
@@ -37,7 +41,28 @@ export function ShareBoard() {
     if (uid) void prepareBoard({ scope, uid, handle })
   }, [scope, uid, handle])
 
-  const label = (t: BoardTab) => (t === 'friends' ? 'Friends' : t === 'scene' ? sceneLabel(scene) : 'Global')
+  const pick = (t: BoardTab | 'me') => setParams(t === 'friends' ? {} : { board: t }, { replace: true })
+  const tabs = (
+    <div className="rk-tabs rk-tabs-4" role="group" aria-label="Which board">
+      <button type="button" className="rk-tab" aria-pressed={isMe} onClick={() => pick('me')} data-testid="share-tab-me">Me</button>
+      {BOARD_TABS.map((t) => (
+        <button key={t} type="button" className="rk-tab" aria-pressed={!isMe && t === tab} onClick={() => pick(t)}>
+          {label(t)}
+        </button>
+      ))}
+    </div>
+  )
+  if (isMe) {
+    return (
+      <Screen name="share" title="Share your board" back="/ranks">
+        {tabs}
+        <MeShare />
+      </Screen>
+    )
+  }
+  function label(t: BoardTab) {
+    return t === 'friends' ? 'Friends' : t === 'scene' ? sceneLabel(scene) : 'Global'
+  }
   const run = async (fn: typeof shareBoardPicture) => {
     if (!target) return
     setOutcome(null)
@@ -46,13 +71,7 @@ export function ShareBoard() {
 
   return (
     <Screen name="share" title="Share your board" back={`/ranks?board=${tab}`}>
-      <div className="rk-tabs rk-tabs-3" role="group" aria-label="Which board">
-        {BOARD_TABS.map((t) => (
-          <button key={t} type="button" className="rk-tab" aria-pressed={t === tab} onClick={() => setParams(t === 'friends' ? {} : { board: t }, { replace: true })}>
-            {label(t)}
-          </button>
-        ))}
-      </div>
+      {tabs}
       <figure className="rk-card-frame" data-testid="share-preview">
         {image && broken !== image ? (
           <img
@@ -100,5 +119,100 @@ function BoardCard({ tab, scene, meId, link }: { tab: BoardTab; scene?: string; 
       <span className="grow" />
       <span className="rk-card-join">{tab === 'friends' ? 'Join our crew' : 'Come dance with us'}<br /><b>{link.replace(/^https?:\/\//, '')}</b></span>
     </div>
+  )
+}
+
+type Outcome = BoardShareOutcome | 'saved'
+
+/** "Me": your own days and minutes, as a picture drawn here, for your story or to save. */
+function MeShare() {
+  const me = useMe()
+  const progress = useMyStats()
+  const day = useToday()
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const s = progress.data?.stats
+  const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
+  const data: MeCardData | null = me.data
+    ? {
+        name: me.data.displayName,
+        look: me.data.sprite,
+        days28: s?.days28 ?? 0,
+        minutes28: s?.minutes28 ?? 0,
+        weekMinutes: week?.minutes ?? 0,
+        month: monthName(day),
+        link: profileLink(me.data.handle),
+      }
+    : null
+  const key = data ? JSON.stringify(data) : ''
+
+  // Draw the picture as the screen opens, so the share sheet can open straight from the tap.
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    void meCardFile(JSON.parse(key) as MeCardData).then((f) => live && setFile(f))
+    return () => {
+      live = false
+    }
+  }, [key])
+
+  const share = async (withPicture: boolean) => {
+    if (!data) return
+    setOutcome(null)
+    const nav = typeof navigator === 'undefined' ? undefined : navigator
+    const text = `${ME_HEADLINE(data)} on 8 Bit WCS. Practice with me!`
+    if (nav?.share) {
+      try {
+        if (withPicture && file && nav.canShare?.({ files: [file] })) await nav.share({ files: [file], title: '8 Bit WCS', text, url: data.link })
+        else await nav.share({ title: '8 Bit WCS', text, url: data.link })
+        return setOutcome('shared')
+      } catch (e) {
+        if ((e as { name?: string } | null)?.name === 'AbortError') return setOutcome('cancelled')
+      }
+    }
+    try {
+      await nav?.clipboard?.writeText(data.link)
+      setOutcome('copied')
+    } catch {
+      setOutcome('failed')
+    }
+  }
+  const save = () => {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = file.name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setOutcome('saved')
+  }
+
+  return (
+    <>
+      <figure className="rk-card-frame" data-testid="share-preview">
+        <div className="rk-card" data-testid="share-card-me">
+          <span className="rk-card-kicker">8 BIT WCS · {monthName(day)}</span>
+          <span className="rk-card-head">{data ? ME_HEADLINE(data) : ''}</span>
+          <span className="rk-me-dancer">
+            <MovingSprite look={me.data?.sprite} move={me.data?.move} size={5} />
+            <b>{me.data?.displayName}</b>
+          </span>
+          <span className="rk-stats" data-testid="share-me-stats">
+            <span className="rk-stat"><b>{data?.days28 ?? 0}</b><span>days</span></span>
+            <span className="rk-stat"><b>{data?.minutes28 ?? 0}</b><span>minutes</span></span>
+            <span className="rk-stat"><b>{data?.weekMinutes ?? 0}</b><span>min this week</span></span>
+          </span>
+          <span className="grow" />
+          <span className="rk-card-join">Practice with me<br /><b>{data?.link.replace(/^https?:\/\//, '')}</b></span>
+        </div>
+      </figure>
+      <p className="rk-outcome" role="status" data-testid="share-outcome">{outcome === 'saved' ? 'Saved.' : outcome ? OUTCOME_TEXT[outcome] : ''}</p>
+      <div className="rk-actions">
+        <button type="button" className="btn btn-primary" disabled={!data} onClick={() => void share(true)} data-testid="share-story">Story</button>
+        <button type="button" className="btn" disabled={!file} onClick={save} data-testid="share-save">Save image</button>
+        <button type="button" className="btn" disabled={!data} onClick={() => void share(false)} data-testid="share-more">More…</button>
+      </div>
+    </>
   )
 }

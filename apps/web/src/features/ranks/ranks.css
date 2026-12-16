@@ -342,3 +342,18 @@
   text-decoration: none;
   box-shadow: none;
 }
+
+/* Share your board: four tabs with Me, and the dancer on the Me card. */
+.rk-tabs-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rk-me-dancer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+.rk-card .rk-stats {
+  margin-top: 8px;
+}

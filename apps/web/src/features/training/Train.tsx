@@ -16,7 +16,7 @@ import './training.css'
  */
 export function Train() {
   return (
-    <Screen name="train" title="Train" action={<ShareAction to="/share/board" label="Share my practice" />}>
+    <Screen name="train" title="Train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
       <p className="train-lede" data-testid="train-lede">Train West Coast Swing now! Pick one below to start a guided practice.</p>
       <nav className="train-ways" aria-label="Ways to train">
         <Link to="/train/smart" className="choice-tile" data-testid="way-smart">

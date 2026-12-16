@@ -1,9 +1,10 @@
+import './share.css'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { NotFound } from '../../app/NotFound.tsx'
-import { useMe } from '../../data/hooks.ts'
+import { useItems, useMe } from '../../data/hooks.ts'
+import { StudioRoom } from '../studio/StudioRoom.tsx'
 import { Screen } from '../../ui/Screen.tsx'
-import { Sprite } from '../../pixel/Sprite.tsx'
 import { prefetchStudio, saveStudio, shareStudio, shareStudioLink, studioImageUrl } from '../../share/index.ts'
 import { DanceCard } from './DanceCard.tsx'
 
@@ -33,6 +34,7 @@ export function Share() {
   const user = me.data
   const uid = user?.id
   const handle = user?.handle
+  const items = useItems({ kind: 'user', id: uid ?? '' })
 
   useEffect(() => {
     if (kind === 'studio' && uid && handle) void prefetchStudio(uid, handle)
@@ -57,23 +59,19 @@ export function Share() {
 
   return (
     <Screen name="share" title={k.title} back={k.back}>
-      {handle && !broken ? (
-        <img
-          src={studioImageUrl(handle, 'story')}
-          width={280}
-          height={498}
-          style={{ display: 'block', margin: '0 auto', maxWidth: '100%', height: 'auto', borderRadius: 'var(--r-md)' }}
-          alt="Your studio as a story picture"
-          onError={() => setBroken(true)}
-          data-testid="share-image"
-        />
-      ) : (
-        <div className="card card-outline stack pixelated" style={{ alignItems: 'center', padding: 24 }} data-testid="share-preview">
-          <Sprite look={user?.sprite} size={3} />
-          <b>{user?.displayName}</b>
-          {user?.catchphrase && <span className="muted">“{user.catchphrase}”</span>}
-          {user && <span className="muted" style={{ fontSize: 14 }}>8bitwcs.com/u/{user.handle}</span>}
+      {user ? (
+        // Your studio as visitors see it, you doing your move.
+        <div className="card card-outline stack share-studio-live" data-testid="share-preview">
+          <span className="rk-card-kicker">8 BIT WCS</span>
+          <b className="share-studio-name">{user.displayName}’s studio</b>
+          <StudioRoom label="Your studio" room={user.studio.room} look={user.sprite} move={user.move} catchphrase={user.catchphrase} items={items.data ?? []} />
+          <span className="muted" style={{ fontSize: 14 }}>Come visit · 8bitwcs.com/u/{user.handle}</span>
+          {handle && !broken && (
+            <img src={studioImageUrl(handle, 'story')} alt="" hidden onError={() => setBroken(true)} data-testid="share-image" />
+          )}
         </div>
+      ) : (
+        <div className="card card-outline" style={{ minHeight: 200 }} data-testid="share-preview" />
       )}
       <p className="muted" role="status" aria-live="polite" data-testid="share-outcome">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
       <div className="row" style={{ gap: 8 }}>

@@ -23,7 +23,7 @@ export function RanksMe() {
   const scale = barScale(weeks)
 
   return (
-    <Screen name="ranks-me" title="Ranks" back="/train" action={<ShareAction to="/share/board" label="Share my board" />}>
+    <Screen name="ranks-me" title="Ranks" back="/train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
       <RanksTabs active="me" scene={me.data?.homeScene} />
       <h2 className="sr-only">My progress</h2>
       <Status loading={progress.isPending} error={progress.error} />

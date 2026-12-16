@@ -191,6 +191,8 @@ export const SessionDoc = z.strictObject({
   items: z.array(Id).max(100),
   /** The device's timezone, so the day credit lands on the local day. */
   tz: z.string().min(1).max(64),
+  /** Logged practice: what you worked on, in your words. */
+  note: z.string().max(140).optional(),
 })
 
 /** users/{uid}/days/{yyyy-mm-dd} (jobs only) */

@@ -9,6 +9,7 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
 import { BeatBadge } from './BeatBadge.tsx'
+import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
   circuitPlan, clock, deviceTz, itemPlan, lengthLabel, logPlan, parseBudget, ratingHints, smartPlan, type Budget, type Plan, type PlanStep,
@@ -132,7 +133,6 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   // Taken once: rating a drill changes the queue, and the session must not move under you.
   const [plan] = useState(initial)
   const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : { name: 'play', index: 0 })
-  const [logMinutes, setLogMinutes] = useState<number>(budget)
   const [startedAt] = useState(() => new Date().toISOString())
   const [stepStart, setStepStart] = useState(0)
   const done = useRef<string[]>([])
@@ -144,7 +144,7 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
     const f: FinishedSession = { ...s, tz, today: scoring.localDay(new Date(), tz) }
     setFinished(f)
     setPhase({ name: 'done' })
-    log.mutate({ startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz })
+    log.mutate({ startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz, ...(f.note ? { note: f.note } : {}) })
   }
   const finish = () => {
     watch.pause()
@@ -176,35 +176,18 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   }
 
   if (phase.name === 'done' && finished) {
-    const retry = () => log.mutate({ startedAt: finished.startedAt, seconds: finished.seconds, kind: finished.kind, items: finished.items, tz: finished.tz })
+    const retry = () => log.mutate({ startedAt: finished.startedAt, seconds: finished.seconds, kind: finished.kind, items: finished.items, tz: finished.tz, ...(finished.note ? { note: finished.note } : {}) })
     return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} />
   }
 
-  // Logging practice you already did: the same frame and the same session, you just set the minutes.
+  // Logging practice you already did: what you worked on, and for how long.
   if (phase.name === 'log' || phase.name === 'done') {
     return (
-      <PlayerFrame steps={1} at={0} label="Log practice" onStop={goBack}>
-        <h1 className="sr-only">Log practice</h1>
-        <div className="row timer-row">
-          <span className="timer" data-testid="log-minutes">{logMinutes}:00</span>
-          <span className="muted">minutes you practised</span>
-        </div>
-        <div className="row log-stepper" role="group" aria-label="Minutes">
-          <button type="button" className="btn grow" onClick={() => setLogMinutes((m) => Math.max(1, m - 1))}>−1 min</button>
-          <button type="button" className="btn grow" onClick={() => setLogMinutes((m) => Math.min(120, m + 1))}>+1 min</button>
-          <button type="button" className="btn grow" onClick={() => setLogMinutes((m) => Math.min(120, m + 5))}>+5 min</button>
-        </div>
-        <Stage look={me.data?.sprite} paused={false} />
-        <p className="muted">Practice at a social, in the kitchen or in class counts the same as practice here.</p>
-        <div className="grow" />
-        <button
-          type="button"
-          className="btn btn-primary btn-block"
-          onClick={() => submit({ kind: 'log', seconds: logMinutes * 60, items: [], startedAt: new Date(Date.now() - logMinutes * 60_000).toISOString() })}
-        >
-          Log {logMinutes} {logMinutes === 1 ? 'minute' : 'minutes'}
-        </button>
-      </PlayerFrame>
+      <LogForm
+        initialMinutes={budget}
+        back={goBack}
+        onLog={({ minutes, items, note }) => submit({ kind: 'log', seconds: minutes * 60, items, note, startedAt: new Date(Date.now() - minutes * 60_000).toISOString() })}
+      />
     )
   }
 

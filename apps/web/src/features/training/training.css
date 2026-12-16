@@ -572,3 +572,34 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Log practice: what you worked on, and for how long. */
+.log-pick {
+  max-height: 232px;
+  overflow-y: auto;
+}
+.log-option {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.log-option[aria-checked='true'] {
+  color: var(--gold);
+  font-weight: 700;
+}
+.log-minutes-row {
+  align-items: center;
+  gap: 6px;
+}
+.log-minutes {
+  min-width: 64px;
+  text-align: center;
+  font-size: 18px;
+}
+.log-help {
+  margin: 0;
+}

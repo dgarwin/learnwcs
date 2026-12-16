@@ -256,6 +256,8 @@ test.describe('the feedback prompt', () => {
   /** Logs a minute of practice and lands on session done (S18). */
   async function logSession(page: Page) {
     await page.goto('/train/play?mode=log&min=1')
+    await page.getByRole('button', { name: 'Other' }).click()
+    await page.getByTestId('log-note').fill('Social dancing')
     await page.getByRole('button', { name: 'Log 1 minute' }).click()
     await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
   }
