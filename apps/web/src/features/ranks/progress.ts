@@ -116,6 +116,19 @@ export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks =
   return out
 }
 
+/** Your days and minutes this calendar month (up to today), from your day records. */
+export function monthStats(days: Record<string, DayDoc>, todayKey: string): { days: number; minutes: number } {
+  const month = todayKey.slice(0, 7)
+  let n = 0
+  let seconds = 0
+  for (const [day, d] of Object.entries(days)) {
+    if (!day.startsWith(month) || day > todayKey) continue
+    if (scoring.dayCounts(d)) n++
+    seconds += d.seconds
+  }
+  return { days: n, minutes: Math.ceil(seconds / 60) }
+}
+
 const LONG = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })

@@ -67,6 +67,16 @@ const shot = async (page: Page, name: string) => {
 
 const name = (uid: string) => (uid === SEED.me ? 'You' : SEED.users[uid as keyof typeof SEED.users].displayName)
 
+/** u_me's days and minutes this calendar month, as the Me stats show them. */
+function meMonth(): { days: number; minutes: number } {
+  const today = SEED.now.slice(0, 10)
+  const mine = Object.entries(SEED.days).filter(([k]) => k.startsWith('u_me/') && k.slice(5, 12) === today.slice(0, 7) && k.slice(5) <= today)
+  return {
+    days: mine.filter(([, d]) => d.seconds > 0).length,
+    minutes: Math.ceil(mine.reduce((n, [, d]) => n + d.seconds, 0) / 60),
+  }
+}
+
 test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/ranks?board=friends')
@@ -121,8 +131,8 @@ test('S23 Me: days, minutes, calendar and weekly minutes', async ({ page }) => {
   await expect(tabs.getByRole('link')).toHaveText(['Me', 'Friends', 'DC', 'Global'])
   await expect(tabs.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
   const stats = page.getByTestId('my-stats')
-  await expect(stats.getByTestId('stat-days')).toHaveText(String(SEED.stats.u_me.days28))
-  await expect(stats.getByTestId('stat-minutes')).toHaveText(String(SEED.stats.u_me.minutes28))
+  await expect(stats.getByTestId('stat-days')).toHaveText(String(meMonth().days))
+  await expect(stats.getByTestId('stat-minutes')).toHaveText(String(meMonth().minutes))
   // This week (Mon Dec 14): 7 minutes today.
   await expect(stats.getByTestId('stat-week')).toHaveText('7')
 

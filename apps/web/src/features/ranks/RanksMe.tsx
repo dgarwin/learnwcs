@@ -2,7 +2,7 @@ import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { RanksTabs } from './parts.tsx'
 import { useToday } from './useToday.ts'
-import { barScale, calendar, dayLabel, plural, shortDay } from './progress.ts'
+import { barScale, calendar, dayLabel, monthStats, plural, shortDay } from './progress.ts'
 import './ranks.css'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
@@ -20,6 +20,7 @@ export function RanksMe() {
   const day = useToday()
   const weeks = progress.data ? calendar(progress.data.days, day) : []
   const thisWeek = weeks.at(-1)
+  const month = monthStats(progress.data?.days ?? {}, day)
   const scale = barScale(weeks)
 
   return (
@@ -30,8 +31,8 @@ export function RanksMe() {
       {s && thisWeek && (
         <>
           <div className="rk-stats" data-testid="my-stats">
-            <div className="rk-stat"><b data-testid="stat-days">{s.days28}</b><span>days, 4 wks</span></div>
-            <div className="rk-stat"><b data-testid="stat-minutes">{s.minutes28}</b><span>minutes, 4 wks</span></div>
+            <div className="rk-stat"><b data-testid="stat-days">{month.days}</b><span>days this month</span></div>
+            <div className="rk-stat"><b data-testid="stat-minutes">{month.minutes}</b><span>min this month</span></div>
             <div className="rk-stat"><b data-testid="stat-week">{thisWeek.minutes}</b><span>min this week</span></div>
           </div>
 

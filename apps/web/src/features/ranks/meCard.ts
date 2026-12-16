@@ -7,14 +7,14 @@ import { spritePixels } from '../../pixel/sprite.ts'
 export interface MeCardData {
   name: string
   look?: Partial<SpriteLook>
-  days28: number
-  minutes28: number
+  days: number
+  minutes: number
   weekMinutes: number
   month: string
   link: string
 }
 
-export const ME_HEADLINE = (d: Pick<MeCardData, 'days28'>) => `I trained ${d.days28} ${d.days28 === 1 ? 'day' : 'days'} in the last 4 weeks`
+export const ME_HEADLINE = (d: Pick<MeCardData, 'days'>) => `I trained ${d.days} ${d.days === 1 ? 'day' : 'days'} this month`
 
 const W = 560
 const H = 996
@@ -77,7 +77,7 @@ export async function meCardFile(d: MeCardData): Promise<File | null> {
   g.textAlign = 'center'
   g.fillText(d.name, W / 2, oy + 28 * s + 46)
 
-  const stats: [number, string][] = [[d.days28, 'days'], [d.minutes28, 'minutes'], [d.weekMinutes, 'min this week']]
+  const stats: [number, string][] = [[d.days, 'days'], [d.minutes, 'minutes'], [d.weekMinutes, 'min this week']]
   stats.forEach(([n, label], i) => {
     const cx = 36 + (W - 72) * (i + 0.5) / 3
     g.fillStyle = '#ffc94a'

@@ -150,7 +150,7 @@ export function CircuitNew() {
 
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="grow" />
-      <button type="button" className="btn btn-primary btn-block" onClick={save} disabled={busy}>
+      <button type="button" className="btn btn-primary btn-block" onClick={save} disabled={busy || !name.trim() || steps.length === 0}>
         {busy ? 'Saving…' : 'Save circuit'}
       </button>
     </Screen>

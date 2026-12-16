@@ -161,13 +161,15 @@ describe('circuit builder (S21)', () => {
     expect(client.db.library[`u_me/${id}`]).toBeTruthy()
   })
 
-  it('asks for a name and a step before saving', async () => {
+  it('greys out Save until it has a name and a step', async () => {
     const user = userEvent.setup()
     renderApp('/circuits/new')
-    await user.click(await screen.findByRole('button', { name: 'Save circuit' }))
-    expect(screen.getByRole('alert').textContent).toBe('Give it a name first.')
+    const save = await screen.findByRole('button', { name: 'Save circuit' })
+    expect((save as HTMLButtonElement).disabled).toBe(true)
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'X')
-    await user.click(screen.getByRole('button', { name: 'Save circuit' }))
-    expect(screen.getByRole('alert').textContent).toBe('Add at least one step from your library.')
+    expect((save as HTMLButtonElement).disabled).toBe(true)
+    await user.click(screen.getByRole('button', { name: '+ Add from my library' }))
+    await user.click(within(await screen.findByTestId('circuit-candidates')).getByRole('button', { name: /Sugar push stretch/ }))
+    expect((screen.getByRole('button', { name: 'Save circuit' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })
