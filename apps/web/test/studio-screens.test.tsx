@@ -47,7 +47,7 @@ describe('studio (S6)', () => {
     await user.type(phrase, 'Triples all day')
     expect(screen.getByText('15/40')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Hair colour 4' }))
-    await user.click(screen.getByLabelText('Long hair'))
+    await user.click(within(screen.getByRole('group', { name: 'Hair length' })).getByRole('button', { name: 'Long' }))
     await user.click(screen.getByLabelText('Show What I want to work on in my studio'))
     await user.click(screen.getByRole('button', { name: 'Save my studio' }))
 
