@@ -1,28 +1,24 @@
 // The test stack for e2e/social.spec.ts, run with plain node (type stripping):
 // the web app built with VITE_DATA=firestore served from DIST, and the real
-// api (createApp) on /api with an injected clock and a recording push sender.
-// Test-only routes: POST /__clock {iso} sets the api's clock; GET /__pushes
-// lists the pushes "sent"; GET /__analytics lists the rows POST /api/analytics
+// api (createApp) on /api with an injected clock.
+// Test-only routes: POST /__clock {iso} sets the api's clock; GET /__analytics lists the rows POST /api/analytics
 // wrote to its in-memory sink (WS-ANALYTICS). It talks to the emulators named by
 // FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { createApp } from '../../services/api/src/app.ts'
-import type { PushMessage } from '../../services/api/src/social/push.ts'
 import { memorySink } from '../../services/api/src/routes/analyticsSink.ts'
 
 const port = Number(process.env.PORT)
 const dist = process.env.DIST!
 let now = new Date(process.env.START_AT ?? Date.now())
-const pushes: { tokens: string[]; msg: PushMessage }[] = []
 const analytics = memorySink() // WS-ANALYTICS
 
 const api = createApp({
   now: () => now,
   log: () => {},
   rateLimit: { capacity: 1000, refillPerSec: 100 },
-  push: { async send(tokens, msg) { pushes.push({ tokens, msg }); return { invalid: [] } } },
   analytics: { sink: analytics },
 })
 
@@ -39,10 +35,6 @@ createServer(async (req, res) => {
   if (url.pathname === '/__clock' && req.method === 'POST') {
     now = new Date((JSON.parse(body.toString()) as { iso: string }).iso)
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ now: now.toISOString() }))
-    return
-  }
-  if (url.pathname === '/__pushes') {
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(pushes))
     return
   }
   if (url.pathname === '/__analytics') {

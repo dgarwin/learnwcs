@@ -24,9 +24,15 @@ export function studio(room: Room, slots: Slots, look: SpriteLook, scale: number
   )
 }
 
-/** A QR code about `target` px square, sized to a whole number of pixels per module. */
+/**
+ * A QR code exactly `target` px square, whatever the link's length: the code
+ * is drawn at a whole number of pixels per module and centred on a cream tile
+ * of the full size, so every card's code is the same size.
+ */
 export function qr(text: string, target: number, style: Style = {}): El {
   const n = qrMatrix(text).size + 8
   const px = Math.max(1, Math.floor(target / n)) * n
-  return img(svgUri(qrSvg(text, px)), px, px, style)
+  return h('div', { width: target, height: target, flexShrink: 0, alignItems: 'center', justifyContent: 'center', background: '#f5f0e6', ...style },
+    img(svgUri(qrSvg(text, px)), px, px),
+  )
 }

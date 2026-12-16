@@ -103,6 +103,8 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     expect((await b.client.settings()).pushTokens).toEqual(['tok'])
 
     expect((await b.client.myStats()).stats.days28).toBe(0)
+    expect(await b.client.mySessions()).toEqual([expect.objectContaining({ startedAt: SEED.now, seconds: 90, kind: 'item', items: [pub.id] })])
+    expect(await a.client.mySessions()).toEqual([])
     expect((await b.client.leaderboard('friends')).rows).toEqual([])
     expect((await b.client.leaderboard('global')).rows).toEqual(expect.any(Array))
 

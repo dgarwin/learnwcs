@@ -56,11 +56,6 @@ export function memoryStore(w: MemoryWorld): ReminderStore {
       const s = w.settings[uid]
       if (s) s.pushTokens = s.pushTokens.filter((t) => !tokens.includes(t))
     },
-    async recentPokes(since) {
-      return w.pokes.filter((p) => p.createdAt > since).map((p) => ({
-        to: p.to, from: p.from, ...(p.eventId ? { eventId: p.eventId } : {}), createdAt: p.createdAt,
-      }))
-    },
     async recentItems(since) {
       return Object.entries(w.items)
         .filter(([, it]) => it.owner.kind === 'user' && it.createdAt > since)

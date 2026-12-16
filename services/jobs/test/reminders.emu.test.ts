@@ -54,8 +54,9 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     const sender = memorySender()
     const sentTo: string[] = []
     const r = await runReminders({ store: firestoreStore(h.db), sender, now: () => at, onSend: (uid) => sentTo.push(uid) })
-    expect(sentTo.sort()).toEqual([u('event'), u('news'), u('poked')].sort())
-    expect(sender.sent).toHaveLength(3)
+    // A poke alone sends nothing: pokes wait on the map.
+    expect(sentTo.sort()).toEqual([u('event'), u('news')].sort())
+    expect(sender.sent).toHaveLength(2)
     expect(r.outcomes.error).toBe(0)
 
     const get = async (uid: string) => ReminderStateDoc.parse((await h.db.doc(`users/${uid}/private/reminderState`).get()).data())
@@ -63,8 +64,6 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     expect((await get(u('news'))).nextAt).toBe(zonedInstant(2031, 2, 6, 18, 30, TZ).toISOString())
     // Dead token pruned
     expect((await h.db.doc(`users/${u('news')}/private/settings`).get()).get('pushTokens')).toEqual(['tok-1'])
-    // Poke message names Maya
-    expect(sender.sent.find((s) => s.msg.kind === 'poke')!.msg.body).toBe('Maya poked you. Say hi?')
     expect(sender.sent.find((s) => s.msg.kind === 'event')!.msg.body).toContain('Bop Night')
     // Nothing new: not sent, backoff unchanged, retried at the next chosen time
     expect(await get(u('quiet'))).toMatchObject({ gapDays: 1, lastSentAt: null, nextAt: zonedInstant(2031, 2, 5, 18, 30, TZ).toISOString() })

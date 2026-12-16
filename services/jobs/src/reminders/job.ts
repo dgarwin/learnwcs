@@ -24,12 +24,6 @@ export interface DueState {
   version?: unknown
 }
 
-export interface NewPoke {
-  to: string
-  from: string
-  eventId?: string
-  createdAt: string
-}
 export interface NewThing {
   id: string
   ownerId: string
@@ -59,8 +53,6 @@ export interface ReminderStore {
 
   // ---- what's new. Read once per run, from the news side: there are far
   // fewer new things than people, so the run costs O(news + due people). ----
-  /** Pokes created after `since`. */
-  recentPokes(since: string): Promise<NewPoke[]>
   /** People's items created after `since` (not events'). */
   recentItems(since: string): Promise<NewThing[]>
   /** People's published circuits created after `since`. */
@@ -166,22 +158,14 @@ type Thing = NewThing & { kind: 'item' | 'circuit' }
 
 /** Everything new in the window, by the person it's news for. */
 export interface NewsIndex {
-  pokesTo: Map<string, NewPoke[]>
   thingsFor: Map<string, Thing[]>
 }
 
-/** Reads the window's pokes, items and circuits once, and fans them out to the authors' friends. */
+/** Reads the window's items and circuits once, and fans them out to the authors' friends. */
 export async function buildNewsIndex(store: ReminderStore, now: Date): Promise<NewsIndex> {
   const from = iso(new Date(now.getTime() - NEWS_WINDOW_MS))
   const nowIso = iso(now)
-  const [pokes, items, circuits] = await Promise.all([store.recentPokes(from), store.recentItems(from), store.recentCircuits(from)])
-  const pokesTo = new Map<string, NewPoke[]>()
-  for (const p of pokes) {
-    if (p.createdAt > nowIso) continue
-    const list = pokesTo.get(p.to) ?? []
-    list.push(p)
-    pokesTo.set(p.to, list)
-  }
+  const [items, circuits] = await Promise.all([store.recentItems(from), store.recentCircuits(from)])
   const things: Thing[] = [
     ...items.map((t) => ({ ...t, kind: 'item' as const })),
     ...circuits.map((t) => ({ ...t, kind: 'circuit' as const })),
@@ -192,24 +176,15 @@ export async function buildNewsIndex(store: ReminderStore, now: Date): Promise<N
   await pool([...byAuthor.keys()], 20, async (author) => {
     for (const f of await store.friendIds(author)) thingsFor.set(f, [...(thingsFor.get(f) ?? []), ...byAuthor.get(author)!])
   })
-  for (const list of [...pokesTo.values(), ...thingsFor.values()]) list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  return { pokesTo, thingsFor }
+  for (const list of thingsFor.values()) list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return { thingsFor }
 }
 
-/** The one newest thing worth mentioning, by priority: a poke, a friend's item or circuit, an event tonight. */
+/** The one newest thing worth mentioning, by priority: a friend's item or circuit, an event tonight. */
 export async function gatherNews(store: ReminderStore, index: NewsIndex, uid: string, since: string, now: Date): Promise<News | null> {
-  const pokes = (index.pokesTo.get(uid) ?? []).filter((p) => p.createdAt > since)
   const things = (index.thingsFor.get(uid) ?? []).filter((t) => t.createdAt > since)
   // Blocks are only looked up when someone's news could be mentioned.
-  const blocked = pokes.length || things.length ? new Set(await store.blockedIds(uid)) : new Set<string>()
-
-  for (const p of pokes) {
-    if (blocked.has(p.from)) continue
-    const name = await store.displayName(p.from)
-    if (!name) continue
-    const ev = p.eventId ? await store.event(p.eventId) : null
-    return { kind: 'poke', at: p.createdAt, from: { uid: p.from, name }, ...(ev ? { eventName: ev.name } : {}) }
-  }
+  const blocked = things.length ? new Set(await store.blockedIds(uid)) : new Set<string>()
 
   const named: News[] = []
   for (const t of things) {

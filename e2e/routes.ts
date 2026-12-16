@@ -38,6 +38,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/ranks', testid: 'screen-ranks-me', tabbar: true },
   { path: '/ranks?board=friends', testid: 'screen-ranks', tabbar: true },
   { path: '/ranks/me', testid: 'screen-ranks-me', tabbar: true },
+  { path: '/ranks/log', testid: 'screen-practice-log', tabbar: true },
   { path: '/share/card', testid: 'screen-share', tabbar: false },
   { path: '/share/board', testid: 'screen-share', tabbar: false },
   { path: '/settings/reminders', testid: 'screen-reminders', tabbar: false },

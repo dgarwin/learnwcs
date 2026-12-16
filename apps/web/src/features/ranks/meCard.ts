@@ -1,7 +1,9 @@
 // "Me" on Share your board: your own practice as a story picture, drawn in the
-// browser (no server picture needed): your dancer, days and minutes in the
-// last 4 weeks, this week's minutes and your link.
+// browser (no server picture needed): your dancer, days and minutes this
+// month, this week's minutes, and your link as a QR code. The screen shows this
+// very picture, so what you see is what gets shared and saved.
 import type { SpriteLook } from '@8bit/shared'
+import { create } from 'qrcode'
 import { spritePixels } from '../../pixel/sprite.ts'
 
 export interface MeCardData {
@@ -18,6 +20,8 @@ export const ME_HEADLINE = (d: Pick<MeCardData, 'days'>) => `I trained ${d.days}
 
 const W = 560
 const H = 996
+/** The QR tile, the same share of the width as on the board pictures (230 of 1080). */
+const QR = 120
 
 function wrap(g: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = []
@@ -77,24 +81,38 @@ export async function meCardFile(d: MeCardData): Promise<File | null> {
   g.textAlign = 'center'
   g.fillText(d.name, W / 2, oy + 28 * s + 46)
 
-  const stats: [number, string][] = [[d.days, 'days'], [d.minutes, 'minutes'], [d.weekMinutes, 'min this week']]
+  const stats: [number, string][] = [[d.days, 'days this month'], [d.minutes, 'min this month'], [d.weekMinutes, 'min this week']]
   stats.forEach(([n, label], i) => {
     const cx = 36 + (W - 72) * (i + 0.5) / 3
     g.fillStyle = '#ffc94a'
     g.font = `700 56px ${head}`
     g.fillText(String(n), cx, 760)
     g.fillStyle = '#b2b2bd'
-    g.font = `500 24px ${body}`
+    g.font = `500 22px ${body}`
     g.fillText(label, cx, 796)
   })
   g.textAlign = 'left'
+  drawQr(g, d.link, 36, H - 36 - QR, QR)
+  const tx = 36 + QR + 20
   g.fillStyle = '#f5f0e6'
-  g.font = `500 26px ${body}`
-  g.fillText('Practice with me', 36, 900)
+  g.font = `500 24px ${body}`
+  g.fillText('Practice with me', tx, H - 36 - QR / 2 - 6)
   g.fillStyle = '#ffc94a'
-  g.font = `700 28px ${body}`
-  g.fillText(d.link.replace(/^https?:\/\//, ''), 36, 940)
+  g.font = `700 24px ${body}`
+  g.fillText(d.link.replace(/^https?:\/\//, ''), tx, H - 36 - QR / 2 + 26, W - tx - 30)
 
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'))
   return blob ? new File([blob], '8bitwcs-my-practice.png', { type: 'image/png' }) : null
+}
+
+/** A QR code on a cream tile exactly `size` px square, at a whole number of pixels per module. */
+function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
+  const { modules } = create(text, { errorCorrectionLevel: 'M' })
+  const n = modules.size
+  const m = Math.max(1, Math.floor(size / (n + 8)))
+  const off = Math.floor((size - n * m) / 2)
+  g.fillStyle = '#f5f0e6'
+  g.fillRect(x, y, size, size)
+  g.fillStyle = '#111114'
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (modules.get(r, c)) g.fillRect(x + off + c * m, y + off + r * m, m, m)
 }

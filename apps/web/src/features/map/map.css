@@ -270,3 +270,68 @@
   background: var(--floor);
   border-bottom: 2px solid var(--line);
 }
+
+/* Since last time, at the bottom of the map */
+.map-since,
+.map-since-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  color: var(--chalk);
+  text-align: left;
+  font: inherit;
+  text-decoration: none;
+}
+.map-since {
+  align-self: stretch;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+.map-since-card {
+  align-self: stretch;
+  padding: 10px 12px 8px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.map-since-h {
+  margin: 0;
+  font: 700 18px/1.1 var(--font-head);
+}
+.map-since-ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.map-since-row {
+  padding: 4px 0;
+}
+.map-since-sprite {
+  width: 32px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.map-since-text {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-since-more {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--gold);
+}
+.map-since-rest {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}

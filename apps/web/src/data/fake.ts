@@ -393,6 +393,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       db.stats[uid] = { ...scoring.stats28(myDays(), scoring.localDay(now(), s.tz)), updatedAt: iso() }
       return wait({ day, credit: { ...credit } })
     },
+    async mySessions() {
+      requireMe()
+      const out = Object.entries(db.sessions)
+        .filter(([k]) => k.startsWith(`${uid}/`))
+        .map(([k, s]) => ({ id: k.slice(uid.length + 1), ...structuredClone(s) }))
+        .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      return wait(out.slice(0, 200))
+    },
     async myStats() {
       requireMe()
       const stats = db.stats[uid] ?? { days28: 0, minutes28: 0, updatedAt: iso() }

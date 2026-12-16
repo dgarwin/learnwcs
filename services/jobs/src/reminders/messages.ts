@@ -5,7 +5,6 @@ import type { ItemType } from '@8bit/shared'
 
 /** Something new in someone's world, in the order we prefer to mention it. */
 export type News =
-  | { kind: 'poke'; at: string; from: { uid: string; name: string }; eventName?: string }
   | { kind: 'item'; at: string; from: { uid: string; name: string }; itemId: string; itemType: ItemType; title: string }
   | { kind: 'circuit'; at: string; from: { uid: string; name: string }; circuitId: string; title: string }
   | { kind: 'event'; at: string; eventId: string; eventName: string; startTime: string }
@@ -44,10 +43,6 @@ export function friendlyTime(hhmm: string): string {
 
 /** One template per kind of news. Each one names the person, the thing or the event. */
 export const TEMPLATES: { [K in News['kind']]: (n: Extract<News, { kind: K }>) => Omit<ReminderMessage, 'title' | 'tag' | 'kind'> } = {
-  poke: (n) => ({
-    body: n.eventName ? `${n.from.name} poked you from ${n.eventName}. Say hi?` : `${n.from.name} poked you. Say hi?`,
-    url: `/s/${n.from.uid}`,
-  }),
   item: (n) => ({
     body: `${n.from.name} left a new ${TYPE_WORD[n.itemType]} in their studio: ${q(n.title)}. Got a minute?`,
     url: `/s/${n.from.uid}`,
@@ -79,9 +74,9 @@ export function concreteName(news: News): string {
   return news.kind === 'event' ? news.eventName : news.from.name
 }
 
-const PRIORITY: Record<News['kind'], number> = { poke: 0, item: 1, circuit: 1, event: 2 }
+const PRIORITY: Record<News['kind'], number> = { item: 1, circuit: 1, event: 2 }
 
-/** The one piece of news to mention: a poke, then a friend's newest item or circuit, then an event tonight. */
+/** The one piece of news to mention: a friend's newest item or circuit, then an event tonight. */
 export function pickNews(all: News[]): News | null {
   if (all.length === 0) return null
   return [...all].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind] || b.at.localeCompare(a.at))[0]

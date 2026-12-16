@@ -25,6 +25,7 @@ export const keys = {
   circuit: (circuitId: string) => ['circuit', circuitId] as const,
   dueDrills: (budgetSec: number) => ['dueDrills', budgetSec] as const,
   myStats: () => ['myStats'] as const,
+  mySessions: () => ['mySessions'] as const,
   leaderboard: (scope: BoardScope) => ['leaderboard', scope] as const,
   nearby: () => ['nearby'] as const,
   settings: () => ['settings'] as const,
@@ -90,6 +91,11 @@ export function useDueDrills(budgetSec: number) {
   const c = useDataClient()
   return useQuery({ queryKey: keys.dueDrills(budgetSec), queryFn: () => c.dueDrills(budgetSec) })
 }
+export function useMySessions() {
+  const c = useDataClient()
+  return useQuery({ queryKey: keys.mySessions(), queryFn: () => c.mySessions() })
+}
+
 export function useMyStats() {
   const c = useDataClient()
   return useQuery({ queryKey: keys.myStats(), queryFn: () => c.myStats() })
@@ -226,7 +232,7 @@ export function useLogSession() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (session: SessionDoc) => c.logSession(session),
-    onSuccess: () => invalidate(qc, 'myStats', 'leaderboard'),
+    onSuccess: () => invalidate(qc, 'myStats', 'mySessions', 'leaderboard'),
   })
 }
 export function useCheckin() {

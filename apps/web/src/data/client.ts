@@ -176,6 +176,8 @@ export interface DataClient {
   /** Saves a session; returns the local day it counted toward and that day's credit. */
   logSession(session: SessionDoc): Promise<{ day: string; credit: DayDoc }>
   myStats(): Promise<MyProgress>
+  /** Your logged and played sessions, newest first (the most recent 200). */
+  mySessions(): Promise<WithId<SessionDoc>[]>
   leaderboard(scope: BoardScope): Promise<LeaderboardDoc>
 
   // ---- social ----

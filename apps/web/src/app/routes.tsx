@@ -40,6 +40,7 @@ export const routes: RouteObject[] = [
           { path: 'train/circuits', lazy: () => import('../features/training/TrainPick.tsx').then((m) => ({ Component: m.TrainCircuits })), handle: members('train') },
           { path: 'ranks', element: <RanksIndex />, handle: members('train') },
           { path: 'ranks/me', element: <Navigate to="/ranks" replace />, handle: members('train') },
+          { path: 'ranks/log', lazy: () => import('../features/ranks/PracticeLog.tsx').then((m) => ({ Component: m.PracticeLog })), handle: members('train') },
           // WS-LAUNCH: settings (a tab), loaded on demand; its inner pages are full-screen.
           { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })), handle: members('settings') },
         ],

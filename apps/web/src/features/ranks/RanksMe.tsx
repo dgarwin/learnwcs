@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { RanksTabs } from './parts.tsx'
@@ -30,10 +31,14 @@ export function RanksMe() {
       <Status loading={progress.isPending} error={progress.error} />
       {s && thisWeek && (
         <>
-          <div className="rk-stats" data-testid="my-stats">
+          <div className="rk-stats rk-stats-log" data-testid="my-stats">
             <div className="rk-stat"><b data-testid="stat-days">{month.days}</b><span>days this month</span></div>
             <div className="rk-stat"><b data-testid="stat-minutes">{month.minutes}</b><span>min this month</span></div>
             <div className="rk-stat"><b data-testid="stat-week">{thisWeek.minutes}</b><span>min this week</span></div>
+            <Link to="/ranks/log" className="rk-stat rk-stat-log" data-testid="open-log" aria-label="Practice log">
+              <LogIcon />
+              <span>Log</span>
+            </Link>
           </div>
 
           <section className="card stack rk-cal" aria-labelledby="rk-cal-h">
@@ -72,5 +77,13 @@ export function RanksMe() {
         </>
       )}
     </Screen>
+  )
+}
+
+function LogIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M1 0h9v11H1zM2 1v9h7V1zM3 2h5v1H3zM3 4h5v1H3zM3 6h5v1H3zM3 8h3v1H3z" fill="currentColor" fillRule="evenodd" />
+    </svg>
   )
 }

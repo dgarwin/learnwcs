@@ -19,7 +19,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/train(\/(play|smart|circuits))?$/,
   /^\/library(\/add)?$/,
   /^\/circuits\/new$/,
-  /^\/ranks(\/me)?$/,
+  /^\/ranks(\/me|\/log)?$/,
   /^\/share\/[^/]+$/,
   /^\/settings\/reminders$/,
   /^\/settings(\/(blocked|delete))?$/, // WS-LAUNCH
