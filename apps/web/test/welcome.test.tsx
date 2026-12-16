@@ -74,3 +74,14 @@ describe('find others, tonight', () => {
     expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train')
   })
 })
+
+describe('home', () => {
+  it('shows your studio room, and tapping it opens your studio', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+    const room = await screen.findByTestId('studio-room')
+    expect(room.getAttribute('data-room')).toBeTruthy()
+    await user.click(screen.getByTestId('studio-room-link'))
+    expect(router.state.location.pathname).toBe('/s/u_me')
+  })
+})

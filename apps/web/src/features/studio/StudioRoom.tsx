@@ -14,6 +14,8 @@ export interface StudioRoomProps {
   look?: SpriteLook
   catchphrase?: string
   items: readonly WithId<ItemDoc>[]
+  /** Makes the whole room one link (Home: tap your studio to open it). */
+  href?: string
 }
 
 /**
@@ -21,7 +23,7 @@ export interface StudioRoomProps {
  * speech bubble, and a tappable TV, record player, notebook and mat for the
  * newest item of each kind they chose to show. Tapping one opens it (/c/:id).
  */
-export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoomProps) {
+export function StudioRoom({ label, room, look, catchphrase, items, href }: StudioRoomProps) {
   const navigate = useNavigate()
   const fill = studioFill(items)
   return (
@@ -33,9 +35,11 @@ export function StudioRoom({ label, room, look, catchphrase, items }: StudioRoom
         aria-label={label}
         onItemTap={(slot) => {
           const id = fill.ids[slot]
-          if (id) void navigate(itemHref(id))
+          if (href) void navigate(href)
+          else if (id) void navigate(itemHref(id))
         }}
       />
+      {href && <Link to={href} className="studio-frame-link" aria-label={`Open ${label.toLowerCase()}`} data-testid="studio-room-link" />}
       {catchphrase && (
         <p className="studio-bubble" data-testid="studio-bubble">
           <span className="sr-only">Catchphrase: </span>

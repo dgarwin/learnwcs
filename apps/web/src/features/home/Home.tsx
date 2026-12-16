@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useDueDrills, useMe, useNearby, useSinceLastTime } from '../../data/hooks.ts'
+import { useDueDrills, useItems, useMe, useNearby, useSinceLastTime } from '../../data/hooks.ts'
+import { StudioRoom } from '../studio/StudioRoom.tsx'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -16,6 +17,7 @@ export function Home() {
   const due = useDueDrills(60)
   const nearby = useNearby()
   const blocked = useBlocked() // WS-LAUNCH: blocked people's news is hidden
+  const myItems = useItems({ kind: 'user', id: me.data?.id ?? '' })
 
   if (me.isPending) return <Screen name="home" title="What do you feel like doing?"><Status loading /></Screen>
   const user = me.data
@@ -35,10 +37,14 @@ export function Home() {
         </Link>
       </div>
 
-      <div className="stage pixelated">
-        <div className="stage-sprite"><Sprite look={user.sprite} pose="dance" size={3} /></div>
-        {user.catchphrase && <div className="bubble">{user.catchphrase}</div>}
-      </div>
+      <StudioRoom
+        label="Your studio"
+        href={`/s/${user.id}`}
+        room={user.studio.room}
+        look={user.sprite}
+        catchphrase={user.catchphrase}
+        items={myItems.data ?? []}
+      />
 
       <CardNudge />
 
