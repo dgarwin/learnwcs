@@ -25,9 +25,21 @@ export function startAppCheck(app: FirebaseApp, env: Env = import.meta.env): App
   return instance
 }
 
-/** The header to add to api calls: empty when App Check is off. */
-export async function appCheckHeaders(check: AppCheck | undefined): Promise<Record<string, string>> {
+/**
+ * The header to add to api calls: empty when App Check is off, or when the
+ * browser can't get a token (reCAPTCHA blocked by a privacy setting or an
+ * extension). Then the api decides: it lets the call through unless it
+ * enforces App Check. Never fail the call here.
+ */
+export async function appCheckHeaders(
+  check: AppCheck | undefined,
+  get: typeof getToken = getToken,
+): Promise<Record<string, string>> {
   if (!check) return {}
-  const { token } = await getToken(check, false)
-  return { [APP_CHECK_HEADER]: token }
+  try {
+    const { token } = await get(check, false)
+    return { [APP_CHECK_HEADER]: token }
+  } catch {
+    return {}
+  }
 }
