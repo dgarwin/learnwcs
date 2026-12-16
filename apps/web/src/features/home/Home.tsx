@@ -5,14 +5,14 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { DEFAULT_LOOK } from '../../pixel/sprite.ts'
 
 /**
- * "/": there is no Home screen. A signed-in dancer goes straight to the map,
- * which opens on their own home; a visitor with no dancer gets the front door.
+ * "/": there is no Home screen. A signed-in dancer goes straight to the map
+ * (or to Train, if they said they're here to train); a visitor with no dancer gets the front door.
  */
 export function Home() {
   const me = useMe()
   if (me.isPending) return <Screen name="home" title="8 Bit WCS"><Status loading /></Screen>
   if (!me.data) return <Welcome />
-  return <Navigate to="/map" replace />
+  return <Navigate to={me.data.focus === 'train' ? '/train' : '/map'} replace />
 }
 
 const POINTS: [string, string][] = [

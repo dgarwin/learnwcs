@@ -308,7 +308,7 @@
   margin: 0;
 }
 .studio-edit {
-  min-height: 36px;
+  min-height: var(--tap);
   padding: 4px 14px;
   font-size: 14px;
 }

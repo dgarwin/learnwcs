@@ -47,6 +47,11 @@ export const OwnerRef = z.strictObject({
 
 // ---------- collections (TECH_DESIGN.md section 3) ----------
 
+/** The dance your dancer does in their studio (S2). */
+export const DanceMove = z.enum(['floss', 'twerk', 'ghost-lead', 'ghost-follow', 'carlton'])
+/** What the app is mostly for: friends (opens on the map) or training (opens on Train). */
+export const Focus = z.enum(['friends', 'train'])
+
 /** users/{uid} */
 export const UserDoc = z.strictObject({
   handle: Handle,
@@ -59,6 +64,8 @@ export const UserDoc = z.strictObject({
   createdAt: IsoTime,
   /** Set by admins only (rules deny clients setting it). Coaches get their own map pin. */
   coach: z.boolean().optional(),
+  move: DanceMove.optional(),
+  focus: Focus.optional(),
 })
 
 /** users/{uid}/private/settings */
@@ -304,6 +311,7 @@ export const PublicProfile = z.strictObject({
   catchphrase: z.string(),
   studio: z.strictObject({ room: Room }),
   homeScene: z.string(),
+  move: DanceMove.optional(),
   counts: z.strictObject({ video: z.number().int(), song: z.number().int(), playlist: z.number().int(), note: z.number().int(), drill: z.number().int() }),
 })
 
@@ -420,6 +428,8 @@ export type SessionKind = z.infer<typeof SessionKind>
 export type CheckinStatus = z.infer<typeof CheckinStatus>
 export type Weekday = z.infer<typeof Weekday>
 export type OwnerRef = z.infer<typeof OwnerRef>
+export type DanceMove = z.infer<typeof DanceMove>
+export type Focus = z.infer<typeof Focus>
 export type UserDoc = z.infer<typeof UserDoc>
 export type SettingsDoc = z.infer<typeof SettingsDoc>
 export type ReminderStateDoc = z.infer<typeof ReminderStateDoc>

@@ -65,7 +65,7 @@ export function FirstVisit() {
             if (hot) journeyOnce('first_content', { owner: p.handle, slot: hot.getAttribute('data-slot') ?? '' })
           }}
         >
-          <StudioRoom label={`${possessive(name)} studio`} room={p.studio.room} look={p.sprite} catchphrase={p.catchphrase} items={items.data ?? []} />
+          <StudioRoom label={`${possessive(name)} studio`} room={p.studio.room} look={p.sprite} move={p.move} catchphrase={p.catchphrase} items={items.data ?? []} />
         </div>
       )}
       <section className="onb-tour" aria-labelledby="tour-title">

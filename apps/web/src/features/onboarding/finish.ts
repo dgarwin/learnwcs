@@ -107,6 +107,8 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
     sprite: draft.sprite,
     catchphrase: draft.catchphrase.slice(0, 40),
     studio: { room: draft.room },
+    move: draft.move ?? 'floss',
+    ...(draft.focus ? { focus: draft.focus } : {}),
   })
   const out: FinishResult = { handle }
 

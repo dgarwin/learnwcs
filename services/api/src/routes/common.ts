@@ -41,6 +41,7 @@ export async function publicProfile(db: Firestore, uid: string): Promise<PublicP
     catchphrase: u.catchphrase,
     studio: { room: u.studio.room },
     homeScene: u.homeScene,
+    ...(u.move ? { move: u.move } : {}),
     counts,
   }
 }

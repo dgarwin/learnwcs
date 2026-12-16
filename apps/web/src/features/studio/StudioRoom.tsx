@@ -1,4 +1,4 @@
-import type { CircuitDoc, ItemDoc, Room, SpriteLook, WithId } from '@8bit/shared'
+import type { CircuitDoc, ItemDoc, Room, SpriteLook, WithId, DanceMove } from '@8bit/shared'
 import { Link, useNavigate } from 'react-router'
 import { useLibrary, useRemoveFromLibrary, useSaveToLibrary } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
@@ -12,6 +12,8 @@ export interface StudioRoomProps {
   label: string
   room: Room
   look?: SpriteLook
+  /** The owner's dance move. */
+  move?: DanceMove
   catchphrase?: string
   items: readonly WithId<ItemDoc>[]
   /** Makes the whole room one link (Home: tap your studio to open it). */
@@ -23,7 +25,7 @@ export interface StudioRoomProps {
  * speech bubble, and a tappable TV, record player, notebook and mat for the
  * newest item of each kind they chose to show. Tapping one opens it (/c/:id).
  */
-export function StudioRoom({ label, room, look, catchphrase, items, href }: StudioRoomProps) {
+export function StudioRoom({ label, room, look, move, catchphrase, items, href }: StudioRoomProps) {
   const navigate = useNavigate()
   const fill = studioFill(items)
   return (
@@ -31,6 +33,7 @@ export function StudioRoom({ label, room, look, catchphrase, items, href }: Stud
       <Studio
         room={room}
         look={look}
+        move={move}
         items={fill.items}
         aria-label={label}
         onItemTap={(slot) => {

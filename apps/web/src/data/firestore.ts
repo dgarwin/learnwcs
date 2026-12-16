@@ -195,6 +195,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
         studio: patch.studio ?? prev?.studio ?? { room: 'den' },
         homeScene: patch.homeScene ?? prev?.homeScene ?? 'dc',
         createdAt: prev?.createdAt ?? iso(),
+        ...((patch.move ?? prev?.move) ? { move: patch.move ?? prev?.move } : {}),
+        ...((patch.focus ?? prev?.focus) ? { focus: patch.focus ?? prev?.focus } : {}),
         // Admin-set: the rules keep it unchanged, so carry it over as it is.
         ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }

@@ -75,6 +75,7 @@ export function StudioScreen() {
         label={mine ? 'Your studio' : `${possessive(u.displayName)} studio`}
         room={u.studio.room}
         look={u.sprite}
+        move={u.move}
         catchphrase={u.catchphrase}
         items={items.data ?? []}
       />
