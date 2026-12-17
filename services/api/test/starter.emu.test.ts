@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { SEED, STARTER, StarterRes, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
+import { AddFriendRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -135,5 +135,28 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     const rated = await a.client.rateDrill(note.id, 'easy')
     expect(await a.client.addToSmartDrills(note.id)).toEqual(rated)
     await expect(a.client.addToSmartDrills('it_nope')).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('POST /me/first-friend: Tom is written once, with his MySpace link, and is everyone\'s friend, once', async () => {
+    const a = await dancer(h)
+    const b = await dancer(h)
+    const first = async (token: string) => {
+      const res = await call(h, 'POST', '/me/first-friend', { token, body: {} })
+      expect(res.status).toBe(200)
+      return AddFriendRes.parse(await res.json())
+    }
+    const r1 = await first(a.idToken)
+    expect(r1).toMatchObject({ created: true, friend: { uid: TOM_UID, displayName: 'Tom', catchphrase: 'Thanks for the add!' } })
+    expect((await first(a.idToken)).created).toBe(false)
+    expect((await first(b.idToken)).created).toBe(true)
+    expect((await h.db.doc(`friendships/${friendshipId(a.uid, TOM_UID)}`).get()).exists).toBe(true)
+    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ url: 'https://myspace.com/', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
+    expect((await h.db.doc('handles/tom').get()).get('uid')).toBe(TOM_UID)
+    await expectError(await call(h, 'POST', '/me/first-friend', { token: a.idToken, body: { extra: 1 } }), 400, 'bad_request')
+
+    // The web client: Tom shows up among your friends.
+    const w = await webDancer('Tess')
+    expect((await w.client.addFirstFriend()).created).toBe(true)
+    expect((await w.client.friends()).map((f) => f.id)).toContain(TOM_UID)
   })
 })

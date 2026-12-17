@@ -206,6 +206,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     claimHandle(handle) {
       return api<{ handle: string }>('POST', '/handles/claim', { handle })
     },
+    addFirstFriend() {
+      return api<AddFriendRes>('POST', '/me/first-friend', {})
+    },
     addStarter(level) {
       return api<StarterRes>('POST', '/me/starter', level ? { level } : {})
     },

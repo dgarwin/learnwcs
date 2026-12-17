@@ -386,6 +386,8 @@ export const WorldEdgesRes = z.strictObject({
   edges: z.array(z.strictObject({ from: Id, to: Id })),
 })
 
+/** POST /me/first-friend: no fields; Tom is the same first friend for everyone. */
+export const FirstFriendReq = z.strictObject({})
 /** POST /me/starter: optionally the dancer's level, which picks the starter circuit. */
 export const StarterReq = z.strictObject({ level: DancerLevel.optional() })
 /**
@@ -417,6 +419,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
+  { method: 'POST', path: '/me/first-friend', auth: true, req: FirstFriendReq, res: AddFriendRes },
 ] as const
 
 // ---------- types, inferred from the schemas (same names) ----------

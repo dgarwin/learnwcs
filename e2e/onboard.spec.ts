@@ -462,7 +462,8 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       db.collection('friendships').where('a', '==', aUid).get().then(async (x) => [...x.docs, ...(await db.collection('friendships').where('b', '==', aUid).get()).docs]),
       db.collection('friendships').where('a', '==', B.uid).get().then(async (x) => [...x.docs, ...(await db.collection('friendships').where('b', '==', B.uid).get()).docs]),
     ])
-    expect(asA.map((d) => d.id)).toEqual([fs.id])
+    // A's other friend is Tom, everyone's first friend, made at onboarding.
+    expect(asA.map((d) => d.id).sort()).toEqual([fs.id, friendshipId(aUid, 'u_tom')].sort())
     expect(asB.map((d) => d.id)).toEqual([fs.id])
     await pageB.goto(`/s/${aUid}`)
     await expect(pageB.getByTestId('screen-studio')).toBeVisible()

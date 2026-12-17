@@ -133,6 +133,13 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
     }
   }
 
+  // Tom, everyone's first friend, so no one starts alone. A nicety: the dancer is saved either way.
+  try {
+    await client.addFirstFriend()
+  } catch {
+    // Offline or an older server: they can still add friends the usual ways.
+  }
+
   if (draft.from && draft.from !== handle) {
     try {
       const res: AddFriendRes = await client.addFriend({ handle: draft.from, via: draft.via ?? 'link' })

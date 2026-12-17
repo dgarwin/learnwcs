@@ -4,7 +4,7 @@
 // day, nearby stores a geohash only).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, levelCircuits, scoring, sm2, starterCircuitIds,
+  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, levelCircuits, scoring, sm2, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
@@ -168,6 +168,20 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async friends() {
       return wait(friendIds(uid).filter((f) => db.users[f]).map((f) => withId(f, db.users[f])))
+    },
+    // As the api: Tom (and his MySpace link) written when missing, then the friendship, once.
+    async addFirstFriend() {
+      requireMe()
+      db.users[TOM_UID] ??= tomUser()
+      db.handles[TOM_HANDLE] ??= { uid: TOM_UID }
+      db.items[TOM_ITEM] ??= tomItem()
+      const id = friendshipId(uid, TOM_UID)
+      const created = !(id in db.friendships)
+      if (created) {
+        const [a, b] = uid < TOM_UID ? [uid, TOM_UID] : [TOM_UID, uid]
+        db.friendships[id] = { a, b, via: 'link', createdAt: iso() }
+      }
+      return wait({ friendshipId: id, friend: publicProfile(TOM_UID, db.users[TOM_UID]), created })
     },
     async addFriend(req: AddFriendReq) {
       AddFriendReqSchema.parse(req)

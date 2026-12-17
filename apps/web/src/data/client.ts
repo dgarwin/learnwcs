@@ -134,6 +134,8 @@ export interface DataClient {
    */
   /** The starter drills and circuits: the Learn WCS four, or a competitor's level circuit. */
   addStarter(level?: DancerLevel): Promise<StarterRes>
+  /** Tom, everyone's first friend: written if missing, then the friendship, once. */
+  addFirstFriend(): Promise<AddFriendRes>
   profile(handle: string): Promise<PublicProfile | null>
   user(uid: string): Promise<WithId<UserDoc> | null>
   friends(): Promise<WithId<UserDoc>[]>
