@@ -5,6 +5,7 @@ import { Icon } from '../../pixel/icons.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { humanDuration, itemHref, itemMeta } from '../content/format.ts'
 import { byNewest, studioFill } from './slots.ts'
+import { SHARE_POSE } from '../../pixel/sharePose.ts'
 import './studio.css'
 
 export interface StudioRoomProps {
@@ -18,6 +19,8 @@ export interface StudioRoomProps {
   items: readonly WithId<ItemDoc>[]
   /** Makes the whole room one link (Home: tap your studio to open it). */
   href?: string
+  /** Hold the share pose (dancing, facing front) instead of playing the move: the same dancer the shared picture shows. */
+  still?: boolean
 }
 
 /**
@@ -25,7 +28,7 @@ export interface StudioRoomProps {
  * speech bubble, and a tappable TV, record player, notebook and mat for the
  * newest item of each kind they chose to show. Tapping one opens it (/c/:id).
  */
-export function StudioRoom({ label, room, look, move, catchphrase, items, href }: StudioRoomProps) {
+export function StudioRoom({ label, room, look, move, catchphrase, items, href, still }: StudioRoomProps) {
   const navigate = useNavigate()
   const fill = studioFill(items)
   return (
@@ -33,6 +36,7 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, href }
       <Studio
         room={room}
         look={look}
+        owner={still && look ? SHARE_POSE(look) : undefined}
         move={move}
         items={fill.items}
         aria-label={label}

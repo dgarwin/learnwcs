@@ -21,9 +21,15 @@ describe('Studio', () => {
   })
 
   it('renders a button per filled slot only, named by type and title', () => {
-    render(<Studio room="den" items={{ video: ITEMS.video, note: ITEMS.note, song: null }} />)
+    render(<Studio room="den" items={{ video: ITEMS.video, note: ITEMS.note, song: null }} onItemTap={() => {}} />)
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
     expect(names).toEqual(['Video: Sugar push basics', 'Note: Anchor'])
+  })
+
+  it('draws the items but no buttons when nothing opens them (a share preview)', () => {
+    const { container } = render(<Studio room="den" items={{ video: ITEMS.video, note: ITEMS.note }} />)
+    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(container.querySelectorAll('g[data-slot]')).toHaveLength(2)
   })
 
   it('Tab reaches each hotspot and Enter calls onItemTap', async () => {

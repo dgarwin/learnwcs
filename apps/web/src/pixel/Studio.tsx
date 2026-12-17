@@ -94,7 +94,7 @@ export function Studio({ room = 'den', colors, items = {}, onItemTap, look, owne
           </g>
         )}
       </svg>
-      {filled.map((slot) => {
+      {onItemTap && filled.map((slot) => {
         const [x, y, w, h] = SLOT_BOUNDS[slot]
         const item = items[slot] as { title: string }
         return (
@@ -104,7 +104,7 @@ export function Studio({ room = 'den', colors, items = {}, onItemTap, look, owne
             className="pixel-hotspot"
             aria-label={`${SLOT_LABEL[slot]}: ${item.title}`}
             data-slot={slot}
-            onClick={() => onItemTap?.(slot)}
+            onClick={() => onItemTap(slot)}
             style={{ left: pct(x + w / 2, STUDIO_W), top: pct(y + h / 2, STUDIO_H), width: `max(${pct(w, STUDIO_W)}, 44px)`, height: `max(${pct(h, STUDIO_H)}, 44px)` }}
           />
         )
