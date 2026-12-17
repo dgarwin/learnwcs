@@ -6,6 +6,8 @@ import { getAuth } from 'firebase-admin/auth'
 import { SEED, friendshipId } from '@8bit/shared'
 import type { ItemDoc } from '@8bit/shared'
 import type { AdminReportsRes } from '../src/routes/admin.ts'
+import { resetAdminListCache } from '../src/routes/admin.ts'
+import { AdminEvent, AdminEventsRes, AdminPeopleRes } from '@8bit/shared'
 import type { BlocksRes } from '../src/routes/blocks.ts'
 import { call, dancer, expectError, harness, hasEmulator, rand, type Harness } from './emu.ts'
 
@@ -114,6 +116,47 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       expect((await h.db.doc(`users/${author.uid}`).get()).exists).toBe(true)
       const after = (await (await call(h, 'GET', '/admin/reports', { token: modToken })).json()) as AdminReportsRes
       expect(after.reports.some((r) => r.id === onItem.id || r.id === onUser.id)).toBe(false)
+    })
+  })
+
+  describe('admin portal', () => {
+    it('dances and coaches: admins by claim, or listed by verified email in config/admins', async () => {
+      const mod = await dancer(h)
+      const other = await dancer(h)
+      const listed = await dancer(h)
+      await getAuth(h.admin).setCustomUserClaims(mod.uid, { admin: true })
+      const modToken = await signIn(mod.email, mod.password)
+      await expectError(await call(h, 'GET', '/admin/events', { token: other.idToken }), 403, 'forbidden')
+
+      // Dances: add one, the code is unique, then change it.
+      const base = { name: 'Blues Night', schedule: 'FREQ=WEEKLY;BYDAY=MO', startTime: '20:00', endTime: '23:00', tz: 'America/New_York', venue: 'Hall', lat: 38.9, lng: -77, scene: 'dc', code: `B${rand(6).toUpperCase()}` }
+      const made = AdminEvent.parse(await (await call(h, 'POST', '/admin/events', { token: modToken, body: base })).json())
+      expect((await h.db.doc(`events/${made.id}`).get()).get('geo.geohash')).toHaveLength(6)
+      await h.db.doc('events/ev_taken').set({ ...SEED.events.ev_bop, code: 'TAKEN1' })
+      await expectError(await call(h, 'POST', '/admin/events', { token: modToken, body: { ...base, code: 'TAKEN1' } }), 409, 'conflict')
+      expect((await call(h, 'POST', '/admin/events', { token: modToken, body: { ...base, id: made.id, name: 'Blues Monday' } })).status).toBe(200)
+      expect((await h.db.doc(`events/${made.id}`).get()).get('name')).toBe('Blues Monday')
+      const list = AdminEventsRes.parse(await (await call(h, 'GET', '/admin/events', { token: modToken })).json())
+      expect(list.events.some((e) => e.id === made.id)).toBe(true)
+      await expectError(await call(h, 'POST', '/admin/events', { token: modToken, body: { ...base, lat: 100 } }), 400, 'bad_request')
+
+      // People: find by handle prefix, make a coach and back.
+      const found = AdminPeopleRes.parse(await (await call(h, 'GET', `/admin/people?q=${other.handle.slice(0, 6)}`, { token: modToken })).json())
+      expect(found.people.some((p) => p.uid === other.uid)).toBe(true)
+      expect((await call(h, 'POST', `/admin/people/${other.uid}`, { token: modToken, body: { coach: true } })).status).toBe(200)
+      expect((await h.db.doc(`users/${other.uid}`).get()).get('coach')).toBe(true)
+      await call(h, 'POST', `/admin/people/${other.uid}`, { token: modToken, body: { coach: false } })
+      expect((await h.db.doc(`users/${other.uid}`).get()).get('coach')).toBeUndefined()
+      await expectError(await call(h, 'POST', '/admin/people/u_nobody_here', { token: modToken, body: { coach: true } }), 404, 'not_found')
+
+      // config/admins: a verified email on the list gets in without the claim.
+      await getAuth(h.admin).updateUser(listed.uid, { emailVerified: true })
+      await h.db.doc('config/admins').set({ emails: [listed.email.toUpperCase()] })
+      resetAdminListCache()
+      const listedToken = await signIn(listed.email, listed.password)
+      expect((await call(h, 'GET', '/admin/events', { token: listedToken })).status).toBe(200)
+      await h.db.doc('config/admins').delete()
+      resetAdminListCache()
     })
   })
 

@@ -17,7 +17,7 @@ export function AdminReports() {
   const reports = list.data ?? []
 
   return (
-    <Screen name="admin-reports" title="Reports" back="/settings">
+    <Screen name="admin-reports" title="Reports" back="/admin">
       {forbidden ? (
         <div className="card stack" data-testid="admin-only">
           <p>This page is for the moderators.</p>

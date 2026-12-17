@@ -4,7 +4,7 @@
 // day, nearby stores a geohash only).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, sm2, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, sm2, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
@@ -590,6 +590,39 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async unblock(other) {
       requireMe()
       delete (db.blocks as Record<string, unknown>)[`${uid}/${other}`]
+      return wait(undefined)
+    },
+    async adminEvents() {
+      requireAdmin()
+      return wait(Object.entries(db.events).map(([id, e]) => ({ id, ...structuredClone(e) })).sort((a, b) => a.name.localeCompare(b.name)))
+    },
+    async saveEvent(req) {
+      requireAdmin()
+      const { id, lat, lng, ...rest } = AdminEventReqSchema.parse(req)
+      if (Object.entries(db.events).some(([k, e]) => e.code === rest.code && k !== id)) throw new DataError('conflict', 'another dance already has that poster code')
+      if (id && !db.events[id]) throw new DataError('not_found', 'no dance with that id')
+      const key = id ?? newId('ev')
+      const prev = db.events[key]
+      const doc: EventDoc = { ...rest, geo: { lat, lng, geohash: geohash.encode(lat, lng, 6) }, ...(prev?.sprite ? { sprite: prev.sprite } : {}) }
+      db.events[key] = doc
+      return wait({ id: key, ...structuredClone(doc) })
+    },
+    async adminPeople(q) {
+      requireAdmin()
+      const query = q.trim().toLowerCase().replace(/^@/, '')
+      const people = Object.entries(db.users)
+        .filter(([, u]) => !query || u.handle.startsWith(query))
+        .sort(([, a], [, b]) => (query ? a.handle.localeCompare(b.handle) : b.createdAt.localeCompare(a.createdAt)))
+        .slice(0, 20)
+        .map(([uid, u]) => ({ uid, handle: u.handle, displayName: u.displayName, homeScene: u.homeScene, coach: u.coach === true }))
+      return wait(people)
+    },
+    async setCoach(id, coach) {
+      requireAdmin()
+      const u = db.users[id]
+      if (!u) throw new DataError('not_found', 'no dancer with that id')
+      if (coach) u.coach = true
+      else delete u.coach
       return wait(undefined)
     },
     async adminReports() {

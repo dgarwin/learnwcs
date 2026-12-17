@@ -1,4 +1,5 @@
 export * from './schemas.ts'
+export * from './admin.ts'
 export type { ApiErrorCode, WithId } from "./types.ts"
 export * as sm2 from './sm2.ts'
 export * as scoring from './scoring.ts'

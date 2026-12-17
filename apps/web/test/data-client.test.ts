@@ -189,6 +189,26 @@ describe('fake DataClient against the schemas', async () => {
     expect(await mod.item('it_maya_note')).toBeNull()
     expect(await mod.adminReports()).toEqual([])
 
+    // The admin portal: dances and coaches.
+    await expect(c.adminEvents()).rejects.toMatchObject({ code: 'forbidden' })
+    const events = await mod.adminEvents()
+    for (const e of events) ok(S.AdminEvent, e)
+    const bop = events.find((e) => e.id === 'ev_bop')!
+    const base = { name: 'Blues Night', schedule: 'FREQ=WEEKLY;BYDAY=MO', startTime: '20:00', endTime: '23:00', tz: 'America/New_York', venue: 'Hall', lat: 38.9, lng: -77, scene: 'dc', code: 'BLUESMON' }
+    const made = await mod.saveEvent(base)
+    expect(made).toMatchObject({ name: 'Blues Night', geo: { lat: 38.9, lng: -77 } })
+    expect(made.geo.geohash).toHaveLength(6)
+    await expect(mod.saveEvent({ ...base, code: bop.code })).rejects.toMatchObject({ code: 'conflict' })
+    expect((await mod.saveEvent({ ...base, id: made.id, name: 'Blues Monday' })).name).toBe('Blues Monday')
+    expect((await mod.adminEvents()).map((e) => e.name)).toContain('Blues Monday')
+    const [maya] = await mod.adminPeople('may')
+    ok(S.AdminPerson, maya)
+    expect(maya).toMatchObject({ handle: 'maya', coach: false })
+    await mod.setCoach(maya.uid, true)
+    expect((await mod.adminPeople('maya'))[0].coach).toBe(true)
+    await mod.setCoach(maya.uid, false)
+    expect((await mod.adminPeople('maya'))[0].coach).toBe(false)
+
     const out = track(createFakeClient())
     await out.signOut()
     expect(await out.me()).toBeNull()

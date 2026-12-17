@@ -24,7 +24,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/settings\/reminders$/,
   /^\/settings(\/(blocked|delete))?$/, // WS-LAUNCH
   /^\/(privacy|terms)$/, // WS-LAUNCH
-  /^\/admin\/reports$/, // WS-LAUNCH
+  /^\/admin(\/reports|\/events|\/people)?$/, // WS-LAUNCH, admin portal
   /^\/dev\/pixel$/,
 ]
 

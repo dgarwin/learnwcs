@@ -49,6 +49,9 @@ export const ROUTES: RouteCase[] = [
   { path: '/privacy', testid: 'screen-privacy', tabbar: false },
   { path: '/terms', testid: 'screen-terms', tabbar: false },
   { path: '/admin/reports', testid: 'screen-admin-reports', tabbar: false },
+  { path: '/admin', testid: 'screen-admin', tabbar: false },
+  { path: '/admin/events', testid: 'screen-admin-events', tabbar: false },
+  { path: '/admin/people', testid: 'screen-admin-people', tabbar: false },
   // ---- end WS-LAUNCH ----
 ]
 
