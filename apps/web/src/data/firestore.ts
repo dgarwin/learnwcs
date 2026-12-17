@@ -12,7 +12,7 @@ import {
 import type { Auth, User } from 'firebase/auth'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, sm2 } from '@8bit/shared'
 import type {
-  AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
+  AddFriendReq, AddFriendRes, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
   PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
   WorldEdgesRes,
@@ -205,6 +205,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     claimHandle(handle) {
       return api<{ handle: string }>('POST', '/handles/claim', { handle })
+    },
+    findLocalDance(at) {
+      return api<LocalRes>('POST', '/me/local', at)
     },
     addFirstFriend() {
       return api<AddFriendRes>('POST', '/me/first-friend', {})

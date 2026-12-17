@@ -335,3 +335,13 @@
   font-size: 13px;
   color: var(--muted);
 }
+.map-local {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.map-local-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}

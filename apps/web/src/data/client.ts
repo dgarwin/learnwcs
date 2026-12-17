@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { DancerLevel } from '@8bit/shared'
+import type { LocalRes, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile, Rating,
@@ -136,6 +136,8 @@ export interface DataClient {
   addStarter(level?: DancerLevel): Promise<StarterRes>
   /** Tom, everyone's first friend: written if missing, then the friendship, once. */
   addFirstFriend(): Promise<AddFriendRes>
+  /** Your local dance from where the phone is, once: the nearest event goes in your places and sets your home scene. The position is not kept. */
+  findLocalDance(at: { lat: number; lng: number }): Promise<LocalRes>
   profile(handle: string): Promise<PublicProfile | null>
   user(uid: string): Promise<WithId<UserDoc> | null>
   friends(): Promise<WithId<UserDoc>[]>

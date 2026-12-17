@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -158,5 +158,27 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     const w = await webDancer('Tess')
     expect((await w.client.addFirstFriend()).created).toBe(true)
     expect((await w.client.friends()).map((f) => f.id)).toContain(TOM_UID)
+  })
+
+  it('POST /me/local: the nearest dance within reach joins your places and sets your home scene; the position is not kept', async () => {
+    const id = `ev_local_${rand()}`
+    const ev = { ...SEED.events.ev_bop, name: 'Far North Social', scene: 'anchorage', code: `L${rand(6).toUpperCase()}`, geo: { lat: 61.2181, lng: -149.9003, geohash: 'bcs1' } }
+    await h.db.doc(`events/${id}`).set(ev)
+    const d = await dancer(h)
+    const local = async (body: unknown) => call(h, 'POST', '/me/local', { token: d.idToken, body })
+
+    const none = LocalRes.parse(await (await local({ lat: -60, lng: 0 })).json())
+    expect(none).toEqual({ found: null, scene: null })
+    const res = await local({ lat: 61.2, lng: -149.9 })
+    expect(res.status).toBe(200)
+    const near = LocalRes.parse(await res.json())
+    expect(near).toMatchObject({ scene: 'anchorage', found: { eventId: id, created: true } })
+    expect((await h.db.doc(`users/${d.uid}`).get()).get('homeScene')).toBe('anchorage')
+    expect((await h.db.doc(`users/${d.uid}/places/${id}`).get()).data()).toMatchObject({ via: 'nearby' })
+    expect(LocalRes.parse(await (await local({ lat: 61.2, lng: -149.9 })).json()).found!.created).toBe(false)
+    // Nothing with the coordinates was written under the dancer.
+    const docs = [await h.db.doc(`users/${d.uid}`).get(), ...(await h.db.collection(`users/${d.uid}/places`).get()).docs]
+    expect(JSON.stringify(docs.map((x) => x.data()))).not.toMatch(/61\.2|149\.9/)
+    await expectError(await local({ lat: 91, lng: 0 }), 400, 'bad_request')
   })
 })

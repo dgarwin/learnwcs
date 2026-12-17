@@ -9,7 +9,7 @@ import { handleFromCode } from '../src/routes/friends.ts'
 import { memoryUnfurlCache } from '../src/unfurl/index.ts'
 import { jsonRes, mockFetch, mockLookup } from './unfurl/helpers.ts'
 
-const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/me/first-friend'])
+const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/me/first-friend', '/me/local'])
 const fakeAuth: TokenVerifier = {
   async verifyIdToken(token) {
     if (token.startsWith('good-')) return { uid: token.slice(5) }
