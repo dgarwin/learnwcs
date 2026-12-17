@@ -2,7 +2,7 @@ import { ItemType } from '@8bit/shared'
 import type { UnfurlResult } from '@8bit/shared'
 import { useId, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useItem, useMe, useSaveItem, useUnfurl } from '../../data/hooks.ts'
+import { useItem, useMe, useSaveItem, useSaveToLibrary, useUnfurl } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { humanDuration, itemHref, TYPE_LABEL } from '../content/format.ts'
@@ -31,15 +31,20 @@ export function AddContent() {
     }
     return <AddContentFormView key={it.id} initial={formFromItem(it)} itemId={it.id} />
   }
+  // From À la carte: a drill or video for your own training. Training and your studio are separate, so it stays out of the studio.
+  if (params.get('for') === 'train') return <AddContentFormView initial={{ ...emptyForm(), type: 'drill', inStudio: false }} forTrain />
   return <AddContentFormView initial={emptyForm()} />
 }
+
+/** What you can add for training: the kinds À la carte lists. */
+const TRAIN_TYPES = ['drill', 'video'] as const
 
 /** Where Back goes when adding: `?back=` (an in-app path, e.g. your studio), else the library. */
 function backOf(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/library'
 }
 
-function AddContentFormView({ initial, itemId }: { initial: AddContentForm; itemId?: string }) {
+function AddContentFormView({ initial, itemId, forTrain = false }: { initial: AddContentForm; itemId?: string; forTrain?: boolean }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [form, setForm] = useState<AddContentForm>(initial)
@@ -51,6 +56,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
   const lastUnfurled = useRef<string | null>(initial.link ? normalizeLink(initial.link) : null)
   const unfurl = useUnfurl()
   const save = useSaveItem()
+  const toLibrary = useSaveToLibrary()
   const ids = { link: useId(), title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId
 
@@ -108,6 +114,10 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
     setErrors({})
     try {
       const saved = await save.mutateAsync({ input: v.input, itemId })
+      if (forTrain) {
+        await toLibrary.mutateAsync({ kind: 'item', id: saved.id, tags: saved.tags })
+        return void navigate('/library?for=train', { replace: true })
+      }
       void navigate(itemHref(saved.id), { replace: true })
     } catch {
       setErrors({ title: 'That didn’t save. Please try again.' })
@@ -119,7 +129,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
   const previewDur = humanDuration(preview?.durationSec ?? null)
 
   return (
-    <Screen name="library-add" title={editing ? 'Edit what you shared' : 'Add to your studio'} back={editing ? itemHref(itemId!) : backOf(params.get('back'))}>
+    <Screen name="library-add" title={editing ? 'Edit what you shared' : forTrain ? 'Add to training' : 'Add to your studio'} back={editing ? itemHref(itemId!) : forTrain ? '/library?for=train' : backOf(params.get('back'))}>
       <form
         className="stack"
         style={{ gap: 14 }}
@@ -130,7 +140,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
         }}
       >
         <div className="type-grid" role="radiogroup" aria-label="What is it?">
-          {ItemType.options.map((t) => (
+          {(forTrain ? TRAIN_TYPES : ItemType.options).map((t) => (
             <button
               key={t}
               type="button"
@@ -275,6 +285,7 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
           </span>
         </div>
 
+        {!forTrain && (<>
         <div className="add-switch-row">
           <span className="stack" style={{ gap: 0 }} id={`${ids.vis}-studio`}>
             <b style={{ fontSize: 15 }}>Show it in my studio</b>
@@ -307,8 +318,9 @@ function AddContentFormView({ initial, itemId }: { initial: AddContentForm; item
             ))}
           </div>
         </fieldset>
+        </>)}
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending}>
           {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add it'}
         </button>
       </form>

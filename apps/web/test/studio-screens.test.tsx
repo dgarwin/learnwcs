@@ -153,6 +153,25 @@ describe('add content (S20)', () => {
     })
   })
 
+  it('from À la carte, + Add saves a drill to your training, not your studio', async () => {
+    const user = userEvent.setup()
+    const { client, router } = renderApp('/library?for=train')
+    await user.click(await screen.findByRole('link', { name: '+ Add' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?for=train'))
+    expect(await screen.findByRole('heading', { name: 'Add to training' })).toBeTruthy()
+    expect(screen.getAllByRole('radio', { name: /Drill|Video/ })).toHaveLength(2)
+    expect(screen.queryByRole('radio', { name: 'Note' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: /studio/i })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
+    await user.type(screen.getByLabelText('Title'), 'Kitchen anchors')
+    await user.type(screen.getByLabelText(/^Length in seconds/), '90')
+    await user.click(screen.getByRole('button', { name: 'Add it' }))
+    await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library?for=train'))
+    const entry = (await client.library()).find((e) => e.item?.title === 'Kitchen anchors')
+    expect(entry?.item).toMatchObject({ type: 'drill', inStudio: false })
+    expect(await screen.findByText('Kitchen anchors')).toBeTruthy()
+  })
+
   it('shows errors instead of saving an incomplete form, and a gentle note for a bad link', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/library/add')
