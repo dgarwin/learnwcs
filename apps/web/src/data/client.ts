@@ -10,6 +10,12 @@ import type {
   ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
 } from '@8bit/shared'
 
+export interface Account {
+  email: string | null
+  /** google: the email comes from your Google account. email: you sign in with a link to it. guest: no email yet. */
+  via: 'google' | 'email' | 'guest'
+}
+
 export class DataError extends Error {
   readonly code: ApiErrorCode
   constructor(code: ApiErrorCode, message: string) {
@@ -214,6 +220,13 @@ export interface DataClient {
   /** Admin portal: dancers whose handle starts with `q` (the newest without one). */
   adminPeople(q: string): Promise<AdminPerson[]>
   setCoach(uid: string, coach: boolean): Promise<void>
+  /** The email you sign in with (null for a guest), and how you sign in. */
+  account(): Promise<Account>
+  /**
+   * Starts changing your sign-in email: a link goes to the new address, and the
+   * change happens when you tap it. Fails with forbidden when it has been a while since you signed in.
+   */
+  changeEmail(email: string): Promise<void>
   /** Logs out of this device. Nothing is deleted; logging back in brings it all back. */
   signOut(): Promise<void>
   /** Deletes my account and everything in it, then signs out. */

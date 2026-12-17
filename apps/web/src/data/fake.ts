@@ -39,6 +39,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const now = opts.now ?? (() => new Date(SEED.now))
   const uid = SEED.me
   fakeSession.signedOut = false
+  fakeSession.email = 'you@example.com'
   if (opts.newUser) {
     const h = db.users[uid].handle
     delete (db.users as Record<string, UserDoc>)[uid]
@@ -660,6 +661,15 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         else throw new DataError('bad_request', 'hide works on items and circuits')
       }
       delete (db.reports as Record<string, unknown>)[reportId]
+      return wait(undefined)
+    },
+    async account() {
+      return wait({ email: fakeSession.email, via: fakeSession.email ? 'email' : 'guest' } as const)
+    },
+    async changeEmail(email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new DataError('bad_request', 'That doesn’t look like an email address.')
+      // The fake has no inbox: the link is "tapped" at once.
+      fakeSession.email = email
       return wait(undefined)
     },
     async signOut() {

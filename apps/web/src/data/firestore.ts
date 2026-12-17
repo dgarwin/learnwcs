@@ -562,6 +562,26 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     async resolveReport(reportId, action: ReportAction) {
       await api('POST', `/admin/reports/${encodeURIComponent(reportId)}`, { action })
     },
+    async account() {
+      const u = await currentUser()
+      if (!u || u.isAnonymous) return { email: null, via: 'guest' as const }
+      const google = u.providerData.some((p) => p.providerId === 'google.com')
+      return { email: u.email, via: google ? 'google' as const : 'email' as const }
+    },
+    async changeEmail(email) {
+      const u = await currentUser()
+      if (!u || u.isAnonymous) throw new DataError('unauthenticated', 'Save your dancer first.')
+      const { verifyBeforeUpdateEmail } = await import('firebase/auth')
+      try {
+        await verifyBeforeUpdateEmail(u, email, { url: `${(globalThis as unknown as { location: { origin: string } }).location.origin}/settings/email` })
+      } catch (e) {
+        const code = (e as { code?: string }).code ?? ''
+        if (code === 'auth/requires-recent-login') throw new DataError('forbidden', 'For safety, log out and back in, then change it.')
+        if (code === 'auth/invalid-email') throw new DataError('bad_request', 'That doesn’t look like an email address.')
+        if (code === 'auth/email-already-in-use') throw new DataError('conflict', 'Another account already uses that email.')
+        throw new DataError('internal', 'We couldn’t send the link just now. Try again in a moment.')
+      }
+    },
     async signOut() {
       await (opts.signOut ?? (async () => {
         const { signOut } = await import('firebase/auth')

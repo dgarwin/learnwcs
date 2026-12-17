@@ -68,6 +68,7 @@ export const routes: RouteObject[] = [
           { path: 'settings/reminders', element: <Reminders /> },
           // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
+          { path: 'settings/email', lazy: () => import('../features/settings/ChangeEmail.tsx').then((m) => ({ Component: m.ChangeEmail })) },
           { path: 'settings/delete', lazy: () => import('../features/settings/DeleteAccount.tsx').then((m) => ({ Component: m.DeleteAccount })) },
           { path: 'privacy', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Privacy })) },
           { path: 'terms', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Terms })) },

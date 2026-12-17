@@ -168,9 +168,8 @@ test.describe('onboarding on the fake client', () => {
     await expectAtMostSixChoices(page)
     await page.getByRole('link', { name: 'Skip tour' }).click()
 
-    // 6. Straight to your world (Share, top right, shows your dance card).
-    await expect(page.getByTestId('screen-map')).toBeVisible()
-    await expect(page.getByTestId('map-share')).toBeVisible()
+    // 6. Straight to where the app opens for you: Train, since they came to dance.
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     expect(errors).toEqual([])
   })
 

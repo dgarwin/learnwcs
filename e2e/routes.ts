@@ -46,6 +46,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/settings', testid: 'screen-settings', tabbar: true },
   { path: '/settings/blocked', testid: 'screen-blocked', tabbar: false },
   { path: '/settings/delete', testid: 'screen-delete-account', tabbar: false },
+  { path: '/settings/email', testid: 'screen-settings-email', tabbar: false },
   { path: '/privacy', testid: 'screen-privacy', tabbar: false },
   { path: '/terms', testid: 'screen-terms', tabbar: false },
   { path: '/admin/reports', testid: 'screen-admin-reports', tabbar: false },

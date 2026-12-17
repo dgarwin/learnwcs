@@ -1,7 +1,6 @@
 import { ShareAction } from '../../ui/ShareAction.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import type { WorldNode } from '../../data/client.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { MapRenderer, type MapCameraTarget, type MapHandle, type MapWalker } from '../../pixel/MapRenderer.tsx'
 import { routePoints, shortestPath } from './layout.ts'
@@ -12,15 +11,6 @@ import { describeNode, nodeHref } from './nodeHref.ts'
 import { mapLink, useMapWorld } from './useMapWorld.ts'
 import './map.css'
 
-const FILTERS = [
-  { id: 'all', label: 'All', test: () => true },
-  { id: 'friends', label: 'Friends', test: (n: WorldNode) => n.kind === 'friend' },
-  { id: 'coaches', label: 'Coaches', test: (n: WorldNode) => n.kind === 'coach' },
-  { id: 'places', label: 'Places', test: (n: WorldNode) => n.kind === 'event' || n.kind === 'metro' },
-  { id: 'new', label: 'New', test: (n: WorldNode) => n.isNew },
-] as const
-type FilterId = (typeof FILTERS)[number]['id']
-
 /** S10. The world map: your home in the middle, friends, coaches and events around it, roads between. */
 export function MapScreen() {
   const { world, layout, isPending, error, keep } = useMapWorld()
@@ -28,7 +18,6 @@ export function MapScreen() {
   const focus = params.get('focus')
   const navigate = useNavigate()
   const map = useRef<MapHandle>(null)
-  const [filter, setFilter] = useState<FilterId>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [camera, setCamera] = useState<MapCameraTarget | null>(null)
   const [walking, setWalking] = useState(false)
@@ -51,10 +40,6 @@ export function MapScreen() {
   }
 
   const byId = useMemo(() => new Map((world?.nodes ?? []).map((n) => [n.id, n])), [world])
-  const dimmed = useMemo(() => {
-    const test = FILTERS.find((f) => f.id === filter)!.test
-    return new Set((world?.nodes ?? []).filter((n) => n.kind !== 'me' && !test(n)).map((n) => n.id))
-  }, [world, filter])
   const walkers = useMemo<MapWalker[]>(
     () => (world?.nodes ?? []).filter((n) => n.kind === 'friend' || n.kind === 'coach').slice(0, 30).map((n) => ({ id: n.id, look: n.sprite })),
     [world],
@@ -89,7 +74,6 @@ export function MapScreen() {
           selected={selected}
           onSelect={setSelected}
           camera={camera}
-          dimmed={dimmed}
           describe={describeNode}
           rememberAs="world"
         />
@@ -101,15 +85,8 @@ export function MapScreen() {
         </div>
         <Link to={mapLink('/map/search', keep)} className="map-search-link">
           <SearchIcon />
-          Search
+          Search people and places
         </Link>
-        <div className="map-chips" role="group" aria-label="Show on the map">
-          {FILTERS.map((f) => (
-            <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-              {f.label}
-            </button>
-          ))}
-        </div>
         <Status loading={isPending} error={error} />
       </div>
       <div className="map-zoom">

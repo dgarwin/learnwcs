@@ -118,6 +118,10 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(getDoc(doc(as('u_omar'), 'users/u_me')))
       await assertFails(getDoc(doc(anon(), 'users/u_me')))
     })
+    it('lets anyone signed in read a coach, so starter drills show who made them', async () => {
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'users/u_wren')))
+      await assertFails(getDoc(doc(anon(), 'users/u_wren')))
+    })
   })
 
   // ---- WS-MAP: coach is admin-set only ----

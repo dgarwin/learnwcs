@@ -210,6 +210,12 @@ describe('fake DataClient against the schemas', async () => {
     await mod.setCoach(maya.uid, false)
     expect((await mod.adminPeople('maya'))[0].coach).toBe(false)
 
+    const acct = track(createFakeClient())
+    expect(await acct.account()).toEqual({ email: 'you@example.com', via: 'email' })
+    await expect(acct.changeEmail('nope')).rejects.toThrow()
+    await acct.changeEmail('new@example.com')
+    expect((await acct.account()).email).toBe('new@example.com')
+
     const out = track(createFakeClient())
     await out.signOut()
     expect(await out.me()).toBeNull()

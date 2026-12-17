@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useItems, useProfile } from '../../data/hooks.ts'
-import { Icon } from '../../pixel/icons.tsx'
+import { useItems, useMe, useProfile } from '../../data/hooks.ts'
 import type { StudioSlot } from '../../pixel/studio.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { itemHref, possessive } from '../content/format.ts'
@@ -11,19 +10,13 @@ import { tourTarget } from './helpers.ts'
 import { journey, journeyOnce } from './journey.ts'
 import { STARTER_HANDLE } from './steps.ts'
 
-const TOUR: Record<StudioSlot, { thing: string; open: string; tell: (name: string) => string }> = {
-  video: { thing: 'TV', open: 'Open the TV', tell: (n) => `Tap the TV to watch the video ${n} picked for you.` },
-  song: { thing: 'record player', open: 'Play the record', tell: (n) => `Tap the record player to hear a song ${n} loves.` },
-  note: { thing: 'notebook', open: 'Open the notebook', tell: (n) => `Tap the notebook to read ${possessive(n)} note.` },
-  drill: { thing: 'mat', open: 'Try the drill', tell: (n) => `Tap the mat to try ${possessive(n)} drill. Only if you feel like it.` },
+// One thing to do on the first visit: open what they left out for you.
+const TOUR: Record<StudioSlot, { open: string; tell: (name: string) => string }> = {
+  video: { open: 'Open the TV', tell: (n) => `${n} left a video on the TV for you.` },
+  song: { open: 'Play the record', tell: (n) => `${n} left a song on the record player for you.` },
+  note: { open: 'Open the notebook', tell: (n) => `${n} left a note in the notebook for you.` },
+  drill: { open: 'Try the drill', tell: (n) => `${n} left a one-minute drill on the mat for you.` },
 }
-
-const LEGEND: { icon: 'video' | 'song' | 'note' | 'drill'; thing: string; holds: string }[] = [
-  { icon: 'video', thing: 'TV', holds: 'videos' },
-  { icon: 'song', thing: 'Record player', holds: 'songs, playlists' },
-  { icon: 'note', thing: 'Notebook', holds: 'notes' },
-  { icon: 'drill', thing: 'Mat', holds: 'drills' },
-]
 
 /** S6. A short tour of the studio of whoever brought you in, ending on their video. */
 export function FirstVisit() {
@@ -36,6 +29,9 @@ export function FirstVisit() {
   const items = useItems({ kind: 'user', id: p?.uid ?? '' })
   const target = tourTarget(items.data ?? [])
   const isFriend = handle === d.from
+  // Where the app opens for you: Train if you came to dance, else the map.
+  const me = useMe()
+  const home = me.data?.focus === 'train' ? '/train' : '/map'
 
   useEffect(() => {
     if (p) journeyOnce('first_visit', { owner: p.handle, friend: isFriend })
@@ -69,40 +65,27 @@ export function FirstVisit() {
         </div>
       )}
       <section className="onb-tour" aria-labelledby="tour-title">
-        <div className="onb-group-row">
-          <span className="onb-kicker">STUDIO TOUR</span>
-        </div>
-        <div className="stack" style={{ gap: 6 }}>
-          <h1 id="tour-title">Everything in a studio is something its owner shared</h1>
-          <p>{step && target ? step.tell(name) : `${name} hasn’t put anything out yet. Here’s where things go:`}</p>
-        </div>
-        <ul className="onb-legend">
-          {LEGEND.map((l) => (
-            <li key={l.thing}>
-              <Icon name={l.icon} size={24} />
-              <span><b>{l.thing}</b><br />{l.holds}</span>
-            </li>
-          ))}
-        </ul>
+        <h1 id="tour-title">{step ? step.tell(name) : `${name} hasn’t put anything out yet.`}</h1>
       </section>
       <div className="onb-spacer" />
       <div className="onb-visit-actions">
         {target && step ? (
           <>
-            <Link to="/map" className="btn" onClick={() => journey('tour_skipped', { owner: handle })}>Skip tour</Link>
+            <Link to={home} className="btn" onClick={() => journey('tour_skipped', { owner: handle })}>Skip tour</Link>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => {
                 journeyOnce('first_content', { owner: handle, slot: target.slot })
-                void navigate(itemHref(target.id))
+                // After it, "Done" carries on to your world.
+                void navigate(`${itemHref(target.id)}?next=${home}`)
               }}
             >
               {step.open}
             </button>
           </>
         ) : (
-          <Link to="/map" className="btn btn-primary btn-block">Go to my world</Link>
+          <Link to={home} className="btn btn-primary btn-block">Go to my world</Link>
         )}
       </div>
     </main>
