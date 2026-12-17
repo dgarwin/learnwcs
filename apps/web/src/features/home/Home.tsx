@@ -18,7 +18,7 @@ export function Home() {
 const POINTS: [string, string][] = [
   ['Meet dancers for real', 'Scan a friend’s QR card at a social and they join your world.'],
   ['Practice a little', 'Short drills that come back when you’re ready for them. Never forced.'],
-  ['Visit studios', 'Share videos, songs and notes, and see what your friends are working on.'],
+  ['Express yourself', 'Share videos, songs and notes, and decorate your digital avatar.'],
 ]
 
 /** The front door for visitors with no dancer: what this is, then make a dancer or log in. */

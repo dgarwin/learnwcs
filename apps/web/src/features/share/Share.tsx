@@ -65,7 +65,7 @@ export function Share() {
         <div className="card card-outline stack share-studio-live" data-testid="share-preview">
           <span className="rk-card-kicker">8 BIT WCS</span>
           <b className="share-studio-name">{user.displayName}’s studio</b>
-          <StudioRoom label="Your studio" room={user.studio.room} look={user.sprite} move={user.move} catchphrase={user.catchphrase} items={items.data ?? []} />
+          <StudioRoom label="Your studio" room={user.studio.room} look={user.sprite} move={user.move} catchphrase={user.catchphrase} items={items.data ?? []} still />
           <span className="muted" style={{ fontSize: 14 }}>Come visit · 8bitwcs.com/u/{user.handle}</span>
           {handle && !broken && (
             <img src={studioImageUrl(handle, 'story')} alt="" hidden onError={() => setBroken(true)} data-testid="share-image" />

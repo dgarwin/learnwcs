@@ -129,13 +129,10 @@ test.describe('S10 world map', () => {
     await expect.poll(() => camera(page)).toMatchObject({ x: 0, y: 0 })
   })
 
-  test('filter chips: Coaches leaves only coaches (and you) in the list', async ({ page }) => {
+  test('no filter chips: just search', async ({ page }) => {
     await openMap(page)
-    await page.getByRole('button', { name: 'Coaches', exact: true }).click()
-    const names = await page.getByTestId('map-nodes').getByRole('button').allTextContents()
-    expect(names.sort()).toEqual(['Coach Rio, Coach', 'Coach Wren, Coach', 'You, your home'])
-    await page.getByRole('button', { name: 'New', exact: true }).click()
-    await expect(page.getByTestId('map-nodes').getByRole('button', { name: /^Maya/ })).toHaveCount(1)
+    await expect(page.getByRole('group', { name: 'Show on the map' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Search people and places' })).toBeVisible()
   })
 
   test('keyboard: a pin in the hidden list shows when focused and Enter selects it', async ({ page }) => {
@@ -177,6 +174,15 @@ test.describe('S11 map search', () => {
     expect(want).not.toEqual({ x: 0, y: 0 })
     await expect.poll(async () => { const c = await camera(page); return { x: c.x, y: c.y } }).toEqual(want)
     expect(errors).toEqual([])
+  })
+
+  test('an exact handle finds someone not in your world; their page is where you add them', async ({ page }) => {
+    await page.goto('/map/search')
+    await page.getByRole('searchbox', { name: 'Search the map' }).fill('@omar')
+    const hit = page.getByTestId('map-search-person')
+    await expect(hit).toContainText('@omar · not in your world yet')
+    await hit.click()
+    await expect(page).toHaveURL('/u/omar')
   })
 
   test('every node of a 300-node world is one tap away from its first letters', async ({ page }) => {

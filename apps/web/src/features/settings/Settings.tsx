@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import type { Focus } from '@8bit/shared'
-import { useMe, useSaveMe } from '../../data/hooks.ts'
+import { useAccount, useMe, useSaveMe } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import '../block/block.css'
 
@@ -18,11 +18,23 @@ const ROWS = [
 
 export function Settings() {
   const me = useMe()
+  const account = useAccount()
   return (
     <Screen name="settings" title="Settings" action={me.data ? <LogOut /> : undefined}>
       {me.data && <OpensOn focus={me.data.focus ?? 'friends'} />}
       <nav aria-label="Settings">
         <ul className="list lx-menu">
+          {me.data && (
+            <li>
+              <Link to="/settings/email" className="list-row" data-testid="settings-email">
+                <span className="grow stack" style={{ gap: 2, minWidth: 0 }}>
+                  <b>Email</b>
+                  <small className="muted" style={{ overflowWrap: 'anywhere' }}>{account.data ? account.data.email ?? 'Not added yet' : ' '}</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          )}
           {ROWS.map((r) => (
             <li key={r.to}>
               <Link to={r.to} className="list-row">

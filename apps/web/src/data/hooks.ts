@@ -267,6 +267,20 @@ export function usePoke() {
     onSuccess: () => invalidate(qc, 'feed'),
   })
 }
+export function useAccount() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['account'] as const, queryFn: () => c.account() })
+}
+
+export function useChangeEmail() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) => c.changeEmail(email),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['account'] }),
+  })
+}
+
 export function useSaveSettings() {
   const c = useDataClient()
   const qc = useQueryClient()

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import type { WorldNode } from '../../data/client.ts'
-import { useEvent, useFriends } from '../../data/hooks.ts'
+import { useEvent, useFriends, useProfile } from '../../data/hooks.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { MapRenderer } from '../../pixel/MapRenderer.tsx'
 import { eventTime } from '@8bit/shared'
@@ -23,6 +23,10 @@ export function MapSearch() {
     () => (needle.length >= 2 ? fuzzyFilter(needle, world?.nodes ?? [], (n) => n.name).slice(0, MAX_RESULTS) : []),
     [needle, world],
   )
+  // Anyone by their exact handle, in your world or not: their page is where you add them.
+  const handle = needle.replace(/^@/, '').toLowerCase()
+  const person = useProfile(/^[a-z0-9_]{3,20}$/.test(handle) ? handle : '')
+  const stranger = person.data && !(world?.nodes ?? []).some((n) => n.id === person.data!.uid) ? person.data : null
   const regions = useMemo(
     () => (needle.length >= 2 && layout ? fuzzyFilter(needle, layout.regions, (r) => r.label) : []),
     [needle, layout],
@@ -41,12 +45,12 @@ export function MapSearch() {
           <label htmlFor="map-q" className="sr-only">Search the map</label>
           <input
             id="map-q" className="input grow map-q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Search people, studios, events" autoComplete="off" autoFocus
+            placeholder="Name or @handle" autoComplete="off" autoFocus
           />
           <Link to={mapLink('/map', keep)} className="map-cancel">Cancel</Link>
         </div>
         <Status loading={isPending} error={error} />
-        {(hits.length > 0 || regions.length > 0) && (
+        {(hits.length > 0 || regions.length > 0 || stranger) && (
           <ul className="map-results" data-testid="map-search-results">
             {hits.map((n) => (
               <li key={n.id}>
@@ -59,6 +63,17 @@ export function MapSearch() {
                 </Link>
               </li>
             ))}
+            {stranger && (
+              <li>
+                <Link to={`/u/${stranger.handle}`} className="map-result" data-testid="map-search-person">
+                  <span className="map-swatch" style={{ background: KIND_COLOR.friend }} />
+                  <span className="stack grow" style={{ gap: 0 }}>
+                    <b>{stranger.displayName}</b>
+                    <span className="map-result-sub">@{stranger.handle} · not in your world yet</span>
+                  </span>
+                </Link>
+              </li>
+            )}
             {regions.map((r) => (
               <li key={r.id} className="map-result map-result-locked">
                 <span className="map-swatch map-swatch-locked" />
@@ -70,10 +85,10 @@ export function MapSearch() {
             ))}
           </ul>
         )}
-        {needle.length >= 2 && hits.length === 0 && regions.length === 0 && world && (
-          <p className="map-hint">Nothing called “{needle}” in your world yet.</p>
+        {needle.length >= 2 && hits.length === 0 && regions.length === 0 && !stranger && world && !person.isFetching && (
+          <p className="map-hint">Nothing called “{needle}” yet. To find someone new, type their exact handle.</p>
         )}
-        {needle.length < 2 && <p className="map-hint">Type two letters, then tap a result to fly the map there.</p>}
+        {needle.length < 2 && <p className="map-hint">Type a name, or someone’s handle to find them.</p>}
         {hits.length > 0 && <p className="map-hint">Tap a result to fly the map there.</p>}
       </div>
     </main>

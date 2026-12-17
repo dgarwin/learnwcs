@@ -333,8 +333,15 @@ export const AddPlaceRes = z.strictObject({ eventId: Id, event: EventDoc, create
 
 /** POST /me/local: where the phone is, once. Used to find the nearest dance; never stored. */
 export const LocalReq = z.strictObject({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
-/** The nearest dance (within LOCAL_RADIUS_M), now in your places and your home scene; null when none is near. */
-export const LocalRes = z.strictObject({ found: AddPlaceRes.nullable(), scene: z.string().nullable() })
+/**
+ * The nearest dance (within LOCAL_RADIUS_M), now in your places and your home scene; null when none is near.
+ * Then `nearest` names the closest dance we know at any distance (null when there are none at all).
+ */
+export const LocalRes = z.strictObject({
+  found: AddPlaceRes.nullable(),
+  scene: z.string().nullable(),
+  nearest: z.strictObject({ name: z.string(), km: z.number().int().nonnegative() }).nullable(),
+})
 /** How far a dance can be and still count as your local one. */
 export const LOCAL_RADIUS_M = 100_000
 

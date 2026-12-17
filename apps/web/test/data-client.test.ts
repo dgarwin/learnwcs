@@ -116,7 +116,8 @@ describe('fake DataClient against the schemas', async () => {
     ok(S.StarterRes, await c.addStarter())
     const far = await c.findLocalDance({ lat: 0, lng: 0 })
     ok(S.LocalRes, far)
-    expect(far).toEqual({ found: null, scene: null })
+    expect(far).toMatchObject({ found: null, scene: null })
+    expect(far.nearest!.km).toBeGreaterThan(100)
     const near = await c.findLocalDance({ lat: SEED.events.ev_bop.geo.lat + 0.01, lng: SEED.events.ev_bop.geo.lng })
     ok(S.LocalRes, near)
     expect(near.scene).toBe(near.found!.event.scene)
@@ -208,6 +209,12 @@ describe('fake DataClient against the schemas', async () => {
     expect((await mod.adminPeople('maya'))[0].coach).toBe(true)
     await mod.setCoach(maya.uid, false)
     expect((await mod.adminPeople('maya'))[0].coach).toBe(false)
+
+    const acct = track(createFakeClient())
+    expect(await acct.account()).toEqual({ email: 'you@example.com', via: 'email' })
+    await expect(acct.changeEmail('nope')).rejects.toThrow()
+    await acct.changeEmail('new@example.com')
+    expect((await acct.account()).email).toBe('new@example.com')
 
     const out = track(createFakeClient())
     await out.signOut()

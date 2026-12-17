@@ -137,7 +137,9 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isMe(uid) || isFriend(uid);
+      // Coaches are public: anyone signed in can see who made a starter drill
+      // and visit their studio without swapping codes first.
+      allow read: if isMe(uid) || isFriend(uid) || (signedIn() && resource.data.get('coach', false) == true);
       allow create: if isMe(uid) && validUser(request.resource.data) && noCoachOnCreate()
         && ownsHandle(uid, request.resource.data.handle);
       allow update: if isMe(uid) && validUser(request.resource.data) && coachUnchanged()

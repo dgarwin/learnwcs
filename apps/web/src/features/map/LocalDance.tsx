@@ -1,8 +1,17 @@
 import { useState } from 'react'
+import { LOCAL_RADIUS_M } from '@8bit/shared'
+import type { LocalRes } from '@8bit/shared'
 import { useFindLocalDance } from '../../data/hooks.ts'
 import { currentPosition } from '../social/data.ts'
 
 const HIDE = 'local-dance-hidden'
+
+function localNote(res: LocalRes): string {
+  if (res.found) return `${res.found.event.name} is on your map.`
+  const add = 'Scan a poster at your next dance to add it.'
+  if (!res.nearest) return `We don’t know any dances yet. ${add}`
+  return `No dances we know of within ${LOCAL_RADIUS_M / 1000} km. The closest is ${res.nearest.name}, ${res.nearest.km.toLocaleString()} km away. ${add}`
+}
 
 /**
  * "Find your local dance", at the bottom of the map until you have a place.
@@ -26,7 +35,7 @@ export function LocalDance() {
     try {
       const at = await currentPosition()
       const res = await find.mutateAsync(at)
-      setNote(res.found ? `${res.found.event.name} is on your map.` : 'No dances near you yet. Scan a poster at your next dance to add it.')
+      setNote(localNote(res))
     } catch (e) {
       setNote(e instanceof Error && e.message ? e.message : 'We couldn’t find your location just now. Try again in a moment.')
     }

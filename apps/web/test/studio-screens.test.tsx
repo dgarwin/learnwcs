@@ -121,6 +121,17 @@ describe('content view (S7)', () => {
     renderApp('/c/it_nope')
     expect(await screen.findByRole('heading', { level: 1, name: 'Nothing here' })).toBeTruthy()
   })
+
+  it('from the first visit (?next=), Done carries on; off-site next is ignored', async () => {
+    const { router } = renderApp('/c/it_wren_walk?next=/train')
+    const done = await screen.findByTestId('content-done')
+    expect(screen.getByTestId('save-to-library').className).not.toContain('btn-primary')
+    fireEvent.click(done)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
+    renderApp('/c/it_wren_walk?next=//evil.example')
+    await screen.findAllByTestId('save-to-library')
+    expect(screen.queryByTestId('content-done')).toBeNull()
+  })
 })
 
 describe('add content (S20)', () => {

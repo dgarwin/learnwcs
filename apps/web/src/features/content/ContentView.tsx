@@ -1,6 +1,6 @@
 import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
   useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useUser,
@@ -46,8 +46,16 @@ function useOwner(item: ItemDoc): { name: string; sprite?: SpriteLook; mine: boo
   return { name: event.data?.name ?? 'An event', sprite: event.data?.sprite, mine, loading: event.isPending }
 }
 
+/** `?next=/path`: you came from a walkthrough (the first studio visit), and "Done" carries on there. Same-site paths only. */
+function useNext(): string | null {
+  const [params] = useSearchParams()
+  const next = params.get('next')
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : null
+}
+
 function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const owner = useOwner(item)
+  const next = useNext()
   const back = ownerHref(item.owner)
   const meta = [TYPE_LABEL[item.type], humanDuration(item.durationSec), item.provider && item.url ? `from ${PROVIDER_NAME[item.provider]}` : null]
     .filter(Boolean).join(' · ')
@@ -88,14 +96,16 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         </ul>
       )}
       <div className="grow" />
-      {!owner.mine && <SaveButton item={item} />}
-      {owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
+      {!owner.mine && <SaveButton item={item} quiet={!!next} />}
+      {next ? (
+        <Link to={next} replace className="btn btn-primary btn-block" data-testid="content-done">Done</Link>
+      ) : owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
     </Screen>
   )
 }
 
 /** "Save to my library" toggles. For a drill, saving it is also what puts it in your smart drills. */
-function SaveButton({ item }: { item: WithId<ItemDoc> }) {
+function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: boolean }) {
   const library = useLibrary()
   const save = useSaveToLibrary()
   const remove = useRemoveFromLibrary()
@@ -110,7 +120,7 @@ function SaveButton({ item }: { item: WithId<ItemDoc> }) {
     <div className="stack" style={{ gap: 6 }}>
       <button
         type="button"
-        className={saved ? 'btn btn-primary btn-block btn-saved' : 'btn btn-primary btn-block'}
+        className={`btn btn-block${quiet ? '' : ' btn-primary'}${saved ? ' btn-saved' : ''}`}
         aria-pressed={saved}
         aria-describedby={hint}
         disabled={busy}

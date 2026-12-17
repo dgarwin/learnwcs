@@ -2,7 +2,9 @@ import { BackLink } from '../../ui/BackLink.tsx'
 import type { UserDoc, WithId } from '@8bit/shared'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { useMe } from '../../data/hooks.ts'
+import { useItems, useMe } from '../../data/hooks.ts'
+import { SHARE_POSE } from '../../pixel/sharePose.ts'
+import { studioFill } from '../studio/slots.ts'
 import { Studio } from '../../pixel/Studio.tsx'
 import { prefetchCard } from '../../share/index.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -42,6 +44,7 @@ export function DanceCard({ name, back }: { name: string; back?: string }) {
 function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<UserDoc> }) {
   const [outcome, setOutcome] = useState<CardShareOutcome | null>(null)
   const link = cardLink(me.handle)
+  const items = useItems({ kind: 'user', id: me.id })
 
   useEffect(() => {
     // Safari only shares close to the tap: have the picture ready before it.
@@ -70,7 +73,7 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       <p className="dc-lede">Anyone who scans it can add you, and gets their own dancer too.</p>
       <article className="dc-card" data-testid="dance-card" aria-label={`${me.displayName}’s dance card`}>
         <div className="dc-room">
-          <Studio room={me.studio.room} look={me.sprite} move={me.move} />
+          <Studio room={me.studio.room} owner={SHARE_POSE(me.sprite)} items={studioFill(items.data ?? []).items} />
           {me.catchphrase && <p className="dc-bubble">{me.catchphrase}</p>}
         </div>
         <div className="dc-info">
