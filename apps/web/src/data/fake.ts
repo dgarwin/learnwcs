@@ -267,15 +267,17 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       let best: [string, EventDoc, number] | null = null
       for (const [id, e] of Object.entries(db.events)) {
         const m = geo.distanceM(at, e.geo)
-        if (m <= LOCAL_RADIUS_M && (!best || m < best[2])) best = [id, e, m]
+        if (!best || m < best[2]) best = [id, e, m]
       }
-      if (!best) return wait({ found: null, scene: null })
+      if (!best || best[2] > LOCAL_RADIUS_M) {
+        return wait({ found: null, scene: null, nearest: best ? { name: best[1].name, km: Math.round(best[2] / 1000) } : null })
+      }
       const [eventId, event] = best
       const key = `${uid}/${eventId}`
       const created = !(key in db.places)
       if (created) db.places[key] = { addedAt: iso(), via: 'nearby' }
       me.homeScene = event.scene
-      return wait({ found: { eventId, event: structuredClone(event), created }, scene: event.scene })
+      return wait({ found: { eventId, event: structuredClone(event), created }, scene: event.scene, nearest: null })
     },
     async addPlace(code) {
       requireMe()

@@ -20,9 +20,12 @@ export const localRoutes = new Hono<Env>().post('/me/local', async (c) => {
   for (const d of (await db.collection('events').get()).docs) {
     const event = d.data() as EventDoc
     const m = geo.distanceM(here, event.geo)
-    if (m <= LOCAL_RADIUS_M && (!best || m < best.m)) best = { id: d.id, event, m }
+    if (!best || m < best.m) best = { id: d.id, event, m }
   }
-  if (!best) return c.json({ found: null, scene: null } satisfies LocalRes)
+  if (!best || best.m > LOCAL_RADIUS_M) {
+    const nearest = best ? { name: best.event.name, km: Math.round(best.m / 1000) } : null
+    return c.json({ found: null, scene: null, nearest } satisfies LocalRes)
+  }
 
   const place: PlaceDoc = { addedAt: now().toISOString(), via: 'nearby' }
   let created = true
@@ -33,5 +36,5 @@ export const localRoutes = new Hono<Env>().post('/me/local', async (c) => {
     created = false
   }
   await user.update({ homeScene: best.event.scene })
-  return c.json({ found: { eventId: best.id, event: best.event, created }, scene: best.event.scene } satisfies LocalRes)
+  return c.json({ found: { eventId: best.id, event: best.event, created }, scene: best.event.scene, nearest: null } satisfies LocalRes)
 })

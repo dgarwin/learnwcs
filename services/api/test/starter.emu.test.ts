@@ -168,7 +168,8 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     const local = async (body: unknown) => call(h, 'POST', '/me/local', { token: d.idToken, body })
 
     const none = LocalRes.parse(await (await local({ lat: -60, lng: 0 })).json())
-    expect(none).toEqual({ found: null, scene: null })
+    expect(none).toMatchObject({ found: null, scene: null })
+    expect(none.nearest!.km).toBeGreaterThan(100)
     const res = await local({ lat: 61.2, lng: -149.9 })
     expect(res.status).toBe(200)
     const near = LocalRes.parse(await res.json())
