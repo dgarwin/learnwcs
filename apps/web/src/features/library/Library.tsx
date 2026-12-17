@@ -38,7 +38,7 @@ export function Library() {
   const smartIds = new Set((smart.data ?? []).map((d) => d.item.id))
 
   return (
-    <Screen name="library" title={carte ? 'À la carte' : 'Library'} back="/train" action={<Link to="/library/add" className="btn">+ Add</Link>}>
+    <Screen name="library" title={carte ? 'À la carte' : 'Library'} back="/train" action={<Link to={carte ? '/library/add?for=train' : '/library/add'} className="btn">+ Add</Link>}>
       <label className="sr-only" htmlFor="library-q">Search your library</label>
       <input
         id="library-q"
