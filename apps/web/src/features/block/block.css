@@ -130,3 +130,16 @@
   padding: calc(8px + var(--safe-top)) var(--s-5) 8px;
   background: var(--floor);
 }
+
+/* Admin portal */
+.adm-scroll {
+  max-height: calc(100dvh - 220px);
+  overflow-y: auto;
+}
+.adm-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.adm-form .input {
+  min-height: 44px;
+}

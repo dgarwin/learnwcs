@@ -11,7 +11,9 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
-import { Id } from '@8bit/shared'
+import { AdminCoachReq, AdminEventReq, Id, geohash } from '@8bit/shared'
+import type { AdminEvent, AdminPerson } from '@8bit/shared'
+import { FieldValue } from 'firebase-admin/firestore'
 import type { CircuitDoc, EventDoc, ItemDoc, ReportDoc, UserDoc } from '@8bit/shared'
 import type { Firestore } from 'firebase-admin/firestore'
 import { HttpError } from '../errors.ts'
@@ -46,9 +48,29 @@ export const requireAdmin = createMiddleware<Env>(async (c, next) => {
     throw new HttpError('unauthenticated', 'that sign-in token is not valid or has expired')
   }
   c.set('uid', String(claims.uid))
-  if (claims.admin !== true) throw new HttpError('forbidden', 'this page is for the moderators')
+  if (claims.admin !== true && !(await listedAdmin(c.var.deps.db, claims))) throw new HttpError('forbidden', 'this page is for the moderators')
   await next()
 })
+
+/**
+ * Admins can also be listed in config/admins {emails: [...]} (created by hand
+ * in the Firebase console; no client can read or write config/*), matched
+ * against the sign-in's verified email. Read at most once a minute.
+ */
+let adminList: { at: number; emails: Set<string> } | null = null
+export function resetAdminListCache() {
+  adminList = null
+}
+async function listedAdmin(db: Firestore, claims: Record<string, unknown>): Promise<boolean> {
+  const email = typeof claims.email === 'string' && claims.email_verified === true ? claims.email.toLowerCase() : null
+  if (!email) return false
+  if (!adminList || Date.now() - adminList.at > 60_000) {
+    const snap = await db.doc('config/admins').get()
+    const emails = snap.get('emails')
+    adminList = { at: Date.now(), emails: new Set(Array.isArray(emails) ? emails.filter((e): e is string => typeof e === 'string').map((e) => e.toLowerCase()) : []) }
+  }
+  return adminList.emails.has(email)
+}
 
 async function handleOf(db: Firestore, uid: string): Promise<string | undefined> {
   const s = await db.doc(`users/${uid}`).get()
@@ -121,5 +143,46 @@ export const adminRoutes = new Hono<Env>()
       tx.set(db.doc(`reportsResolved/${id}`), { ...r, action, by, resolvedAt: at })
       tx.delete(ref)
     })
+    return c.json({ ok: true as const })
+  })
+  // ---- dances (events) ----
+  .get('/admin/events', async (c) => {
+    const snap = await c.var.deps.db.collection('events').get()
+    const events = snap.docs.map((d): AdminEvent => ({ id: d.id, ...(d.data() as EventDoc) })).sort((a, b) => a.name.localeCompare(b.name))
+    return c.json({ events })
+  })
+  .post('/admin/events', async (c) => {
+    const { id, lat, lng, ...rest } = await body(c, AdminEventReq)
+    const { db } = c.var.deps
+    const same = await db.collection('events').where('code', '==', rest.code).limit(2).get()
+    if (same.docs.some((d) => d.id !== id)) throw new HttpError('conflict', 'another dance already has that poster code')
+    const ref = id ? db.doc(`events/${id}`) : db.collection('events').doc()
+    if (id && !(await ref.get()).exists) throw new HttpError('not_found', 'no dance with that id')
+    const prev = id ? ((await ref.get()).data() as EventDoc) : undefined
+    const doc: EventDoc = { ...rest, geo: { lat, lng, geohash: geohash.encode(lat, lng, 6) }, ...(prev?.sprite ? { sprite: prev.sprite } : {}) }
+    await ref.set(doc)
+    return c.json({ id: ref.id, ...doc } satisfies AdminEvent)
+  })
+  // ---- people and coaches ----
+  .get('/admin/people', async (c) => {
+    const q = (c.req.query('q') ?? '').trim().toLowerCase().replace(/^@/, '')
+    const { db } = c.var.deps
+    const users = db.collection('users')
+    const snap = q
+      ? await users.where('handle', '>=', q).where('handle', '<', `${q}\uf8ff`).limit(20).get()
+      : await users.orderBy('createdAt', 'desc').limit(20).get()
+    const people = snap.docs.map((d): AdminPerson => {
+      const u = d.data() as UserDoc
+      return { uid: d.id, handle: u.handle, displayName: u.displayName, homeScene: u.homeScene, coach: u.coach === true }
+    })
+    return c.json({ people })
+  })
+  .post('/admin/people/:uid', async (c) => {
+    const uid = c.req.param('uid')
+    if (!Id.safeParse(uid).success) throw new HttpError('bad_request', 'that is not a dancer id')
+    const { coach } = await body(c, AdminCoachReq)
+    const ref = c.var.deps.db.doc(`users/${uid}`)
+    if (!(await ref.get()).exists) throw new HttpError('not_found', 'no dancer with that id')
+    await ref.update({ coach: coach ? true : FieldValue.delete() })
     return c.json({ ok: true as const })
   })

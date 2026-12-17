@@ -12,7 +12,7 @@ import {
 import type { Auth, User } from 'firebase/auth'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, sm2 } from '@8bit/shared'
 import type {
-  AddFriendReq, AddFriendRes, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
+  AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
   PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
   WorldEdgesRes,
@@ -546,6 +546,18 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async adminReports() {
       return (await api<{ reports: AdminReport[] }>('GET', '/admin/reports')).reports
+    },
+    async adminEvents() {
+      return (await api<{ events: AdminEvent[] }>('GET', '/admin/events')).events
+    },
+    saveEvent(req) {
+      return api<AdminEvent>('POST', '/admin/events', req)
+    },
+    async adminPeople(q) {
+      return (await api<{ people: AdminPerson[] }>('GET', `/admin/people?q=${encodeURIComponent(q)}`)).people
+    },
+    async setCoach(uid, coach) {
+      await api('POST', `/admin/people/${encodeURIComponent(uid)}`, { coach })
     },
     async resolveReport(reportId, action: ReportAction) {
       await api('POST', `/admin/reports/${encodeURIComponent(reportId)}`, { action })

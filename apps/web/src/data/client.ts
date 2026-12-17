@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { LocalRes, DancerLevel } from '@8bit/shared'
+import type { AdminEvent, AdminEventReq, AdminPerson, LocalRes, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile, Rating,
@@ -207,6 +207,13 @@ export interface DataClient {
   /** The moderators' list. Throws forbidden without the admin claim. */
   adminReports(): Promise<AdminReport[]>
   resolveReport(reportId: string, action: ReportAction): Promise<void>
+  /** Admin portal: every dance (event). */
+  adminEvents(): Promise<AdminEvent[]>
+  /** Admin portal: a new dance, or a change to one. */
+  saveEvent(req: AdminEventReq): Promise<AdminEvent>
+  /** Admin portal: dancers whose handle starts with `q` (the newest without one). */
+  adminPeople(q: string): Promise<AdminPerson[]>
+  setCoach(uid: string, coach: boolean): Promise<void>
   /** Logs out of this device. Nothing is deleted; logging back in brings it all back. */
   signOut(): Promise<void>
   /** Deletes my account and everything in it, then signs out. */
