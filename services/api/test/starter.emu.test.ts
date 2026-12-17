@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { SEED, STARTER, StarterRes, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -135,5 +135,50 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     const rated = await a.client.rateDrill(note.id, 'easy')
     expect(await a.client.addToSmartDrills(note.id)).toEqual(rated)
     await expect(a.client.addToSmartDrills('it_nope')).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('POST /me/first-friend: Tom is written once, with his MySpace link, and is everyone\'s friend, once', async () => {
+    const a = await dancer(h)
+    const b = await dancer(h)
+    const first = async (token: string) => {
+      const res = await call(h, 'POST', '/me/first-friend', { token, body: {} })
+      expect(res.status).toBe(200)
+      return AddFriendRes.parse(await res.json())
+    }
+    const r1 = await first(a.idToken)
+    expect(r1).toMatchObject({ created: true, friend: { uid: TOM_UID, displayName: 'Tom', catchphrase: 'Thanks for the add!' } })
+    expect((await first(a.idToken)).created).toBe(false)
+    expect((await first(b.idToken)).created).toBe(true)
+    expect((await h.db.doc(`friendships/${friendshipId(a.uid, TOM_UID)}`).get()).exists).toBe(true)
+    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ url: 'https://myspace.com/', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
+    expect((await h.db.doc('handles/tom').get()).get('uid')).toBe(TOM_UID)
+    await expectError(await call(h, 'POST', '/me/first-friend', { token: a.idToken, body: { extra: 1 } }), 400, 'bad_request')
+
+    // The web client: Tom shows up among your friends.
+    const w = await webDancer('Tess')
+    expect((await w.client.addFirstFriend()).created).toBe(true)
+    expect((await w.client.friends()).map((f) => f.id)).toContain(TOM_UID)
+  })
+
+  it('POST /me/local: the nearest dance within reach joins your places and sets your home scene; the position is not kept', async () => {
+    const id = `ev_local_${rand()}`
+    const ev = { ...SEED.events.ev_bop, name: 'Far North Social', scene: 'anchorage', code: `L${rand(6).toUpperCase()}`, geo: { lat: 61.2181, lng: -149.9003, geohash: 'bcs1' } }
+    await h.db.doc(`events/${id}`).set(ev)
+    const d = await dancer(h)
+    const local = async (body: unknown) => call(h, 'POST', '/me/local', { token: d.idToken, body })
+
+    const none = LocalRes.parse(await (await local({ lat: -60, lng: 0 })).json())
+    expect(none).toEqual({ found: null, scene: null })
+    const res = await local({ lat: 61.2, lng: -149.9 })
+    expect(res.status).toBe(200)
+    const near = LocalRes.parse(await res.json())
+    expect(near).toMatchObject({ scene: 'anchorage', found: { eventId: id, created: true } })
+    expect((await h.db.doc(`users/${d.uid}`).get()).get('homeScene')).toBe('anchorage')
+    expect((await h.db.doc(`users/${d.uid}/places/${id}`).get()).data()).toMatchObject({ via: 'nearby' })
+    expect(LocalRes.parse(await (await local({ lat: 61.2, lng: -149.9 })).json()).found!.created).toBe(false)
+    // Nothing with the coordinates was written under the dancer.
+    const docs = [await h.db.doc(`users/${d.uid}`).get(), ...(await h.db.collection(`users/${d.uid}/places`).get()).docs]
+    expect(JSON.stringify(docs.map((x) => x.data()))).not.toMatch(/61\.2|149\.9/)
+    await expectError(await local({ lat: 91, lng: 0 }), 400, 'bad_request')
   })
 })

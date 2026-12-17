@@ -103,6 +103,7 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /push/register` {token} | Saves an FCM token |
 | `POST /reports` {targetKind, id, reason} | Report and block |
 | `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |
+| `POST /me/first-friend` {} | Once, at onboarding: makes Tom (everyone's first friend, whose studio holds a link to his MySpace) if the project doesn't have him, then the friendship. Idempotent: returns `{friendshipId, friend, created}` |
 | `POST /me/starter` {} | Once, after the first profile save: adds the starter drills and circuits (`STARTER` in `packages/shared`) to your library and the drills to smart drills. Idempotent: returns `{added, items, circuits}` (WS-TIDY) |
 
 `services/og` serves `GET /og/u/:handle` (HTML with OG tags that redirects to the app) and `GET /img/{card|studio|board}/:id.png`. Images are cached on a CDN and keyed by content hash.

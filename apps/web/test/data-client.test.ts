@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import * as S from '@8bit/shared'
 import { DataError, type DataClient } from '../src/data/client.ts'
+import { SEED } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 
 const withId = <T extends z.ZodType>(s: T) => z.intersection(s, z.object({ id: z.string() }))
@@ -113,6 +114,18 @@ describe('fake DataClient against the schemas', async () => {
     ok(S.DrillStateDoc, await c.rateDrill(q[0].item.id, 'right'))
     ok(S.DrillStateDoc, await c.addToSmartDrills('it_maya_note'))
     ok(S.StarterRes, await c.addStarter())
+    const far = await c.findLocalDance({ lat: 0, lng: 0 })
+    ok(S.LocalRes, far)
+    expect(far).toEqual({ found: null, scene: null })
+    const near = await c.findLocalDance({ lat: SEED.events.ev_bop.geo.lat + 0.01, lng: SEED.events.ev_bop.geo.lng })
+    ok(S.LocalRes, near)
+    expect(near.scene).toBe(near.found!.event.scene)
+    expect((await c.me())!.homeScene).toBe(near.scene)
+    const tom = await c.addFirstFriend()
+    ok(S.AddFriendRes, tom)
+    expect(tom).toMatchObject({ created: true, friend: { handle: 'tom', displayName: 'Tom', catchphrase: 'Thanks for the add!' } })
+    expect((await c.addFirstFriend()).created).toBe(false)
+    expect(await c.item('it_tom_myspace')).toMatchObject({ type: 'note', url: 'https://myspace.com/', inStudio: true })
     const logged = await c.logSession({ startedAt: '2026-12-14T18:00:00.000Z', seconds: 60, kind: 'smart', items: [], tz: 'America/New_York' })
     expect(logged.day).toBe('2026-12-14')
     ok(S.DayDoc, logged.credit)

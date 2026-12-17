@@ -4,10 +4,10 @@
 // day, nearby stores a geohash only).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, levelCircuits, scoring, sm2, starterCircuitIds,
+  AddFriendReq as AddFriendReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, sm2, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import type {
-  AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, Rating, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
@@ -169,6 +169,20 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async friends() {
       return wait(friendIds(uid).filter((f) => db.users[f]).map((f) => withId(f, db.users[f])))
     },
+    // As the api: Tom (and his MySpace link) written when missing, then the friendship, once.
+    async addFirstFriend() {
+      requireMe()
+      db.users[TOM_UID] ??= tomUser()
+      db.handles[TOM_HANDLE] ??= { uid: TOM_UID }
+      db.items[TOM_ITEM] ??= tomItem()
+      const id = friendshipId(uid, TOM_UID)
+      const created = !(id in db.friendships)
+      if (created) {
+        const [a, b] = uid < TOM_UID ? [uid, TOM_UID] : [TOM_UID, uid]
+        db.friendships[id] = { a, b, via: 'link', createdAt: iso() }
+      }
+      return wait({ friendshipId: id, friend: publicProfile(TOM_UID, db.users[TOM_UID]), created })
+    },
     async addFriend(req: AddFriendReq) {
       AddFriendReqSchema.parse(req)
       requireMe()
@@ -246,6 +260,22 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async event(id) {
       return wait(db.events[id] ? withId(id, db.events[id]) : null)
+    },
+    // As the api: the nearest event within LOCAL_RADIUS_M joins your places and sets your home scene.
+    async findLocalDance(at) {
+      const me = requireMe()
+      let best: [string, EventDoc, number] | null = null
+      for (const [id, e] of Object.entries(db.events)) {
+        const m = geo.distanceM(at, e.geo)
+        if (m <= LOCAL_RADIUS_M && (!best || m < best[2])) best = [id, e, m]
+      }
+      if (!best) return wait({ found: null, scene: null })
+      const [eventId, event] = best
+      const key = `${uid}/${eventId}`
+      const created = !(key in db.places)
+      if (created) db.places[key] = { addedAt: iso(), via: 'nearby' }
+      me.homeScene = event.scene
+      return wait({ found: { eventId, event: structuredClone(event), created }, scene: event.scene })
     },
     async addPlace(code) {
       requireMe()

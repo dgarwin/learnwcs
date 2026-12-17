@@ -331,6 +331,13 @@ export const AddFriendRes = z.strictObject({ friendshipId: Id, friend: PublicPro
 export const AddPlaceReq = z.strictObject({ eventCode: z.string().regex(/^[A-Z0-9]{4,10}$/) })
 export const AddPlaceRes = z.strictObject({ eventId: Id, event: EventDoc, created: z.boolean() })
 
+/** POST /me/local: where the phone is, once. Used to find the nearest dance; never stored. */
+export const LocalReq = z.strictObject({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+/** The nearest dance (within LOCAL_RADIUS_M), now in your places and your home scene; null when none is near. */
+export const LocalRes = z.strictObject({ found: AddPlaceRes.nullable(), scene: z.string().nullable() })
+/** How far a dance can be and still count as your local one. */
+export const LOCAL_RADIUS_M = 100_000
+
 export const CheckinReq = z.strictObject({
   eventId: Id,
   status: CheckinStatus,
@@ -386,6 +393,8 @@ export const WorldEdgesRes = z.strictObject({
   edges: z.array(z.strictObject({ from: Id, to: Id })),
 })
 
+/** POST /me/first-friend: no fields; Tom is the same first friend for everyone. */
+export const FirstFriendReq = z.strictObject({})
 /** POST /me/starter: optionally the dancer's level, which picks the starter circuit. */
 export const StarterReq = z.strictObject({ level: DancerLevel.optional() })
 /**
@@ -417,6 +426,8 @@ export const API_ROUTES = [
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
+  { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },
+  { method: 'POST', path: '/me/first-friend', auth: true, req: FirstFriendReq, res: AddFriendRes },
 ] as const
 
 // ---------- types, inferred from the schemas (same names) ----------
@@ -474,3 +485,5 @@ export type ReportReq = z.infer<typeof ReportReq>
 export type WorldEdgesRes = z.infer<typeof WorldEdgesRes>
 export type StarterReq = z.infer<typeof StarterReq>
 export type StarterRes = z.infer<typeof StarterRes>
+export type LocalReq = z.infer<typeof LocalReq>
+export type LocalRes = z.infer<typeof LocalRes>

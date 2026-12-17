@@ -7,6 +7,7 @@ import { MapRenderer, type MapCameraTarget, type MapHandle, type MapWalker } fro
 import { routePoints, shortestPath } from './layout.ts'
 import { NodeCard } from './NodeCard.tsx'
 import { SinceStrip } from './SinceStrip.tsx'
+import { LocalDance } from './LocalDance.tsx'
 import { describeNode, nodeHref } from './nodeHref.ts'
 import { mapLink, useMapWorld } from './useMapWorld.ts'
 import './map.css'
@@ -117,7 +118,7 @@ export function MapScreen() {
         <button type="button" className="map-tool map-me" aria-label="Back to me" onClick={() => map.current?.recenter()}>Me</button>
       </div>
       <div className="map-bottom">
-        {node ? <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} /> : <SinceStrip />}
+        {node ? <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} /> : (<>{world && !world.nodes.some((n) => n.kind === 'event') && <LocalDance />}<SinceStrip /></>)}
       </div>
     </main>
   )

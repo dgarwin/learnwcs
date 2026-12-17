@@ -22,6 +22,8 @@ import { nearbyRoutes } from './routes/nearby.ts'
 import { pokeRoutes } from './routes/pokes.ts'
 import { worldRoutes } from './routes/world.ts'
 import { starterRoutes } from './routes/starter.ts'
+import { firstFriendRoutes } from './routes/firstFriend.ts'
+import { localRoutes } from './routes/local.ts'
 import { analyticsRoutes } from './routes/analytics.ts'
 import { defaultAnalyticsDeps } from './routes/analyticsSink.ts'
 import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
@@ -33,7 +35,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/analytics'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -101,6 +103,8 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', pokeRoutes)
   app.route('/', worldRoutes)
   app.route('/', starterRoutes)
+  app.route('/', firstFriendRoutes)
+  app.route('/', localRoutes)
   app.route('/', analyticsRoutes(() => deps.analytics))
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
   app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)

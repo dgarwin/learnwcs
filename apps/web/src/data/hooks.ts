@@ -150,6 +150,14 @@ export function useAddPlace() {
     onSuccess: () => invalidate(qc, 'world', 'feed'),
   })
 }
+export function useFindLocalDance() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (at: { lat: number; lng: number }) => c.findLocalDance(at),
+    onSuccess: () => invalidate(qc, 'world', 'feed', 'me', 'leaderboard'),
+  })
+}
 export function useSaveItem() {
   const c = useDataClient()
   const qc = useQueryClient()
