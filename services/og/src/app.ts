@@ -13,6 +13,7 @@
 //
 // Firebase Hosting rewrites /u/**, /e/**, /og/** and /img/** here without
 // stripping the prefix (see firebase.json).
+import { scoring } from '@8bit/shared'
 import { Hono, type Context } from 'hono'
 import { contentHash, RenderCache } from './cache.ts'
 import { resolveDeps, type Deps, type DepsInput } from './deps.ts'
@@ -20,7 +21,7 @@ import { fallbackShell, injectTags, ogTags, type OgTags } from './html.ts'
 import type { Size } from './render/layouts.ts'
 import { renderPng } from './render/render.ts'
 import {
-  boardView, BRAND, cardView, eventCardView, eventMeta, eventUrl, GENERIC_META, profileMeta, profileUrl, studioView,
+  boardView, BRAND, cardView, eventCardView, eventMeta, eventUrl, GENERIC_META, meView, profileMeta, profileUrl, studioView,
   type CardView, type View,
 } from './views.ts'
 
@@ -33,7 +34,7 @@ export const IMAGE_CACHE_CONTROL = 'public, no-cache'
 /** Pages are short-lived: the shell names hashed assets that a new deploy replaces. */
 export const PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300'
 
-const KINDS = ['card', 'studio', 'board', 'event'] as const
+const KINDS = ['card', 'studio', 'board', 'event', 'me'] as const
 type Kind = (typeof KINDS)[number]
 
 export function brandView(origin: string): CardView {
@@ -51,8 +52,13 @@ export function brandView(origin: string): CardView {
 }
 
 /** The view for one picture, or undefined when there is no such thing. */
-async function viewFor(deps: Deps, kind: Kind, id: string): Promise<View | undefined> {
+async function viewFor(deps: Deps, kind: Kind, id: string, day?: string): Promise<View | undefined> {
   const { store, origin } = deps
+  if (kind === 'me') {
+    const today = localToday(day, deps.now())
+    const p = await store.practice(id, scoring.addDays(today, -40))
+    return p && meView(p, today, origin)
+  }
   if (kind === 'card') {
     const d = await store.dancerByHandle(id)
     return d && cardView(d, await store.studioSlots(d.uid), origin)
@@ -68,6 +74,16 @@ async function viewFor(deps: Deps, kind: Kind, id: string): Promise<View | undef
   }
   const e = await store.event(id)
   return e && eventCardView(id, e, origin)
+}
+
+/**
+ * The dancer's today for the Me picture: the app sends its local day; anything
+ * missing, malformed or more than a day from the server's UTC day is ignored.
+ */
+export function localToday(day: string | undefined, now: Date): string {
+  const utc = now.toISOString().slice(0, 10)
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return utc
+  return day >= scoring.addDays(utc, -1) && day <= scoring.addDays(utc, 1) ? day : utc
 }
 
 const imageKey = (v: View, size: Size) => contentHash({ v, size })
@@ -121,7 +137,7 @@ export function createApp(input: DepsInput | string = {}) {
     const file = c.req.param('file')
     if (!KINDS.includes(kind) || !file.endsWith('.png')) return notFound(c)
     const id = file.slice(0, -'.png'.length)
-    return sendImage(c, await viewFor(deps, kind, id), `${kind}/${id}`)
+    return sendImage(c, await viewFor(deps, kind, id, c.req.query('day')), `${kind}/${id}`)
   })
   app.all('/img/*', (c) => notFound(c))
 

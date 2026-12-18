@@ -23,6 +23,8 @@ export interface Deps {
   version: string
   /** How many rendered PNGs to keep in memory. */
   cacheSize: number
+  /** The clock (the Me picture's day). */
+  now: () => Date
 }
 
 export type DepsInput = Partial<Deps>
@@ -54,5 +56,6 @@ export function resolveDeps(input: DepsInput): Deps {
     log: input.log ?? jsonLog,
     version: input.version ?? process.env.K_REVISION ?? 'dev',
     cacheSize: input.cacheSize ?? 64,
+    now: input.now ?? (() => new Date()),
   }
 }

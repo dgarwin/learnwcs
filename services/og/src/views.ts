@@ -2,7 +2,8 @@
 // everything a render depends on, so its hash is the image's ETag.
 import type { EventDoc, Role, SpriteLook } from '@8bit/shared'
 import type { Room } from '@8bit/shared'
-import type { Board, Dancer, Slots } from './store.ts'
+import { calendar, monthName, monthStats } from '../../../apps/web/src/features/ranks/progress.ts'
+import type { Board, Dancer, Practice, Slots } from './store.ts'
 
 export const BRAND = '8 Bit WCS'
 
@@ -41,7 +42,19 @@ export interface BoardView {
   url: string
 }
 
-export type View = CardView | StudioView | BoardView
+/** "Me": one dancer's practice this month, for their story. */
+export interface MeView {
+  kind: 'me'
+  /** "8 BIT WCS · DECEMBER" */
+  kicker: string
+  headline: string
+  name: string
+  sprite: SpriteLook
+  stats: [number, string][]
+  url: string
+}
+
+export type View = CardView | StudioView | BoardView | MeView
 
 const ROLE_WORD: Record<Role, string> = { lead: 'Leads', follow: 'Follows', both: 'Leads and follows' }
 
@@ -116,6 +129,24 @@ export function boardView(b: Board, origin: string): BoardView {
     rows: b.rows.slice(0, 10).map((r) => ({ name: r.displayName, days: r.days28, sprite: r.sprite })),
     join,
     url,
+  }
+}
+
+/** The headline on the Me picture, the same words the app uses. */
+export const meHeadline = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`
+
+/** "Me" (S24): days and minutes this month and minutes this week, as of `day` (the dancer's local today). */
+export function meView(p: Practice, day: string, origin: string): MeView {
+  const month = monthStats(p.days, day)
+  const week = calendar(p.days, day, 1).at(-1)?.minutes ?? 0
+  return {
+    kind: 'me',
+    kicker: `${BRAND.toUpperCase()} · ${monthName(day)}`,
+    headline: meHeadline(month.days),
+    name: p.owner.user.displayName,
+    sprite: p.owner.user.sprite,
+    stats: [[month.days, 'days this month'], [month.minutes, 'min this month'], [week, 'min this week']],
+    url: profileUrl(origin, p.owner.user.handle),
   }
 }
 

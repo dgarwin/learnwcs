@@ -152,3 +152,6 @@ export function barScale(weeks: CalendarWeek[]): (minutes: number) => number {
   const top = Math.max(60, ...weeks.map((w) => w.minutes))
   return (m) => Math.min(1, m / top)
 }
+
+/** The Me picture's headline (the og service draws the same words). */
+export const ME_HEADLINE = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`

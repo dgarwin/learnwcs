@@ -197,6 +197,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
         createdAt: prev?.createdAt ?? iso(),
         ...((patch.move ?? prev?.move) ? { move: patch.move ?? prev?.move } : {}),
         ...((patch.focus ?? prev?.focus) ? { focus: patch.focus ?? prev?.focus } : {}),
+        ...((patch.level ?? prev?.level) ? { level: patch.level ?? prev?.level } : {}),
         // Admin-set: the rules keep it unchanged, so carry it over as it is.
         ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }

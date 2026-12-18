@@ -3,10 +3,10 @@ import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { describe, expect, it } from 'vitest'
 import { HealthRes } from '@8bit/shared'
-import { createApp, IMAGE_CACHE_CONTROL } from '../src/app.ts'
+import { createApp, IMAGE_CACHE_CONTROL, localToday } from '../src/app.ts'
 import { renderPng } from '../src/render/render.ts'
 import { memoryStore, type Store } from '../src/store.ts'
-import { boardView, cardView } from '../src/views.ts'
+import { boardView, cardView, meView } from '../src/views.ts'
 import { HOSTILE, meta, pngSize, seedWith, SHELL } from './helpers.ts'
 
 const ORIGIN = 'https://8bitwcs.com'
@@ -281,5 +281,41 @@ describe('board data', () => {
     expect(res.status).toBe(200)
     expect(pngSize(await png(res))).toEqual({ width: 1080, height: 1920 })
     expect((await none.request('/img/board/scene:nowhere.png')).status).toBe(200)
+  })
+})
+
+describe('me picture', () => {
+  const ME = 'sbdemo00000000000000000000000000me'
+  const day = (d: string) => ({ seconds: Number(d), rawSeconds: Number(d) })
+
+  it('is your month and week, by the board share id, never by uid', async () => {
+    const owner = (await memoryStore().dancer('u_me'))!
+    const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') } }, '2026-12-15', ORIGIN)
+    // Mon 14 Dec starts the week: 2 + 5 minutes. December: 3 days, 9 minutes.
+    expect(v).toMatchObject({ kicker: '8 BIT WCS · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://8bitwcs.com/u/dani' })
+    expect(v.stats).toEqual([[3, 'days this month'], [9, 'min this month'], [7, 'min this week']])
+    expect(v.sprite).toEqual(owner.user.sprite)
+    expect(await memoryStore().practice('u_me', '2026-01-01')).toBeUndefined()
+    expect((await app.request('/img/me/u_me.png')).status).toBe(404)
+  })
+
+  it('draws in both sizes, with a QR code to your /u/ link', async () => {
+    for (const size of ['link', 'story'] as const) {
+      const res = await app.request(`/img/me/${ME}.png?size=${size}`)
+      expect(res.status).toBe(200)
+      expect(res.headers.get('cache-control')).toBe(IMAGE_CACHE_CONTROL)
+      const img = PNG.sync.read(await png(res))
+      expect({ width: img.width, height: img.height }).toEqual(size === 'link' ? { width: 1200, height: 630 } : { width: 1080, height: 1920 })
+      expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data, size).toBe('https://8bitwcs.com/u/dani')
+    }
+  })
+
+  it("uses the app's local day, within a day of the server's", () => {
+    const now = new Date('2026-12-18T03:00:00Z')
+    expect(localToday('2026-12-17', now)).toBe('2026-12-17')
+    expect(localToday('2026-12-19', now)).toBe('2026-12-19')
+    expect(localToday('2026-11-01', now)).toBe('2026-12-18')
+    expect(localToday('nope', now)).toBe('2026-12-18')
+    expect(localToday(undefined, now)).toBe('2026-12-18')
   })
 })

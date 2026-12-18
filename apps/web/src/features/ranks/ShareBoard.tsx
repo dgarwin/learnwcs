@@ -1,19 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
-import { QrCode } from '../share/QrCode.tsx'
-import type { BoardRow } from '@8bit/shared'
-import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
-import { MovingSprite } from '../../pixel/MovingSprite.tsx'
-import { profileLink } from '../../share/index.ts'
-import { boardImageUrl } from '../../share/index.ts'
+import { useMe, useMyStats } from '../../data/hooks.ts'
+import { ME_FILENAME, boardImageUrl, meRequest, prefetchImage } from '../../share/index.ts'
 import { Screen } from '../../ui/Screen.tsx'
-import { Podium } from './parts.tsx'
 import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
-import { BOARD_TABS, calendar, monthName, monthStats, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
-import { ME_HEADLINE, meCardFile, type MeCardData } from './meCard.ts'
-import { boardLink, boardShare, prepareBoard, type BoardShareTarget } from './share.ts'
+import { BOARD_TABS, ME_HEADLINE, monthStats, sceneLabel, scopeOf, tabOf, type BoardTab } from './progress.ts'
+import { boardShare, prepareBoard, type BoardShareTarget } from './share.ts'
 import { ShareButtons } from '../../ui/ShareButtons.tsx'
+import { SharePicture } from '../../ui/SharePicture.tsx'
 import './ranks.css'
 
 /**
@@ -34,7 +29,6 @@ export function ShareBoard() {
   const boardId = scope === 'friends' ? shareKey.data : me.data?.id
   const target: BoardShareTarget | null = me.data && boardId ? { scope, uid: boardId, handle: me.data.handle } : null
   const image = target ? boardImageUrl(scope, { uid: target.uid, size: 'story' }) : null
-  const [broken, setBroken] = useState<string | null>(null)
 
   const uid = boardId
   const handle = me.data?.handle
@@ -67,113 +61,28 @@ export function ShareBoard() {
   return (
     <Screen name="share" title="Share your board" back={`/ranks?board=${tab}`}>
       {tabs}
-      <figure className="rk-card-frame" data-testid="share-preview">
-        {image && broken !== image ? (
-          <img
-            src={image}
-            width={280}
-            height={498}
-            className="rk-card-img"
-            alt={`The ${label(tab)} board as a story picture: training days in the last 4 weeks`}
-            onError={() => setBroken(image)}
-            data-testid="share-image"
-          />
-        ) : (
-          <BoardCard tab={tab} scene={scene} meId={me.data?.id} link={target ? boardLink(target) : ''} />
-        )}
-      </figure>
+      <SharePicture image={image} alt={`The ${label(tab)} board as a story picture: training days in the last 4 weeks`} />
       <ShareButtons key={`${scope}:${boardId ?? ''}`} request={target ? boardShare(target) : null} />
     </Screen>
   )
 }
 
-/** The board drawn in the page, used when the picture can't load (offline, or no og service in dev). */
-function BoardCard({ tab, scene, meId, link }: { tab: BoardTab; scene?: string; meId?: string; link: string }) {
-  const board = useLeaderboard(scopeOf(tab, scene))
-  const day = useToday()
-  const ranked: BoardRow[] = board.data ? splitBoard(board.data.rows).ranked : []
-  const total = ranked.reduce((n, r) => n + r.days28, 0)
-  const who = tab === 'friends' ? 'Our crew' : tab === 'scene' ? `The ${sceneLabel(scene)} scene` : '8 Bit WCS dancers'
-  return (
-    <div className="rk-card" data-testid="share-card">
-      <span className="rk-card-kicker">8 BIT WCS · {monthName(day)}</span>
-      <span className="rk-card-head">{who} trained {plural(total, 'day')} in the last 4 weeks</span>
-      <Podium rows={ranked} meId={meId} size={38} />
-      <ol className="rk-card-rest">
-        {ranked.slice(3, 6).map((r, i) => <li key={r.uid}>{i + 4} · {r.displayName} · {plural(r.days28, 'day')}</li>)}
-      </ol>
-      <span className="grow" />
-      <span className="rk-card-join">{tab === 'friends' ? 'Join our crew' : 'Come dance with us'}<br /><b>{link.replace(/^https?:\/\//, '')}</b></span>
-    </div>
-  )
-}
-
-/** "Me": your own days and minutes, as a picture drawn here, for your story or to save. */
+/** "Me": your own days and minutes this month, drawn by the og service like every other share picture. */
 function MeShare() {
   const me = useMe()
   const progress = useMyStats()
   const day = useToday()
-  const [file, setFile] = useState<File | null>(null)
-  const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
-  const month = monthStats(progress.data?.days ?? {}, day)
-  const data: MeCardData | null = me.data
-    ? {
-        name: me.data.displayName,
-        look: me.data.sprite,
-        days: month.days,
-        minutes: month.minutes,
-        weekMinutes: week?.minutes ?? 0,
-        month: monthName(day),
-        link: profileLink(me.data.handle),
-      }
-    : null
-  const key = data ? JSON.stringify(data) : ''
-
-  // Draw the picture as the screen opens, so the share sheet can open straight from the tap.
+  const key = useShareBoardKey(!!me.data)
+  const handle = me.data?.handle
+  const request = handle && key.data ? meRequest(key.data, handle, day, `${ME_HEADLINE(monthStats(progress.data?.days ?? {}, day).days)} on 8 Bit WCS. Practice with me!`) : null
+  const image = request?.image ?? null
   useEffect(() => {
-    if (!key) return
-    let live = true
-    void meCardFile(JSON.parse(key) as MeCardData).then((f) => live && setFile(f))
-    return () => {
-      live = false
-    }
-  }, [key])
-
-  // The preview is the picture itself, so what you see is exactly what gets shared and saved.
-  const fileUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
-  useEffect(() => () => {
-    if (fileUrl) URL.revokeObjectURL(fileUrl)
-  }, [fileUrl])
-
+    if (image) void prefetchImage(image, ME_FILENAME)
+  }, [image])
   return (
     <>
-      <figure className="rk-card-frame" data-testid="share-preview">
-        {fileUrl ? (
-          <img src={fileUrl} width={280} height={498} className="rk-card-img" alt={data ? `${ME_HEADLINE(data)}: my practice as a story picture` : ''} data-testid="share-image" />
-        ) : (
-        <div className="rk-card rk-card-me" data-testid="share-card-me">
-          <span className="rk-card-kicker">8 BIT WCS · {monthName(day)}</span>
-          <span className="rk-card-head">{data ? ME_HEADLINE(data) : ''}</span>
-          <span className="rk-me-dancer">
-            <MovingSprite look={me.data?.sprite} move={me.data?.move} size={3} />
-            <b>{me.data?.displayName}</b>
-          </span>
-          <span className="rk-stats" data-testid="share-me-stats">
-            <span className="rk-stat"><b>{data?.days ?? 0}</b><span>days this month</span></span>
-            <span className="rk-stat"><b>{data?.minutes ?? 0}</b><span>min this month</span></span>
-            <span className="rk-stat"><b>{data?.weekMinutes ?? 0}</b><span>min this week</span></span>
-          </span>
-          <span className="grow" />
-          <span className="rk-card-join row">
-            {data && <QrCode text={data.link} size={60} label="QR code for my link" />}
-            <span>Practice with me<br /><b>{data?.link.replace(/^https?:\/\//, '')}</b></span>
-          </span>
-        </div>
-        )}
-      </figure>
-      <ShareButtons
-        request={data && file ? { file, url: data.link, title: '8 Bit WCS', text: `${ME_HEADLINE(data)} on 8 Bit WCS. Practice with me!`, filename: file.name } : null}
-      />
+      <SharePicture image={image} alt="My practice this month as a story picture" />
+      <ShareButtons key={image ?? ''} request={request} />
     </>
   )
 }
