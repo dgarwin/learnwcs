@@ -192,7 +192,10 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   await page.getByTestId('share-sheet').click()
   await expect(page.getByTestId('share-outcome')).toHaveText('Link copied. Paste it anywhere.')
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(['https://8bitwcs.com/u/dani'])
-  await expect(page.getByTestId('share-save')).toHaveAttribute('download', '8bitwcs-board-scene.png')
+  const saved = page.waitForEvent('download')
+  await page.getByTestId('share-save').click()
+  expect((await saved).suggestedFilename()).toBe('8bitwcs-board-scene-dc.png')
+  await expect(page.getByTestId('share-outcome')).toHaveText('Saved. Look in your photos or downloads.')
   expect(errors).toEqual([])
 })
 

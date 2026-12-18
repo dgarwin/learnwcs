@@ -5,8 +5,8 @@ import { NotFound } from '../../app/NotFound.tsx'
 import { useItems, useMe } from '../../data/hooks.ts'
 import { StudioRoom } from '../studio/StudioRoom.tsx'
 import { Screen } from '../../ui/Screen.tsx'
-import { prefetchStudio, saveStudio, shareStudio, studioImageUrl } from '../../share/index.ts'
-import { Icon } from '../../pixel/icons.tsx'
+import { prefetchStudio, studioImageUrl, studioRequest } from '../../share/index.ts'
+import { ShareButtons } from '../../ui/ShareButtons.tsx'
 import { DanceCard } from './DanceCard.tsx'
 
 const KINDS: Record<string, { title: string; back: string }> = {
@@ -14,23 +14,11 @@ const KINDS: Record<string, { title: string; back: string }> = {
   studio: { title: 'Share your studio', back: '/' },
 }
 
-type Outcome = 'shared' | 'shared-link' | 'downloaded' | 'copied' | 'cancelled' | 'failed'
-const OUTCOME_TEXT: Record<Outcome, string> = {
-  shared: 'Shared.',
-  'shared-link': 'Link shared.',
-  downloaded: 'Saved. Look in your photos or downloads.',
-  copied: 'Link copied. Paste it anywhere.',
-  cancelled: '',
-  failed: 'We couldn’t share just now. Please try again.',
-}
-
 /** /share/:kind (S8). The dance card is DanceCard; the studio shares the og service's studio picture and your link. */
 export function Share() {
   const { kind = '' } = useParams()
   const me = useMe()
   const k = KINDS[kind]
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [busy, setBusy] = useState(false)
   const [broken, setBroken] = useState(false)
   const user = me.data
   const uid = user?.id
@@ -38,25 +26,11 @@ export function Share() {
   const items = useItems({ kind: 'user', id: uid ?? '' })
 
   useEffect(() => {
-    if (kind === 'studio' && uid && handle) void prefetchStudio(uid, handle)
-  }, [kind, uid, handle])
+    if (kind === 'studio' && handle) void prefetchStudio(handle)
+  }, [kind, handle])
 
   if (!k) return <NotFound />
   if (kind === 'card') return <DanceCard name="share" back={k.back} />
-
-  const run = async (fn: (uid: string, handle: string) => Promise<Outcome>) => {
-    if (!uid || !handle) return
-    setBusy(true)
-    setOutcome(null)
-    try {
-      setOutcome(await fn(uid, handle))
-    } catch {
-      setOutcome('failed')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const ready = !!user && !busy
 
   return (
     <Screen name="share" title={k.title} back={k.back}>
@@ -74,14 +48,7 @@ export function Share() {
       ) : (
         <div className="card card-outline" style={{ minHeight: 200 }} data-testid="share-preview" />
       )}
-      <p className="muted" role="status" aria-live="polite" data-testid="share-outcome">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-        <div className="row share-buttons">
-          <button type="button" className="btn btn-primary grow share-sheet" disabled={!ready} onClick={() => void run(shareStudio)} data-testid="share-sheet">
-          <Icon name="share" size={18} />
-          Share
-        </button>
-          <button type="button" className="btn grow" disabled={!ready} onClick={() => void run(saveStudio)} data-testid="share-save">Save image</button>
-        </div>
+      <ShareButtons request={handle ? studioRequest(handle) : null} />
     </Screen>
   )
 }

@@ -2,7 +2,7 @@
 // client, scan parsing, QR round trips and dance-card sharing.
 import { friendshipId, SEED } from '@8bit/shared'
 import { create } from 'qrcode'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { DataError } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, _resetDraftCache, readDraft, resetDraft, writeDraft, type Draft } from '../src/features/onboarding/draft.ts'
@@ -11,7 +11,7 @@ import { previewItems, shareReady, tourTarget } from '../src/features/onboarding
 import { decodeFrame } from '../src/features/scan/decode.ts'
 import { parseScan } from '../src/features/scan/parse.ts'
 import { qrPath } from '../src/features/share/qr.ts'
-import { cardLink, isPng, shareMyCard } from '../src/features/share/shareCard.ts'
+import { cardLink } from '../src/features/share/shareCard.ts'
 
 const draft = (patch: Partial<Draft> = {}): Draft => ({ ...DEFAULT_DRAFT, name: 'Sam Rivera', ...patch })
 
@@ -194,34 +194,3 @@ describe('QR codes', () => {
   })
 })
 
-describe('sharing the dance card', () => {
-  const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])], 'c.png', { type: 'image/png' })
-  const html = new File(['<!doctype html><html>'], 'c.png', { type: 'image/png' })
-
-  it('shares the PNG with the link when the phone can', async () => {
-    const share = vi.fn(async () => {})
-    expect(await shareMyCard('maya', { share, canShare: () => true, picture: async () => png })).toBe('shared')
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://8bitwcs.com/u/maya', files: [png] }))
-  })
-  it('shares just the link when the picture is missing or not a PNG', async () => {
-    const share = vi.fn(async () => {})
-    expect(await shareMyCard('maya', { share, canShare: () => true, picture: async () => html })).toBe('shared-link')
-    expect(share).toHaveBeenCalledWith({ title: '8 Bit WCS', text: 'Add me on 8 Bit WCS', url: 'https://8bitwcs.com/u/maya' })
-  })
-  it('copies the link with no share sheet, or when sharing is refused', async () => {
-    const copy = vi.fn(async () => {})
-    expect(await shareMyCard('maya', { copy, picture: async () => undefined })).toBe('copied')
-    expect(copy).toHaveBeenCalledWith('https://8bitwcs.com/u/maya')
-    const refuse = async () => { throw Object.assign(new Error('no'), { name: 'NotAllowedError' }) }
-    expect(await shareMyCard('maya', { share: refuse, copy })).toBe('copied')
-  })
-  it('a cancelled share sheet is just cancelled', async () => {
-    const abort = async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }) }
-    expect(await shareMyCard('maya', { share: abort })).toBe('cancelled')
-    expect(await shareMyCard('maya', {})).toBe('failed')
-  })
-  it('sniffs PNGs by their bytes', async () => {
-    expect(await isPng(png)).toBe(true)
-    expect(await isPng(html)).toBe(false)
-  })
-})

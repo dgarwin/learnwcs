@@ -12,8 +12,8 @@ import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
 import { BOARD_TABS, calendar, monthName, monthStats, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
 import { ME_HEADLINE, meCardFile, type MeCardData } from './meCard.ts'
-import { Icon } from '../../pixel/icons.tsx'
-import { OUTCOME_TEXT, boardLink, prepareBoard, shareBoardPicture, type BoardShareOutcome, type BoardShareTarget } from './share.ts'
+import { boardLink, boardShare, prepareBoard, type BoardShareTarget } from './share.ts'
+import { ShareButtons } from '../../ui/ShareButtons.tsx'
 import './ranks.css'
 
 /**
@@ -35,7 +35,6 @@ export function ShareBoard() {
   const target: BoardShareTarget | null = me.data && boardId ? { scope, uid: boardId, handle: me.data.handle } : null
   const image = target ? boardImageUrl(scope, { uid: target.uid, size: 'story' }) : null
   const [broken, setBroken] = useState<string | null>(null)
-  const [outcome, setOutcome] = useState<BoardShareOutcome | null>(null)
 
   const uid = boardId
   const handle = me.data?.handle
@@ -65,12 +64,6 @@ export function ShareBoard() {
   function label(t: BoardTab) {
     return t === 'friends' ? 'Friends' : t === 'scene' ? sceneLabel(scene) : 'Global'
   }
-  const run = async (fn: typeof shareBoardPicture) => {
-    if (!target) return
-    setOutcome(null)
-    setOutcome(await fn(target))
-  }
-
   return (
     <Screen name="share" title="Share your board" back={`/ranks?board=${tab}`}>
       {tabs}
@@ -89,18 +82,7 @@ export function ShareBoard() {
           <BoardCard tab={tab} scene={scene} meId={me.data?.id} link={target ? boardLink(target) : ''} />
         )}
       </figure>
-      <p className="rk-outcome" role="status" data-testid="share-outcome">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-      <div className="row share-buttons">
-          <button type="button" className="btn btn-primary grow share-sheet" disabled={!target} onClick={() => void run(shareBoardPicture)} data-testid="share-sheet">
-          <Icon name="share" size={18} />
-          Share
-        </button>
-          {image ? (
-            <a className="btn grow" href={image} download={`8bitwcs-board-${tab}.png`} data-testid="share-save">Save image</a>
-          ) : (
-            <button type="button" className="btn grow" disabled>Save image</button>
-          )}
-        </div>
+      <ShareButtons key={`${scope}:${boardId ?? ''}`} request={target ? boardShare(target) : null} />
     </Screen>
   )
 }
@@ -126,16 +108,12 @@ function BoardCard({ tab, scene, meId, link }: { tab: BoardTab; scene?: string; 
   )
 }
 
-type Outcome = BoardShareOutcome
-
 /** "Me": your own days and minutes, as a picture drawn here, for your story or to save. */
 function MeShare() {
   const me = useMe()
   const progress = useMyStats()
   const day = useToday()
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [file, setFile] = useState<File | null>(null)
-  const [saved, setSaved] = useState(false)
   const week = progress.data ? calendar(progress.data.days, day).at(-1) : undefined
   const month = monthStats(progress.data?.days ?? {}, day)
   const data: MeCardData | null = me.data
@@ -167,40 +145,6 @@ function MeShare() {
     if (fileUrl) URL.revokeObjectURL(fileUrl)
   }, [fileUrl])
 
-  const share = async (withPicture: boolean) => {
-    if (!data) return
-    setOutcome(null)
-    setSaved(false)
-    const nav = typeof navigator === 'undefined' ? undefined : navigator
-    const text = `${ME_HEADLINE(data)} on 8 Bit WCS. Practice with me!`
-    if (nav?.share) {
-      try {
-        if (withPicture && file && nav.canShare?.({ files: [file] })) await nav.share({ files: [file], title: '8 Bit WCS', text, url: data.link })
-        else await nav.share({ title: '8 Bit WCS', text, url: data.link })
-        return setOutcome('shared')
-      } catch (e) {
-        if ((e as { name?: string } | null)?.name === 'AbortError') return setOutcome('cancelled')
-      }
-    }
-    try {
-      await nav?.clipboard?.writeText(data.link)
-      setOutcome('copied')
-    } catch {
-      setOutcome('failed')
-    }
-  }
-
-  const save = () => {
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = file.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-    setSaved(true)
-  }
-
   return (
     <>
       <figure className="rk-card-frame" data-testid="share-preview">
@@ -227,14 +171,9 @@ function MeShare() {
         </div>
         )}
       </figure>
-      <p className="rk-outcome" role="status" data-testid="share-outcome">{saved ? 'Saved. Look in your photos or downloads.' : outcome ? OUTCOME_TEXT[outcome] : ''}</p>
-        <div className="row share-buttons">
-          <button type="button" className="btn btn-primary grow share-sheet" disabled={!data} onClick={() => void share(true)} data-testid="share-sheet">
-          <Icon name="share" size={18} />
-          Share
-        </button>
-          <button type="button" className="btn grow" disabled={!file} onClick={save} data-testid="share-save">Save image</button>
-        </div>
+      <ShareButtons
+        request={data && file ? { file, url: data.link, title: '8 Bit WCS', text: `${ME_HEADLINE(data)} on 8 Bit WCS. Practice with me!`, filename: file.name } : null}
+      />
     </>
   )
 }

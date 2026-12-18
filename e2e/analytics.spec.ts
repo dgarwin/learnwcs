@@ -192,7 +192,7 @@ test.describe('J1 funnel events reach the collector', () => {
 
     // First share: the dance card through the share sheet.
     await page.goto('/start/card')
-    await page.getByRole('button', { name: 'Share my card' }).click()
+    await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toContainText('shared')
 
     // First scan: Cam's dance card.

@@ -114,6 +114,8 @@ test.describe('onboarding on the fake client', () => {
 
   test('J3: every step but the character and sign-in can be skipped; no choice offers more than 6 options', async ({ page }) => {
     const errors = watchErrors(page)
+    // A brand-new visitor: no dancer yet, so signing up makes one (it never overwrites one).
+    await page.addInitScript(() => localStorage.setItem('8bit.fakeNew', '1'))
     await page.goto('/u/maya')
     await expect(page.getByTestId('catchphrase')).toHaveText('Stretch it out!')
     await page.goto('/start?from=maya')
@@ -228,7 +230,7 @@ test.describe('onboarding on the fake client', () => {
     await expect(qr).toBeVisible()
     expect(await decodeQr(qr)).toBe('https://8bitwcs.com/u/dani')
     await expect(page.getByTestId('card-link')).toHaveText('8bitwcs.com/u/dani')
-    await page.getByRole('button', { name: 'Share my card' }).click()
+    await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toHaveText('Link copied. Paste it anywhere.')
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://8bitwcs.com/u/dani')
 
@@ -251,7 +253,7 @@ test.describe('onboarding on the fake client', () => {
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true })
     })
     await page.goto('/start/card')
-    await page.getByRole('button', { name: 'Share my card' }).click()
+    await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toContainText('shared')
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
       { title: '8 Bit WCS', text: 'Add me on 8 Bit WCS', url: 'https://8bitwcs.com/u/dani', files: 0 },
