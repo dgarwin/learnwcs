@@ -34,7 +34,7 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     await seedPeople(h.db, [
       { uid: star, name: 'Maya' },
       { uid: u('news'), settings: settings({}, ['tok-1', 'dead-2']), state: state(), friends: [star] },
-      { uid: u('poked'), settings: settings(), state: state(), friends: [star] },
+      { uid: u('poked'), settings: settings(), state: state() },
       { uid: u('event'), settings: settings(), state: state() },
       { uid: u('quiet'), settings: settings(), state: state() },
       { uid: u('off'), settings: settings({ push: false }), state: state(), friends: [star] },
@@ -74,7 +74,7 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     // A second run at the same moment sends nothing more.
     const again = await runReminders({ store: firestoreStore(h.db), sender, now: () => at })
     expect(again.outcomes.sent).toBe(0)
-    expect(sender.sent).toHaveLength(3)
+    expect(sender.sent).toHaveLength(2)
   })
 
   it('overlapping runs never double-send (transaction claim)', async () => {

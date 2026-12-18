@@ -108,9 +108,14 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     const page = await get('/u/nobody_at_all')
     expect(page.status).toBe(404)
     expect(meta(await page.text(), 'og:title')).toBe('8 Bit WCS')
-    for (const p of ['/img/card/nobody_at_all.png', '/img/studio/nobody_here.png', '/img/board/scene%3Anowhere.png', '/img/board/friends-sbnotarealshareid.png', '/img/event/ev_nope.png']) {
-      expect((await get(p)).status, p).toBe(404)
+    for (const p of ['/img/card/nobody_at_all.png', '/img/studio/nobody_here.png', '/img/board/nope.png', '/img/board/friends-sbnotarealshareid.png', '/img/event/ev_nope.png']) {
+      const r = await get(p)
+      expect(r.status, p).toBe(404)
+      // Never cached: the dancer or board may exist a minute from now.
+      expect(r.headers.get('cache-control'), p).toBe('no-store')
     }
+    // A scene whose board the ranks job hasn't computed yet is an empty board, not a 404.
+    expect((await get('/img/board/scene%3Anowhere.png')).status).toBe(200)
     expect((await get('/e/ev_nope')).status).toBe(404)
   })
 
