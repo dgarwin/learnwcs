@@ -308,7 +308,7 @@ textarea.input {
   font-weight: 600;
 }
 .onb-landing h1 {
-  font-size: 34px;
+  font-size: 28px;
 }
 .onb-chips {
   display: flex;
@@ -326,6 +326,11 @@ textarea.input {
   font-size: 14px;
 }
 .onb-chips > li:first-child {
+  /* The label, not a chip. */
+  padding-left: 0;
+  padding-right: 0;
+  border-color: transparent;
+  background: none;
   font-weight: 600;
 }
 

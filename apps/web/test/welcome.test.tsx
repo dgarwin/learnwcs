@@ -33,7 +33,7 @@ describe('welcome (signed out)', () => {
   it('opens the log-in screen, and offers a dancer when the account has none', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/', createFakeClient({ newUser: true }))
-    await user.click(await screen.findByRole('link', { name: 'I already have a dancer · Log in' }))
+    await user.click(await screen.findByRole('link', { name: 'Log in' }))
     await screen.findByTestId('screen-login')
     expect(router.state.location.pathname).toBe('/login')
     await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
@@ -59,7 +59,7 @@ describe('log out', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(screen.queryByTestId('tabbar')).toBeNull()
 
-    await user.click(screen.getByRole('link', { name: 'I already have a dancer · Log in' }))
+    await user.click(screen.getByRole('link', { name: 'Log in' }))
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
     await screen.findByTestId('tabbar')
     await waitFor(() => expect(router.state.location.pathname).toBe('/map'))
