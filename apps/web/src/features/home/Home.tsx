@@ -29,31 +29,23 @@ function Welcome() {
         <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>8 BIT WCS</span>
         <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
       </div>
-      <div className="stage pixelated">
+      <div className="stage pixelated" style={{ height: 160 }}>
         <div className="stage-sprite" style={{ display: 'flex', gap: 24 }}>
           <Sprite look={DEFAULT_LOOK} pose="dance" size={3} />
           <Sprite look={{ ...DEFAULT_LOOK, hair: '#1c1c22', top: '#3ec7b0', hairLong: true }} pose="dance" size={3} flip />
         </div>
-        <div className="bubble">Wanna dance?</div>
+        <div className="bubble" style={{ top: 10 }}>Wanna dance?</div>
       </div>
-      <div className="stack" style={{ gap: 8 }}>
-        <h1 style={{ margin: 0 }}>A tiny pixel world for West Coast Swing</h1>
-        <p className="muted" style={{ fontSize: 17, lineHeight: 1.45, margin: 0 }}>
-          Make a dancer, meet friends at socials, and practice a little between dances.
-        </p>
-      </div>
-      <ul className="stack" style={{ gap: 10, listStyle: 'none', padding: 0, margin: 0 }} data-testid="welcome-points">
+      <h1 style={{ margin: 0, fontSize: 26 }}>A tiny pixel world for West Coast Swing</h1>
+      <ul className="stack" style={{ gap: 8, listStyle: 'none', padding: 0, margin: 0 }} data-testid="welcome-points">
         {POINTS.map(([title, text]) => (
-          <li key={title} className="card" style={{ padding: '10px 12px' }}>
-            <b>{title}</b>
-            <div className="muted" style={{ fontSize: 15 }}>{text}</div>
+          <li key={title} style={{ fontSize: 15, lineHeight: 1.35 }}>
+            <b>{title}.</b> <span className="muted">{text}</span>
           </li>
         ))}
       </ul>
-      <div className="stack" style={{ gap: 10 }}>
-        <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Make my dancer</Link>
-        <Link to="/login" className="btn btn-block">I already have a dancer · Log in</Link>
-      </div>
+      <div style={{ flexGrow: 1 }} />
+      <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Make my dancer</Link>
       <nav className="lx-links" aria-label="Privacy and terms">
         <Link to="/privacy">Privacy</Link>
         <Link to="/terms">Terms</Link>
