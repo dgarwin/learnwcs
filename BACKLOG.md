@@ -6,6 +6,7 @@ Things we've decided not to do in V1. Roughly in the order we'd pick them up.
 - **Sign in with Apple.** Needs an Apple Developer account ($99 a year). Add it when we ship to the App Store, or earlier if iPhone users ask.
 - **Email reminders.** Pick a provider (Resend or SendGrid), keep the key in Secret Manager, add an unsubscribe link to every email. Same backoff as push.
 - **Text message reminders.** Needs an SMS provider and number verification.
+- **Sign-in emails from 8 Bit WCS.** Sign-in and email-change emails say "Davids Stuff" and come from noreply@claude-code-484803.firebaseapp.com. Set the project's public-facing name to "8 Bit WCS" (Firebase console > Project settings > General), set the sender name in Authentication > Templates, and use "Customize domain" so they come from noreply@8bitwcs.com (needs the DNS records Firebase lists, added in Squarespace). Consider moving the templates into Terraform (`google_identity_platform_config`) so they don't drift.
 
 ## Content and people
 - **Real names** for the coaches, the local dance and the townspeople, with each person's or organizer's permission. A data change in `scripts/seed/`.

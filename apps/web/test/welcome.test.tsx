@@ -1,7 +1,7 @@
 // Signed out: a front door with "Make my dancer" and "Log in", and no tab bar.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
@@ -68,10 +68,17 @@ describe('log out', () => {
 
 describe('find others, tonight', () => {
   it('offers a quick drill when no dances are on tonight', async () => {
-    renderApp('/find?tab=tonight')
-    const empty = await screen.findByTestId('tonight-empty').catch(() => null)
-    expect(empty).not.toBeNull()
-    expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train/smart')
+    // A Tuesday: the seed's dances are Thursdays and Sundays.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-15T15:00:00Z'))
+    try {
+      renderApp('/find?tab=tonight')
+      const empty = await screen.findByTestId('tonight-empty').catch(() => null)
+      expect(empty).not.toBeNull()
+      expect(screen.getByRole('link', { name: 'Do a quick drill' }).getAttribute('href')).toBe('/train/smart')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

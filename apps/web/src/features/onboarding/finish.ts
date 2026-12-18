@@ -75,6 +75,8 @@ export interface FinishResult {
   item?: Pick<ItemDoc, 'type' | 'title'> & { id: string }
   /** The starter drills and circuits (POST /me/starter), when they were added. */
   starter?: StarterRes
+  /** The account already had a dancer from before: it was left as it was, and nothing was saved. */
+  returning?: boolean
 }
 
 export interface FinishOptions {
@@ -85,6 +87,11 @@ export interface FinishOptions {
 export async function finishOnboarding(client: DataClient, draft: Draft, opts: FinishOptions = {}): Promise<FinishResult> {
   const name = draft.name?.trim() || 'Dancer'
   const existing = await client.me()
+  // Signed in to an account that already has a dancer (a returning player, or
+  // the wrong account): keep it exactly as it is. Overwriting it would merge
+  // two people into one. Only a dancer this sign-up made (a re-run after a
+  // failure) is saved again.
+  if (existing && existing.handle !== draft.savedHandle) return { handle: existing.handle, returning: true }
   let handle = existing?.handle
   if (!handle) {
     let lastErr: unknown

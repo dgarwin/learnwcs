@@ -54,11 +54,19 @@ export interface ShareRequest {
   filename: string
 }
 
-const files = new Map<string, Promise<File | undefined>>()
+const files = new Map<string, { at: number; p: Promise<File | undefined> }>()
+/** How long a fetched picture is reused: long enough for prefetch-then-tap, short enough that a new look shows. */
+const FRESH_MS = 30_000
 
-/** Starts fetching a picture as a File; later calls with the same URL reuse it. Never rejects. */
+/** Forgets fetched pictures (another account signed in). */
+export function clearSharePictures(): void {
+  files.clear()
+}
+
+/** Starts fetching a picture as a File; calls with the same URL within FRESH_MS reuse it. Never rejects. */
 export function prefetchImage(image: string, filename: string): Promise<File | undefined> {
-  let p = files.get(image)
+  const hit = files.get(image)
+  let p = hit && Date.now() - hit.at < FRESH_MS ? hit.p : undefined
   if (!p) {
     p = fetch(image)
       .then(async (res) => (res.ok ? new File([await res.blob()], filename, { type: 'image/png' }) : undefined))
@@ -67,7 +75,7 @@ export function prefetchImage(image: string, filename: string): Promise<File | u
         if (!f) files.delete(image) // try again next time
         return f
       })
-    files.set(image, p)
+    files.set(image, { at: Date.now(), p })
   }
   return p
 }

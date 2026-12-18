@@ -60,6 +60,14 @@ describe('finishOnboarding (fake client, a brand-new visitor)', () => {
     expect(mine.filter((i) => i.title === 'Bring water shoes')).toHaveLength(1)
   })
 
+  it('never overwrites a dancer the account already had (signing in to another account mid-sign-up)', async () => {
+    const c = createFakeClient()
+    const before = await c.me()
+    const res = await finishOnboarding(c, draft({ name: 'Boo', catchphrase: 'New me' }))
+    expect(res).toEqual({ handle: before!.handle, returning: true })
+    expect(await c.me()).toEqual(before)
+  })
+
   it('an old link (unknown inviter) still saves the dancer', async () => {
     const c = createFakeClient({ newUser: true })
     const res = await finishOnboarding(c, draft({ from: 'nobody_here' }))
