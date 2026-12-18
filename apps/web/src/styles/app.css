@@ -473,6 +473,13 @@ a.list-row:hover {
   display: none;
 }
 
+/* Share screens: how the last tap went, then Share (the share sheet) and Save image, side by side. */
+.share-outcome {
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
 /* Share screens: Share (the share sheet) and Save image, side by side. */
 .share-buttons {
   gap: 8px;

@@ -24,8 +24,12 @@ import {
   type CardView, type View,
 } from './views.ts'
 
-/** Short: boards, cards and studios change whenever someone practices or edits. ETags keep re-checks cheap. */
-export const IMAGE_CACHE_CONTROL = 'public, max-age=60, s-maxage=60'
+/**
+ * Re-checked every time: boards, cards and studios change the moment someone
+ * practices or changes their look, and a stale picture shows the old dancer.
+ * The ETag (a hash of what's drawn) makes the re-check a cheap 304.
+ */
+export const IMAGE_CACHE_CONTROL = 'public, no-cache'
 /** Pages are short-lived: the shell names hashed assets that a new deploy replaces. */
 export const PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300'
 

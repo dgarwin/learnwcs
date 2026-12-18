@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED, scoring, type BoardRow, type DayDoc } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { calendar, dayLabel, podiumOrder, sceneLabel, scopeOf, splitBoard, tabOf, weekdayOf } from '../src/features/ranks/progress.ts'
-import { shareBoardLink, shareBoardPicture } from '../src/features/ranks/share.ts'
 import { renderApp } from './render.tsx'
 
 const row = (uid: string, name: string, days28: number, minutes28: number): BoardRow =>
@@ -82,42 +81,6 @@ describe('progress helpers', () => {
     expect(flat.find((x) => x.isToday)!.day).toBe('2026-12-14')
     expect(dayLabel(flat.find((x) => x.day === '2026-12-13')!)).toBe('Sunday, December 13: 20 minutes')
     expect(dayLabel(flat.find((x) => x.day === '2026-12-10')!)).toBe('Thursday, December 10: rest day')
-  })
-})
-
-describe('sharing a board', () => {
-  const file = new File([new Uint8Array([137, 80, 78, 71])], 'b.png', { type: 'image/png' })
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(file, { status: 200 })))
-  })
-  afterEach(() => vi.unstubAllGlobals())
-  const target = { scope: 'friends' as const, uid: `u_${Math.random().toString(36).slice(2)}`, handle: 'dani' }
-
-  it('opens the share sheet with the picture and the link', async () => {
-    const share = vi.fn(async () => {})
-    const out = await shareBoardPicture(target, { share, canShare: () => true, copy: vi.fn() })
-    expect(out).toBe('shared')
-    const data = (share.mock.calls[0] as unknown as [ShareData])[0]
-    expect(data.files?.[0].type).toBe('image/png')
-    expect(data.url).toBe('https://8bitwcs.com/u/dani')
-  })
-
-  it('copies the link where files can’t be shared, or sharing fails', async () => {
-    const copy = vi.fn(async () => {})
-    expect(await shareBoardPicture(target, { share: vi.fn(), canShare: () => false, copy })).toBe('copied')
-    expect(copy).toHaveBeenCalledWith('https://8bitwcs.com/u/dani')
-    const fails = vi.fn(async () => { throw new DOMException('no', 'NotAllowedError') })
-    expect(await shareBoardPicture(target, { share: fails, canShare: () => true, copy })).toBe('copied')
-    expect(await shareBoardPicture(target, {})).toBe('failed')
-  })
-
-  it('a cancelled sheet copies nothing', async () => {
-    const copy = vi.fn(async () => {})
-    const abort = vi.fn(async () => { throw new DOMException('cancel', 'AbortError') })
-    expect(await shareBoardPicture(target, { share: abort, canShare: () => true, copy })).toBe('cancelled')
-    expect(await shareBoardLink(target, { share: abort, copy })).toBe('cancelled')
-    expect(copy).not.toHaveBeenCalled()
-    expect(await shareBoardLink(target, { copy })).toBe('copied')
   })
 })
 

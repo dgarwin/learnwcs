@@ -25,6 +25,7 @@ export interface FakeOptions {
   /** The clock. Defaults to the seed's "now", so screens look the same every run. */
   now?: () => Date
   /** Start with no profile, as a brand-new visitor before onboarding. */
+  /** A visitor with no dancer yet (signing up). Default: localStorage 8bit.fakeNew === '1'. */
   newUser?: boolean
   /** Simulated latency in ms. */
   latency?: number
@@ -40,7 +41,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const uid = SEED.me
   fakeSession.signedOut = false
   fakeSession.email = 'you@example.com'
-  if (opts.newUser) {
+  const newUser = opts.newUser ?? (typeof localStorage !== 'undefined' && localStorage.getItem('8bit.fakeNew') === '1')
+  if (newUser) {
     const h = db.users[uid].handle
     delete (db.users as Record<string, UserDoc>)[uid]
     delete (db.handles as Record<string, unknown>)[h]

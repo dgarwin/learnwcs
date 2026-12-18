@@ -9,6 +9,7 @@ import { getFirebase } from '../../data/firebase.ts'
 import type { AuthState, OnboardAuth } from './auth.ts'
 
 const ALREADY = new Set(['auth/credential-already-in-use', 'auth/email-already-in-use', 'auth/provider-already-linked'])
+const sameEmail = (a: string | null | undefined, b: string) => !!a && a.trim().toLowerCase() === b.trim().toLowerCase()
 const code = (e: unknown) => (e as { code?: string } | null)?.code ?? ''
 
 function stateOf(u: User | null): AuthState {
@@ -73,7 +74,11 @@ export function firebaseAuth(auth: Auth = getFirebase().auth): OnboardAuth {
           if (!ALREADY.has(code(e))) throw e
         }
       }
-      if (u && !u.isAnonymous) return stateOf(u)
+      // Already signed in as this email: nothing to do. Signed in as someone
+      // else (another email, or Google): the link is for a different account,
+      // so sign in to that one. Never keep the old account, or the new
+      // dancer would be saved over it.
+      if (u && !u.isAnonymous && sameEmail(u.email, email)) return stateOf(u)
       return stateOf((await signInWithEmailLink(auth, email, href)).user)
     },
   }

@@ -1,29 +1,22 @@
 import { BackLink } from '../../ui/BackLink.tsx'
 import type { UserDoc, WithId } from '@8bit/shared'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useItems, useMe } from '../../data/hooks.ts'
 import { SHARE_POSE } from '../../pixel/sharePose.ts'
 import { studioFill } from '../studio/slots.ts'
 import { Studio } from '../../pixel/Studio.tsx'
-import { prefetchCard } from '../../share/index.ts'
+import { cardRequest, prefetchCard } from '../../share/index.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { cardNudgeDone } from '../home/cardNudge.ts'
 import { journeyOnce } from '../onboarding/journey.ts'
 import { QrCode } from './QrCode.tsx'
-import { cardLink, cardLinkText, shareMyCard, type CardShareOutcome } from './shareCard.ts'
+import { cardLink, cardLinkText } from './shareCard.ts'
 import './share.css'
-import { ShareAction } from '../../ui/ShareAction.tsx'
+import { ShareButtons } from '../../ui/ShareButtons.tsx'
 
 const ROLE_TEXT = { lead: 'Leads', follow: 'Follows', both: 'Leads and follows' } as const
 
-const OUTCOME_TEXT: Record<CardShareOutcome, string> = {
-  shared: 'Shared. Anyone who opens it can add you.',
-  'shared-link': 'Link shared. Anyone who opens it can add you.',
-  copied: 'Link copied. Paste it anywhere.',
-  cancelled: '',
-  failed: 'Sharing isn’t available here. Your link is below to copy.',
-}
 
 /** S8. Your dance card: sprite in your studio, catchphrase, QR code; share it. */
 export function DanceCard({ name, back }: { name: string; back?: string }) {
@@ -42,7 +35,6 @@ export function DanceCard({ name, back }: { name: string; back?: string }) {
 }
 
 function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<UserDoc> }) {
-  const [outcome, setOutcome] = useState<CardShareOutcome | null>(null)
   const link = cardLink(me.handle)
   const items = useItems({ kind: 'user', id: me.id })
 
@@ -59,16 +51,6 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       <div className="screen-head">
         {back && <BackLink fallback={back}><BackIcon /></BackLink>}
         <h1 className="grow dc-title">Your dance card</h1>
-        <ShareAction
-          label="Share my card"
-          testid="card-share"
-          onShare={async () => {
-            const r = await shareMyCard(me.handle)
-            setOutcome(r)
-            if (r !== 'cancelled' && r !== 'failed') journeyOnce('share', { what: 'card', how: r })
-            return ''
-          }}
-        />
       </div>
       <p className="dc-lede">Anyone who scans it can add you, and gets their own dancer too.</p>
       <article className="dc-card" data-testid="dance-card" aria-label={`${me.displayName}’s dance card`}>
@@ -86,11 +68,14 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
           <QrCode text={link} size={112} label={`QR code for ${cardLinkText(me.handle)}`} testid="card-qr" />
         </div>
       </article>
-      <p className="dc-status" role="status" aria-live="polite">{outcome ? OUTCOME_TEXT[outcome] : ''}</p>
       <div style={{ flexGrow: 1 }} />
-      <div className="stack" style={{ gap: 12 }}>
-        <Link to="/" className="btn btn-block dc-quiet">Go to my world</Link>
-      </div>
+      <ShareButtons
+        request={cardRequest(me.handle)}
+        onOutcome={(r, how) => {
+          if (r !== 'cancelled' && r !== 'failed') journeyOnce('share', { what: 'card', how: how === 'save' ? 'downloaded' : r })
+        }}
+      />
+      <Link to="/" className="btn btn-block dc-quiet">Go to my world</Link>
     </main>
   )
 }

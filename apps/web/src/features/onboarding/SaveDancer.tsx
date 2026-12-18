@@ -39,6 +39,13 @@ export function SaveDancer() {
     setPhase({ kind: 'busy', what: 'Saving your dancer…' })
     const draft = readDraft()
     const res = await finishOnboarding(client, draft)
+    if (res.returning) {
+      // This account already has a dancer: it's theirs, untouched. Go to it.
+      writeDraft({ email: undefined })
+      qc.clear()
+      await navigate('/', { replace: true })
+      return
+    }
     writeDraft({ savedHandle: res.handle, email: undefined })
     cardNudgePending()
     journey('account', { method, from: draft.from, via: draft.via })

@@ -173,3 +173,22 @@ describe('circuit builder (S21)', () => {
     expect((screen.getByRole('button', { name: 'Save circuit' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })
+
+describe('My practice cheer', () => {
+  it('celebrates any practice, and none is an invitation, never a failing', async () => {
+    const { practiceCheer } = await import('../src/features/training/practiceCheer.ts')
+    expect(practiceCheer(0, 'December')).toBe('December is wide open. Any practice, any length, counts.')
+    expect(practiceCheer(1, 'December')).toMatch(/That counts/)
+    expect(practiceCheer(2, 'December')).toMatch(/2 days .* Nice!/)
+    expect(practiceCheer(20, 'December')).toMatch(/machine/)
+    for (const n of [0, 1, 5, 30]) expect(practiceCheer(n, 'May')).not.toMatch(/streak|missed|only|behind/i)
+  })
+
+  it('Train shows a star per day of the month, gold for days danced', async () => {
+    renderApp('/train')
+    const stars = await screen.findByTestId('train-stars')
+    expect(stars.children.length).toBeGreaterThanOrEqual(28)
+    expect(stars.getAttribute('aria-label')).toMatch(/^\d+ of \d+ days in \w+ danced$/)
+    expect(screen.getByTestId('train-cheer').textContent).toBeTruthy()
+  })
+})

@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
 import { useMe, useMyStats } from '../../data/hooks.ts'
 import { Studio } from '../../pixel/Studio.tsx'
-import { prefetchStudio, shareSession } from '../../share/index.ts'
+import { SHARE_OUTCOME_TEXT, prefetchStudio, sharePicture, studioRequest } from '../../share/index.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 import { lastSevenDays } from './plan.ts'
 // ---- WS-ANALYTICS: feedback prompt mount ----
@@ -52,13 +52,12 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const handle = me.data?.handle
   // Fetch the studio picture now, so the share sheet opens straight from the tap.
   useEffect(() => {
-    if (uid && handle) void prefetchStudio(uid, handle)
-  }, [uid, handle])
+    if (handle) void prefetchStudio(handle)
+  }, [handle])
   const practised = session.seconds < 60 ? plural(session.seconds, 'second') : plural(mins, 'minute')
   const share = async () => {
     if (!handle) return ''
-    const out = await shareSession(handle, `I just practiced ${practised} of West Coast Swing on 8 Bit WCS. Come dance with me!`)
-    return out === 'downloaded' ? 'Saved the picture.' : out === 'cancelled' ? '' : 'Shared.'
+    return SHARE_OUTCOME_TEXT[await sharePicture(studioRequest(handle, `I just practiced ${practised} of West Coast Swing on 8 Bit WCS. Come dance with me!`))]
   }
 
   return (

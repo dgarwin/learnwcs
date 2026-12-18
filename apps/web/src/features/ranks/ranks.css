@@ -280,9 +280,7 @@
   /* Every share picture is the same 9:16 size, shrunk to fit short screens so nothing scrolls. */
   height: min(498px, calc(100dvh - 290px));
   width: auto;
-  aspect-ratio: 280 / 498;
-  border-radius: 10px;
-  image-rendering: pixelated;
+  aspect-ratio: 9 / 16;
 }
 .rk-card {
   display: flex;

@@ -18,8 +18,12 @@ export interface MeCardData {
 
 export const ME_HEADLINE = (d: Pick<MeCardData, 'days'>) => `I trained ${d.days} ${d.days === 1 ? 'day' : 'days'} this month`
 
+/** Drawn in 560-wide units on a 1080×1920 story picture, the size of every other share picture. */
+const OUT_W = 1080
+const OUT_H = 1920
+const K = OUT_W / 560
 const W = 560
-const H = 996
+const H = OUT_H / K
 /** The QR tile, the same share of the width as on the board pictures (230 of 1080). */
 const QR = 120
 
@@ -41,10 +45,12 @@ function wrap(g: CanvasRenderingContext2D, text: string, maxW: number): string[]
 export async function meCardFile(d: MeCardData): Promise<File | null> {
   if (typeof document === 'undefined') return null
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
+  canvas.width = OUT_W
+  canvas.height = OUT_H
   const g = canvas.getContext('2d')
   if (!g) return null
+  g.scale(K, K)
+  g.imageSmoothingEnabled = false
   try {
     await document.fonts?.ready
   } catch {
@@ -106,7 +112,13 @@ export async function meCardFile(d: MeCardData): Promise<File | null> {
 }
 
 /** A QR code on a cream tile exactly `size` px square, at a whole number of pixels per module. */
-function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
+function drawQr(g: CanvasRenderingContext2D, text: string, lx: number, ly: number, lsize: number) {
+  // In whole device pixels, so every module is the same crisp square.
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  const x = Math.round(lx * K)
+  const y = Math.round(ly * K)
+  const size = Math.round(lsize * K)
   const { modules } = create(text, { errorCorrectionLevel: 'M' })
   const n = modules.size
   const m = Math.max(1, Math.floor(size / (n + 8)))
@@ -115,4 +127,5 @@ function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number,
   g.fillRect(x, y, size, size)
   g.fillStyle = '#111114'
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (modules.get(r, c)) g.fillRect(x + off + c * m, y + off + r * m, m, m)
+  g.restore()
 }
