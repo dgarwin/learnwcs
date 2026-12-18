@@ -1,4 +1,5 @@
-# Lint, typecheck, unit tests, build, bundle size and Playwright e2e on every
+# Lint, typecheck, unit tests, build, bundle size, Playwright e2e and the
+# emulator suites (rules, api, jobs, og) on every
 # push and pull request.
 name: CI
 
@@ -41,3 +42,20 @@ jobs:
           name: e2e-screenshots
           path: e2e/screenshots/
           if-no-files-found: ignore
+
+  # Rules, api, jobs and og tests against the Firebase emulators.
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run test:emulator

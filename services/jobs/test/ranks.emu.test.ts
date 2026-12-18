@@ -42,12 +42,12 @@ describe.skipIf(!hasEmulator)('ranks jobs (emulator)', () => {
     expect(await getStats(uid)).toMatchObject({ days28: 1, minutes28: 1 })
   })
 
-  it('59 seconds is logged but is not a training day yet', async () => {
+  it('any practice counts: 59 seconds is a training day and a minute', async () => {
     const uid = `u_short_${rand(6)}`
     const at = zonedInstant(2031, 5, 6, 8, 0, NY)
     await log(uid, session(at.toISOString(), 59), at)
     expect(await getDay(uid, '2031-05-06')).toEqual({ seconds: 59, rawSeconds: 59 })
-    expect(await getStats(uid)).toMatchObject({ days28: 0, minutes28: 0 })
+    expect(await getStats(uid)).toMatchObject({ days28: 1, minutes28: 1 })
   })
 
   it('a day caps at 20 minutes of credit', async () => {
@@ -132,7 +132,7 @@ describe.skipIf(!hasEmulator)('ranks jobs (emulator)', () => {
       const s = await getStats(uid(k))
       return [k, [s.days28, s.minutes28]] as const
     })))
-    expect(stats).toEqual({ ana: [2, 21], dee: [2, 20], ben: [2, 20], cal: [1, 20], zed: [1, 20], eve: [0, 0] })
+    expect(stats).toEqual({ ana: [3, 22], dee: [2, 20], ben: [2, 20], cal: [1, 20], zed: [1, 20], eve: [0, 0] })
 
     await runLeaderboards(h.db, now)
     const mine = (b: LeaderboardDoc) => b.rows.filter((r) => r.uid.endsWith(`_${id}`)).map((r) => r.uid)
