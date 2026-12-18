@@ -488,3 +488,28 @@ a.list-row:hover {
   flex: 1 1 0;
   min-height: 52px;
 }
+
+/* Share screens: the picture itself, exactly as Share and Save image send it (every share picture is 9:16). */
+.share-pic {
+  align-self: center;
+  margin: 0;
+}
+.share-pic-img {
+  display: block;
+  /* Shrunk to fit short screens so nothing scrolls. */
+  height: min(498px, calc(100dvh - 290px));
+  width: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 10px;
+}
+.share-pic-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 280px;
+  height: min(498px, calc(100dvh - 290px));
+  padding: 24px;
+  border-radius: 10px;
+  border: 3px dashed var(--line);
+  text-align: center;
+}

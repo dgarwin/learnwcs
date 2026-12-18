@@ -34,10 +34,14 @@ describe('studio (S6)', () => {
     await waitFor(async () => expect((await client.library()).some((l) => l.id === 'ci_rio_warmup')).toBe(true))
   })
 
-  it('edits my room, catchphrase, look and what is in the room', async () => {
+  it('edits my name, room, catchphrase, look and what is in the room', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/s/u_me')
     await user.click(await screen.findByRole('button', { name: 'Edit my studio' }))
+    const name = screen.getByLabelText('Your name')
+    await user.clear(name)
+    expect((screen.getByRole('button', { name: 'Save my studio' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.type(name, 'Dee Jay')
     await user.click(screen.getByRole('button', { name: 'Rooftop' }))
     const phrase = screen.getByLabelText('Catchphrase')
     await user.clear(phrase)
@@ -53,6 +57,7 @@ describe('studio (S6)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Your studio' })).toBeTruthy()
     const me = (await client.me())!
+    expect(me.displayName).toBe('Dee Jay')
     expect(me.studio.room).toBe('rooftop')
     expect(me.catchphrase).toBe('Triples all day')
     expect(me.sprite.hair).toBe('#d8b25a')

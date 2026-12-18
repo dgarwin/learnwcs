@@ -2,7 +2,7 @@
 // posts) and story (1080×1920). Layout and colours follow the canvas: the
 // dance card (S8, DanceCard.dc.html) and the share board (S24, ShareBoard.dc.html).
 import { STUDIO_W } from '../../../../apps/web/src/pixel/studio.ts'
-import type { BoardView, CardView, StudioView, View } from '../views.ts'
+import type { BoardView, CardView, MeView, StudioView, View } from '../views.ts'
 import { BRAND, shortUrl } from '../views.ts'
 import { qr, sprite, studio } from './art.ts'
 import { h, type El } from './h.ts'
@@ -225,8 +225,64 @@ function board(v: BoardView, size: Size): El {
   )
 }
 
+// ---------- me (S24's "Me" tab) ----------
+
+function meStats(v: MeView, numFs: number, labelFs: number) {
+  return h('div', { width: '100%', justifyContent: 'space-between' },
+    ...v.stats.map(([n, label]) => h('div', { flexDirection: 'column', alignItems: 'center', flexGrow: 1, flexBasis: 0 },
+      text(String(n), { fontFamily: HEAD_DIGITS, fontWeight: 700, fontSize: numFs, color: C.gold, lineHeight: 1.1 }),
+      text(label, { fontSize: labelFs, color: C.muted }),
+    )),
+  )
+}
+
+function meJoin(v: MeView, qrPx: number, fontSize: number) {
+  return h('div', { alignItems: 'center', gap: fontSize * 0.8 },
+    qr(v.url, qrPx),
+    h('div', { flexDirection: 'column', fontSize, lineHeight: 1.35 },
+      text('Practice with me', {}),
+      text(shortUrl(v.url), { fontWeight: 700, color: C.gold }),
+    ),
+  )
+}
+
+function me(v: MeView, size: Size): El {
+  const kicker = (fs: number) => pixel(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
+  const headline = (fs: number) => pixel(v.headline, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05 })
+  const dancer = (scale: number, fs: number) => h('div', { flexDirection: 'column', alignItems: 'center', gap: fs * 0.4 },
+    sprite(v.sprite, scale),
+    text(v.name, { fontSize: fs, fontWeight: 700, ...clamp(1) }),
+  )
+  if (size === 'link') {
+    return h('div', { width: 1200, height: 630, padding: 20, background: C.ink, fontFamily: BODY, color: C.cream },
+      h('div', { flexGrow: 1, gap: 40, padding: '26px 32px', background: C.plum, border: `6px solid ${C.gold}`, borderRadius: 16 },
+        h('div', { flexDirection: 'column', width: 300, alignItems: 'center', justifyContent: 'center' }, dancer(10, 30)),
+        h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, gap: 18 },
+          kicker(24),
+          headline(48),
+          meStats(v, 64, 22),
+          h('div', { flexGrow: 1 }),
+          meJoin(v, 140, 24),
+        ),
+      ),
+    )
+  }
+  return h('div', { width: 1080, height: 1920, alignItems: 'center', justifyContent: 'center', background: C.ink, fontFamily: BODY, color: C.cream },
+    h('div', { width: 1000, height: 1840, flexDirection: 'column', gap: 48, padding: '64px 56px', background: C.plum, border: `10px solid ${C.gold}`, borderRadius: 36 },
+      kicker(50),
+      headline(88),
+      h('div', { flexGrow: 1 }),
+      h('div', { justifyContent: 'center' }, dancer(18, 52)),
+      meStats(v, 110, 38),
+      h('div', { flexGrow: 1 }),
+      meJoin(v, 230, 44),
+    ),
+  )
+}
+
 export function layout(v: View, size: Size): El {
   if (v.kind === 'card') return card(v, size)
   if (v.kind === 'studio') return studioPic(v, size)
+  if (v.kind === 'me') return me(v, size)
   return board(v, size)
 }

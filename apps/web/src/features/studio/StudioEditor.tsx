@@ -10,6 +10,8 @@ import { MAX_CATCHPHRASE, PALETTES, ROOM_LABEL, swatches, type Part } from './lo
 import { StudioRoom } from './StudioRoom.tsx'
 import { byNewest } from './slots.ts'
 
+const MAX_NAME = 40
+
 /** Strips the id and the fields the client doesn't set, for saveItem. */
 function asInput({ id: _id, owner: _o, createdAt: _c, ...rest }: WithId<ItemDoc>) {
   return rest
@@ -21,6 +23,7 @@ function asInput({ id: _id, owner: _o, createdAt: _c, ...rest }: WithId<ItemDoc>
  */
 export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; onDone: () => void }) {
   const [room, setRoom] = useState<Room>(me.studio.room)
+  const [name, setName] = useState(me.displayName)
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
   const [look, setLook] = useState<SpriteLook>(me.sprite)
   const [move, setMove] = useState<DanceMove>(me.move ?? 'floss')
@@ -29,16 +32,17 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
   const saveMe = useSaveMe()
   const saveItem = useSaveItem()
   const busy = saveMe.isPending || saveItem.isPending
-  const ids = { phrase: useId(), count: useId(), long: useId() }
+  const ids = { name: useId(), phrase: useId(), count: useId(), long: useId() }
 
   const preview = items.map((i) => ({ ...i, inStudio: shown[i.id] ?? i.inStudio }))
   const tooLong = catchphrase.length > MAX_CATCHPHRASE
+  const badName = !name.trim()
 
   async function save() {
     setError(null)
-    if (tooLong) return
+    if (tooLong || badName) return
     try {
-      await saveMe.mutateAsync({ studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move })
+      await saveMe.mutateAsync({ displayName: name.trim(), studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move })
       for (const it of items) {
         if (shown[it.id] !== undefined && shown[it.id] !== it.inStudio) {
           await saveItem.mutateAsync({ input: { ...asInput(it), inStudio: shown[it.id] }, itemId: it.id })
@@ -59,6 +63,19 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
       }}
     >
       <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} />
+
+      <div className="field">
+        <label className="label" htmlFor={ids.name}>Your name</label>
+        <input
+          id={ids.name}
+          className="input"
+          value={name}
+          maxLength={MAX_NAME}
+          autoComplete="nickname"
+          data-testid="edit-name"
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
 
       <fieldset className="studio-fieldset">
         <legend className="label">Room</legend>
@@ -156,7 +173,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
 
       {error && <p role="alert" className="muted">{error}</p>}
       <Link to={`/library/add?back=${encodeURIComponent(`/s/${me.id}`)}`} className="btn btn-block" data-testid="studio-add">Add a video, song or note</Link>
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong}>
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong || badName}>
         {busy ? 'Saving…' : 'Save my studio'}
       </button>
       <button type="button" className="btn btn-block" onClick={onDone} disabled={busy}>Cancel</button>

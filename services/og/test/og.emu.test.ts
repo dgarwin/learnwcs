@@ -96,6 +96,18 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     expect((await get('/img/board/friends-sbwrongkind.png')).status).toBe(404)
   })
 
+  it('the Me picture reads your days by the board share id; never by uid or another kind of id', async () => {
+    await db.doc('users/u_me/days/2031-03-02').set({ seconds: 600, rawSeconds: 600 })
+    await db.doc('users/u_me/days/2031-03-03').set({ seconds: 60, rawSeconds: 60 })
+    await db.doc('users/u_me/days/2031-01-01').set({ seconds: 900, rawSeconds: 900 })
+    const p = (await firestoreStore(db).practice('sbdemo00000000000000000000000000me', '2031-02-01'))!
+    expect(p.owner.uid).toBe('u_me')
+    expect(p.days['2031-03-02']).toEqual({ seconds: 600, rawSeconds: 600 })
+    expect(p.days['2031-01-01']).toBeUndefined()
+    expect((await get('/img/me/sbdemo00000000000000000000000000me.png?size=story')).status).toBe(200)
+    for (const id of ['u_me', 'sbwrongkind', 'sbnotarealshareid']) expect((await get(`/img/me/${id}.png`)).status, id).toBe(404)
+  })
+
   it('escapes a hostile display name', async () => {
     const html = await (await get(`/u/${hostile}`)).text()
     expect(html).not.toContain('<script>alert')

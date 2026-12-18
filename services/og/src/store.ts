@@ -2,9 +2,9 @@
 // firebase-admin (the emulator in tests, Application Default Credentials in
 // production); `memoryStore` serves the SEED world for unit tests and e2e.
 // Every lookup answers undefined for "no such thing", never throws for it.
-import type { Firestore } from 'firebase-admin/firestore'
+import { FieldPath, type Firestore } from 'firebase-admin/firestore'
 import { Handle, Id, scoring, SEED } from '@8bit/shared'
-import type { BoardRow, EventDoc, ItemDoc, LeaderboardDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import type { BoardRow, DayDoc, EventDoc, ItemDoc, LeaderboardDoc, StatsDoc, UserDoc } from '@8bit/shared'
 import { slotFor, type StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
 
 export interface Dancer {
@@ -36,7 +36,21 @@ export interface Store {
    */
   board(scope: string): Promise<Board | undefined>
   event(eventId: string): Promise<EventDoc | undefined>
+  /**
+   * "Me": one dancer's practice days from `from` (yyyy-mm-dd) on, addressed by
+   * the same opaque share id as their friends board, never by uid.
+   */
+  practice(shareId: string, from: string): Promise<Practice | undefined>
 }
+
+export interface Practice {
+  owner: Dancer
+  /** By local day (yyyy-mm-dd). */
+  days: Record<string, DayDoc>
+}
+
+/** Share ids: the api's POST /share/ids keys. */
+export const SHARE_ID_RE = /^[A-Za-z0-9_:-]{1,128}$/
 
 /** WS-LAUNCH: the demo share id the fake web client hands out for u_me (memory store only). */
 export const DEMO_SHARE_IDS: Record<string, string> = { sbdemo00000000000000000000000000me: 'u_me' }
@@ -123,6 +137,18 @@ export function firestoreStore(db: Firestore): Store {
       const snap = await db.doc(`events/${eventId}`).get()
       return snap.exists ? (snap.data() as EventDoc) : undefined
     },
+    async practice(shareId, from) {
+      if (!SHARE_ID_RE.test(shareId)) return undefined
+      const share = await db.doc(`shareIds/${shareId}`).get()
+      const uid = share.exists && share.get('kind') === 'board' ? (share.get('uid') as unknown) : undefined
+      if (typeof uid !== 'string') return undefined
+      const owner = await dancer(uid)
+      if (!owner) return undefined
+      const snaps = await db.collection(`users/${uid}/days`).where(FieldPath.documentId(), '>=', from).get()
+      const days: Record<string, DayDoc> = {}
+      for (const d of snaps.docs) days[d.id] = d.data() as DayDoc
+      return { owner, days }
+    },
   }
 }
 
@@ -157,6 +183,17 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
     },
     async event(eventId) {
       return seed.events[eventId]
+    },
+    async practice(shareId, from) {
+      const uid = shareIds[shareId]
+      const owner = uid ? await dancer(uid) : undefined
+      if (!uid || !owner) return undefined
+      const days: Record<string, DayDoc> = {}
+      for (const [k, d] of Object.entries(seed.days)) {
+        const [who, day] = k.split('/')
+        if (who === uid && day >= from) days[day] = d
+      }
+      return { owner, days }
     },
   }
 }

@@ -39,6 +39,12 @@ export function boardImageId(scope: BoardScope, uid?: string): string {
 export const boardImageUrl = (scope: BoardScope, opts: { uid?: string; size?: ShareSize } = {}) =>
   png('board', boardImageId(scope, opts.uid), opts.size ?? 'story')
 
+/**
+ * "Me": your practice this month, by the same opaque share id as your friends
+ * board, as of `day` (your local today, so the month and week are yours).
+ */
+export const meImageUrl = (shareId: string, day: string, size: ShareSize = 'story') => `${png('me', shareId, size)}&day=${day}`
+
 /** Public links (these unfurl with the og tags). */
 export const profileLink = (handle: string) => `${PUBLIC_ORIGIN}/u/${handle.toLowerCase()}`
 export const eventLink = (eventId: string) => `${PUBLIC_ORIGIN}/e/${encodeURIComponent(eventId)}`
@@ -213,6 +219,16 @@ export const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: s
   title: '8 Bit WCS',
   text: 'Our training days on 8 Bit WCS. Join our crew!',
   filename: `8bitwcs-board-${boardImageId(scope, opts.uid).replace(/[^a-z0-9_-]/gi, '-')}.png`,
+})
+export const ME_FILENAME = '8bitwcs-my-practice.png'
+
+/** Your practice picture (Share your board, Me) with your /u/ link. */
+export const meRequest = (shareId: string, handle: string, day: string, text = 'My practice on 8 Bit WCS. Practice with me!'): ShareRequest => ({
+  image: meImageUrl(shareId, day),
+  url: profileLink(handle),
+  title: '8 Bit WCS',
+  text,
+  filename: ME_FILENAME,
 })
 export const prefetchBoard = (scope: BoardScope, opts: { uid?: string; handle?: string; size?: ShareSize } = {}) => {
   const r = boardRequest(scope, opts)

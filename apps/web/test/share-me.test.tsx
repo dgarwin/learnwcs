@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
-import { ME_HEADLINE } from '../src/features/ranks/meCard.ts'
+import { ME_HEADLINE } from '../src/features/ranks/progress.ts'
 
 describe('Share my practice', () => {
   it('opens on Me from Train, with my days and minutes', async () => {
@@ -11,15 +11,16 @@ describe('Share my practice', () => {
     const { router } = renderApp('/train')
     await user.click(await screen.findByRole('link', { name: /Share/ }))
     await waitFor(() => expect(router.state.location.search).toBe('?board=me'))
-    const card = await screen.findByTestId('share-card-me')
-    await waitFor(() => expect(within(card).getByText(/^I trained \d+ days? this month$/)).toBeTruthy())
+    // The picture is the og service's, like every other share picture, by the board's opaque share id and today.
+    const img = await screen.findByTestId('share-image')
+    expect(img.getAttribute('src')).toMatch(/^\/img\/me\/sbdemo00000000000000000000000000me\.png\?size=story&day=\d{4}-\d{2}-\d{2}$/)
     expect(screen.getByTestId('share-tab-me').getAttribute('aria-pressed')).toBe('true')
-    expect(within(screen.getByTestId('share-me-stats')).getByText('min this week')).toBeTruthy()
+    expect(within(screen.getByTestId('share-preview')).queryByText('min this week')).toBeNull()
   })
 
   it('says day for one day', () => {
-    expect(ME_HEADLINE({ days: 1 })).toBe('I trained 1 day this month')
-    expect(ME_HEADLINE({ days: 3 })).toBe('I trained 3 days this month')
+    expect(ME_HEADLINE(1)).toBe('I trained 1 day this month')
+    expect(ME_HEADLINE(3)).toBe('I trained 3 days this month')
   })
 })
 

@@ -199,14 +199,12 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   expect(errors).toEqual([])
 })
 
-test('S24 without the og service: the board is drawn in the page', async ({ page }) => {
+test('S24 without the og service: no look-alike, it says so and Share still sends the link', async ({ page }) => {
   const errors = watchErrors(page)
   await page.route(/\/img\//, (route) => route.fulfill({ status: 404, body: '' }))
   await start(page, '/share/board?board=global')
-  const card = page.getByTestId('share-card')
-  await expect(card).toBeVisible()
-  await expect(card).toContainText('8 Bit WCS dancers trained')
-  await expect(card).toContainText('8 BIT WCS · DECEMBER')
+  await expect(page.getByTestId('share-picture-wait')).toContainText('The picture didn’t load')
+  await expect(page.getByTestId('share-sheet')).toBeEnabled()
   await shot(page, 'S24-share-board-fallback.png')
   expect(await axe(page), 'axe serious/critical').toEqual([])
   // The 404 for the picture is the only console error, and expected here.
