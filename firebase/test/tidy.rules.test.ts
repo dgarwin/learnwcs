@@ -45,7 +45,7 @@ describe.skipIf(!host)('firestore.rules: WS-TIDY', () => {
 
   it('anyone signed in reads a starter circuit and keeps it in their library', async () => {
     await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_starter_p1')))
-    await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_starter_all')))
+    await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_starter_p3')))
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), lib('ci_starter_p1')))
     // Tags can change later (the library's # editor saves the entry again).
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), { ...lib('ci_starter_p1'), tags: ['warmup'] }))

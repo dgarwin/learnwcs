@@ -86,7 +86,8 @@ export function createApp(input: DepsInput | string = {}) {
   const cache = new RenderCache(deps.cacheSize)
   const app = new Hono()
 
-  const notFound = (c: Context, message = 'no such picture') => c.json({ error: { code: 'not_found', message } }, 404)
+  // Never cached: a dancer saved a moment later must not stay "not found".
+  const notFound = (c: Context, message = 'no such picture') => c.json({ error: { code: 'not_found', message } }, 404, { 'Cache-Control': 'no-store' })
 
   async function sendImage(c: Context, view: View | undefined, what: string) {
     const sizeQ = c.req.query('size') ?? 'link'

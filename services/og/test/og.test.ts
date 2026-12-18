@@ -215,15 +215,17 @@ describe('share pictures', () => {
     expect(a.renderCache.renders).toBe(1)
   })
 
-  it('unknown people, studios, boards, events and kinds are 404; a bad size is 400', async () => {
+  it('unknown people, studios, boards, events and kinds are 404 (never cached); a bad size is 400', async () => {
     for (const p of [
       '/img/card/nobody_here.png', '/img/card/maya.jpg', '/img/studio/nobody_here.png',
-      '/img/board/friends-sbnotarealshareid.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png', '/img/card',
+      '/img/board/friends-sbnotarealshareid.png', '/img/board/moves.png', '/img/event/ev_nope.png', '/img/selfie/maya.png',
     ]) {
       const res = await app.request(p)
       expect(res.status, p).toBe(404)
+      expect(res.headers.get('cache-control'), p).toBe('no-store')
       expect(await res.json()).toMatchObject({ error: { code: 'not_found' } })
     }
+    expect((await app.request('/img/card')).status).toBe(404)
     expect((await app.request('/img/card/maya.png?size=huge')).status).toBe(400)
   })
 
