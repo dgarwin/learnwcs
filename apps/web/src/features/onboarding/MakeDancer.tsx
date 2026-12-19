@@ -1,6 +1,7 @@
 import type { Role } from '@8bit/shared'
 import { Link } from 'react-router'
 import { Sprite } from '../../pixel/Sprite.tsx'
+import { ChainPicker } from '../studio/ChainPicker.tsx'
 import { PALETTES } from '../studio/look.ts'
 import { useDraft } from './draft.ts'
 import { journey } from './journey.ts'
@@ -11,6 +12,9 @@ const ROLES = [
   { value: 'follow', label: 'Follow' },
   { value: 'both', label: 'Both' },
 ] as const satisfies readonly { value: Role; label: string }[]
+
+/** Shoes: white or black, named for the button (the colours are the palette's). */
+const SHOES = PALETTES.shoes.colors.map((c, i) => ({ value: c as string, label: i === 0 ? 'White shoes' : 'Black shoes' }))
 
 const swatches = (part: keyof typeof PALETTES) =>
   PALETTES[part].colors.map((c, i) => ({ value: c as string, label: `${PALETTES[part].label} ${i + 1}`, color: c }))
@@ -24,11 +28,22 @@ export function MakeDancer({ back }: { back?: string }) {
   return (
     <main className="screen onb" data-testid="screen-start-dancer">
       <StepHead step={1} back={back} />
-      <h1>Make your dancer</h1>
-      <div className="onb-stage" style={{ height: 180 }}>
-        <Sprite look={look} pose="dance" size={4} aria-label="Your dancer" data-testid="maker-sprite" />
+      <div className="onb-maker-head">
+        <h1>Make your dancer</h1>
+        <div className="onb-stage onb-maker-stage">
+          <Sprite look={look} pose="dance" size={3} aria-label="Your dancer" data-testid="maker-sprite" />
+        </div>
       </div>
-      <ChoiceGroup label="I dance" kind="role" choices={ROLES} value={d.role} onChange={(role) => set({ role })} />
+      <div className="onb-group-row">
+        <span className="onb-group-label" id="choice-i-dance">I dance</span>
+        <div className="onb-seg" role="group" aria-labelledby="choice-i-dance" data-choice="I dance">
+          {ROLES.map((r) => (
+            <button key={r.value} type="button" className="chip" aria-pressed={d.role === r.value} onClick={() => set({ role: r.value })}>
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <ChoiceGroup
         label="Hair"
         kind="swatch"
@@ -45,7 +60,22 @@ export function MakeDancer({ back }: { back?: string }) {
         }
       />
       <ChoiceGroup label="Skin" kind="swatch" choices={swatches('skin')} value={look.skin} onChange={(skin) => pick({ skin })} />
-      <ChoiceGroup label="Outfit" kind="swatch" choices={swatches('top')} value={look.top} onChange={(top) => pick({ top })} />
+      <ChoiceGroup
+        label="Outfit"
+        kind="swatch"
+        choices={swatches('top')}
+        value={look.top}
+        onChange={(top) => pick({ top })}
+        aside={
+          <ChoiceInline
+            label="Shoes"
+            choices={SHOES}
+            value={look.shoes.toLowerCase()}
+            onChange={(shoes) => pick({ shoes })}
+          />
+        }
+      />
+      <ChainPicker chains={look.chains ?? []} onChange={(chains) => pick({ chains })} />
       <div className="onb-spacer" />
       <div className="onb-actions">
         <Link
@@ -60,12 +90,12 @@ export function MakeDancer({ back }: { back?: string }) {
   )
 }
 
-/** A small two-way choice beside a group's label (hair length). */
-function ChoiceInline({ label, choices, value, onChange }: {
+/** A small two-way choice beside a group's label (hair length, shoes). */
+function ChoiceInline<T extends string | boolean>({ label, choices, value, onChange }: {
   label: string
-  choices: readonly { value: boolean; label: string }[]
-  value: boolean
-  onChange: (v: boolean) => void
+  choices: readonly { value: T; label: string }[]
+  value: T
+  onChange: (v: T) => void
 }) {
   return (
     <div className="onb-seg" role="group" aria-label={label} data-choice={label}>

@@ -38,6 +38,8 @@ export const SpriteLook = z.strictObject({
   top: Hex,
   bottom: Hex,
   shoes: Hex,
+  /** Chains round the neck, top one first: up to five, each gold or silver. */
+  chains: z.array(z.enum(['gold', 'silver'])).max(5).optional(),
 })
 
 export const OwnerRef = z.strictObject({

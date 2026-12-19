@@ -73,9 +73,20 @@ service cloud.firestore {
     }
 
     function validSprite(s) {
-      return s is map && exactKeys(s, ['skin', 'hair', 'hairLong', 'top', 'bottom', 'shoes'], [])
+      return s is map && exactKeys(s, ['skin', 'hair', 'hairLong', 'top', 'bottom', 'shoes'], ['chains'])
         && isHex(s.skin) && isHex(s.hair) && s.hairLong is bool
-        && isHex(s.top) && isHex(s.bottom) && isHex(s.shoes);
+        && isHex(s.top) && isHex(s.bottom) && isHex(s.shoes)
+        && validChains(s.get('chains', []));
+    }
+
+    // Up to five chains, each gold or silver (index by index: rules have no loops).
+    function validChains(c) {
+      return c is list && c.size() <= 5
+        && (c.size() < 1 || c[0] in ['gold', 'silver'])
+        && (c.size() < 2 || c[1] in ['gold', 'silver'])
+        && (c.size() < 3 || c[2] in ['gold', 'silver'])
+        && (c.size() < 4 || c[3] in ['gold', 'silver'])
+        && (c.size() < 5 || c[4] in ['gold', 'silver']);
     }
 
     function validOwner(o) {

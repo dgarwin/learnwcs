@@ -9,8 +9,13 @@ export const ROOM_LABEL: Record<Room, string> = { den: 'Den', loft: 'Loft', gara
 export const PALETTES = {
   hair: { label: 'Hair colour', colors: ['#1d130e', '#4a2a17', '#8a5a2b', '#d8b25a', '#b5452b', '#8b8fa3'] },
   skin: { label: 'Skin tone', colors: ['#f1c9a5', '#e0a878', '#c98b62', '#9a6440', '#6e4428', '#4a2c1a'] },
-  top: { label: 'Outfit colour', colors: ['#ff7a66', '#ffc94a', '#3fd6c4', '#8a7bff', '#f5f0e6', '#5fbf6a'] },
+  top: { label: 'Outfit colour', colors: ['#ff7a66', '#ffc94a', '#3fd6c4', '#8a7bff', '#f5f0e6', '#2a2a31'] },
+  shoes: { label: 'Shoes', colors: ['#f5f0e6', '#2a2a31'] },
 } as const
+
+/** Chains: up to five, each gold or silver. */
+export const MAX_CHAINS = 5
+export const CHAIN_LABEL = { gold: 'Gold', silver: 'Silver' } as const
 
 export type Part = keyof typeof PALETTES
 

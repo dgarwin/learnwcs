@@ -52,6 +52,17 @@ describe('studio (S6)', () => {
     expect(screen.getByText('15/40')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Hair colour 4' }))
     await user.click(within(screen.getByRole('group', { name: 'Hair length' })).getByRole('button', { name: 'Long' }))
+    await user.click(screen.getByRole('button', { name: 'Outfit colour 6' })) // black
+    await user.click(screen.getByRole('button', { name: 'Shoes 2' })) // black
+    // Chains: a slot opens once the one before has a chain; each tap goes gold, silver, off.
+    expect((screen.getByTestId('chain-2') as HTMLButtonElement).disabled).toBe(true)
+    await user.click(screen.getByTestId('chain-1'))
+    await user.click(screen.getByTestId('chain-2'))
+    await user.click(screen.getByTestId('chain-2'))
+    await user.click(screen.getByTestId('chain-3'))
+    await user.click(screen.getByTestId('chain-3'))
+    await user.click(screen.getByTestId('chain-3'))
+    expect(screen.getByTestId('chain-2').getAttribute('aria-label')).toBe('Chain 2: silver')
     await user.click(screen.getByLabelText('Show What I want to work on in my studio'))
     await user.click(screen.getByRole('button', { name: 'Save my studio' }))
 
@@ -62,6 +73,9 @@ describe('studio (S6)', () => {
     expect(me.catchphrase).toBe('Triples all day')
     expect(me.sprite.hair).toBe('#d8b25a')
     expect(me.sprite.hairLong).toBe(true)
+    expect(me.sprite.top).toBe('#2a2a31')
+    expect(me.sprite.shoes).toBe('#2a2a31')
+    expect(me.sprite.chains).toEqual(['gold', 'silver'])
     expect((await client.item('it_me_note'))!.inStudio).toBe(false)
     expect(screen.getByTestId('studio-room').getAttribute('data-room')).toBe('rooftop')
     expect(screen.getByTestId('studio-bubble').textContent).toContain('Triples all day')

@@ -104,6 +104,12 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 42 }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, hairLong: 'yes' } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, skin: 'red' } }))
+      // Chains: up to five, each gold or silver.
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'silver', 'gold', 'gold', 'silver'] } }))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: [] } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'gold', 'gold', 'gold', 'gold', 'gold'] } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'bronze'] } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: 'gold' } }))
     })
     it('denies a missing field', async () => {
       const { homeScene: _drop, ...partial } = newUser('newbie')
