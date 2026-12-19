@@ -319,3 +319,17 @@ describe('me picture', () => {
     expect(localToday(undefined, now)).toBe('2026-12-18')
   })
 })
+
+describe('your move in the pictures', () => {
+  it("card, studio and Me pictures carry the dancer's move, so a twerker is drawn twerking", async () => {
+    const store = memoryStore(seedWith((s) => { s.users.u_me.move = 'twerk' }))
+    const owner = (await store.dancer('u_me'))!
+    expect(cardView(owner, {}, ORIGIN).move).toBe('twerk')
+    expect(meView({ owner, days: {} }, '2026-12-15', ORIGIN).move).toBe('twerk')
+    // The move changes the picture (and its ETag).
+    const tag = async (st: Store, path: string) => (await make(st).request(path)).headers.get('etag')
+    for (const path of ['/img/card/dani.png', '/img/studio/dani.png']) {
+      expect(await tag(store, path), path).not.toBe(await tag(memoryStore(seedWith((s) => { s.users.u_me.move = 'floss' })), path))
+    }
+  })
+})

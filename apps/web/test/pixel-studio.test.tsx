@@ -72,3 +72,21 @@ describe('Sprite', () => {
     expect(deco.getAttribute('height')).toBe('120')
   })
 })
+
+describe('the share pose', () => {
+  it("is a still of the dancer's own move (twerk: hips popped), the plain dance pose without one", async () => {
+    const { SHARE_POSE } = await import('../src/pixel/sharePose.ts')
+    const { MOVES } = await import('../src/pixel/moves.ts')
+    const { spritePixels } = await import('../src/pixel/sprite.ts')
+    const look = { skin: '#e0a878', hair: '#4a2a17', hairLong: false, top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6' }
+    const twerk = SHARE_POSE(look, 'twerk')
+    expect(twerk).toMatchObject({ facing: 'side', rects: MOVES.twerk.frames[1].rects, look })
+    expect(twerk).not.toHaveProperty('dy')
+    expect(SHARE_POSE(look)).toEqual({ look, pose: 'dance' })
+    // Every move draws differently from the plain pose, so a still never hides which move you picked.
+    const plain = JSON.stringify(spritePixels(SHARE_POSE(look)))
+    for (const m of ['floss', 'twerk', 'ghost-lead', 'ghost-follow', 'carlton'] as const) {
+      expect(JSON.stringify(spritePixels(SHARE_POSE(look, m))), m).not.toBe(plain)
+    }
+  })
+})
