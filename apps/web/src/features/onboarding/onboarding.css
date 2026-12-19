@@ -428,3 +428,23 @@ textarea.input {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+
+/* S2 the character maker: the dancer beside the title, so every choice fits without scrolling. */
+.onb-maker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.onb-maker-head h1 {
+  margin: 0;
+}
+.onb-maker-stage {
+  flex-shrink: 0;
+  width: 110px;
+  height: 100px;
+  padding-bottom: 4px;
+}
+.onb:has(.onb-maker-head) {
+  gap: 8px;
+}

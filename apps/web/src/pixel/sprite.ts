@@ -25,6 +25,8 @@ export const SPRITE_VIEW = { x: -1, y: -1, w: 22, h: 30 } as const
 export const OUTLINE = '#141018'
 export const SHADOW = '#000000'
 export const SHADOW_OPACITY = 0.35
+/** Chain colours: bright enough to read on any shirt next to the outline. */
+export const CHAIN_COLORS = { gold: '#f2b705', silver: '#d4d9e2' } as const
 
 /** The canvas defaults for each part. */
 export const DEFAULT_LOOK: SpriteLook = {
@@ -54,7 +56,7 @@ export interface SpriteArt extends SpritePoseProps {
   look?: Partial<SpriteLook>
 }
 
-export type PixelLayer = 'shadow' | 'outline' | 'body' | 'eyes'
+export type PixelLayer = 'shadow' | 'outline' | 'body' | 'chain' | 'eyes'
 
 export interface SpritePixel {
   x: number
@@ -128,7 +130,7 @@ export function resolveLook(look?: Partial<SpriteLook>): SpriteLook {
 /** Every colour a sprite with this look can paint (the shadow is #000 at 35%). */
 export function spritePalette(look?: Partial<SpriteLook>): string[] {
   const l = resolveLook(look)
-  return [OUTLINE, SHADOW, l.top, l.bottom, l.skin, l.hair, l.shoes]
+  return [OUTLINE, SHADOW, l.top, l.bottom, l.skin, l.hair, l.shoes, ...new Set((l.chains ?? []).map((c) => CHAIN_COLORS[c]))]
 }
 
 /**
@@ -146,6 +148,15 @@ export function spritePixels(art: SpriteArt = {}): SpritePixel[] {
   for (const [x, y, w, h] of P) out.push({ x: mirror(x - 1, w + 2), y: y - 1, w: w + 2, h: h + 2, color: OUTLINE, layer: 'outline' })
   for (const part of PART_ORDER) {
     for (const [x, y, w, h, p] of P) if (p === part) out.push({ x: mirror(x, w), y, w, h, color: look[part], layer: 'body' })
+  }
+  // Chains, top one first, a row each down the chest (the biggest piece of shirt).
+  const chest = P.filter((q) => q[4] === 'top').sort((a, b) => b[2] * b[3] - a[2] * a[3])[0]
+  if (chest) {
+    const [cx, cy, cw, ch] = chest
+    ;(look.chains ?? []).slice(0, Math.min(5, ch)).forEach((c, i) => {
+      const w = Math.max(1, cw - 2)
+      out.push({ x: mirror(cx + (cw - w) / 2, w), y: cy + i, w, h: 1, color: CHAIN_COLORS[c], layer: 'chain' })
+    })
   }
   for (const [x, y, w, h] of art.eyes ?? eyeRects(facing)) out.push({ x: mirror(x, w), y, w, h, color: OUTLINE, layer: 'eyes' })
   return out

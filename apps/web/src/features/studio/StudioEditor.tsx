@@ -7,6 +7,7 @@ import { ROOMS } from '../../pixel/studio.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { itemMeta } from '../content/format.ts'
 import { MAX_CATCHPHRASE, PALETTES, ROOM_LABEL, swatches, type Part } from './look.ts'
+import { ChainPicker } from './ChainPicker.tsx'
 import { StudioRoom } from './StudioRoom.tsx'
 import { byNewest } from './slots.ts'
 
@@ -144,6 +145,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
             ))}
           </span>
         </div>
+        <ChainPicker chains={look.chains ?? []} onChange={(chains) => setLook({ ...look, chains })} />
       </fieldset>
 
       {items.length > 0 && (

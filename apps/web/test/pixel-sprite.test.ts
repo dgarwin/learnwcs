@@ -99,3 +99,22 @@ describe('spritePixels', () => {
     for (const x of f) expect(x.facing).toBe('side')
   })
 })
+
+describe('chains', () => {
+  const chains = (art: SpriteArt) => spritePixels(art).filter((p) => p.layer === 'chain')
+  it('draws up to five, top one first, a row each across the chest, in gold or silver', async () => {
+    const { CHAIN_COLORS } = await import('../src/pixel/sprite.ts')
+    expect(chains({ look: MAYA })).toEqual([])
+    const five = chains({ look: { ...MAYA, chains: ['gold', 'silver', 'gold', 'gold', 'silver'] } })
+    expect(five.map((p) => p.color)).toEqual([CHAIN_COLORS.gold, CHAIN_COLORS.silver, CHAIN_COLORS.gold, CHAIN_COLORS.gold, CHAIN_COLORS.silver])
+    expect(five.map((p) => p.y)).toEqual([8, 9, 10, 11, 12])
+    // Over the shirt, under the eyes, inside the chest.
+    for (const p of five) expect(p.x >= 7 && p.x + p.w <= 13).toBe(true)
+    expect(new Set(spritePalette({ ...MAYA, chains: ['gold'] }))).toContain(CHAIN_COLORS.gold)
+  })
+  it('shows on every move frame, facing any way', async () => {
+    const { MOVES } = await import('../src/pixel/moves.ts')
+    const look = { ...MAYA, chains: ['silver' as const] }
+    for (const [m, def] of Object.entries(MOVES)) for (const f of def.frames) expect(chains({ ...f, look }), m).toHaveLength(1)
+  })
+})

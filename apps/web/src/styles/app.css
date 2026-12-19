@@ -513,3 +513,32 @@ a.list-row:hover {
   border: 3px dashed var(--line);
   text-align: center;
 }
+
+/* Chain picker (character maker, studio editor): five slots in a row. */
+.chain-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chain-row {
+  display: flex;
+  gap: 6px;
+}
+.chain-slot {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 2px dashed var(--line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.chain-slot:not([data-chain='off']) {
+  border: 3px solid var(--floor, #111114);
+  box-shadow: 0 0 0 2px var(--line);
+}
+.chain-slot:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

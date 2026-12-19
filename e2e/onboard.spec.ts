@@ -67,9 +67,9 @@ async function choiceCounts(page: Page) {
     [...document.querySelectorAll('[data-choice]')].map((g) => [g.getAttribute('data-choice'), g.querySelectorAll('button, a[href]').length] as const))
 }
 
-async function expectAtMostSixChoices(page: Page) {
+async function expectAtMostSixChoices(page: Page, maxGroups = 6) {
   const counts = await choiceCounts(page)
-  expect(counts.length).toBeLessThanOrEqual(6)
+  expect(counts.length).toBeLessThanOrEqual(maxGroups)
   for (const [name, n] of counts) expect(n, `choice "${name}"`).toBeLessThanOrEqual(6)
   return counts
 }
@@ -122,7 +122,8 @@ test.describe('onboarding on the fake client', () => {
 
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['I dance', 3], ['Hair length', 2], ['Hair', 6], ['Skin', 6], ['Outfit', 6]])
+    // Your look has one more group than other steps: shoes and chains were asked for.
+    expect(await expectAtMostSixChoices(page, 7)).toEqual([['I dance', 3], ['Hair length', 2], ['Hair', 6], ['Skin', 6], ['Shoes', 2], ['Outfit', 6], ['Chains', 5]])
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('link', { name: 'Next' }).click()
