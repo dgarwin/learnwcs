@@ -1,6 +1,7 @@
 // The share pictures, in two sizes each: link (1200×630, for previews and
 // posts) and story (1080×1920). Layout and colours follow the canvas: the
 // dance card (S8, DanceCard.dc.html) and the share board (S24, ShareBoard.dc.html).
+import { SHARE_POSE } from '../../../../apps/web/src/pixel/sharePose.ts'
 import { STUDIO_W } from '../../../../apps/web/src/pixel/studio.ts'
 import type { BoardView, CardView, MeView, StudioView, View } from '../views.ts'
 import { BRAND, shortUrl } from '../views.ts'
@@ -69,7 +70,7 @@ const wordmark = (size: number) => pixel(BRAND, { fontFamily: PIXEL, fontWeight:
 /** The studio scene with the owner and their catchphrase, at studio scale `s`. */
 function scene(v: CardView | StudioView, s: number, border = 0) {
   return studio(
-    v.room, v.slots, v.sprite, s,
+    v.room, v.slots, SHARE_POSE(v.sprite, v.move), s,
     { borderRadius: s * 2, overflow: 'hidden', ...(border ? { border: `${border}px solid ${C.gold}` } : {}) },
     bubble(v.bubble, s, 112 * s, 30 * s, (STUDIO_W - 118) * s),
   )
@@ -166,7 +167,7 @@ function podium(v: BoardView, k: number) {
     ...spots.map((p) => {
       const r = v.rows[p.i]
       return h('div', { flexDirection: 'column', alignItems: 'center', width: 74 * k },
-        sprite(r.sprite, Math.round(1.4 * k), {}, p.i === 0 ? 'dance' : 'stand'),
+        sprite({ look: r.sprite, pose: p.i === 0 ? 'dance' : 'stand' }, Math.round(1.4 * k)),
         h('div', { width: '100%', height: p.bar * k, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: p.bg, color: p.fg, fontSize: 12 * k, padding: `0 ${2 * k}px` },
           text(r.name, { fontWeight: 700, maxWidth: '100%', ...clamp(1) }),
           text(`${r.days} ${r.days === 1 ? 'day' : 'days'}`, {}),
@@ -250,7 +251,7 @@ function me(v: MeView, size: Size): El {
   const kicker = (fs: number) => pixel(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
   const headline = (fs: number) => pixel(v.headline, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05 })
   const dancer = (scale: number, fs: number) => h('div', { flexDirection: 'column', alignItems: 'center', gap: fs * 0.4 },
-    sprite(v.sprite, scale),
+    sprite(SHARE_POSE(v.sprite, v.move), scale),
     text(v.name, { fontSize: fs, fontWeight: 700, ...clamp(1) }),
   )
   if (size === 'link') {

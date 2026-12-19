@@ -113,6 +113,18 @@ export const MOVES: Record<DanceMove, MoveDef> = {
   },
 }
 
+/**
+ * The one frame that stands for each move in a still picture (every share
+ * picture and its preview): the move's most recognisable moment.
+ */
+export const STILL_FRAME: Record<DanceMove, number> = {
+  floss: 0,
+  twerk: 1, // hips popped
+  'ghost-lead': 0,
+  'ghost-follow': 0,
+  carlton: 0,
+}
+
 /** Frame `i` of a move (wraps), or the plain dance pose when there's no move. */
 export function moveFrame(move: DanceMove | undefined, i: number): MoveFrame {
   if (!move) return { pose: 'dance' }

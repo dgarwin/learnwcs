@@ -36,7 +36,7 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, href, 
       <Studio
         room={room}
         look={look}
-        owner={still && look ? SHARE_POSE(look) : undefined}
+        owner={still && look ? SHARE_POSE(look, move) : undefined}
         move={move}
         items={fill.items}
         aria-label={label}

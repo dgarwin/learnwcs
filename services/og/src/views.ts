@@ -1,6 +1,6 @@
 // Plain data for each picture and page, built from the store. A view holds
 // everything a render depends on, so its hash is the image's ETag.
-import type { EventDoc, Role, SpriteLook } from '@8bit/shared'
+import type { DanceMove, EventDoc, Role, SpriteLook } from '@8bit/shared'
 import type { Room } from '@8bit/shared'
 import { calendar, monthName, monthStats } from '../../../apps/web/src/features/ranks/progress.ts'
 import type { Board, Dancer, Practice, Slots } from './store.ts'
@@ -14,6 +14,8 @@ export interface CardView {
   meta: string
   bubble: string
   sprite: SpriteLook
+  /** Their move, drawn as its still frame (SHARE_POSE). */
+  move?: DanceMove
   room: Room
   slots: Slots
   cta: string
@@ -27,6 +29,8 @@ export interface StudioView {
   meta: string
   bubble: string
   sprite: SpriteLook
+  /** Their move, drawn as its still frame (SHARE_POSE). */
+  move?: DanceMove
   room: Room
   slots: Slots
   url: string
@@ -50,6 +54,8 @@ export interface MeView {
   headline: string
   name: string
   sprite: SpriteLook
+  /** Their move, drawn as its still frame (SHARE_POSE). */
+  move?: DanceMove
   stats: [number, string][]
   url: string
 }
@@ -78,6 +84,7 @@ export function cardView(d: Dancer, slots: Slots, origin: string): CardView {
     meta: `${ROLE_WORD[u.role]} · ${sceneLabel(u.homeScene)}`,
     bubble: u.catchphrase,
     sprite: u.sprite,
+    ...(u.move ? { move: u.move } : {}),
     room: u.studio.room,
     slots,
     cta: `Add me on ${BRAND}`,
@@ -93,6 +100,7 @@ export function studioView(d: Dancer, slots: Slots, origin: string): StudioView 
     meta: `${ROLE_WORD[u.role]} · ${sceneLabel(u.homeScene)}`,
     bubble: u.catchphrase,
     sprite: u.sprite,
+    ...(u.move ? { move: u.move } : {}),
     room: u.studio.room,
     slots,
     url: profileUrl(origin, u.handle),
@@ -145,6 +153,7 @@ export function meView(p: Practice, day: string, origin: string): MeView {
     headline: meHeadline(month.days),
     name: p.owner.user.displayName,
     sprite: p.owner.user.sprite,
+    ...(p.owner.user.move ? { move: p.owner.user.move } : {}),
     stats: [[month.days, 'days this month'], [month.minutes, 'min this month'], [week, 'min this week']],
     url: profileUrl(origin, p.owner.user.handle),
   }

@@ -55,7 +55,7 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       <p className="dc-lede">Anyone who scans it can add you, and gets their own dancer too.</p>
       <article className="dc-card" data-testid="dance-card" aria-label={`${me.displayName}’s dance card`}>
         <div className="dc-room">
-          <Studio room={me.studio.room} owner={SHARE_POSE(me.sprite)} items={studioFill(items.data ?? []).items} />
+          <Studio room={me.studio.room} owner={SHARE_POSE(me.sprite, me.move)} items={studioFill(items.data ?? []).items} />
           {me.catchphrase && <p className="dc-bubble">{me.catchphrase}</p>}
         </div>
         <div className="dc-info">
