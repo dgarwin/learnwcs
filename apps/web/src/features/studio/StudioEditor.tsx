@@ -6,7 +6,7 @@ import { DANCE_MOVES, MOVES } from '../../pixel/moves.ts'
 import { ROOMS } from '../../pixel/studio.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { itemMeta } from '../content/format.ts'
-import { MAX_CATCHPHRASE, PALETTES, ROOM_LABEL, swatches, type Part } from './look.ts'
+import { MAX_CATCHPHRASE, MAX_CHAINS, PALETTES, ROOM_LABEL, swatches, type Part } from './look.ts'
 import { ChainPicker } from './ChainPicker.tsx'
 import { StudioRoom } from './StudioRoom.tsx'
 import { byNewest } from './slots.ts'
@@ -26,7 +26,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
   const [room, setRoom] = useState<Room>(me.studio.room)
   const [name, setName] = useState(me.displayName)
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
-  const [look, setLook] = useState<SpriteLook>(me.sprite)
+  const [look, setLook] = useState<SpriteLook>(() => (me.sprite.chains && me.sprite.chains.length > MAX_CHAINS ? { ...me.sprite, chains: me.sprite.chains.slice(0, MAX_CHAINS) } : me.sprite))
   const [move, setMove] = useState<DanceMove>(me.move ?? 'floss')
   const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.inStudio])))
   const [error, setError] = useState<string | null>(null)
