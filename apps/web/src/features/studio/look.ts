@@ -13,8 +13,8 @@ export const PALETTES = {
   shoes: { label: 'Shoes', colors: ['#f5f0e6', '#2a2a31'] },
 } as const
 
-/** Chains: up to five, each gold or silver. */
-export const MAX_CHAINS = 5
+/** Chains: up to two, each gold or silver (as many as the sprite draws). */
+export { MAX_DRAWN_CHAINS as MAX_CHAINS } from '../../pixel/sprite.ts'
 export const CHAIN_LABEL = { gold: 'Gold', silver: 'Silver' } as const
 
 export type Part = keyof typeof PALETTES

@@ -59,9 +59,7 @@ describe('studio (S6)', () => {
     await user.click(screen.getByTestId('chain-1'))
     await user.click(screen.getByTestId('chain-2'))
     await user.click(screen.getByTestId('chain-2'))
-    await user.click(screen.getByTestId('chain-3'))
-    await user.click(screen.getByTestId('chain-3'))
-    await user.click(screen.getByTestId('chain-3'))
+    expect(screen.queryByTestId('chain-3')).toBeNull() // two at most
     expect(screen.getByTestId('chain-2').getAttribute('aria-label')).toBe('Chain 2: silver')
     await user.click(screen.getByLabelText('Show What I want to work on in my studio'))
     await user.click(screen.getByRole('button', { name: 'Save my studio' }))

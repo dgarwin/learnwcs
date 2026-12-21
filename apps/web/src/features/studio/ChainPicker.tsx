@@ -7,12 +7,14 @@ export type Chain = keyof typeof CHAIN_LABEL
 const NEXT: Record<Chain | 'off', Chain | 'off'> = { off: 'gold', gold: 'silver', silver: 'off' }
 
 /**
- * Chains round your dancer's neck: five slots, each tap goes off → gold →
+ * Chains round your dancer's neck: two slots, each tap goes off → gold →
  * silver → off. A slot opens once the one before it has a chain, so the
  * chains stay in order, top one first. Used by the character maker and the studio editor.
  */
 export function ChainPicker({ chains, onChange }: { chains: readonly Chain[]; onChange: (next: Chain[]) => void }) {
   const id = useId()
+  // Older looks may list more chains than are worn: only the first ones count.
+  chains = chains.slice(0, MAX_CHAINS)
   const slots: (Chain | 'off')[] = Array.from({ length: MAX_CHAINS }, (_, i) => (i < chains.length ? chains[i] : 'off'))
   const tap = (i: number) => {
     const next = NEXT[slots[i]]

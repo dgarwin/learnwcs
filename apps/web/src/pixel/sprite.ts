@@ -25,6 +25,20 @@ export const SPRITE_VIEW = { x: -1, y: -1, w: 22, h: 30 } as const
 export const OUTLINE = '#141018'
 export const SHADOW = '#000000'
 export const SHADOW_OPACITY = 0.35
+/** How many chains a dancer wears (older looks may list more; only these are drawn). */
+export const MAX_DRAWN_CHAINS = 2
+/**
+ * The chains as pixels on the chest, from its top-left corner: a short U at
+ * the collar and a longer U below it, a pixel apart. Front: 6 wide; side: 4.
+ */
+const CHAIN_U_FRONT: [number, number][][] = [
+  [[1, 0], [2, 1], [3, 1], [4, 0]],
+  [[0, 1], [0, 2], [1, 3], [2, 4], [3, 4], [4, 3], [5, 2], [5, 1]],
+]
+const CHAIN_U_SIDE: [number, number][][] = [
+  [[0, 0], [1, 1], [2, 1], [3, 0]],
+  [[0, 3], [1, 4], [2, 4], [3, 3]],
+]
 /** Chain colours: bright enough to read on any shirt next to the outline. */
 export const CHAIN_COLORS = { gold: '#f2b705', silver: '#d4d9e2' } as const
 
@@ -149,13 +163,15 @@ export function spritePixels(art: SpriteArt = {}): SpritePixel[] {
   for (const part of PART_ORDER) {
     for (const [x, y, w, h, p] of P) if (p === part) out.push({ x: mirror(x, w), y, w, h, color: look[part], layer: 'body' })
   }
-  // Chains, top one first, a row each down the chest (the biggest piece of shirt).
+  // Chains: U-shaped necklaces on the chest (the biggest piece of shirt), the
+  // short one first, the long one below it with a gap between them.
   const chest = P.filter((q) => q[4] === 'top').sort((a, b) => b[2] * b[3] - a[2] * a[3])[0]
   if (chest) {
-    const [cx, cy, cw, ch] = chest
-    ;(look.chains ?? []).slice(0, Math.min(5, ch)).forEach((c, i) => {
-      const w = Math.max(1, cw - 2)
-      out.push({ x: mirror(cx + (cw - w) / 2, w), y: cy + i, w, h: 1, color: CHAIN_COLORS[c], layer: 'chain' })
+    const [cx, cy, cw] = chest
+    const shapes = cw >= 6 ? CHAIN_U_FRONT : CHAIN_U_SIDE
+    const inset = Math.floor((cw - (cw >= 6 ? 6 : 4)) / 2)
+    ;(look.chains ?? []).slice(0, MAX_DRAWN_CHAINS).forEach((c, i) => {
+      for (const [dx, dy] of shapes[i]) out.push({ x: mirror(cx + inset + dx, 1), y: cy + dy, w: 1, h: 1, color: CHAIN_COLORS[c], layer: 'chain' })
     })
   }
   for (const [x, y, w, h] of art.eyes ?? eyeRects(facing)) out.push({ x: mirror(x, w), y, w, h, color: OUTLINE, layer: 'eyes' })

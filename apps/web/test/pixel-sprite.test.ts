@@ -102,19 +102,31 @@ describe('spritePixels', () => {
 
 describe('chains', () => {
   const chains = (art: SpriteArt) => spritePixels(art).filter((p) => p.layer === 'chain')
-  it('draws up to five, top one first, a row each across the chest, in gold or silver', async () => {
+  it('draws two U-shaped necklaces with a gap between them, in gold or silver; any more are not drawn', async () => {
     const { CHAIN_COLORS } = await import('../src/pixel/sprite.ts')
     expect(chains({ look: MAYA })).toEqual([])
-    const five = chains({ look: { ...MAYA, chains: ['gold', 'silver', 'gold', 'gold', 'silver'] } })
-    expect(five.map((p) => p.color)).toEqual([CHAIN_COLORS.gold, CHAIN_COLORS.silver, CHAIN_COLORS.gold, CHAIN_COLORS.gold, CHAIN_COLORS.silver])
-    expect(five.map((p) => p.y)).toEqual([8, 9, 10, 11, 12])
-    // Over the shirt, under the eyes, inside the chest.
-    for (const p of five) expect(p.x >= 7 && p.x + p.w <= 13).toBe(true)
+    const px = chains({ look: { ...MAYA, chains: ['gold', 'silver', 'gold', 'gold', 'silver'] } })
+    const gold = px.filter((p) => p.color === CHAIN_COLORS.gold)
+    const silver = px.filter((p) => p.color === CHAIN_COLORS.silver)
+    // The short U at the collar, the long U below it.
+    expect(gold.map((p) => [p.x, p.y])).toEqual([[8, 8], [9, 9], [10, 9], [11, 8]])
+    expect(silver.map((p) => [p.x, p.y])).toEqual([[7, 9], [7, 10], [8, 11], [9, 12], [10, 12], [11, 11], [12, 10], [12, 9]])
+    // U-shaped: the middle hangs lowest; a clear row between the two at the middle.
+    expect(Math.max(...silver.map((p) => p.y)) - Math.max(...gold.map((p) => p.y))).toBeGreaterThanOrEqual(2)
+    // Inside the chest.
+    for (const p of px) expect(p.x >= 7 && p.x + p.w <= 13).toBe(true)
     expect(new Set(spritePalette({ ...MAYA, chains: ['gold'] }))).toContain(CHAIN_COLORS.gold)
   })
   it('shows on every move frame, facing any way', async () => {
     const { MOVES } = await import('../src/pixel/moves.ts')
     const look = { ...MAYA, chains: ['silver' as const] }
-    for (const [m, def] of Object.entries(MOVES)) for (const f of def.frames) expect(chains({ ...f, look }), m).toHaveLength(1)
+    for (const [m, def] of Object.entries(MOVES)) {
+      for (const f of def.frames) {
+        const px = chains({ ...f, look })
+        expect(px.length, m).toBeGreaterThanOrEqual(4)
+        // A U: its middle hangs below its ends.
+        expect(Math.max(...px.map((p) => p.y)), m).toBeGreaterThan(Math.min(...px.map((p) => p.y)))
+      }
+    }
   })
 })
