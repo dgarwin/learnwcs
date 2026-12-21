@@ -528,15 +528,18 @@ a.list-row:hover {
 .chain-slot {
   width: var(--tap);
   height: var(--tap);
-  padding: 0;
+  padding: 5px 6px;
   border: 2px dashed var(--line);
-  border-radius: 50%;
+  border-radius: 10px;
   background: transparent;
   cursor: pointer;
 }
+.chain-slot[data-chain='off'] svg {
+  opacity: 0.6;
+}
 .chain-slot:not([data-chain='off']) {
-  border: 3px solid var(--floor, #111114);
-  box-shadow: 0 0 0 2px var(--line);
+  border: 2px solid var(--line);
+  background: #1c1c22;
 }
 .chain-slot:disabled {
   opacity: 0.35;
