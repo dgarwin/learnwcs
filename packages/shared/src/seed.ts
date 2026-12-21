@@ -162,7 +162,7 @@ for (const [uid, hist] of Object.entries(histories)) {
 
 const row = (uid: string) => {
   const u = users[uid]
-  return { uid, handle: u.handle, displayName: u.displayName, sprite: u.sprite, days28: stats[uid].days28, minutes28: stats[uid].minutes28 }
+  return { uid, handle: u.handle, displayName: u.displayName, sprite: u.sprite, ...(u.move ? { move: u.move } : {}), days28: stats[uid].days28, minutes28: stats[uid].minutes28 }
 }
 const leaderboards: Record<string, LeaderboardDoc> = {
   global: { scope: 'global', rows: scoring.sortBoard(Object.keys(users).map(row)), updatedAt: SEED_NOW },

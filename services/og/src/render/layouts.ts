@@ -167,7 +167,8 @@ function podium(v: BoardView, k: number) {
     ...spots.map((p) => {
       const r = v.rows[p.i]
       return h('div', { flexDirection: 'column', alignItems: 'center', width: 74 * k },
-        sprite({ look: r.sprite, pose: p.i === 0 ? 'dance' : 'stand' }, Math.round(1.4 * k)),
+        // Everyone on the podium does their own move, as on every share picture.
+        sprite(SHARE_POSE(r.sprite, r.move), Math.round(1.4 * k)),
         h('div', { width: '100%', height: p.bar * k, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: p.bg, color: p.fg, fontSize: 12 * k, padding: `0 ${2 * k}px` },
           text(r.name, { fontWeight: 700, maxWidth: '100%', ...clamp(1) }),
           text(`${r.days} ${r.days === 1 ? 'day' : 'days'}`, {}),
@@ -178,9 +179,13 @@ function podium(v: BoardView, k: number) {
 }
 
 function rest(v: BoardView, fontSize: number, gap: number) {
-  if (v.rows.length === 0) return text('The board fills up as people train. One minute counts!', { fontSize, color: C.cream })
+  const warming = v.warming.length
+    ? [text(`Warming up: ${v.warming.join(', ')}`, { color: C.muted, ...clamp(2) })]
+    : []
+  if (v.rows.length === 0) return h('div', { flexDirection: 'column', gap, fontSize }, text('The board fills up as people train. One minute counts!', { color: C.cream }), ...warming)
   return h('div', { flexDirection: 'column', gap, fontSize },
     ...v.rows.slice(3).map((r, i) => text(`${i + 4} · ${r.name} · ${r.days} ${r.days === 1 ? 'day' : 'days'}`, { ...clamp(1) })),
+    ...warming,
   )
 }
 
@@ -218,9 +223,11 @@ function board(v: BoardView, size: Size): El {
     h('div', { width: 1000, height: 1840, flexDirection: 'column', gap: 40, padding: '64px 56px', background: C.plum, border: `10px solid ${C.gold}`, borderRadius: 36 },
       kicker(50),
       headline(80),
+      // The podium and list sit in the middle of the space under the headline, not stuck to it.
+      h('div', { flexGrow: 1 }),
       podium(v, 3.6),
       rest(v, 42, 14),
-      h('div', { flexGrow: 1 }),
+      h('div', { flexGrow: 1.4 }),
       join(v, 230, 44),
     ),
   )

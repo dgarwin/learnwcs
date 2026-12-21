@@ -80,7 +80,7 @@ export function windowKeys(now: Date): [string, string] {
 
 export interface BoardPerson {
   uid: string
-  user: Pick<UserDoc, 'handle' | 'displayName' | 'sprite' | 'homeScene'>
+  user: Pick<UserDoc, 'handle' | 'displayName' | 'sprite' | 'homeScene' | 'move'>
   stats: Pick<StatsDoc, 'days28' | 'minutes28'>
 }
 
@@ -99,6 +99,7 @@ export function buildBoards(people: BoardPerson[], now: Date): LeaderboardDoc[] 
     if (!onBoard(p.stats)) continue
     const parsed = BoardRow.safeParse({
       uid: p.uid, handle: p.user.handle, displayName: p.user.displayName, sprite: p.user.sprite,
+      ...(p.user.move ? { move: p.user.move } : {}),
       days28: p.stats.days28, minutes28: p.stats.minutes28,
     })
     if (!parsed.success) continue

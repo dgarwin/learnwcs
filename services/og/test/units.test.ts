@@ -110,6 +110,7 @@ describe('pixel-font digits (Head Digits)', () => {
   const board: BoardView = {
     kind: 'board', kicker: '8 BIT WCS · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://8bitwcs.com/u/maya',
     rows: [{ name: 'Maya', days: 15, sprite: SEED.users.u_maya.sprite }],
+    warming: [],
   }
 
   it('splits text into digit and non-digit runs', () => {

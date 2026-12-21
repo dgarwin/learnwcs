@@ -69,6 +69,7 @@ function slotsOf(items: Pick<ItemDoc, 'type'>[]): Slots {
 
 const rowOf = (d: Dancer, s: Pick<StatsDoc, 'days28' | 'minutes28'> | undefined): BoardRow => ({
   uid: d.uid, handle: d.user.handle, displayName: d.user.displayName, sprite: d.user.sprite,
+  ...(d.user.move ? { move: d.user.move } : {}),
   days28: s?.days28 ?? 0, minutes28: s?.minutes28 ?? 0,
 })
 

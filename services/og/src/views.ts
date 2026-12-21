@@ -41,7 +41,10 @@ export interface BoardView {
   /** "8 BIT WCS · DECEMBER" */
   kicker: string
   headline: string
-  rows: { name: string; days: number; sprite: SpriteLook }[]
+  /** People who trained in the last 4 weeks, in board order: the podium, then numbered. Top 10. */
+  rows: { name: string; days: number; sprite: SpriteLook; move?: DanceMove }[]
+  /** Friends with nothing logged yet: named, never ranked (as on the app's board). */
+  warming: string[]
   join: string
   url: string
 }
@@ -109,8 +112,12 @@ export function studioView(d: Dancer, slots: Slots, origin: string): StudioView 
 
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
 
+/** On the board's podium and numbers only once you have trained in the window, like the app's splitBoard. */
+const trained = (r: { days28: number; minutes28: number }) => r.days28 > 0 || r.minutes28 > 0
+
 /** The share board (S24): training days only, top 10. */
 export function boardView(b: Board, origin: string): BoardView {
+  const ranked = b.rows.filter(trained)
   const total = b.rows.reduce((n, r) => n + r.days28, 0)
   const days = `${total} ${total === 1 ? 'day' : 'days'}`
   let who: string
@@ -134,7 +141,8 @@ export function boardView(b: Board, origin: string): BoardView {
     kind: 'board',
     kicker: `${BRAND.toUpperCase()} · ${month}`,
     headline: `${who} trained ${days} in the last 4 weeks`,
-    rows: b.rows.slice(0, 10).map((r) => ({ name: r.displayName, days: r.days28, sprite: r.sprite })),
+    rows: ranked.slice(0, 10).map((r) => ({ name: r.displayName, days: r.days28, sprite: r.sprite, ...(r.move ? { move: r.move } : {}) })),
+    warming: b.rows.filter((r) => !trained(r)).map((r) => r.displayName),
     join,
     url,
   }

@@ -231,11 +231,11 @@ export async function runLeaderboards(
   }
 
   const active = [...stats].filter(([, s]) => onBoard(s))
-  const users = await getAllIn(db, active.map(([u]) => db.doc(`users/${u}`)), ['handle', 'displayName', 'sprite', 'homeScene'])
+  const users = await getAllIn(db, active.map(([u]) => db.doc(`users/${u}`)), ['handle', 'displayName', 'sprite', 'homeScene', 'move'])
   const people: BoardPerson[] = []
   users.forEach((u, i) => {
     if (!u.exists) return
-    const user = UserDoc.pick({ handle: true, displayName: true, sprite: true, homeScene: true }).safeParse(u.data())
+    const user = UserDoc.pick({ handle: true, displayName: true, sprite: true, homeScene: true, move: true }).safeParse(u.data())
     if (user.success) people.push({ uid: active[i][0], user: user.data, stats: active[i][1] })
   })
 

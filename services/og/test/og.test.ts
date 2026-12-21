@@ -2,7 +2,7 @@
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { describe, expect, it } from 'vitest'
-import { HealthRes } from '@8bit/shared'
+import { HealthRes, SEED } from '@8bit/shared'
 import { createApp, IMAGE_CACHE_CONTROL, localToday } from '../src/app.ts'
 import { renderPng } from '../src/render/render.ts'
 import { memoryStore, type Store } from '../src/store.ts'
@@ -267,8 +267,31 @@ describe('board data', () => {
     const v = boardView((await memoryStore().board('scene:dc'))!, ORIGIN)
     expect(v.rows.map((r) => r.name)).not.toContain('Omar')
     expect(v.rows.length).toBeLessThanOrEqual(10)
-    expect(JSON.stringify(v)).not.toMatch(/move/i)
+    // The words (each dancer's move is only how they are drawn).
+    expect(JSON.stringify({ ...v, rows: v.rows.map(({ move: _m, ...r }) => r) })).not.toMatch(/move/i)
     expect(v.headline).toMatch(/^The DC scene trained \d+ days/)
+  })
+  it('only people who trained are ranked; the rest are warming up, never on the podium', async () => {
+    const zero = { days28: 0, minutes28: 0 }
+    const base = (await memoryStore().board('friends-sbdemo00000000000000000000000000me'))!
+    const b = { ...base, rows: base.rows.map((r, i) => (i >= 2 ? { ...r, ...zero } : r)) }
+    const v = boardView(b, ORIGIN)
+    expect(v.rows.map((r) => r.name)).toEqual(base.rows.slice(0, 2).map((r) => r.displayName))
+    expect(v.rows.every((r) => r.days > 0)).toBe(true)
+    expect(v.warming).toEqual(base.rows.slice(2).map((r) => r.displayName))
+  })
+  it('podium dancers carry their own move, so the picture draws it', async () => {
+    const store = memoryStore(seedWith((s) => {
+      s.users.u_maya.move = 'twerk'
+      s.users.u_rio.move = 'carlton'
+    }))
+    const v = boardView((await store.board('friends-sbdemo00000000000000000000000000me'))!, ORIGIN)
+    const moveOf = (name: string) => (Object.values(SEED.users) as { displayName: string }[]).find((u) => u.displayName === name)
+    expect(v.rows.find((r) => moveOf(r.name) === SEED.users.u_maya)?.move).toBe('twerk')
+    expect(v.rows.find((r) => moveOf(r.name) === SEED.users.u_rio)?.move).toBe('carlton')
+    // And the picture draws with them.
+    const res = await make(store).request('/img/board/friends-sbdemo00000000000000000000000000me.png?size=story')
+    expect(res.status).toBe(200)
   })
   it('an empty board still draws, cozily', async () => {
     const empty = make(memoryStore(seedWith((s) => (s.leaderboards.global.rows = []))))

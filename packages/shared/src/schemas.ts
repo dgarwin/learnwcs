@@ -234,6 +234,8 @@ export const BoardRow = z.strictObject({
   handle: Handle,
   displayName: z.string().min(1).max(40),
   sprite: SpriteLook,
+  /** Their move, so share pictures can draw them doing it. */
+  move: DanceMove.optional(),
   days28: z.number().int().min(0).max(28),
   minutes28: z.number().int().min(0),
 })
