@@ -38,6 +38,12 @@ export const emptyForm = (): AddContentForm => ({
   touched: { type: false, title: false, duration: false },
 })
 
+/** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
+const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
+
+/** Seconds as the minutes the form shows: 90 → "1.5", 212 → "3.53". */
+export const minutesText = (sec: number) => String(Math.round((sec / 60) * 100) / 100)
+
 /** The form for editing an item I already shared (/library/add?edit=<id>). */
 export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
   return {
@@ -47,7 +53,7 @@ export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
     provider: item.provider,
     thumb: item.thumb,
     text: item.text ?? '',
-    duration: item.durationSec === undefined ? '' : String(item.durationSec),
+    duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
     tags: [...item.tags],
     inStudio: item.inStudio,
     visibility: item.visibility,
@@ -85,7 +91,7 @@ export function prefillFromUnfurl(form: AddContentForm, res: UnfurlResult): AddC
   const title = res.title.trim().slice(0, MAX_TITLE).trim()
   if (!form.touched.title && title) next.title = title
   if (!form.touched.type) next.type = res.type
-  if (!form.touched.duration && res.durationSec !== null && res.durationSec > 0) next.duration = String(res.durationSec)
+  if (!form.touched.duration && res.durationSec !== null && res.durationSec > 0) next.duration = minutesText(res.durationSec)
   return next
 }
 
@@ -123,7 +129,7 @@ export function toItemInput(form: AddContentForm): ItemInput {
     if (form.thumb) input.thumb = form.thumb
   }
   if (text) input.text = text
-  if (dur) input.durationSec = Number(dur)
+  if (dur && MINUTES.test(dur)) input.durationSec = Math.round(Number(dur) * 60)
   return input
 }
 
@@ -148,11 +154,11 @@ export function validateForm(form: AddContentForm): { ok: true; input: ItemInput
   if (form.type === 'note' && !input.text) errors.text = 'Write a few words for your note.'
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`
   const dur = form.duration.trim()
-  if (dur && !/^\d+$/.test(dur)) errors.duration = 'Use whole seconds, like 60.'
+  if (dur && !MINUTES.test(dur)) errors.duration = 'Use minutes, like 1 or 1.5.'
   else if (form.type === 'drill') {
-    const n = Number(dur)
-    if (!dur) errors.duration = 'How long is the drill? In seconds, like 60.'
-    else if (n < DRILL_MIN_SEC || n > DRILL_MAX_SEC) errors.duration = `Between ${DRILL_MIN_SEC} seconds and an hour.`
+    const n = input.durationSec ?? 0
+    if (!dur) errors.duration = 'How long is the drill? In minutes, like 1 or 1.5.'
+    else if (n < DRILL_MIN_SEC || n > DRILL_MAX_SEC) errors.duration = 'Between 0.1 and 60 minutes.'
   }
 
   // The shared schema has the final word (lengths, types, URL shape, tag rules).

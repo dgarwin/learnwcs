@@ -1,6 +1,7 @@
 import type { CircuitDoc, WithId } from '@8bit/shared'
 import { Link, useSearchParams } from 'react-router'
-import { useCircuits, useDueDrills, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useDueDrills, useFriends } from '../../data/hooks.ts'
+import { useTrainCircuits } from './useTrainCircuits.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { plural } from '../ranks/progress.ts'
@@ -52,27 +53,15 @@ export function TrainSmart() {
 
 /** Circuit: your circuits, then the ones you saved from others. */
 export function TrainCircuits() {
-  const me = useMe()
-  const library = useLibrary()
-  const mine = useCircuits({ kind: 'user', id: me.data?.id ?? '' })
+  const { circuits, ready, pending, error, meId } = useTrainCircuits()
   const friends = useFriends()
   const owners = new Map<string, string>((friends.data ?? []).map((f) => [f.id, f.displayName]))
-
-  // My own circuits first, then the ones I saved from others; each once.
-  const circuits: WithId<CircuitDoc>[] = []
-  const seen = new Set<string>()
-  for (const c of [...(mine.data ?? []), ...(library.data ?? []).flatMap((l) => (l.circuit ? [l.circuit] : []))]) {
-    if (!seen.has(c.id)) {
-      seen.add(c.id)
-      circuits.push(c)
-    }
-  }
   const from = (c: WithId<CircuitDoc>) =>
-    c.owner.kind === 'user' && c.owner.id === me.data?.id ? 'Yours' : `From ${owners.get(c.owner.id) ?? (c.owner.kind === 'event' ? 'an event' : 'a friend')}`
+    c.owner.kind === 'user' && c.owner.id === meId ? 'Yours' : `From ${owners.get(c.owner.id) ?? (c.owner.kind === 'event' ? 'an event' : 'a friend')}`
 
   return (
-    <Screen name="train-circuits" title="Pick a circuit" back="/train">
-      <Status loading={library.isPending} error={library.error ?? mine.error} />
+    <Screen name="train-circuits" title="Pick a circuit" back="/train" action={<Link to="/circuits/new" className="btn">+ New</Link>}>
+      <Status loading={pending} error={error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="train-circuits" aria-label="Circuits">
         {circuits.map((c) => (
           <li key={c.id}>
@@ -85,8 +74,8 @@ export function TrainCircuits() {
             </Link>
           </li>
         ))}
-        {library.data && mine.data && circuits.length === 0 && (
-          <li className="muted">No circuits yet. <Link to="/circuits/new" className="inline-link">Build one</Link> from your library.</li>
+        {ready && circuits.length === 0 && (
+          <li className="muted">No circuits yet. <Link to="/circuits/new" className="inline-link">Build one</Link> from your drills and videos.</li>
         )}
       </ul>
     </Screen>

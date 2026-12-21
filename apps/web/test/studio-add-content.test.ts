@@ -48,7 +48,7 @@ describe('validateForm', () => {
       expect(validateForm(form({ type, title: 'T' }))).toMatchObject({ ok: false, errors: { link: expect.stringContaining(type) } })
     }
     expectValidDoc(form({ type: 'note', title: 'T', text: 'Breathe on 5.' }))
-    expectValidDoc(form({ type: 'drill', title: 'T', duration: '60' }))
+    expectValidDoc(form({ type: 'drill', title: 'T', duration: '1' }))
   })
 
   it('refuses links that are not http(s)', () => {
@@ -61,12 +61,13 @@ describe('validateForm', () => {
     expect(validateForm(form({ type: 'note', title: 'T', text: 'x'.repeat(2001) }))).toMatchObject({ ok: false, errors: { text: expect.any(String) } })
   })
 
-  it('a drill needs whole seconds between 5 and 3600', () => {
+  it('a drill needs a length in minutes, between 0.1 and 60', () => {
     expect(validateForm(form({ type: 'drill', title: 'T' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '1.5' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '3' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '3601' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(expectValidDoc(form({ type: 'drill', title: 'T', duration: '90' }))?.durationSec).toBe(90)
+    expect(validateForm(form({ type: 'drill', title: 'T', duration: '1:30' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(validateForm(form({ type: 'drill', title: 'T', duration: '0.05' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(validateForm(form({ type: 'drill', title: 'T', duration: '61' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(expectValidDoc(form({ type: 'drill', title: 'T', duration: '1.5' }))?.durationSec).toBe(90)
+    expect(expectValidDoc(form({ type: 'drill', title: 'T', duration: '60' }))?.durationSec).toBe(3600)
   })
 
   it('the shared schema has the final say on tags', () => {
@@ -87,7 +88,7 @@ describe('prefillFromUnfurl', () => {
   it('fills title, type, provider, thumb, duration and the canonical link', () => {
     const f = prefillFromUnfurl(form({ type: 'song', link: 'youtu.be/aqz-KE-bpKQ' }), YT)
     expect(f).toMatchObject({
-      type: 'video', title: 'Anchor variations', provider: 'youtube', thumb: YT.thumb, duration: '240', link: YT.url,
+      type: 'video', title: 'Anchor variations', provider: 'youtube', thumb: YT.thumb, duration: '4', link: YT.url,
     })
     expect(toItemInput(f)).toMatchObject({ url: YT.url, provider: 'youtube', thumb: YT.thumb, durationSec: 240 })
   })

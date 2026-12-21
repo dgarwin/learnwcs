@@ -300,7 +300,7 @@ test.describe('training against the emulators', () => {
     await a.page.getByRole('button', { name: '15 seconds more for Breathe on 5' }).click()
     await a.page.getByRole('button', { name: 'Move Sugar push stretch up' }).click()
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
-    await expect(a.page.getByRole('switch', { name: 'Publish to my studio' })).toHaveAttribute('aria-checked', 'true')
+    await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
     await a.page.getByRole('button', { name: 'Save circuit' }).click()
     await expect(a.page).toHaveURL(/\/train\/circuits$/)
 

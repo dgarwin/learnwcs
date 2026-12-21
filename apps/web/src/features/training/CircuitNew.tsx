@@ -1,6 +1,7 @@
 import { useGoBack } from '../../ui/back.ts'
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useAddToSmartDrills, useFriends, useLibrary, useMe, useSaveCircuit, useSaveToLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { clock, lengthLabel, STEP_MAX_SEC, STEP_MIN_SEC, stepSeconds, totalSeconds } from './plan.ts'
@@ -18,9 +19,10 @@ const MAX_STEPS = 30
 
 /**
  * S21. Build a circuit: steps from your library in order, each with its own
- * length; the total is always the sum. Publish it to your studio so visitors
- * can save it, and add it to smart drills so each of its steps (drills, notes,
- * videos alike) comes back on its own.
+ * length; the total is always the sum. Add it to smart drills so each of its
+ * steps (drills, notes, videos alike) comes back on its own. Training is its
+ * own thing, so there is no studio switch here: like your drills, friends can
+ * find your circuits in your studio.
  */
 export function CircuitNew() {
   const goBack = useGoBack('/train/circuits')
@@ -33,7 +35,6 @@ export function CircuitNew() {
   const [name, setName] = useState('')
   const [steps, setSteps] = useState<Draft[]>([])
   const [picking, setPicking] = useState(false)
-  const [published, setPublished] = useState(true)
   const [smart, setSmart] = useState(false)
   const [nextKey, setNextKey] = useState(1)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +68,7 @@ export function CircuitNew() {
     if (steps.length === 0) return setError('Add at least one step from your library.')
     try {
       const c = await saveCircuit.mutateAsync({
-        input: { name: name.trim(), published, steps: steps.map((s) => ({ itemId: s.item.id, seconds: s.seconds })) },
+        input: { name: name.trim(), published: true, steps: steps.map((s) => ({ itemId: s.item.id, seconds: s.seconds })) },
       })
       // Yours shows in your library and on the Train picker; with smart drills on, every step joins the queue too.
       await saveToLibrary.mutateAsync({ kind: 'circuit', id: c.id })
@@ -81,7 +82,7 @@ export function CircuitNew() {
   const busy = saveCircuit.isPending || saveToLibrary.isPending || addSmart.isPending
 
   return (
-    <Screen name="circuit-new" title="New circuit" back="/library">
+    <Screen name="circuit-new" title="New circuit" back="/train">
       <label className="field">
         <span className="label" style={{ color: 'var(--chalk)' }}>Name</span>
         <input className="input" value={name} maxLength={60} placeholder="Morning triples" onChange={(e) => setName(e.target.value)} />
@@ -122,7 +123,9 @@ export function CircuitNew() {
             <button type="button" className="btn" onClick={() => setPicking(false)}>Close</button>
           </div>
           <Status loading={library.isPending} error={library.error} />
-          {library.data && items.length === 0 && <p className="muted">Your library is empty. Save things from studios first.</p>}
+          {library.data && items.length === 0 && (
+            <p className="muted" data-testid="circuit-empty">Nothing to add yet. <Link to="/library/add?for=train" className="inline-link">Add a drill or video</Link> first.</p>
+          )}
           <ul className="list" data-testid="circuit-candidates">
             {items.map((it) => (
               <li key={it.id}>
@@ -144,7 +147,6 @@ export function CircuitNew() {
       )}
 
       <div className="card tr-switches">
-        <Switch label="Publish to my studio" hint="Visitors can save it" on={published} onChange={setPublished} />
         <Switch label="Add to smart drills" hint="Each step comes back based on how it feels" on={smart} onChange={setSmart} />
       </div>
 
