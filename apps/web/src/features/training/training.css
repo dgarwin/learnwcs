@@ -604,7 +604,7 @@
     display: none;
   }
   .train-ways .choice-tile {
-    min-height: 40px;
+    min-height: 44px;
   }
   .train-board {
     padding: 8px 12px;
@@ -667,6 +667,8 @@
 .train-step-main {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
   min-width: 0;
   color: var(--chalk);
   text-decoration: none;
