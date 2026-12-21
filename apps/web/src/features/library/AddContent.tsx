@@ -229,11 +229,11 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
 
         {showDuration && (
           <div className="field">
-            <label htmlFor={ids.dur} className="label">Length in seconds{form.type === 'drill' ? '' : ' (optional)'}</label>
+            <label htmlFor={ids.dur} className="label">Length in minutes{form.type === 'drill' ? '' : ' (optional)'}</label>
             <input
               id={ids.dur}
               className="input"
-              inputMode="numeric"
+              inputMode="decimal"
               value={form.duration}
               aria-invalid={!!errors.duration}
               aria-describedby={errors.duration ? `${ids.dur}-err` : undefined}

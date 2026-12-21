@@ -192,7 +192,7 @@ describe('add content (S20)', () => {
     expect(screen.queryByRole('switch', { name: /studio/i })).toBeNull()
     expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
     await user.type(screen.getByLabelText('Title'), 'Kitchen anchors')
-    await user.type(screen.getByLabelText(/^Length in seconds/), '90')
+    await user.type(screen.getByLabelText(/^Length in minutes/), '1.5')
     await user.click(screen.getByRole('button', { name: 'Add it' }))
     await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library?for=train'))
     const entry = (await client.library()).find((e) => e.item?.title === 'Kitchen anchors')
@@ -210,7 +210,7 @@ describe('add content (S20)', () => {
     await user.tab()
     expect(await screen.findByText(/doesn’t look like a web link/)).toBeTruthy()
     await user.click(screen.getByRole('radio', { name: 'Drill' }))
-    expect(screen.getByLabelText('Length in seconds')).toBeTruthy()
+    expect(screen.getByLabelText('Length in minutes')).toBeTruthy()
     expect(Object.keys(client.db.items)).toHaveLength(Object.keys(SEED.items).length)
   })
 

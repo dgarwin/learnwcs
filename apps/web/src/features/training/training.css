@@ -585,8 +585,31 @@
 .train-board-lit .rk-stat b {
   color: var(--gold);
 }
+.train-stats .rk-stat {
+  padding: 2px 4px;
+  background: none;
+}
 .train-stats .rk-stat b {
-  font-size: 28px;
+  font-size: 24px;
+}
+.train-stats .rk-stat span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* A short phone: My practice keeps its cheer and numbers, without the dancer and stars. */
+@media (max-height: 620px) {
+  .train-step-meta,
+  .train-board .train-cheer-dancer,
+  .train-board .train-stars {
+    display: none;
+  }
+  .train-ways .choice-tile {
+    min-height: 40px;
+  }
+  .train-board {
+    padding: 8px 12px;
+    gap: 4px;
+  }
 }
 .train-board .rk-podium {
   min-height: 0;
@@ -598,29 +621,82 @@
   font-size: 13px;
 }
 
-/* Train's four ways in, two by two. */
-.train-ways {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* Train's three steps: library, circuit, practice. */
+.train-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.train-step {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.train-step-done {
+  border-color: var(--teal, #3fd6c4);
+}
+.train-step-head {
+  align-items: center;
   gap: 10px;
 }
-.train-ways .choice-tile {
-  min-height: 112px;
-}
-.train-ways .choice-tile b {
+.train-step-head b {
   font-size: 17px;
 }
-
-/* Two lines at most: what Train is, above the four ways in. */
-.train-lede {
-  margin: -6px 0 0;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.train-step-n {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--chalk);
+  font: 700 15px/1 var(--font-body);
+}
+.train-step-done .train-step-n {
+  background: var(--teal, #3fd6c4);
+  color: var(--ink, #1a1a22);
+}
+.train-step-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--chalk);
+  text-decoration: none;
+}
+.train-step-main:hover {
+  color: var(--gold);
+}
+.train-step-meta {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.train-step .btn {
+  flex-shrink: 0;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.train-ways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.train-ways .choice-tile {
+  min-height: 48px;
+  padding: 6px;
+  flex-direction: row;
+  gap: 6px;
+}
+.train-ways .choice-tile b {
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 /* Log practice: what you worked on, and for how long. */
