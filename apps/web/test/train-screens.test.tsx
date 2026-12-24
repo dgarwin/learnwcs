@@ -4,6 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
 describe('Train picker (S15)', () => {
@@ -81,6 +82,18 @@ describe('drill player, rating and session done (S16–S18)', () => {
     expect(mine[0][1].kind).toBe('smart')
   })
 
+  it('session done plays your own move (twerk), not a stock pose', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    client.db.users.u_me.move = 'twerk'
+    renderApp('/train/play?mode=log&min=5', client)
+    await user.click(await screen.findByRole('button', { name: 'Library' }))
+    const library = await screen.findByRole('radiogroup', { name: 'Your library' })
+    await user.click(within(library).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    const studio = await screen.findByTestId('done-studio')
+    await waitFor(() => expect(studio.querySelector('[data-owner]')?.getAttribute('data-move')).toBe('twerk'))
+  })
   it('logging practice is the same flow: set the minutes, land on session done', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/train/play?mode=log&min=5')

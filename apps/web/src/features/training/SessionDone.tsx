@@ -70,7 +70,12 @@ export function SessionDone({ session, result, failed, onRetry }: {
         <h1 className="done-title">That counts. Every minute does.</h1>
       </div>
       <div className="done-studio">
-        <Studio room={me.data?.studio.room ?? 'den'} owner={{ look: me.data?.sprite, pose: 'dance' }} aria-label="Your dancer, dancing in your studio" />
+        {/* Your own move, played over and over, as friends see it in your studio. No move yet: the plain dance pose. */}
+        {me.data?.move ? (
+          <Studio room={me.data.studio.room} look={me.data.sprite} move={me.data.move} aria-label="Your dancer, dancing in your studio" data-testid="done-studio" />
+        ) : (
+          <Studio room={me.data?.studio.room ?? 'den'} owner={{ look: me.data?.sprite, pose: 'dance' }} aria-label="Your dancer, dancing in your studio" data-testid="done-studio" />
+        )}
         {me.data?.catchphrase && <div className="bubble done-bubble">{me.data.catchphrase}</div>}
       </div>
       <p className="muted">Friends who visit your studio see you dancing.</p>
