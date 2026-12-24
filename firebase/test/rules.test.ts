@@ -175,9 +175,8 @@ describe.skipIf(!host)('firestore.rules', () => {
     })
   })
 
-  describe('library, drills and sessions', () => {
+  describe('library and sessions', () => {
     const lib = { kind: 'item', id: 'it_maya_note', tags: ['anchor'], savedAt: NOW }
-    const drill = { ease: 2.5, intervalDays: 1, reps: 1, due: NOW, lastRating: 'right' }
     const session = { startedAt: NOW, seconds: 60, kind: 'item', items: ['it_rio_anchor'], tz: 'America/New_York' }
 
     it('allows the owner to write their library', async () => {
@@ -191,16 +190,9 @@ describe.skipIf(!host)('firestore.rules', () => {
     it('denies a library entry whose id does not match its document', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/other'), lib))
     })
-    it('allows the owner to write their drills', async () => {
-      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), drill))
-      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/drills/it_new'), { ...drill, lastRating: null }))
-    })
-    it('denies another user writing my drills', async () => {
-      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/drills/it_rio_anchor'), drill))
-    })
-    it('denies an invalid drill state', async () => {
-      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), { ...drill, ease: 9 }))
-      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), { ...drill, lastRating: 'meh' }))
+    it('denies drill states: smart drills are gone', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor'), { ease: 2.5, intervalDays: 1, reps: 1, due: NOW, lastRating: 'right' }))
+      await assertFails(getDoc(doc(as('u_me'), 'users/u_me/drills/it_rio_anchor')))
     })
     it('allows the owner to log a session', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_new'), session))
@@ -213,6 +205,10 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_big'), { ...session, seconds: 99999 }))
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_bad'), { ...session, seconds: 1.5 }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me/sessions/s0'), { seconds: 21600 }))
+    })
+    it('no longer lets a client write a smart session, but old ones still read', async () => {
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_smart'), { ...session, kind: 'smart' }))
+      await assertSucceeds(getDoc(doc(as('u_me'), 'users/u_me/sessions/s1')))
     })
   })
 

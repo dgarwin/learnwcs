@@ -25,7 +25,10 @@ export const ItemType = z.enum(['video', 'song', 'playlist', 'note', 'drill'])
 export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'web'])
 export const Visibility = z.enum(['friends', 'public'])
 export const Via = z.enum(['qr', 'link', 'nearby'])
-export const Rating = z.enum(['hard', 'right', 'easy'])
+/**
+ * 'smart' is no longer written (smart drills were removed); it stays so the
+ * sessions people saved with it still parse and count.
+ */
 export const SessionKind = z.enum(['smart', 'circuit', 'item', 'log'])
 export const CheckinStatus = z.enum(['here', 'home'])
 export const Weekday = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
@@ -179,15 +182,6 @@ export const LibraryDoc = z.strictObject({
   savedAt: IsoTime,
 })
 
-/** users/{uid}/drills/{itemId}: SM-2 state for one drill. */
-export const DrillStateDoc = z.strictObject({
-  ease: z.number().min(1.3).max(5),
-  intervalDays: z.number().min(0).max(3650),
-  reps: z.number().int().min(0),
-  due: IsoTime,
-  lastRating: Rating.nullable(),
-})
-
 /** users/{uid}/sessions/{id} */
 export const SessionDoc = z.strictObject({
   startedAt: IsoTime,
@@ -279,7 +273,6 @@ export const COLLECTIONS = {
   items: { path: 'items/{itemId}', schema: ItemDoc },
   circuits: { path: 'circuits/{circuitId}', schema: CircuitDoc },
   library: { path: 'users/{uid}/library/{refId}', schema: LibraryDoc },
-  drills: { path: 'users/{uid}/drills/{itemId}', schema: DrillStateDoc },
   sessions: { path: 'users/{uid}/sessions/{id}', schema: SessionDoc },
   days: { path: 'users/{uid}/days/{day}', schema: DayDoc },
   checkins: { path: 'checkins/{eventDay}/people/{uid}', schema: CheckinDoc },
@@ -410,7 +403,7 @@ export const FirstFriendReq = z.strictObject({})
 export const StarterReq = z.strictObject({ level: DancerLevel.optional() })
 /**
  * POST /me/starter: the starter drills and circuits added to a new player's
- * library (drills enrolled in smart drills), once. `added` is false when they
+ * library, once. `added` is false when they
  * were already added before (the call is idempotent).
  */
 export const StarterRes = z.strictObject({
@@ -450,7 +443,6 @@ export type ItemType = z.infer<typeof ItemType>
 export type Provider = z.infer<typeof Provider>
 export type Visibility = z.infer<typeof Visibility>
 export type Via = z.infer<typeof Via>
-export type Rating = z.infer<typeof Rating>
 export type SessionKind = z.infer<typeof SessionKind>
 export type CheckinStatus = z.infer<typeof CheckinStatus>
 export type Weekday = z.infer<typeof Weekday>
@@ -470,7 +462,6 @@ export type ItemDoc = z.infer<typeof ItemDoc>
 export type CircuitStep = z.infer<typeof CircuitStep>
 export type CircuitDoc = z.infer<typeof CircuitDoc>
 export type LibraryDoc = z.infer<typeof LibraryDoc>
-export type DrillStateDoc = z.infer<typeof DrillStateDoc>
 export type SessionDoc = z.infer<typeof SessionDoc>
 export type DayDoc = z.infer<typeof DayDoc>
 export type CheckinDoc = z.infer<typeof CheckinDoc>

@@ -131,8 +131,7 @@ export function starterCircuits(): Record<string, CircuitDoc> {
 
 /**
  * What a player who wants to learn gets at sign-up (POST /me/starter, and the
- * fake client's addStarter): these items and circuits in their library, and
- * the items enrolled in smart drills.
+ * fake client's addStarter): these items and circuits in their library.
  */
 export const STARTER = {
   items: Object.keys(starterItems()),

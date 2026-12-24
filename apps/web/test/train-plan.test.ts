@@ -1,12 +1,14 @@
-// WS-TRAIN pure helpers: plans, lengths, rating hints, the 7-day summary, the
-// library filters, and the due queue through the fake DataClient on a fake clock.
-import { SEED, scoring, sm2, type ItemDoc, type WithId } from '@8bit/shared'
+// WS-TRAIN pure helpers: plans (a circuit, Practice's mix of drills and
+// circuits), lengths, the 7-day summary, the library filters and editing
+// rules, and sessions through the fake DataClient.
+import { SEED, SessionDoc, scoring, type ItemDoc, type WithId } from '@8bit/shared'
 import { describe, expect, it } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 import { allTags, filterLibrary, kindCounts, normTag } from '../src/features/library/filter.ts'
+import { editHref, entryTagsFor, isMine, startTags } from '../src/features/library/edit.ts'
 import {
-  backIn, circuitPlan, clock, lastSevenDays, lengthLabel, parseBudget, ratingHints, smartPlan, stepSeconds, totalSeconds,
+  circuitPlan, clock, decodeMix, encodeMix, lastSevenDays, lengthLabel, mixPlan, parseMinutes, stepSeconds, totalSeconds,
 } from '../src/features/training/plan.ts'
 
 const item = (id: string, extra: Partial<ItemDoc> = {}): WithId<ItemDoc> => ({
@@ -15,27 +17,43 @@ const item = (id: string, extra: Partial<ItemDoc> = {}): WithId<ItemDoc> => ({
 })
 
 describe('plans', () => {
-  it('budgets are 1, 5, 10 or 20 minutes, 1 by default', () => {
-    expect(parseBudget('5')).toBe(5)
-    expect(parseBudget('20')).toBe(20)
-    expect(parseBudget('7')).toBe(1)
-    expect(parseBudget(null)).toBe(1)
+  it('Log practice starts at the minutes given, 1 to 120, else 1', () => {
+    expect(parseMinutes('5')).toBe(5)
+    expect(parseMinutes('120')).toBe(120)
+    expect(parseMinutes('121')).toBe(1)
+    expect(parseMinutes('2.5')).toBe(1)
+    expect(parseMinutes(null)).toBe(1)
   })
-  it('smart drills never run over the budget, and a 1-minute budget still has a drill', () => {
-    const due = [{ item: item('a', { durationSec: 90 }) }, { item: item('b', { durationSec: 60 }) }]
-    const one = smartPlan(due, 1)
-    expect(one.steps.map((s) => [s.itemId, s.seconds])).toEqual([['a', 60]])
-    const five = smartPlan(due, 5)
-    expect(five.steps.map((s) => s.seconds)).toEqual([90, 60])
-    expect(five.rate).toBe(true)
-    expect(five.kind).toBe('smart')
+  it('Practice’s choices go through the URL and back, and junk is dropped', () => {
+    const picks = [{ kind: 'item', id: 'it_rio_anchor', seconds: 90 }, { kind: 'circuit', id: 'ci_rio_warmup' }] as const
+    const raw = encodeMix(picks)
+    expect(raw).toBe('i.it_rio_anchor.90,c.ci_rio_warmup')
+    expect(decodeMix(raw)).toEqual(picks)
+    expect(decodeMix('i.x.5,i.y.99999,c.z.3,q.a,i.bad id.60,,c.')).toEqual([
+      { kind: 'item', id: 'x', seconds: 10 }, { kind: 'item', id: 'y', seconds: 3600 },
+    ])
+    expect(decodeMix(null)).toEqual([])
+  })
+  it('a mix plays drills at the lengths set and circuits at their own, in order', () => {
+    const c = { ...SEED.circuits.ci_rio_warmup, id: 'ci_rio_warmup' }
+    const circuits = new Map([[c.id, c]])
+    const p = mixPlan([{ kind: 'item', id: 'it_me_drill', seconds: 45 }, { kind: 'circuit', id: c.id }, { kind: 'circuit', id: 'ci_gone' }], circuits)
+    expect(p.steps.map((s) => [s.itemId, s.seconds])).toEqual([['it_me_drill', 45], ['it_wren_walk', 120], ['it_rio_anchor', 180], ['it_rio_sugar', 300]])
+    expect(p.kind).toBe('circuit')
+    expect(p.title).toBe('Practice')
+    expect(mixPlan([{ kind: 'item', id: 'a', seconds: 60 }], circuits).kind).toBe('item')
+    expect(mixPlan([{ kind: 'circuit', id: c.id }], circuits).title).toBe(c.name)
+  })
+  it('sessions saved as smart before smart drills were removed still parse', () => {
+    expect(SessionDoc.safeParse({ startedAt: SEED.now, seconds: 60, kind: 'smart', items: [], tz: 'UTC' }).success).toBe(true)
+    expect(Object.values(SEED.sessions).some((x) => x.kind === 'smart')).toBe(true)
   })
   it('a circuit plays its steps in order at their lengths', () => {
     const c = { ...SEED.circuits.ci_rio_warmup, id: 'ci_rio_warmup' }
     const p = circuitPlan(c)
     expect(p.steps.map((s) => s.itemId)).toEqual(['it_wren_walk', 'it_rio_anchor', 'it_rio_sugar'])
     expect(totalSeconds(p.steps)).toBe(c.totalSec)
-    expect(p.rate).toBe(false)
+    expect(p.kind).toBe('circuit')
   })
   it('step lengths default to a minute and stay within what a circuit step allows', () => {
     expect(stepSeconds(undefined)).toBe(60)
@@ -52,17 +70,6 @@ describe('plans', () => {
     expect(lengthLabel(300)).toBe('5 min')
     expect(lengthLabel(30)).toBe('30 sec')
     expect(lengthLabel(90)).toBe('1:30')
-  })
-  it('rating hints come from SM-2 for this drill', () => {
-    expect(backIn(1)).toBe('Back tomorrow')
-    expect(backIn(3)).toBe('Back in 3 days')
-    expect(backIn(7)).toBe('Back in a week')
-    const now = new Date(SEED.now)
-    const fresh = ratingHints(undefined, now)
-    expect(fresh).toEqual({ hard: 'Back tomorrow', right: 'Back tomorrow', easy: 'Back in 2 days' })
-    const seasoned = ratingHints(SEED.drills['u_me/it_rio_anchor'], now)
-    expect(seasoned.hard).toBe('Back tomorrow')
-    expect(seasoned.right).toBe(backIn(sm2.rate(SEED.drills['u_me/it_rio_anchor'], 'right', now).intervalDays))
   })
   it('the summary is days and minutes in the last 7 days, nothing else', () => {
     const days = {
@@ -116,29 +123,32 @@ describe('library filters (S19)', () => {
   })
 })
 
-describe('the due queue through the DataClient, on a fake clock', () => {
-  it('is ordered by due date, trimmed to the budget, and moves as drills are rated and time passes', async () => {
-    let now = new Date(SEED.now)
-    const c = createFakeClient({ now: () => now })
-    // Seed: anchor due yesterday, sugar due this morning, walk due in 3 days.
-    expect((await c.dueDrills(600)).map((d) => d.item.id)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
-    expect((await c.dueDrills(60)).map((d) => d.item.id)).toEqual(['it_rio_anchor'])
-    expect((await c.dueDrills(1)).length).toBe(1)
-    // 60 + 90 s fit in 3 minutes; the walk would make it 3:30.
-    expect((await c.dueDrills(180)).map((d) => d.item.id)).toEqual(['it_rio_anchor', 'it_rio_sugar'])
-
-    await c.rateDrill('it_rio_anchor', 'easy')
-    await c.rateDrill('it_rio_sugar', 'hard')
-    expect((await c.dueDrills(600)).map((d) => d.item.id)).toEqual(['it_rio_sugar', 'it_wren_walk', 'it_rio_anchor'])
-    now = new Date(Date.parse(SEED.now) + 30 * 86_400_000)
-    const later = await c.dueDrills(600)
-    for (let i = 1; i < later.length; i++) expect(Date.parse(later[i].state!.due)).toBeGreaterThanOrEqual(Date.parse(later[i - 1].state!.due))
+describe('editing in the library', () => {
+  const lib = (over: Partial<LibraryEntry>): LibraryEntry => ({ id: 'x', kind: 'item', tags: [], savedAt: SEED.now, ...over })
+  it('mine is what I own; an event’s or a friend’s is not', () => {
+    expect(isMine(lib({ item: item('x', { owner: { kind: 'user', id: 'u_me' } }) }), 'u_me')).toBe(true)
+    expect(isMine(lib({ item: item('x') }), 'u_me')).toBe(false)
+    expect(isMine(lib({ item: item('x', { owner: { kind: 'event', id: 'u_me' } }) }), 'u_me')).toBe(false)
+    expect(isMine(lib({ item: item('x', { owner: { kind: 'user', id: 'u_me' } }) }), undefined)).toBe(false)
   })
+  it('Edit opens the item form back to the library, or the circuit editor; nothing for what is gone', () => {
+    expect(editHref(lib({ item: item('it_a') }))).toBe('/library/add?edit=it_a&back=%2Flibrary')
+    expect(editHref(lib({ kind: 'circuit', circuit: { ...SEED.circuits.ci_rio_warmup, id: 'ci_b' } }))).toBe('/circuits/new?edit=ci_b')
+    expect(editHref(lib({}))).toBeNull()
+  })
+  it('tags on someone else’s: mine stay on my entry; dropping one of theirs means a copy', () => {
+    expect(startTags(['footwork'], ['#Anchor', 'footwork'])).toEqual(['footwork', 'anchor'])
+    expect(entryTagsFor(['footwork'], ['footwork', 'anchor'])).toEqual(['anchor'])
+    expect(entryTagsFor(['footwork'], ['anchor'])).toBeNull()
+    expect(entryTagsFor([], [])).toEqual([])
+  })
+})
 
+describe('sessions through the DataClient', () => {
   it('a logged session lands on the local day and adds to that day', async () => {
     const c = createFakeClient()
     const before = (await c.myStats()).days['2026-12-14']
-    const res = await c.logSession({ startedAt: SEED.now, seconds: 60, kind: 'smart', items: ['it_rio_anchor'], tz: 'America/New_York' })
+    const res = await c.logSession({ startedAt: SEED.now, seconds: 60, kind: 'item', items: ['it_rio_anchor'], tz: 'America/New_York' })
     expect(res.day).toBe(scoring.localDay(SEED.now, 'America/New_York'))
     expect(res.credit.rawSeconds).toBe((before?.rawSeconds ?? 0) + 60)
     expect(Object.entries(c.db.sessions).filter(([k, s]) => k.startsWith('u_me/') && s.seconds === 60 && s.items[0] === 'it_rio_anchor')).toHaveLength(1)

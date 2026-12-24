@@ -1,94 +1,10 @@
-/* WS-TRAIN: Train (S15), the drill player (S16), rating (S17), session done
-   (S18), the library (S19) and the circuit builder (S21). Tokens only. */
+/* WS-TRAIN: Train (S15), Practice, the drill player (S16), session done
+   (S18), the library (S19) and the circuit editor (S21). Tokens only. */
 
-/* ---- S15 Train picker ---- */
-.train-sub {
-  margin-top: -10px;
-  font-size: 15px;
-}
-.budget-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.budget-grid .chip {
-  font-size: 15px;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-.smart-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
-  background: var(--card);
-  border: 3px solid var(--gold);
-  color: var(--chalk);
-  text-decoration: none;
-}
-.smart-card:hover {
-  color: var(--chalk);
-  background: #1f1f26;
-}
-.smart-title {
-  font-size: 16px;
-}
-.tag-gold {
-  padding: 3px 8px;
-  border-radius: 3px;
-  background: var(--gold);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
-}
-.smart-what {
-  font-size: 15px;
-  line-height: 1.4;
-  color: #d6d6de;
-}
-.smart-list {
-  font-size: 14px;
-}
-.section-label {
-  margin: 0;
-  font: 700 13px/1.2 var(--font-body);
-  letter-spacing: 1px;
-  color: var(--muted);
-}
-.pick-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  padding: 10px 14px;
-  border-radius: var(--r-md);
-  background: var(--card);
-  border: 2px solid var(--line);
-  color: var(--chalk);
-  text-decoration: none;
-}
-.pick-row:hover {
-  color: var(--chalk);
-  border-color: var(--gold);
-}
-.pick-row b {
-  font-size: 16px;
-}
-.pick-meta {
-  font-size: 14px;
-}
 .pick-len {
   font-size: 14px;
   font-weight: 700;
 }
-.train-links {
-  gap: 20px;
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.train-links a,
 .inline-link {
   display: inline-flex;
   align-items: center;
@@ -96,9 +12,6 @@
   color: var(--muted);
   font-size: 15px;
   font-weight: 600;
-}
-.train-links a:hover {
-  color: var(--chalk);
 }
 
 /* ---- S16–S18 player ---- */
@@ -238,48 +151,6 @@
 .log-stepper {
   gap: 8px;
 }
-
-/* S17 */
-.rate-sprite {
-  display: flex;
-  justify-content: center;
-  padding-top: 12px;
-}
-.rate-title {
-  margin: 0;
-  font: 700 30px/1.1 var(--font-head);
-}
-.rate-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 68px;
-  padding: 0 18px;
-  border-radius: var(--r-md);
-  background: var(--card);
-  border: 2px solid var(--line);
-  color: var(--chalk);
-  cursor: pointer;
-  font: inherit;
-}
-.rate-btn b {
-  font: 700 22px/1 var(--font-head);
-}
-.rate-btn .muted {
-  font-size: 14px;
-}
-.rate-hard {
-  border-color: var(--coral);
-}
-.rate-right {
-  border-color: var(--gold);
-}
-.rate-easy {
-  border-color: var(--teal);
-}
-.rate-btn:hover {
-  background: #1f1f26;
-}
 .link-btn {
   min-height: var(--tap);
   border: none;
@@ -391,52 +262,6 @@
   text-align: left;
   cursor: pointer;
 }
-.tr-switches {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-.tr-switch-row {
-  padding: 10px 14px;
-}
-.tr-switch-row + .tr-switch-row {
-  border-top: 1px solid var(--line-soft);
-}
-.tr-switch {
-  display: flex;
-  flex-shrink: 0;
-  width: 56px;
-  height: var(--tap);
-  padding: 6px 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-.tr-switch > span {
-  display: block;
-  width: 56px;
-  height: 32px;
-  border-radius: 16px;
-  background: var(--line);
-  position: relative;
-}
-.tr-switch > span::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 26px;
-  height: 26px;
-  border-radius: 13px;
-  background: var(--muted);
-}
-.tr-switch[aria-checked='true'] > span {
-  background: var(--teal);
-}
-.tr-switch[aria-checked='true'] > span::after {
-  left: 27px;
-  background: var(--floor);
-}
 .form-error {
   margin: 0;
   color: var(--coral);
@@ -490,29 +315,6 @@
 }
 .lib-meta {
   font-size: 13px;
-}
-.smart-badge {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--gold);
-}
-.lib-tag-btn {
-  padding: 0;
-  font-size: 16px;
-}
-/* WS-TIDY: "Add to smart drills" on a library row. */
-.lib-smart-btn {
-  flex-shrink: 0;
-  padding: 0 10px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-.start-smart {
-  text-align: center;
-  font-size: 19px;
-  line-height: 1.15;
-  padding: 8px 16px;
 }
 
 /* The friends board on Train: a small podium that opens the full boards. */
@@ -598,13 +400,9 @@
 }
 /* A short phone: My practice keeps its cheer and numbers, without the dancer and stars. */
 @media (max-height: 620px) {
-  .train-step-meta,
   .train-board .train-cheer-dancer,
   .train-board .train-stars {
     display: none;
-  }
-  .train-ways .choice-tile {
-    min-height: 44px;
   }
   .train-board {
     padding: 8px 12px;
@@ -619,86 +417,6 @@
 }
 .train-board .rk-block {
   font-size: 13px;
-}
-
-/* Train's three steps: library, circuit, practice. */
-.train-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.train-step {
-  padding: 8px 10px;
-  border-radius: var(--r-md);
-  background: var(--card);
-  border: 2px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.train-step-done {
-  border-color: var(--teal, #3fd6c4);
-}
-.train-step-head {
-  align-items: center;
-  gap: 10px;
-}
-.train-step-head b {
-  font-size: 17px;
-}
-.train-step-n {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--line);
-  color: var(--chalk);
-  font: 700 15px/1 var(--font-body);
-}
-.train-step-done .train-step-n {
-  background: var(--teal, #3fd6c4);
-  color: var(--ink, #1a1a22);
-}
-.train-step-main {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 0;
-  color: var(--chalk);
-  text-decoration: none;
-}
-.train-step-main:hover {
-  color: var(--gold);
-}
-.train-step-meta {
-  font-size: 13px;
-  line-height: 1.25;
-}
-.train-step .btn {
-  flex-shrink: 0;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-.train-ways {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.train-ways .choice-tile {
-  min-height: 48px;
-  padding: 6px;
-  flex-direction: row;
-  gap: 6px;
-}
-.train-ways .choice-tile b {
-  font-size: 15px;
-  white-space: nowrap;
 }
 
 /* Log practice: what you worked on, and for how long. */
@@ -730,4 +448,149 @@
 }
 .log-help {
   margin: 0;
+}
+
+/* Train's two parts: Practice (gold, the main thing) and Library. */
+.train-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.train-part-practice {
+  border-color: var(--gold);
+}
+.train-part-head {
+  align-items: center;
+  gap: 8px;
+}
+.train-part-head h2 {
+  margin: 0;
+  font: 700 17px/1.2 var(--font-body);
+}
+.train-part-link {
+  min-height: var(--tap);
+  margin: -6px 0;
+  color: var(--chalk);
+  text-decoration: none;
+}
+.train-part-link:hover {
+  color: var(--gold);
+}
+.train-part-meta {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.train-part-actions {
+  gap: 8px;
+}
+/* A short phone (iPhone SE): Practice's one-line explainer goes, so Train fits without scrolling. */
+@media (max-height: 700px) {
+  .train-part-practice .train-part-meta {
+    display: none;
+  }
+}
+.train-part-actions .btn {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+/* Library and Practice rows: drills (and saved videos, songs, notes) edged in
+   teal, circuits in gold, each with its kind as a badge. */
+.lib-adds {
+  gap: 8px;
+}
+.lib-row-item {
+  border-left: 4px solid var(--teal);
+}
+.lib-row-circuit {
+  border-left: 4px solid var(--gold);
+  background: linear-gradient(90deg, rgba(255, 201, 74, 0.08), var(--card) 40%);
+}
+.lib-kind {
+  flex-shrink: 0;
+  min-width: 58px;
+  padding: 3px 0;
+  border: 2px solid var(--teal);
+  border-radius: 3px;
+  color: var(--teal);
+  font: 700 11px/1 var(--font-body);
+  letter-spacing: 0.5px;
+  text-align: center;
+  text-transform: uppercase;
+}
+.lib-kind-circuit {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
+.lib-edit-btn {
+  flex-shrink: 0;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.circuit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Practice: tap to pick (the number is the order it plays in), then set how long. */
+.pick-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  font: 700 15px/1 var(--font-body);
+}
+.pick-on .pick-check {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
+.pick-on {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.pick-len-row {
+  align-items: center;
+  gap: 4px;
+  padding-left: 40px;
+  font-size: 14px;
+}
+.pick-len-row .step-len {
+  min-width: 56px;
+  text-align: center;
+}
+/* Start stays in reach however long the list is. */
+.practice-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--s-5));
+  padding: 8px var(--s-5) calc(8px + var(--safe-bottom));
+  background: var(--floor);
+  border-top: 2px solid var(--line-soft);
 }

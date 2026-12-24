@@ -10,11 +10,11 @@ import {
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
 import type { Auth, User } from 'firebase/auth'
-import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, sm2 } from '@8bit/shared'
+import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring } from '@8bit/shared'
 import type {
-  AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc, DrillStateDoc,
+  AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
-  PublicProfile, Rating, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
+  PublicProfile, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
   WorldEdgesRes,
 } from '@8bit/shared'
 import {
@@ -394,51 +394,6 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
 
     // ---- training ----
-    async dueDrills(budgetSec) {
-      const uid = await myUid()
-      const lib = await fs(() => getDocs(query(collection(db, 'users', uid, 'library'), where('kind', '==', 'item'))))
-      const cands = (await Promise.all(lib.docs.map(async (d) => {
-        const itemId = (d.data() as LibraryDoc).id
-        const [item, state] = await Promise.all([
-          readOrNull<ItemDoc>(doc(db, 'items', itemId)),
-          readOrNull<DrillStateDoc>(mine(uid, 'drills', itemId)),
-        ])
-        // Drills, and anything added to smart drills (it has a drill state).
-        if (!item || (item.type !== 'drill' && !state)) return null
-        const { id: _id, ...s } = state ?? { id: '' }
-        return { itemId, item, state: state ? (s as DrillStateDoc) : undefined, durationSec: item.durationSec }
-      }))).filter((c) => c !== null)
-      return sm2.dueQueue(cands, budgetSec, now()).map((c) => ({ item: c.item, state: c.state }))
-    },
-    async addToSmartDrills(itemId) {
-      const uid = await myUid()
-      const item = await readOrNull<ItemDoc>(doc(db, 'items', itemId))
-      if (!item) throw new DataError('not_found', `no item ${itemId}`)
-      const [entry, prev] = await Promise.all([
-        readOrNull<LibraryDoc>(mine(uid, 'library', itemId)),
-        readOrNull<DrillStateDoc>(mine(uid, 'drills', itemId)),
-      ])
-      if (!entry) {
-        const lib: LibraryDoc = { kind: 'item', id: itemId, tags: [], savedAt: iso() }
-        await fs(() => setDoc(mine(uid, 'library', itemId), lib))
-      }
-      if (prev) {
-        const { id: _id, ...state } = prev
-        return state as DrillStateDoc
-      }
-      const state = sm2.newDrillState(now())
-      await fs(() => setDoc(mine(uid, 'drills', itemId), state))
-      return state
-    },
-    async rateDrill(itemId, rating: Rating) {
-      const uid = await myUid()
-      const ref = mine(uid, 'drills', itemId)
-      const prev = await readOrNull<DrillStateDoc>(ref)
-      const base = prev ? (({ id: _id, ...s }) => s as DrillStateDoc)(prev) : sm2.newDrillState(now())
-      const next = sm2.rate(base, rating, now())
-      await fs(() => setDoc(ref, next))
-      return next
-    },
     async logSession(s: SessionDoc) {
       const uid = await myUid()
       await fs(() => setDoc(doc(collection(db, 'users', uid, 'sessions')), s))

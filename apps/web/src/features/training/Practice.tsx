@@ -1,0 +1,117 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import type { LibraryEntry } from '../../data/client.ts'
+import { useLibrary } from '../../data/hooks.ts'
+import { Screen, Status } from '../../ui/Screen.tsx'
+import { filterLibrary, practiceOnly, tagsOf, titleOf, type KindFilter } from '../library/filter.ts'
+import { plural } from '../ranks/progress.ts'
+import { clampStep, encodeMix, lengthLabel, roughMinutes, stepSeconds, type PracticePick } from './plan.ts'
+import './training.css'
+
+const KIND_CHIPS: { id: KindFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'drill', label: 'Drills' },
+  { id: 'video', label: 'Videos' },
+  { id: 'circuit', label: 'Circuits' },
+]
+/** Drill lengths move in half minutes: fine enough, and quick to tap. */
+const NUDGE = 30
+
+/**
+ * Practice: pick one or more drills and circuits from your library, in the
+ * order you want them, and set how long each drill runs (a circuit runs at its
+ * own step lengths). Start plays them all in one session through the drill
+ * player, which saves it and lands on session done.
+ */
+export function Practice() {
+  const navigate = useNavigate()
+  const library = useLibrary()
+  const [picks, setPicks] = useState<PracticePick[]>([])
+  const [kind, setKind] = useState<KindFilter>('all')
+  const [q, setQ] = useState('')
+
+  const entries = practiceOnly(library.data ?? []).filter((e) => e.item || e.circuit)
+  const shown = filterLibrary(entries, { kind, tag: null, q })
+  const byId = new Map(entries.map((e) => [e.id, e]))
+  const total = picks.reduce((s, p) => s + (p.kind === 'item' ? p.seconds : byId.get(p.id)?.circuit?.totalSec ?? 0), 0)
+
+  const toggle = (e: LibraryEntry) => setPicks((ps) => {
+    if (ps.some((p) => p.id === e.id)) return ps.filter((p) => p.id !== e.id)
+    return [...ps, e.circuit ? { kind: 'circuit', id: e.id } : { kind: 'item', id: e.id, seconds: stepSeconds(e.item) }]
+  })
+  const nudge = (id: string, by: number) => setPicks((ps) => ps.map((p) => (p.id === id && p.kind === 'item' ? { ...p, seconds: clampStep(Math.max(NUDGE, p.seconds + by)) } : p)))
+  const start = () => void navigate(`/train/play?mix=${encodeURIComponent(encodeMix(picks))}`)
+
+  return (
+    <Screen name="train-practice" title="Practice" back="/train">
+      <label className="sr-only" htmlFor="practice-q">Search by name or tag</label>
+      <input
+        id="practice-q"
+        className="input"
+        type="search"
+        placeholder="Search by name or #tag"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        data-testid="practice-search"
+      />
+      <div className="chip-row" role="group" aria-label="Show">
+        {KIND_CHIPS.map((k) => (
+          <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</button>
+        ))}
+      </div>
+
+      <Status loading={library.isPending} error={library.error} />
+      <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and circuits">
+        {shown.map((e) => {
+          const at = picks.findIndex((p) => p.id === e.id)
+          return <PickRow key={e.id} entry={e} order={at + 1} pick={picks[at]} onToggle={() => toggle(e)} onNudge={(by) => nudge(e.id, by)} />
+        })}
+      </ul>
+      {library.data && shown.length === 0 && (
+        <p className="muted" data-testid="practice-empty">
+          {entries.length === 0
+            ? <>Nothing to practice yet. <Link to="/library/add?for=train" className="inline-link">Add a drill</Link> to your library first.</>
+            : 'Nothing matches. Try another word or tag.'}
+        </p>
+      )}
+
+      <div className="grow" />
+      <div className="practice-bar">
+        <button type="button" className="btn btn-primary btn-block" disabled={picks.length === 0} onClick={start} data-testid="practice-start">
+          {picks.length === 0 ? 'Pick something to start' : `Start · ${plural(picks.length, 'thing')} · ${roughMinutes(total)}`}
+        </button>
+      </div>
+    </Screen>
+  )
+}
+
+function PickRow({ entry, order, pick, onToggle, onNudge }: {
+  entry: LibraryEntry; order: number; pick?: PracticePick; onToggle: () => void; onNudge: (by: number) => void
+}) {
+  const title = titleOf(entry)
+  const c = entry.circuit
+  const tags = tagsOf(entry).slice(0, 2).map((t) => `#${t}`)
+  const meta = c
+    ? [`Circuit · ${plural(c.steps.length, 'step')} · ${roughMinutes(c.totalSec)}`, ...tags].join(' · ')
+    : [entry.item?.type === 'video' ? 'Video' : 'Drill', ...tags].join(' · ')
+  const on = order > 0
+  return (
+    <li className={`lib-row ${c ? 'lib-row-circuit' : 'lib-row-item'}${on ? ' pick-on' : ''}`} data-testid={`pick-${entry.id}`}>
+      <button type="button" className="pick-toggle" aria-pressed={on} onClick={onToggle}>
+        <span className="pick-check" aria-hidden="true">{on ? order : ''}</span>
+        <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
+          <b className="lib-title">{title}</b>
+          <span className="muted lib-meta">{meta}</span>
+        </span>
+      </button>
+      {pick?.kind === 'item' && (
+        <div className="row pick-len-row">
+          <span className="muted grow">How long?</span>
+          <button type="button" className="icon-btn" aria-label={`Less time for ${title}`} onClick={() => onNudge(-NUDGE)}>−</button>
+          <b className="step-len" data-testid={`pick-${entry.id}-len`}>{lengthLabel(pick.seconds)}</b>
+          <button type="button" className="icon-btn" aria-label={`More time for ${title}`} onClick={() => onNudge(NUDGE)}>+</button>
+        </div>
+      )}
+    </li>
+  )
+}

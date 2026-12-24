@@ -7,6 +7,7 @@ import { logDays, shiftMonth } from './logDays.ts'
 import './ranks.css'
 
 const KIND: Record<SessionDoc['kind'], string> = {
+  // Only in sessions saved before smart drills were removed; they still show and count.
   smart: 'Smart drills',
   circuit: 'Circuit',
   item: 'Drill',

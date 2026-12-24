@@ -104,18 +104,15 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   )
 }
 
-/** "Save to my library" toggles. For a drill, saving it is also what puts it in your smart drills. */
+/** "Save to my library" toggles. Saved, it shows in your library and on Practice. */
 function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: boolean }) {
   const library = useLibrary()
   const save = useSaveToLibrary()
   const remove = useRemoveFromLibrary()
   const saved = !!library.data?.some((l) => l.id === item.id)
   const busy = save.isPending || remove.isPending || library.isPending
-  const drill = item.type === 'drill'
   const hint = useId()
-  const label = saved
-    ? (drill ? 'In your library and smart drills' : 'Saved to your library')
-    : (drill ? 'Save to library and smart drills' : 'Save to my library')
+  const label = saved ? 'Saved to your library' : 'Save to my library'
   return (
     <div className="stack" style={{ gap: 6 }}>
       <button
@@ -131,12 +128,10 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
         {label}
       </button>
       <p id={hint} className="muted content-hint" aria-live="polite">
-        {drill
-          ? saved
-            ? 'It’s in your smart-drills queue. Tap again to take it out.'
-            : 'Drills you save join your smart drills: a suggestion now and then, never a chore.'
-          : saved
-            ? 'Find it in your library any time. Tap again to take it out.'
+        {saved
+          ? 'Find it in your library and on Practice. Tap again to take it out.'
+          : item.type === 'drill'
+            ? 'Save it to practice it on Train, or put it in a circuit.'
             : 'Keep it in your library to use in your circuits.'}
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
       </p>

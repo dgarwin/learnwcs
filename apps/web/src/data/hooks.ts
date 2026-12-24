@@ -1,10 +1,10 @@
 // TanStack Query hooks over the DataClient: one hook per method. Reads are
 // queries; writes are mutations that invalidate the reads they change.
 // Screens use these hooks and never call the client directly.
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { DancerLevel } from '@8bit/shared'
 import type {
-  AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, Rating, ReportReq, SessionDoc, SettingsDoc,
+  AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
 import type { BoardScope, CircuitInput, ItemInput, ProfilePatch } from './client.ts'
 import { useDataClient } from './context.ts'
@@ -23,7 +23,6 @@ export const keys = {
   library: () => ['library'] as const,
   circuits: (owner: OwnerRef) => ['circuits', owner.kind, owner.id] as const,
   circuit: (circuitId: string) => ['circuit', circuitId] as const,
-  dueDrills: (budgetSec: number) => ['dueDrills', budgetSec] as const,
   myStats: () => ['myStats'] as const,
   mySessions: () => ['mySessions'] as const,
   leaderboard: (scope: BoardScope) => ['leaderboard', scope] as const,
@@ -87,9 +86,17 @@ export function useCircuit(circuitId: string) {
   const c = useDataClient()
   return useQuery({ queryKey: keys.circuit(circuitId), queryFn: () => c.circuit(circuitId), enabled: !!circuitId })
 }
-export function useDueDrills(budgetSec: number) {
+/** Several circuits at once (Practice plays any number of them): settled once every one has loaded or is gone. */
+export function useCircuitsById(ids: readonly string[]) {
   const c = useDataClient()
-  return useQuery({ queryKey: keys.dueDrills(budgetSec), queryFn: () => c.dueDrills(budgetSec) })
+  return useQueries({
+    queries: ids.map((id) => ({ queryKey: keys.circuit(id), queryFn: () => c.circuit(id) })),
+    combine: (rs) => ({
+      data: rs.every((r) => r.isSuccess) ? rs.map((r) => r.data ?? null) : undefined,
+      isPending: rs.some((r) => r.isPending),
+      error: rs.find((r) => r.error)?.error ?? null,
+    }),
+  })
 }
 export function useMySessions() {
   const c = useDataClient()
@@ -163,7 +170,7 @@ export function useSaveItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ input, itemId }: { input: ItemInput; itemId?: string }) => c.saveItem(input, itemId),
-    onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'dueDrills', 'profile'),
+    onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'profile'),
   })
 }
 export function useDeleteItem() {
@@ -171,7 +178,7 @@ export function useDeleteItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (itemId: string) => c.deleteItem(itemId),
-    onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'dueDrills', 'profile'),
+    onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'profile'),
   })
 }
 export function useSaveToLibrary() {
@@ -180,7 +187,7 @@ export function useSaveToLibrary() {
   return useMutation({
     mutationFn: ({ kind, id, tags }: { kind: LibraryDoc['kind']; id: string; tags?: string[] }) =>
       c.saveToLibrary(kind, id, tags),
-    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
+    onSuccess: () => invalidate(qc, 'library'),
   })
 }
 export function useRemoveFromLibrary() {
@@ -188,7 +195,7 @@ export function useRemoveFromLibrary() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (refId: string) => c.removeFromLibrary(refId),
-    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
+    onSuccess: () => invalidate(qc, 'library'),
   })
 }
 export function useSaveCircuit() {
@@ -204,35 +211,12 @@ export function useUnfurl() {
   const c = useDataClient()
   return useMutation({ mutationFn: (url: string) => c.unfurl(url) })
 }
-/** A budget no queue fills: dueDrills(ALL_SEC) lists every smart item. */
-const ALL_SEC = Number.MAX_SAFE_INTEGER
-/** Every item in my smart drills (the whole queue, whatever the budget). */
-export function useSmartDrills() {
-  const c = useDataClient()
-  return useQuery({ queryKey: keys.dueDrills(ALL_SEC), queryFn: () => c.dueDrills(ALL_SEC) })
-}
-export function useAddToSmartDrills() {
-  const c = useDataClient()
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (itemId: string) => c.addToSmartDrills(itemId),
-    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
-  })
-}
 export function useAddStarter() {
   const c = useDataClient()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (level?: DancerLevel) => c.addStarter(level),
-    onSuccess: () => invalidate(qc, 'library', 'dueDrills'),
-  })
-}
-export function useRateDrill() {
-  const c = useDataClient()
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ itemId, rating }: { itemId: string; rating: Rating }) => c.rateDrill(itemId, rating),
-    onSuccess: () => invalidate(qc, 'dueDrills'),
+    onSuccess: () => invalidate(qc, 'library'),
   })
 }
 export function useLogSession() {

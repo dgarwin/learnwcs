@@ -1,29 +1,28 @@
 // Pure helpers for training (S15–S18, S21): what a practice is made of, how
 // long things are, and the days-and-minutes summary. No React, no data client.
-import { scoring, sm2 } from '@8bit/shared'
-import type { CircuitDoc, DayDoc, DrillStateDoc, ItemDoc, Rating, SessionKind, WithId } from '@8bit/shared'
-
-/** The time budgets on the picker (S15), in minutes. 1 minute is the gentle default. */
-export const BUDGETS = [1, 5, 10, 20] as const
-export type Budget = (typeof BUDGETS)[number]
-
-export function parseBudget(v: string | null | undefined): Budget {
-  const n = Number(v)
-  return (BUDGETS as readonly number[]).includes(n) ? (n as Budget) : 1
-}
+import { scoring } from '@8bit/shared'
+import type { CircuitDoc, DayDoc, ItemDoc, SessionKind, WithId } from '@8bit/shared'
 
 /** A circuit step's bounds (CircuitStep in packages/shared). */
 export const STEP_MIN_SEC = 10
 export const STEP_MAX_SEC = 3600
+/** Used when a drill has no length of its own. */
+export const DEFAULT_STEP_SEC = 60
+/** Logging asks for whole minutes, up to two hours. */
+export const LOG_MAX_MIN = 120
+
+/** The minutes Log practice starts at (`?min=`): 1 unless a sensible number is given. */
+export function parseMinutes(v: string | null | undefined): number {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 1 && n <= LOG_MAX_MIN ? n : 1
+}
 
 /** One thing to do in a practice. */
 export interface PlanStep {
   itemId: string
   seconds: number
-  /** Known up front for smart drills; circuits load each item as they reach it. */
+  /** Known up front when we have it; otherwise the player loads each item as it reaches it. */
   item?: WithId<ItemDoc>
-  /** The drill's SM-2 state, for the "Back in …" hints on the rating screen. */
-  state?: DrillStateDoc
 }
 
 /** What the player runs. Logging practice you already did is the same thing, with no steps to play. */
@@ -32,39 +31,77 @@ export interface Plan {
   /** Shown in the header and saved nowhere. */
   title: string
   steps: PlanStep[]
-  /** Only smart drills are rated: the rating is what schedules them. */
-  rate: boolean
 }
 
 /** A step's length: the item's own duration, or a minute, within what a circuit step allows. */
 export function stepSeconds(item: Pick<ItemDoc, 'durationSec'> | undefined): number {
-  const s = item?.durationSec || sm2.DEFAULT_DRILL_SEC
-  return clamp(Math.round(s), STEP_MIN_SEC, STEP_MAX_SEC)
+  const s = item?.durationSec || DEFAULT_STEP_SEC
+  return clampStep(Math.round(s))
 }
 
-/** Smart drills for a budget: the due queue, each drill at its own length, the whole thing never over the budget. */
-export function smartPlan(due: { item: WithId<ItemDoc>; state?: DrillStateDoc }[], budget: Budget): Plan {
-  let left = budget * 60
-  const steps: PlanStep[] = []
-  for (const d of due) {
-    if (left <= 0) break
-    const seconds = Math.min(d.item.durationSec || sm2.DEFAULT_DRILL_SEC, left)
-    steps.push({ itemId: d.item.id, item: d.item, state: d.state, seconds })
-    left -= seconds
-  }
-  return { kind: 'smart', title: 'Smart drills', steps, rate: true }
+export function clampStep(sec: number): number {
+  return clamp(sec, STEP_MIN_SEC, STEP_MAX_SEC)
 }
 
 export function circuitPlan(c: WithId<CircuitDoc>): Plan {
-  return { kind: 'circuit', title: c.name, steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })), rate: false }
+  return { kind: 'circuit', title: c.name, steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })) }
 }
 
 export function itemPlan(item: WithId<ItemDoc>): Plan {
-  return { kind: 'item', title: item.title, steps: [{ itemId: item.id, item, seconds: stepSeconds(item) }], rate: false }
+  return { kind: 'item', title: item.title, steps: [{ itemId: item.id, item, seconds: stepSeconds(item) }] }
 }
 
 export function logPlan(): Plan {
-  return { kind: 'log', title: 'Log practice', steps: [], rate: false }
+  return { kind: 'log', title: 'Log practice', steps: [] }
+}
+
+/**
+ * One thing chosen on Practice: a drill (or video) with the length you set,
+ * or a whole circuit at its own step lengths.
+ */
+export type PracticePick =
+  | { kind: 'item'; id: string; seconds: number }
+  | { kind: 'circuit'; id: string }
+
+const ID = /^[A-Za-z0-9_:-]{1,128}$/
+const MAX_PICKS = 30
+
+/**
+ * Practice's choices in the player's URL (`/train/play?mix=`), so a reload
+ * plays the same thing: `i.<id>.<seconds>` for a drill, `c.<id>` for a circuit,
+ * comma separated. Ids never hold dots or commas (Id in packages/shared).
+ */
+export function encodeMix(picks: readonly PracticePick[]): string {
+  return picks.map((p) => (p.kind === 'item' ? `i.${p.id}.${p.seconds}` : `c.${p.id}`)).join(',')
+}
+
+/** The reverse of encodeMix. Anything malformed is dropped rather than played. */
+export function decodeMix(raw: string | null | undefined): PracticePick[] {
+  const out: PracticePick[] = []
+  for (const part of (raw ?? '').split(',')) {
+    const [k, id, sec] = part.split('.')
+    if (!id || !ID.test(id)) continue
+    if (k === 'c' && sec === undefined) out.push({ kind: 'circuit', id })
+    else if (k === 'i' && /^\d+$/.test(sec ?? '')) out.push({ kind: 'item', id, seconds: clampStep(Number(sec)) })
+  }
+  return out.slice(0, MAX_PICKS)
+}
+
+/**
+ * The plan for a practice of several things, in the order chosen: each
+ * circuit's steps in place, each drill at the length you gave it. A circuit
+ * that can't be loaded is skipped. The session counts as a circuit, unless
+ * it is just one drill.
+ */
+export function mixPlan(picks: readonly PracticePick[], circuits: ReadonlyMap<string, WithId<CircuitDoc>>): Plan {
+  const steps: PlanStep[] = []
+  for (const p of picks) {
+    if (p.kind === 'item') steps.push({ itemId: p.id, seconds: p.seconds })
+    else steps.push(...(circuits.get(p.id)?.steps ?? []).map((s) => ({ itemId: s.itemId, seconds: s.seconds })))
+  }
+  const one = picks.length === 1 && picks[0].kind === 'item'
+  const onlyCircuit = picks.length === 1 && picks[0].kind === 'circuit' ? circuits.get(picks[0].id) : undefined
+  return { kind: one ? 'item' : 'circuit', title: onlyCircuit?.name ?? 'Practice', steps }
 }
 
 /** 0:42, 1:00, 12:05. */
@@ -87,21 +124,6 @@ export function totalSeconds(steps: readonly { seconds: number }[]): number {
 /** Rounded the friendly way for the picker: "5 min" for 4:30 and above, "1 min" at least. */
 export function roughMinutes(sec: number): string {
   return `${Math.max(1, Math.ceil(sec / 60))} min`
-}
-
-/** "Back tomorrow", "Back in 3 days", "Back in a week": when a rating brings the drill back. */
-export function backIn(days: number): string {
-  if (days <= 1) return 'Back tomorrow'
-  if (days === 7) return 'Back in a week'
-  if (days % 7 === 0 && days <= 28) return `Back in ${days / 7} weeks`
-  return `Back in ${days} days`
-}
-
-/** The hint for each button on S17, from the drill's own history. */
-export function ratingHints(state: DrillStateDoc | undefined, now: Date): Record<Rating, string> {
-  const base = state ?? sm2.newDrillState(now)
-  const hint = (r: Rating) => backIn(sm2.rate(base, r, now).intervalDays)
-  return { hard: hint('hard'), right: hint('right'), easy: hint('easy') }
 }
 
 /** Days and minutes over the last 7 local days, today included. Nothing else counts as progress. */

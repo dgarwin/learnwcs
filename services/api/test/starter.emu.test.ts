@@ -1,16 +1,16 @@
 // WS-TIDY: POST /me/starter against the emulators (a new player's starter
-// drills and circuits, once), and the web Firestore DataClient's addStarter,
-// addToSmartDrills and dueDrills over the real rules.
+// drills and circuits, once), and the web Firestore DataClient's addStarter
+// over the real rules.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, sm2, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
 
-describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulator)', () => {
+describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
   let h: Harness
   const apps: FirebaseApp[] = []
 
@@ -55,15 +55,14 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     await h?.close()
   })
 
-  it('adds every starter drill and circuit to a new library, with the drills due now in smart drills', async () => {
+  it('adds every starter drill and circuit to a new library', async () => {
     const d = await dancer(h)
     expect(await starter(d.idToken)).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length })
     expect(await ids(d.uid, 'library')).toEqual([...STARTER.items, ...STARTER.circuits].sort())
-    expect(await ids(d.uid, 'drills')).toEqual([...STARTER.items].sort())
+    // Smart drills are gone: no drill states are written any more.
+    expect(await ids(d.uid, 'drills')).toEqual([])
     const lib = (await h.db.doc(`users/${d.uid}/library/ci_starter_p1`).get()).data()
     expect(lib).toEqual({ kind: 'circuit', id: 'ci_starter_p1', tags: [], savedAt: SEED.now })
-    const drill = (await h.db.doc(`users/${d.uid}/drills/${STARTER.items[0]}`).get()).data()
-    expect(drill).toEqual(sm2.newDrillState(new Date(SEED.now)))
   })
 
   it('is idempotent: a second call adds nothing, resets nothing and brings nothing back', async () => {
@@ -72,16 +71,13 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     await h.db.doc(`users/${d.uid}/library/it_starter_p3_move`).set({ kind: 'item', id: 'it_starter_p3_move', tags: ['mine'], savedAt: '2026-12-01T00:00:00.000Z' })
     expect((await starter(d.idToken)).added).toBe(true)
     expect((await h.db.doc(`users/${d.uid}/library/it_starter_p3_move`).get()).get('tags')).toEqual(['mine'])
-    // Practised one, removed another.
-    const practised = sm2.rate(sm2.newDrillState(new Date(SEED.now)), 'easy', new Date(SEED.now))
-    await h.db.doc(`users/${d.uid}/drills/it_starter_p1_move`).set(practised)
+    // Removed one.
     await h.db.doc(`users/${d.uid}/library/it_starter_p4_dance`).delete()
     const before = await ids(d.uid, 'library')
     // Twice more, at once: still nothing new.
     const again = await Promise.all([starter(d.idToken), starter(d.idToken)])
     expect(again).toEqual([{ added: false, items: 0, circuits: 0 }, { added: false, items: 0, circuits: 0 }])
     expect(await ids(d.uid, 'library')).toEqual(before)
-    expect((await h.db.doc(`users/${d.uid}/drills/it_starter_p1_move`).get()).data()).toEqual(practised)
   })
 
   it('writes the starter content first where the project lacks it (a fresh production)', async () => {
@@ -113,7 +109,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     expect(await ids(d.uid, 'library')).toEqual([])
   })
 
-  it('through the web client: the starter circuits resolve under the rules, and anything can join smart drills', async () => {
+  it('through the web client: the starter circuits resolve under the rules', async () => {
     const a = await webDancer('Ada')
     expect((await a.client.addStarter()).added).toBe(true)
     expect((await a.client.addStarter()).added).toBe(false)
@@ -121,20 +117,8 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content and smart drills (emulato
     // Ada is no coach's friend, yet every starter circuit and drill resolves.
     expect(lib.filter((l) => l.kind === 'circuit').map((l) => l.circuit?.id).sort()).toEqual([...STARTER.circuits].sort())
     expect(lib.filter((l) => l.kind === 'item').every((l) => l.item?.type === 'drill')).toBe(true)
-    expect((await a.client.dueDrills(Number.MAX_SAFE_INTEGER)).map((d) => d.item.id).sort()).toEqual([...STARTER.items].sort())
     // Tag edits on a starter circuit save again under the rules.
     await a.client.saveToLibrary('circuit', 'ci_starter_p1', ['warmup'])
-
-    // A note of her own becomes a smart drill; it's saved to her library on the way.
-    const note = await a.client.saveItem({ type: 'note', title: 'Frame check', text: 'Elbows soft.', tags: [], inStudio: true, visibility: 'friends' })
-    expect(await a.client.addToSmartDrills(note.id)).toEqual(sm2.newDrillState(new Date(SEED.now)))
-    const queue = await a.client.dueDrills(Number.MAX_SAFE_INTEGER)
-    expect(queue.find((d) => d.item.id === note.id)?.state).toEqual(sm2.newDrillState(new Date(SEED.now)))
-    expect((await a.client.library()).some((l) => l.id === note.id)).toBe(true)
-    // Rated, then added again: its schedule is kept.
-    const rated = await a.client.rateDrill(note.id, 'easy')
-    expect(await a.client.addToSmartDrills(note.id)).toEqual(rated)
-    await expect(a.client.addToSmartDrills('it_nope')).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('POST /me/first-friend: Tom is written once, with his MySpace link, and is everyone\'s friend, once', async () => {

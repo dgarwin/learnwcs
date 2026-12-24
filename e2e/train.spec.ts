@@ -1,16 +1,18 @@
-// WS-TRAIN: Train (S15), the drill player (S16), rating (S17), session done
-// (S18), the library (S19) and the circuit builder (S21).
+// WS-TRAIN: Train (S15) in two parts, Practice, the drill player (S16),
+// session done (S18), the library and editing in it (S19) and the circuit
+// editor (S21).
 //
 // 1. Against the fake client (the default preview on PW_PORT): each screen
 //    passes axe (no serious or critical), 44×44 tap targets and zero console
 //    errors, and is screenshotted at 390×844 to docs/screens/train/. The page
 //    clock is installed, so a drill's minute runs out on demand.
 // 2. Against the emulators (the same stack as e2e/social/stack.ts, on its own
-//    ports: free ones, or pinned with PW_TRAIN_STACK_PORT): pick a budget, do a drill,
-//    rate it, and session done shows days and minutes while the session
-//    document lands in users/{uid}/sessions; then J6: Ana builds a 4-step
-//    circuit and publishes it, Ben finds it in her studio and saves it, and the
-//    total equals the sum of the steps.
+//    ports: free ones, or pinned with PW_TRAIN_STACK_PORT): pick a drill on
+//    Practice and do it, and session done shows days and minutes while the
+//    session document lands in users/{uid}/sessions; then J6: Ana builds a
+//    4-step circuit and publishes it, Ben finds it in her studio and saves it,
+//    the total equals the sum of the steps, and editing works under the rules
+//    (Ana's in place, Ben's as his own copy).
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
@@ -70,42 +72,52 @@ test.describe('training screens on the fake client', () => {
     await page.clock.install({ time: new Date(SEED.now) })
   })
 
-  test('pick a budget, do smart drills, rate them, and session done shows days and minutes', async ({ page }) => {
+  test('Train in two parts; Practice: pick a drill and a circuit, set the length, play them; session done shows days and minutes', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
-    await page.getByTestId('way-smart').click()
-    await page.getByRole('button', { name: '5 min' }).click()
-    await expect(page.getByTestId('due-drills')).toContainText('Sugar push stretch')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Practice', 'Library'])
+    await expect(page.getByTestId('library-summary')).toHaveText('4 drills · 1 circuit')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
-    await page.getByTestId('start-smart').click()
+    await page.getByTestId('start-practice').click()
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
+    await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
+    await page.getByRole('button', { name: 'More time for Anchor triple, 8 counts' }).click()
+    await expect(page.getByTestId('pick-it_rio_anchor-len')).toHaveText('1:30')
+    await page.getByTestId('pick-ci_rio_warmup').getByRole('button', { name: /^Ten-minute warm-up/ }).click()
+    await expect(page.getByTestId('practice-start')).toHaveText('Start · 2 things · 12 min')
+    await checkScreen(page, 'S15-practice.png')
+    await page.getByTestId('practice-start').click()
 
     // S16: the timer counts down, and the beat badge keeps time with the music off.
-    await expect(page.getByTestId('drill-timer')).toHaveText('1:00')
+    await expect(page.getByTestId('drill-timer')).toHaveText('1:30')
+    await expect(page.getByText('1 of 4')).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
     await page.clock.runFor(18_000)
-    await expect(page.getByTestId('drill-timer')).toHaveText('0:42')
+    await expect(page.getByTestId('drill-timer')).toHaveText('1:12')
     const beat = Number(await page.getByTestId('beat-badge').getAttribute('data-beat'))
     expect(beat).toBeGreaterThanOrEqual(25) // 92 bpm for ~18 s ≈ 27 beats
     expect(beat).toBeLessThanOrEqual(29)
     await checkScreen(page, 'S16-drill-player.png')
-    // The minute runs out by itself and asks how it felt (S17).
-    await page.clock.runFor(43_000)
-    await expect(page.getByRole('heading', { level: 1, name: 'How did “Anchor triple, 8 counts” feel?' })).toBeVisible()
-    await checkScreen(page, 'S17-rate.png')
-    await page.getByRole('button', { name: /^Just right/ }).click()
-
-    await expect(page.getByTestId('current-drill')).toContainText('Sugar push stretch')
-    await page.clock.runFor(5_000)
-    await page.getByRole('button', { name: 'Done with this one' }).click()
-    await page.getByRole('button', { name: 'That’s enough for today' }).click()
+    // The time runs out by itself and the circuit's first step follows, at its own length.
+    // (fastForward jumps the clock, so a minute of animation frames isn't rendered one by one.)
+    await page.clock.fastForward(73_000)
+    await expect(page.getByTestId('current-drill')).toContainText('Walk-walk on the line')
+    await expect(page.getByText('left of 2 min')).toBeVisible()
+    // The page clock drives animation frames too, so it moves on a little before each tap.
+    for (const next of ['Anchor triple, 8 counts', 'Sugar push stretch', null]) {
+      await page.clock.runFor(1_000)
+      await page.getByRole('button', { name: 'Done with this one' }).click()
+      if (next) await expect(page.getByTestId('current-drill')).toContainText(next)
+    }
 
     // S18: days and minutes only.
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText(/^\d+ days?$/)
     await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
-    // 66 seconds of practice: minutes round up.
+    // 94 seconds of practice: minutes round up.
     await expect(page.getByText(/NICE WORK · 2 MINUTES/)).toBeVisible()
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await checkScreen(page, 'S18-session-done.png')
@@ -129,11 +141,14 @@ test.describe('training screens on the fake client', () => {
     expect(errors).toEqual([])
   })
 
-  test('library: type, tag and search filters', async ({ page }) => {
+  test('library: drills and circuits in one list, type, tag and name-or-tag search, and editing', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/library')
     const list = page.getByTestId('library-list')
     await expect(list.getByRole('listitem')).toHaveCount(5)
+    await expect(page.getByTestId('lib-ci_rio_warmup')).toHaveAttribute('data-kind', 'circuit')
+    await expect(page.getByRole('link', { name: '+ Add drill' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '+ Add circuit' })).toBeVisible()
     await checkScreen(page, 'S19-library.png')
     await page.getByRole('button', { name: 'Drills' }).click()
     await expect(list.getByRole('listitem')).toHaveCount(3)
@@ -142,8 +157,27 @@ test.describe('training screens on the fake client', () => {
     await expect(list).toContainText('Anchor triple, 8 counts')
     await expect(list).not.toContainText('Walk-walk on the line')
     await page.getByRole('button', { name: '#anchor' }).click()
-    await page.getByLabel('Search your library').fill('walk')
+    await page.getByLabel('Search by name or tag').fill('walk')
     await expect(list.getByRole('listitem')).toHaveCount(1)
+    await page.getByLabel('Search by name or tag').fill('#footwork')
+    await expect(list).toContainText('Walk-walk on the line')
+
+    // Someone else's drill: a change becomes your own copy in its place.
+    await page.getByLabel('Search by name or tag').fill('')
+    await page.getByRole('link', { name: 'Edit Anchor triple, 8 counts' }).click()
+    await expect(page.getByTestId('copy-note')).toBeVisible()
+    await checkScreen(page, 'S19-edit-drill.png')
+    await page.getByLabel('Title').fill('My anchor triple')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(list).toContainText('My anchor triple')
+    await expect(list).not.toContainText('Anchor triple, 8 counts')
+
+    // A circuit opens in the editor with its steps.
+    await page.getByRole('link', { name: 'Edit Ten-minute warm-up' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit circuit' })).toBeVisible()
+    await expect(page.getByTestId('step-3')).toContainText('Sugar push stretch')
+    await checkScreen(page, 'S21-edit-circuit.png')
     expect(errors).toEqual([])
   })
 
@@ -163,8 +197,8 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('circuit-total')).toHaveText(`${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')} total`)
     await checkScreen(page, 'S21-circuit-builder.png')
     await page.getByRole('button', { name: 'Save circuit' }).click()
-    await expect(page).toHaveURL(/\/train\/circuits$/)
-    await expect(page.getByTestId('train-circuits')).toContainText('Morning triples')
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(page.getByTestId('library-list')).toContainText('Morning triples')
     expect(errors).toEqual([])
   })
 })
@@ -235,14 +269,11 @@ test.describe('training against the emulators', () => {
     await db.doc(`friendships/${friendshipId(ana.uid, ben.uid)}`).set({
       a: ana.uid < ben.uid ? ana.uid : ben.uid, b: ana.uid < ben.uid ? ben.uid : ana.uid, via: 'qr', createdAt: SEED.now,
     })
-    // The coaches' public drills, saved in Ana's library, one already practised.
+    // The coaches' public drills, saved in Ana's library.
     for (const id of ['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk']) {
       await db.doc(`items/${id}`).set(SEED.items[id as keyof typeof SEED.items])
       await db.doc(`users/${ana.uid}/library/${id}`).set({ kind: 'item', id, tags: [], savedAt: SEED.now })
     }
-    await db.doc(`users/${ana.uid}/drills/it_rio_sugar`).set({
-      ease: 2.5, intervalDays: 3, reps: 2, due: new Date(Date.now() + 2 * 86_400_000).toISOString(), lastRating: 'right',
-    })
     // And one of her own, so the circuit mixes her content and others'.
     await db.doc('items/it_ana_note').set({
       owner: { kind: 'user', id: ana.uid }, type: 'note', title: 'Breathe on 5', text: 'Long exhale into the anchor.',
@@ -257,19 +288,15 @@ test.describe('training against the emulators', () => {
     await stack?.stop()
   })
 
-  test('pick a budget, do a drill, rate it: session done shows days and minutes and the session is written', async ({ browser }) => {
+  test('pick a drill on Practice and do it: session done shows days and minutes and the session is written', async ({ browser }) => {
     const { page, errors } = await phone(browser, ana)
-    await page.goto('/train/smart')
-    await page.getByRole('button', { name: '5 min' }).click()
-    await expect(page.getByTestId('due-drills')).toContainText('Anchor triple, 8 counts')
-    await page.getByTestId('start-smart').click()
-    await expect(page.getByTestId('current-drill')).toContainText(/Anchor triple, 8 counts|Walk-walk on the line/)
-    const first = (await page.getByTestId('current-drill').locator('h2').textContent())!.trim()
-    // A minute and a bit later (Date only: the SDK's timers keep running).
+    await page.goto('/train/practice')
+    await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
+    await expect(page.getByTestId('practice-start')).toHaveText('Start · 1 thing · 1 min')
+    await page.getByTestId('practice-start').click()
+    await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
+    // A minute and a bit later (Date only: the SDK's timers keep running): the drill ends by itself.
     await page.clock.setFixedTime(new Date(Date.now() + 70_000))
-    await expect(page.getByRole('heading', { level: 1, name: `How did “${first}” feel?` })).toBeVisible()
-    await page.getByRole('button', { name: /^Just right/ }).click()
-    await page.getByRole('button', { name: 'Back' }).click()
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')
@@ -278,12 +305,12 @@ test.describe('training against the emulators', () => {
     const sessions = await db.collection(`users/${ana.uid}/sessions`).get()
     expect(sessions.size).toBe(1)
     const s = sessions.docs[0].data()
-    expect(s.kind).toBe('smart')
+    expect(s.kind).toBe('item')
     expect(s.seconds).toBeGreaterThanOrEqual(60)
-    expect(s.items[0]).toBe(first === 'Anchor triple, 8 counts' ? 'it_rio_anchor' : 'it_wren_walk')
+    expect(s.items).toEqual(['it_rio_anchor'])
     expect(Object.keys(s).sort()).toEqual(['items', 'kind', 'seconds', 'startedAt', 'tz'])
-    const drill = await db.doc(`users/${ana.uid}/drills/${s.items[0]}`).get()
-    expect(drill.data()?.lastRating).toBe('right')
+    // Nothing is rated or scheduled any more.
+    expect((await db.collection(`users/${ana.uid}/drills`).get()).size).toBe(0)
     // The client wrote no day credit or stats: that's the jobs' work.
     expect((await db.collection(`users/${ana.uid}/days`).get()).size).toBe(0)
     expect(errors).toEqual([])
@@ -302,7 +329,7 @@ test.describe('training against the emulators', () => {
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
     await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
     await a.page.getByRole('button', { name: 'Save circuit' }).click()
-    await expect(a.page).toHaveURL(/\/train\/circuits$/)
+    await expect(a.page).toHaveURL(/\/library$/)
 
     const circuits = await db.collection('circuits').where('owner.id', '==', ana.uid).get()
     expect(circuits.size).toBe(1)
@@ -321,11 +348,30 @@ test.describe('training against the emulators', () => {
     await expect(list.getByRole('button', { name: 'Ana’s warm-up: saved to your library' })).toBeVisible()
     const saved = await db.doc(`users/${ben.uid}/library/${c.id}`).get()
     expect(saved.data()?.kind).toBe('circuit')
-    // Ben sees it on his Train picker with the same total.
-    await b.page.goto('/train/circuits')
-    await expect(b.page.getByTestId('train-circuits')).toContainText('Ana’s warm-up')
-    await expect(b.page.getByTestId('train-circuits')).toContainText('From Ana · 4 steps')
-    await expect(b.page.getByTestId('train-circuits')).toContainText('5 min')
+    // Ben sees it on Practice with the same total.
+    await b.page.goto('/train/practice')
+    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Ana’s warm-up')
+    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Circuit · 4 steps · 5 min')
+
+    // Ana renames hers in place, under the rules.
+    await a.page.getByRole('link', { name: 'Edit Ana’s warm-up' }).click()
+    await a.page.getByRole('textbox', { name: 'Name' }).fill('Ana’s long warm-up')
+    await a.page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(a.page).toHaveURL(/\/library$/)
+    await expect.poll(async () => (await db.doc(`circuits/${c.id}`).get()).get('name')).toBe('Ana’s long warm-up')
+
+    // Ben can't change Ana's: dropping a step saves his own copy in its place.
+    await b.page.goto(`/circuits/new?edit=${c.id}`)
+    await expect(b.page.getByTestId('copy-note')).toBeVisible()
+    await b.page.getByRole('button', { name: 'Remove Breathe on 5' }).click()
+    await b.page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(b.page).toHaveURL(/\/library$/)
+    const bens = await db.collection('circuits').where('owner.id', '==', ben.uid).get()
+    expect(bens.size).toBe(1)
+    expect((bens.docs[0].get('steps') as { itemId: string }[]).map((x) => x.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
+    expect((await db.doc(`users/${ben.uid}/library/${c.id}`).get()).exists).toBe(false)
+    expect((await db.doc(`users/${ben.uid}/library/${bens.docs[0].id}`).get()).exists).toBe(true)
+    expect((await db.doc(`circuits/${c.id}`).get()).get('steps')).toHaveLength(4)
     expect(a.errors).toEqual([])
     expect(b.errors).toEqual([])
   })

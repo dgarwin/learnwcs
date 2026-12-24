@@ -1,35 +1,47 @@
 import { ItemType } from '@8bit/shared'
-import type { UnfurlResult } from '@8bit/shared'
+import type { ItemDoc, UnfurlResult, WithId } from '@8bit/shared'
 import { useId, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useItem, useMe, useSaveItem, useSaveToLibrary, useUnfurl } from '../../data/hooks.ts'
+import { useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary, useUnfurl } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { humanDuration, itemHref, TYPE_LABEL } from '../content/format.ts'
 import '../studio/studio.css'
 import {
-  addTag, emptyForm, formFromItem, MAX_TAGS, NEEDS_LINK, normalizeLink, prefillFromUnfurl, removeTag, validateForm,
+  addTag, emptyForm, formFromItem, MAX_TAGS, NEEDS_LINK, normalizeLink, prefillFromUnfurl, removeTag, toItemInput, validateForm,
   type AddContentForm, type FormErrors,
 } from './addContentForm.ts'
+import { entryTagsFor, startTags } from './edit.ts'
+import type { ItemInput } from '../../data/client.ts'
 
-/** /library/add (S20), and /library/add?edit=<id> to change something you shared. */
+/**
+ * /library/add (S20), and /library/add?edit=<id> to change something: yours in
+ * place, or, for something in your library that someone else made, your tags
+ * on it or your own copy of it (edit.ts).
+ */
 export function AddContent() {
   const [params] = useSearchParams()
   const editId = params.get('edit') ?? ''
   const item = useItem(editId)
   const me = useMe()
+  const library = useLibrary()
 
   if (editId) {
-    if (item.isPending || me.isPending) return <Screen name="library-add" title="Edit"><Status loading /></Screen>
+    if (item.isPending || me.isPending || library.isPending) return <Screen name="library-add" title="Edit"><Status loading /></Screen>
     const it = item.data
-    if (!it || it.owner.kind !== 'user' || it.owner.id !== me.data?.id) {
+    const entry = library.data?.find((l) => l.kind === 'item' && l.id === editId)
+    const mine = !!it && it.owner.kind === 'user' && it.owner.id === me.data?.id
+    if (!it || (!mine && !entry)) {
       return (
         <Screen name="library-add" title="Can’t edit this" back="/library">
-          <p className="muted">You can only edit things you shared yourself.</p>
+          <p className="muted">You can only edit things you shared yourself, or things in your library.</p>
         </Screen>
       )
     }
-    return <AddContentFormView key={it.id} initial={formFromItem(it)} itemId={it.id} />
+    const initial = { ...formFromItem(it), tags: startTags(it.tags, entry?.tags ?? []) }
+    if (mine) return <AddContentFormView key={it.id} initial={initial} itemId={it.id} inLibrary={!!entry} />
+    // Someone else's: the copy stays out of your studio, like everything you add for training.
+    return <AddContentFormView key={it.id} initial={{ ...initial, inStudio: false, visibility: 'friends' }} copyOf={it} />
   }
   // From À la carte: a drill or video for your own training. Training and your studio are separate, so it stays out of the studio.
   if (params.get('for') === 'train') return <AddContentFormView initial={{ ...emptyForm(), type: 'drill', inStudio: false }} forTrain />
@@ -44,7 +56,21 @@ function backOf(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/library'
 }
 
-function AddContentFormView({ initial, itemId, forTrain = false }: { initial: AddContentForm; itemId?: string; forTrain?: boolean }) {
+/** The fields that make a thing what it is: changing any of these on someone else's makes a copy. */
+function sameContent(a: ItemInput, b: ItemInput): boolean {
+  return a.type === b.type && a.url === b.url && a.title === b.title && (a.text ?? '') === (b.text ?? '') && a.durationSec === b.durationSec
+}
+
+function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTrain = false }: {
+  initial: AddContentForm
+  /** Editing my own item. */
+  itemId?: string
+  /** It is in my library too, so my entry's tags follow the item's. */
+  inLibrary?: boolean
+  /** Editing someone else's item from my library. */
+  copyOf?: WithId<ItemDoc>
+  forTrain?: boolean
+}) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [form, setForm] = useState<AddContentForm>(initial)
@@ -57,8 +83,13 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
   const unfurl = useUnfurl()
   const save = useSaveItem()
   const toLibrary = useSaveToLibrary()
+  const unLibrary = useRemoveFromLibrary()
   const ids = { link: useId(), title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
-  const editing = !!itemId
+  const editing = !!itemId || !!copyOf
+  // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
+  const trainOnly = forTrain || !!copyOf
+  const backTo = params.get('back')
+  const doneHref = (id: string) => (backTo ? backOf(backTo) : itemHref(id))
 
   const set = (patch: Partial<AddContentForm>) => setForm((f) => ({ ...f, ...patch }))
 
@@ -113,12 +144,26 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
     }
     setErrors({})
     try {
+      if (copyOf) {
+        // Only tags changed: keep theirs, with my tags on my library entry. Anything else: my own copy takes its place.
+        const entryTags = sameContent(v.input, toItemInput(formFromItem(copyOf))) ? entryTagsFor(copyOf.tags, v.input.tags) : null
+        if (entryTags) {
+          await toLibrary.mutateAsync({ kind: 'item', id: copyOf.id, tags: entryTags })
+          return void navigate(backOf(backTo), { replace: true })
+        }
+        const copy = await save.mutateAsync({ input: v.input })
+        await toLibrary.mutateAsync({ kind: 'item', id: copy.id, tags: copy.tags })
+        await unLibrary.mutateAsync(copyOf.id)
+        return void navigate(backOf(backTo), { replace: true })
+      }
       const saved = await save.mutateAsync({ input: v.input, itemId })
+      // My entry's tags follow the item's, so a tag taken off here is gone from the library too.
+      if (itemId && inLibrary) await toLibrary.mutateAsync({ kind: 'item', id: itemId, tags: saved.tags })
       if (forTrain) {
         await toLibrary.mutateAsync({ kind: 'item', id: saved.id, tags: saved.tags })
-        return void navigate('/library?for=train', { replace: true })
+        return void navigate('/library', { replace: true })
       }
-      void navigate(itemHref(saved.id), { replace: true })
+      void navigate(doneHref(saved.id), { replace: true })
     } catch {
       setErrors({ title: 'That didn’t save. Please try again.' })
     }
@@ -129,7 +174,16 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
   const previewDur = humanDuration(preview?.durationSec ?? null)
 
   return (
-    <Screen name="library-add" title={editing ? 'Edit what you shared' : forTrain ? 'Add to training' : 'Add to your studio'} back={editing ? itemHref(itemId!) : forTrain ? '/library?for=train' : backOf(params.get('back'))}>
+    <Screen
+      name="library-add"
+      title={copyOf ? 'Edit' : editing ? 'Edit what you shared' : forTrain ? 'Add a drill' : 'Add to your studio'}
+      back={backTo ? backOf(backTo) : itemId ? itemHref(itemId) : '/library'}
+    >
+      {copyOf && (
+        <p className="muted content-hint" data-testid="copy-note">
+          Someone else made this. Your tags are just for you; any other change saves your own copy in your library, and theirs stays as it is.
+        </p>
+      )}
       <form
         className="stack"
         style={{ gap: 14 }}
@@ -140,7 +194,7 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
         }}
       >
         <div className="type-grid" role="radiogroup" aria-label="What is it?">
-          {(forTrain ? TRAIN_TYPES : ItemType.options).map((t) => (
+          {(forTrain ? TRAIN_TYPES : copyOf ? [copyOf.type] : ItemType.options).map((t) => (
             <button
               key={t}
               type="button"
@@ -285,7 +339,7 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
           </span>
         </div>
 
-        {!forTrain && (<>
+        {!trainOnly && (<>
         <div className="add-switch-row">
           <span className="stack" style={{ gap: 0 }} id={`${ids.vis}-studio`}>
             <b style={{ fontSize: 15 }}>Show it in my studio</b>
@@ -320,7 +374,7 @@ function AddContentFormView({ initial, itemId, forTrain = false }: { initial: Ad
         </fieldset>
         </>)}
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending || unLibrary.isPending}>
           {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add it'}
         </button>
       </form>

@@ -1,9 +1,7 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { scoring } from '@8bit/shared'
 import { useLibrary, useMe, useMyStats } from '../../data/hooks.ts'
-import { practiceOnly } from '../library/filter.ts'
-import { useTrainCircuits } from './useTrainCircuits.ts'
+import { kindCounts } from '../library/filter.ts'
 import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { practiceCheer } from './practiceCheer.ts'
 import { Icon } from '../../pixel/icons.tsx'
@@ -15,72 +13,46 @@ import '../ranks/ranks.css'
 import './training.css'
 
 /**
- * S15. Train, as three steps: put drills and videos in your library, build a
- * circuit from them, then practice (a smart circuit, a circuit, or log what
- * you already did). Each step has one button and shows when it's done, and
- * My practice sits below. Training is its own thing: nothing here touches
- * your studio. Everything is a suggestion: nothing is due, owed or missed.
+ * S15. Train, in two parts: Practice (pick drills and circuits, set how long,
+ * and go; or log what you already did) and Library (your drills and circuits,
+ * to add to and change). My practice sits below. Training is its own thing:
+ * nothing here touches your studio. Everything is a suggestion: nothing is
+ * due, owed or missed.
  */
 export function Train() {
   const library = useLibrary()
-  const { circuits } = useTrainCircuits()
-  const practice = practiceOnly(library.data ?? []).filter((e) => e.item)
-  const hasLibrary = practice.length > 0
-  const hasCircuit = circuits.length > 0
+  const counts = kindCounts(library.data ?? [])
+  const drills = counts.drill + counts.video
+  const summary = library.data
+    ? drills + counts.circuit > 0 ? `${plural(drills, 'drill')} · ${plural(counts.circuit, 'circuit')}` : 'Nothing yet: add a drill to start'
+    : '…'
   return (
     <Screen name="train" title="Train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
-      <ol className="train-steps" aria-label="Train in three steps" data-testid="train-steps">
-        <Step n={1} done={hasLibrary} testid="step-library" title="Drills & videos"
-          meta={hasLibrary ? `${practice.length} in your library` : 'Add your own, or a video to learn from'}
-          to="/library?for=train" linkId="way-carte">
-          <Link to="/library/add?for=train" className={hasLibrary ? 'btn' : 'btn btn-primary'} data-testid="add-to-library">+ Add</Link>
-        </Step>
-        <Step n={2} done={hasCircuit} testid="step-circuit" title="Build a circuit"
-          meta={hasCircuit ? `${plural(circuits.length, 'circuit')} ready` : 'Steps in order, each with a length'}
-          to="/train/circuits" linkId="way-circuits">
-          <Link to="/circuits/new" className={hasLibrary && !hasCircuit ? 'btn btn-primary' : 'btn'} data-testid="new-circuit">+ New</Link>
-        </Step>
-        <li className="train-step" data-testid="step-practice">
-          <span className="row train-step-head">
-            <span className="train-step-n" aria-hidden="true">3</span>
-            <b className="grow">Practice</b>
-          </span>
-          <nav className="train-ways" aria-label="Ways to practice">
-            <Link to="/train/smart" className="choice-tile" data-testid="way-smart">
-              <Icon name="sparkle" size={20} />
-              <b>Smart</b>
-            </Link>
-            <Link to="/train/circuits" className="choice-tile" data-testid="way-circuit">
-              <Icon name="train" size={20} />
-              <b>Circuit</b>
-            </Link>
-            <Link to="/train/play?mode=log" className="choice-tile" data-testid="way-log">
-              <Icon name="note" size={20} />
-              <b>Log it</b>
-            </Link>
-          </nav>
-        </li>
-      </ol>
+      <section className="train-part train-part-practice" aria-labelledby="part-practice" data-testid="part-practice">
+        <span className="row train-part-head">
+          <Icon name="play" size={20} />
+          <h2 id="part-practice" className="grow">Practice</h2>
+        </span>
+        <span className="muted train-part-meta">Pick drills and circuits, set how long, and go.</span>
+        <span className="row train-part-actions">
+          <Link to="/train/practice" className="btn btn-primary grow" data-testid="start-practice">Start practice</Link>
+          <Link to="/train/play?mode=log" className="btn" data-testid="way-log">Log it</Link>
+        </span>
+      </section>
+      <section className="train-part" aria-labelledby="part-library" data-testid="part-library">
+        <Link to="/library" className="row train-part-head train-part-link" data-testid="open-library">
+          <Icon name="list" size={20} />
+          <h2 id="part-library" className="grow">Library</h2>
+          <span aria-hidden="true" className="pick-len">Open ›</span>
+        </Link>
+        <span className="muted train-part-meta" data-testid="library-summary">{summary}</span>
+        <span className="row train-part-actions">
+          <Link to="/library/add?for=train" className="btn grow" data-testid="add-drill">+ Add drill</Link>
+          <Link to="/circuits/new" className="btn grow" data-testid="add-circuit">+ Add circuit</Link>
+        </span>
+      </section>
       <BoardCard />
     </Screen>
-  )
-}
-
-/** One step of Train: its number (a check once done), what it is, and its one button. */
-function Step({ n, done, testid, title, meta, to, linkId, children }: {
-  n: number; done: boolean; testid: string; title: string; meta: string; to: string; linkId: string; children: ReactNode
-}) {
-  return (
-    <li className={done ? 'train-step train-step-done' : 'train-step'} data-testid={testid} data-done={done ? '1' : undefined}>
-      <span className="row train-step-head">
-        <span className="train-step-n" aria-label={done ? `Step ${n}, done` : `Step ${n}`}>{done ? '✓' : n}</span>
-        <Link to={to} className="grow train-step-main" data-testid={linkId}>
-          <b>{title}</b>
-          <span className="muted train-step-meta">{meta}</span>
-        </Link>
-        {children}
-      </span>
-    </li>
   )
 }
 

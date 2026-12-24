@@ -1,5 +1,4 @@
-// WS-TIDY at 390×844 on the fake data: "Add to smart drills" on library rows
-// and the circuit builder, a note's content view, the
+// WS-TIDY at 390×844 on the fake data: a note's content view, the
 // one-time "Your dance card is ready" card on Home, and the e2e stacks'
 // free ports. Each screen: axe finds nothing serious or critical, every tap
 // target is at least 44×44, and there are no console errors. Screenshots go to
@@ -58,48 +57,16 @@ async function check(page: Page, errors: string[], shot: string) {
   expect(errors).toEqual([])
 }
 
-test('S19 Library: a video joins smart drills from its row', async ({ page }) => {
-  const errors = watchErrors(page)
-  await start(page, '/library')
-  const row = page.getByTestId('lib-it_maya_video')
-  await expect(row.getByRole('button', { name: 'Make Stretch and anchor demo a smart drill' })).toBeVisible()
-  await expect(page.getByTestId('lib-it_rio_anchor').getByText('Smart')).toBeVisible()
-  await check(page, errors, 'library-smart.png')
-  await row.getByRole('button', { name: 'Make Stretch and anchor demo a smart drill' }).click()
-  await expect(row.getByText('Smart')).toBeVisible()
-  await expect(row.getByRole('button', { name: /a smart drill$/ })).toHaveCount(0)
-  expect(errors).toEqual([])
-})
-
-test('S7 Content view: someone else\'s note has Save and Share, no smart drills or back-to-studio', async ({ page }) => {
+test('S7 Content view: someone else\'s note has Save and Share, no back-to-studio', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/c/it_maya_note')
   await expect(page.getByTestId('media-note')).toBeVisible()
   await expect(page.getByTestId('save-to-library')).toBeVisible()
   await expect(page.getByRole('button', { name: /Share/ })).toBeVisible()
-  await expect(page.getByTestId('add-to-smart')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)
   await check(page, errors, 'content-note.png')
   await page.getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL('/s/u_maya')
-  expect(errors).toEqual([])
-})
-
-test('S21 Circuit builder: "Add to smart drills" adds every step', async ({ page }) => {
-  const errors = watchErrors(page)
-  await start(page, '/circuits/new')
-  await page.getByRole('textbox', { name: 'Name' }).fill('Mixed')
-  await page.getByRole('button', { name: '+ Add from my library' }).click()
-  await page.getByTestId('circuit-candidates').getByRole('button', { name: /Stretch and anchor demo/ }).click()
-  await page.getByRole('switch', { name: 'Add to smart drills' }).click()
-  await expect(page.getByText('Each step comes back based on how it feels')).toBeVisible()
-  await check(page, errors, 'circuit-smart.png')
-  await page.getByRole('button', { name: 'Save circuit' }).click()
-  await expect(page).toHaveURL(/\/train\/circuits$/)
-  // Client-side navigation keeps the fake's memory: the video is Smart now.
-  await page.getByRole('link', { name: 'Back' }).click()
-  await page.getByTestId('way-carte').click()
-  await expect(page.getByTestId('lib-it_maya_video').getByText('Smart')).toBeVisible()
   expect(errors).toEqual([])
 })
 

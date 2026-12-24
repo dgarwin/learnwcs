@@ -1,9 +1,9 @@
 import { BackLink } from '../../ui/BackLink.tsx'
 import { useGoBack } from '../../ui/back.ts'
-import { scoring, type Rating } from '@8bit/shared'
+import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { useCircuit, useDueDrills, useEvent, useItem, useLogSession, useMe, useRateDrill, useUser } from '../../data/hooks.ts'
+import { useSearchParams } from 'react-router'
+import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useUser } from '../../data/hooks.ts'
 import { MediaPlayer, PracticeTrack } from '../../media/index.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Icon } from '../../ui/icons.tsx'
@@ -12,7 +12,7 @@ import { BeatBadge } from './BeatBadge.tsx'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
-  circuitPlan, clock, deviceTz, itemPlan, lengthLabel, logPlan, parseBudget, ratingHints, smartPlan, type Budget, type Plan, type PlanStep,
+  circuitPlan, clock, decodeMix, deviceTz, itemPlan, lengthLabel, logPlan, mixPlan, parseMinutes, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import './training.css'
 
@@ -20,37 +20,35 @@ import './training.css'
 const DRILL_BPM = 92
 
 /**
- * /train/play: S16 (drill in progress), S17 (how did it feel?) and S18
- * (session done) as one flow. What to play comes from the query:
- * `?mode=smart&min=5` (the default), `?circuit=<id>`, `?item=<id>`, or
- * `?mode=log&min=5` to log practice you already did. Logging is the same
- * screen and the same session as doing it here: you just set the minutes.
+ * /train/play: S16 (drill in progress) and S18 (session done) as one flow.
+ * What to play comes from the query: `?mix=` (what you chose on Practice,
+ * plan.ts encodeMix), `?circuit=<id>`, `?item=<id>`, or `?mode=log&min=5` to
+ * log practice you already did. Logging is the same screen and the same
+ * session as doing it here: you just set the minutes.
  */
 export function DrillPlay() {
   const [params] = useSearchParams()
-  const budget = parseBudget(params.get('min'))
   const circuitId = params.get('circuit')
   const itemId = params.get('item')
+  const mix = decodeMix(params.get('mix'))
+  if (mix.length > 0) return <MixSource picks={mix} />
   if (circuitId) return <CircuitSource id={circuitId} />
   if (itemId) return <ItemSource id={itemId} />
-  if (params.get('mode') === 'log') return <Session plan={logPlan()} budget={budget} />
-  return <SmartSource budget={budget} />
+  return <Session plan={logPlan()} minutes={parseMinutes(params.get('min'))} />
 }
 
-function SmartSource({ budget }: { budget: Budget }) {
-  const due = useDueDrills(budget * 60)
-  if (!due.data) return <Frame title="Smart drills"><Status loading={due.isPending} error={due.error} /></Frame>
-  const plan = smartPlan(due.data, budget)
+/** Practice's choices: the circuits are loaded first, so their steps can be laid out in order. */
+function MixSource({ picks }: { picks: PracticePick[] }) {
+  const ids = [...new Set(picks.flatMap((p) => (p.kind === 'circuit' ? [p.id] : [])))]
+  const circuits = useCircuitsById(ids)
+  if (!circuits.data) return <Frame title="Practice"><Status loading={circuits.isPending} error={circuits.error} /></Frame>
+  const byId = new Map<string, WithId<CircuitDoc>>()
+  for (const c of circuits.data) if (c) byId.set(c.id, c)
+  const plan = mixPlan(picks, byId)
   if (plan.steps.length === 0) {
-    return (
-      <Frame title="Smart drills">
-        <p className="muted">No drills in your library yet. Save one from any studio and it comes back here when it suits you.</p>
-        <Link to="/library" className="btn btn-block">Open my library</Link>
-        <Link to={`/train/play?mode=log&min=${budget}`} className="btn btn-block">Log practice instead</Link>
-      </Frame>
-    )
+    return <Frame title="Practice"><p className="muted">These aren’t here any more. Pick something else on Practice.</p></Frame>
   }
-  return <Session plan={plan} budget={budget} />
+  return <Session plan={plan} minutes={1} />
 }
 
 function CircuitSource({ id }: { id: string }) {
@@ -63,7 +61,7 @@ function CircuitSource({ id }: { id: string }) {
       </Frame>
     )
   }
-  return <Session plan={circuitPlan(c.data)} budget={1} />
+  return <Session plan={circuitPlan(c.data)} minutes={1} />
 }
 
 function ItemSource({ id }: { id: string }) {
@@ -76,7 +74,7 @@ function ItemSource({ id }: { id: string }) {
       </Frame>
     )
   }
-  return <Session plan={itemPlan(it.data)} budget={1} />
+  return <Session plan={itemPlan(it.data)} minutes={1} />
 }
 
 /** A plain full-screen frame with one h1, for loading and empty states. */
@@ -92,7 +90,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-type Phase = { name: 'play'; index: number } | { name: 'rate'; index: number } | { name: 'log' } | { name: 'done' }
+type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' }
 
 interface Watch {
   /** Practice banked before the current run. */
@@ -124,13 +122,12 @@ function useStopwatch() {
   }
 }
 
-function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
+function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   const goBack = useGoBack('/train')
   const me = useMe()
-  const rateDrill = useRateDrill()
   const log = useLogSession()
   const watch = useStopwatch()
-  // Taken once: rating a drill changes the queue, and the session must not move under you.
+  // Taken once: the session must not move under you if the library changes meanwhile.
   const [plan] = useState(initial)
   const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : { name: 'play', index: 0 })
   const [startedAt] = useState(() => new Date().toISOString())
@@ -159,15 +156,6 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   }
   const endStep = (index: number) => {
     done.current.push(plan.steps[index].itemId)
-    if (plan.rate) {
-      watch.pause()
-      setPhase({ name: 'rate', index })
-    } else {
-      goTo(index + 1)
-    }
-  }
-  const rate = (index: number, rating: Rating) => {
-    rateDrill.mutate({ itemId: plan.steps[index].itemId, rating })
     goTo(index + 1)
   }
   const stop = () => {
@@ -184,7 +172,7 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   if (phase.name === 'log' || phase.name === 'done') {
     return (
       <LogForm
-        initialMinutes={budget}
+        initialMinutes={minutes}
         back={goBack}
         onLog={({ minutes, items, note }) => submit({ kind: 'log', seconds: minutes * 60, items, note, startedAt: new Date(Date.now() - minutes * 60_000).toISOString() })}
       />
@@ -192,18 +180,6 @@ function Session({ plan: initial, budget }: { plan: Plan; budget: Budget }) {
   }
 
   const step = plan.steps[phase.index]
-  if (phase.name === 'rate') {
-    return (
-      <RateStep
-        step={step}
-        steps={plan.steps.length}
-        at={phase.index}
-        look={me.data?.sprite}
-        onRate={(r) => rate(phase.index, r)}
-        onEnough={finish}
-      />
-    )
-  }
 
   const left = step.seconds - (watch.elapsed - stepStart) / 1000
   return (
@@ -270,7 +246,7 @@ function PlayStep({ step, steps, at, left, look, running, onPause, onDone, onSto
   const owner = useOwnerName(item?.owner)
   const timeUp = left <= 0
 
-  // When the time is up, move on by itself: the next step, or "how did it feel?".
+  // When the time is up, move on by itself: the next step, or session done.
   const onDoneRef = useRef(onDone)
   useEffect(() => {
     onDoneRef.current = onDone
@@ -303,35 +279,6 @@ function PlayStep({ step, steps, at, left, look, running, onPause, onDone, onSto
         <button type="button" className="btn grow" onClick={onPause} aria-pressed={!running}>{running ? 'Pause' : 'Resume'}</button>
         <button type="button" className="btn btn-primary grow-2" onClick={onDone}>Done with this one</button>
       </div>
-    </PlayerFrame>
-  )
-}
-
-function RateStep({ step, steps, at, look, onRate, onEnough }: {
-  step: PlanStep; steps: number; at: number; look?: Parameters<typeof Sprite>[0]['look']
-  onRate: (r: Rating) => void; onEnough: () => void
-}) {
-  const [now] = useState(() => new Date())
-  const hints = ratingHints(step.state, now)
-  const title = step.item?.title
-  const choices: [Rating, string][] = [['hard', 'Hard'], ['right', 'Just right'], ['easy', 'Easy']]
-  return (
-    <PlayerFrame steps={steps} at={at} label="Practice progress">
-      <div className="rate-sprite pixelated"><Sprite look={look} size={4} /></div>
-      <div className="stack" style={{ gap: 6, textAlign: 'center' }}>
-        <h1 className="rate-title">{title ? <>How did “{title}” feel?</> : 'How did that feel?'}</h1>
-        <p className="muted">Your answer decides when it comes back.</p>
-      </div>
-      <div className="stack" style={{ gap: 10 }} data-testid="rate-choices">
-        {choices.map(([r, label]) => (
-          <button key={r} type="button" className={`rate-btn rate-${r}`} onClick={() => onRate(r)}>
-            <b>{label}</b>
-            <span className="muted">{hints[r]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="grow" />
-      <button type="button" className="link-btn" onClick={onEnough}>That’s enough for today</button>
     </PlayerFrame>
   )
 }

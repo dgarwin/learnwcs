@@ -111,15 +111,16 @@ describe('content view (S7)', () => {
     expect(Object.values(client.db.reports)).toEqual([expect.objectContaining({ targetKind: 'item', targetId: 'it_maya_song' })])
   })
 
-  it('makes clear that saving a drill adds it to smart drills', async () => {
+  it('saving a drill puts it in your library, for Practice', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/c/it_wren_walk')
     // Seeded as already saved.
-    const btn = await screen.findByRole('button', { name: /In your library and smart drills/ })
+    const btn = await screen.findByRole('button', { name: /Saved to your library/ })
+    expect(screen.getByText(/Find it in your library and on Practice/)).toBeTruthy()
     await user.click(btn)
-    await waitFor(() => expect(screen.getByTestId('save-to-library').textContent).toContain('Save to library and smart drills'))
-    expect(screen.getByText(/Drills you save join your smart drills/)).toBeTruthy()
-    expect((await client.dueDrills(3600)).some((d) => d.item.id === 'it_wren_walk')).toBe(false)
+    await waitFor(() => expect(screen.getByTestId('save-to-library').textContent).toContain('Save to my library'))
+    expect(screen.getByText(/Save it to practice it on Train/)).toBeTruthy()
+    expect(client.db.library['u_me/it_wren_walk']).toBeUndefined()
   })
 
   it('lets the owner edit and remove', async () => {
@@ -181,12 +182,12 @@ describe('add content (S20)', () => {
     })
   })
 
-  it('from À la carte, + Add saves a drill to your training, not your studio', async () => {
+  it('from the library, + Add drill saves a drill to your training, not your studio', async () => {
     const user = userEvent.setup()
-    const { client, router } = renderApp('/library?for=train')
-    await user.click(await screen.findByRole('link', { name: '+ Add' }))
+    const { client, router } = renderApp('/library')
+    await user.click(await screen.findByRole('link', { name: '+ Add drill' }))
     await waitFor(() => expect(router.state.location.search).toBe('?for=train'))
-    expect(await screen.findByRole('heading', { name: 'Add to training' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Add a drill' })).toBeTruthy()
     expect(screen.getAllByRole('radio', { name: /Drill|Video/ })).toHaveLength(2)
     expect(screen.queryByRole('radio', { name: 'Note' })).toBeNull()
     expect(screen.queryByRole('switch', { name: /studio/i })).toBeNull()
@@ -194,7 +195,7 @@ describe('add content (S20)', () => {
     await user.type(screen.getByLabelText('Title'), 'Kitchen anchors')
     await user.type(screen.getByLabelText(/^Length in minutes/), '1.5')
     await user.click(screen.getByRole('button', { name: 'Add it' }))
-    await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library?for=train'))
+    await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library'))
     const entry = (await client.library()).find((e) => e.item?.title === 'Kitchen anchors')
     expect(entry?.item).toMatchObject({ type: 'drill', inStudio: false })
     expect(await screen.findByText('Kitchen anchors')).toBeTruthy()

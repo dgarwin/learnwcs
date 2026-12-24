@@ -105,14 +105,6 @@ describe('fake DataClient against the schemas', async () => {
   })
 
   it('training', async () => {
-    const q = await c.dueDrills(60)
-    expect(q.length).toBeGreaterThanOrEqual(1)
-    for (const d of q) {
-      ok(withId(S.ItemDoc), d.item)
-      ok(S.DrillStateDoc.optional(), d.state)
-    }
-    ok(S.DrillStateDoc, await c.rateDrill(q[0].item.id, 'right'))
-    ok(S.DrillStateDoc, await c.addToSmartDrills('it_maya_note'))
     ok(S.StarterRes, await c.addStarter())
     const far = await c.findLocalDance({ lat: 0, lng: 0 })
     ok(S.LocalRes, far)

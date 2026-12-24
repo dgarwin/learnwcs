@@ -3,11 +3,11 @@
 // it. Swapping in real names later is a change here, not in code.
 //
 // Each collection maps a document key to a document. For subcollections the
-// key is "<parentId>/<docId>", e.g. drills["u_me/it_rio_anchor"].
+// key is "<parentId>/<docId>", e.g. library["u_me/it_rio_anchor"].
 import * as scoring from './scoring.ts'
 import { starterCircuits, starterItems } from './starter.ts'
 import type {
-  BlockDoc, CheckinDoc, CircuitDoc, DayDoc, DrillStateDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
+  BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
 } from './types.ts'
@@ -126,12 +126,6 @@ const library: Record<string, LibraryDoc> = {
   'u_me/ci_rio_warmup': { kind: 'circuit', id: 'ci_rio_warmup', tags: [], savedAt: '2026-11-12T12:00:00.000Z' },
 }
 
-const drills: Record<string, DrillStateDoc> = {
-  'u_me/it_rio_anchor': { ease: 2.5, intervalDays: 3, reps: 2, due: '2026-12-13T18:00:00.000Z', lastRating: 'right' },
-  'u_me/it_rio_sugar': { ease: 2.36, intervalDays: 1, reps: 0, due: '2026-12-14T12:00:00.000Z', lastRating: 'hard' },
-  'u_me/it_wren_walk': { ease: 2.6, intervalDays: 5, reps: 2, due: '2026-12-17T18:00:00.000Z', lastRating: 'easy' },
-}
-
 // Practice histories over the last 28 days: [days ago, seconds].
 const histories: Record<string, [number, number][]> = {
   u_me: [[0, 420], [1, 900], [3, 600], [4, 1500], [6, 300], [8, 1200], [10, 600], [13, 480], [15, 900], [20, 300]],
@@ -155,6 +149,7 @@ for (const [uid, hist] of Object.entries(histories)) {
     const day = scoring.addDays(TODAY, -ago)
     mine[day] = scoring.creditDay(undefined, sec)
     days[`${uid}/${day}`] = mine[day]
+    // 'smart' on purpose: sessions saved before smart drills were removed must still load and count.
     sessions[`${uid}/s${i}`] = { startedAt: `${day}T23:00:00.000Z`, seconds: sec, kind: i % 2 ? 'smart' : 'log', items: [], tz: TZ }
   })
   stats[uid] = { ...scoring.stats28(mine, TODAY), updatedAt: SEED_NOW }
@@ -203,7 +198,7 @@ const blocks: Record<string, BlockDoc> = {}
 export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
-  users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library, drills,
+  users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
   sessions, days, checkins, nearby, pokes, leaderboards, reports, blocks,
   unfurlCache: {} as Record<string, never>,
 }

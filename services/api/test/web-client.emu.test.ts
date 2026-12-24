@@ -79,14 +79,10 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     const feed = await b.client.sinceLastTime()
     expect(feed.map((f) => f.id).sort()).toEqual([note.id, pub.id].sort())
 
-    // Library, drills, sessions, circuits, settings: owner writes.
+    // Library, sessions, circuits, settings: owner writes.
     await b.client.saveToLibrary('item', pub.id, ['anchor'])
     await expect(b.client.saveToLibrary('item', 'it_missing')).rejects.toBeInstanceOf(DataError)
     expect((await b.client.library()).map((l) => l.item?.id)).toEqual([pub.id])
-    const due = await b.client.dueDrills(300)
-    expect(due.map((d) => d.item.id)).toEqual([pub.id])
-    expect((await b.client.rateDrill(pub.id, 'easy')).lastRating).toBe('easy')
-    expect((await b.client.rateDrill(pub.id, 'hard')).reps).toBeGreaterThanOrEqual(0)
     const logged = await b.client.logSession({ startedAt: SEED.now, seconds: 90, kind: 'item', items: [pub.id], tz: 'UTC' })
     expect(logged).toEqual({ day: '2026-12-14', credit: { seconds: 90, rawSeconds: 90 } })
     const ci = await b.client.saveCircuit({ name: 'Mine', steps: [{ itemId: pub.id, seconds: 60 }, { itemId: pub.id, seconds: 30 }], published: false })

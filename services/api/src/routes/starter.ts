@@ -3,17 +3,16 @@
 // It runs once, after the profile is made. A project that doesn't have the
 // starter content yet (a fresh production) gets it written first, with its
 // owner, the house coach. Then each starter item and circuit goes into
-// users/{uid}/library, and each starter item gets a fresh smart-drill state
-// (sm2.newDrillState) in users/{uid}/drills, so they come back on their own.
+// users/{uid}/library.
 //
 // The server decides what is added, so a client can't use this to collect
 // anything else. users/{uid}/private/starter marks it done (the rules keep
 // clients from reading or writing it), which makes the call idempotent: a
-// second call adds nothing, and never resets drills already practised or
-// brings back something the player removed. Entries the player already has
+// second call adds nothing, and never brings back something the player
+// removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { SEED, STARTER, STARTER_OWNER, StarterReq, levelCircuits, sm2, starterCircuitIds, starterCircuits, starterItems } from '@8bit/shared'
+import { SEED, STARTER, STARTER_OWNER, StarterReq, levelCircuits, starterCircuitIds, starterCircuits, starterItems } from '@8bit/shared'
 import type { LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
@@ -28,7 +27,6 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
   const itemRefs = STARTER.items.map((id) => db.doc(`items/${id}`))
   const circuitRefs = circuitIdList.map((id) => db.doc(`circuits/${id}`))
   const libRef = (id: string) => db.doc(`users/${uid}/library/${id}`)
-  const drillRef = (id: string) => db.doc(`users/${uid}/drills/${id}`)
 
   const house = SEED.users[STARTER_OWNER]
   const ownerRef = db.doc(`users/${STARTER_OWNER}`)
@@ -41,13 +39,12 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     const itemIds = [...STARTER.items]
     const circuitIds = [...circuitIdList]
     const ids = [...itemIds, ...circuitIds]
-    const [items, circuits, owner, ownerHandle, libs, drills] = await Promise.all([
+    const [items, circuits, owner, ownerHandle, libs] = await Promise.all([
       tx.getAll(...itemRefs),
       tx.getAll(...circuitRefs),
       tx.get(ownerRef),
       tx.get(ownerHandleRef),
       tx.getAll(...ids.map(libRef)),
-      tx.getAll(...itemIds.map(drillRef)),
     ])
     // The house content, written once on a project that doesn't have it yet.
     if (!owner.exists) {
@@ -60,7 +57,6 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     for (const s of circuits) if (!s.exists) tx.create(s.ref, cdocs[s.id])
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))
-    const haveDrill = new Set(drills.filter((s) => s.exists).map((s) => s.id))
     for (const [kind, list] of [['item', itemIds], ['circuit', circuitIds]] as const) {
       for (const id of list) {
         if (haveLib.has(id)) continue
@@ -68,7 +64,6 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
         tx.create(libRef(id), entry)
       }
     }
-    for (const id of itemIds) if (!haveDrill.has(id)) tx.create(drillRef(id), sm2.newDrillState(now()))
     tx.create(marker, { addedAt: at, items: itemIds.length, circuits: circuitIds.length })
     return { added: true, items: itemIds.length, circuits: circuitIds.length }
   })

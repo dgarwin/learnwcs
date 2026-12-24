@@ -14,7 +14,7 @@ describe('seed fixtures', () => {
   }
 
   it('seeds a non-empty world for the main collections', () => {
-    for (const k of ['users', 'friendships', 'events', 'items', 'circuits', 'library', 'drills', 'days', 'stats', 'leaderboards'] as const) {
+    for (const k of ['users', 'friendships', 'events', 'items', 'circuits', 'library', 'days', 'stats', 'leaderboards'] as const) {
       expect(Object.keys(SEED[k]).length, k).toBeGreaterThan(0)
     }
   })

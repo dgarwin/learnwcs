@@ -4,11 +4,11 @@
 // day, nearby stores a geohash only).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, sm2, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
-  PublicProfile, Rating, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
+  PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
   DataError, type BoardScope, type CircuitInput, type DataClient, type FeedEntry, type ItemInput, type LibraryEntry,
@@ -144,8 +144,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       db.handles[handle] = { uid }
       return wait({ handle })
     },
-    // As the api: once, after the profile exists; only what is there; never
-    // resets a drill already practised.
+    // As the api: once, after the profile exists; only what is there.
     async addStarter(level?: DancerLevel) {
       requireMe()
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
@@ -155,10 +154,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       const items = STARTER.items.filter((id) => db.items[id])
       const circuits = starterCircuitIds(level).filter((id) => db.circuits[id])
       if (items.length + circuits.length === 0) return wait({ added: false, items: 0, circuits: 0 })
-      for (const id of items) {
-        addLibrary('item', id)
-        db.drills[`${uid}/${id}`] ??= sm2.newDrillState(now())
-      }
+      for (const id of items) addLibrary('item', id)
       for (const id of circuits) addLibrary('circuit', id)
       starterDone = true
       return wait({ added: true, items: items.length, circuits: circuits.length })
@@ -389,36 +385,6 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       } as const)
     },
 
-    async dueDrills(budgetSec) {
-      requireMe()
-      // Drills, and anything added to smart drills (it has a drill state).
-      const cands = Object.entries(db.library)
-        .filter(([k, l]) => k.startsWith(`${uid}/`) && l.kind === 'item' && !!db.items[l.id] &&
-          (db.items[l.id].type === 'drill' || !!db.drills[`${uid}/${l.id}`]))
-        .map(([, l]) => ({
-          itemId: l.id,
-          state: db.drills[`${uid}/${l.id}`],
-          durationSec: db.items[l.id].durationSec,
-        }))
-      const q = sm2.dueQueue(cands, budgetSec, now())
-      return wait(q.map((d) => ({ item: withId(d.itemId, db.items[d.itemId]), state: d.state && structuredClone(d.state) })))
-    },
-    async addToSmartDrills(itemId) {
-      requireMe()
-      const it = db.items[itemId]
-      if (!it || !canSeeItem(it)) throw new DataError('not_found', `no item ${itemId}`)
-      addLibrary('item', itemId)
-      const key = `${uid}/${itemId}`
-      db.drills[key] ??= sm2.newDrillState(now())
-      return wait(structuredClone(db.drills[key]))
-    },
-    async rateDrill(itemId, rating: Rating) {
-      requireMe()
-      const key = `${uid}/${itemId}`
-      const next = sm2.rate(db.drills[key] ?? sm2.newDrillState(now()), rating, now())
-      db.drills[key] = next
-      return wait(structuredClone(next))
-    },
     async logSession(s: SessionDoc) {
       requireMe()
       db.sessions[`${uid}/${newId('s')}`] = structuredClone(s)
@@ -688,7 +654,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       drop(db.circuits as Record<string, unknown>, (_k, c: CircuitDoc) => !(c.owner.kind === 'user' && c.owner.id === uid))
       drop(db.friendships as Record<string, unknown>, (_k, f: { a: string; b: string }) => f.a !== uid && f.b !== uid)
       drop(db.pokes as Record<string, unknown>, (_k, p: { from: string; to: string }) => p.from !== uid && p.to !== uid)
-      for (const rec of [db.library, db.drills, db.sessions, db.days, db.places, db.blocks] as Record<string, unknown>[]) {
+      for (const rec of [db.library, db.sessions, db.days, db.places, db.blocks] as Record<string, unknown>[]) {
         drop(rec, (k) => !k.startsWith(`${uid}/`))
       }
       for (const rec of [db.settings, db.reminderState, db.stats, db.nearby] as Record<string, unknown>[]) delete rec[uid]

@@ -36,8 +36,6 @@ export const routes: RouteObject[] = [
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
           { path: 'train', element: <Train />, handle: members('train') },
           { path: 'library', element: <Library />, handle: members('train') },
-          { path: 'train/smart', lazy: () => import('../features/training/TrainPick.tsx').then((m) => ({ Component: m.TrainSmart })), handle: members('train') },
-          { path: 'train/circuits', lazy: () => import('../features/training/TrainPick.tsx').then((m) => ({ Component: m.TrainCircuits })), handle: members('train') },
           { path: 'ranks', element: <RanksIndex />, handle: members('train') },
           { path: 'ranks/me', element: <Navigate to="/ranks" replace />, handle: members('train') },
           { path: 'ranks/log', lazy: () => import('../features/ranks/PracticeLog.tsx').then((m) => ({ Component: m.PracticeLog })), handle: members('train') },
@@ -55,7 +53,8 @@ export const routes: RouteObject[] = [
           { path: 'start/:step', lazy: onboarding('Start') },
           { path: 'scan', lazy: () => import('../features/scan/Scan.tsx').then((m) => ({ Component: m.Scan })) },
           { path: 'e/code/:code', element: <EventAdded /> },
-          // WS-TRAIN: the drill player (S16–S18) and the circuit builder (S21), loaded on demand.
+          // WS-TRAIN: choosing what to practice, the drill player (S16–S18) and the circuit editor (S21), loaded on demand.
+          { path: 'train/practice', lazy: () => import('../features/training/Practice.tsx').then((m) => ({ Component: m.Practice })) },
           { path: 'train/play', lazy: () => import('../features/training/DrillPlay.tsx').then((m) => ({ Component: m.DrillPlay })) },
           { path: 'map/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
           // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.

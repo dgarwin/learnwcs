@@ -3,7 +3,7 @@ rules_version = '2';
 // Security rules for 8 Bit WCS (TECH_DESIGN.md section 3).
 //
 // - Signed-out callers get nothing.
-// - Owners write their own profile, settings, library, drills and sessions,
+// - Owners write their own profile, settings, library and sessions,
 //   and their own items and circuits. Every write is validated against the
 //   same shape as the zod schemas in packages/shared (exact keys, types,
 //   lengths).
@@ -197,27 +197,15 @@ service cloud.firestore {
         allow delete: if isMe(uid);
       }
 
-      match /drills/{itemId} {
-        function validDrill(d) {
-          return exactKeys(d, ['ease', 'intervalDays', 'reps', 'due', 'lastRating'], [])
-            && d.ease is number && d.ease >= 1.3 && d.ease <= 5
-            && d.intervalDays is number && d.intervalDays >= 0 && d.intervalDays <= 3650
-            && d.reps is int && d.reps >= 0
-            && isIso(d.due)
-            && (d.lastRating == null || d.lastRating in ['hard', 'right', 'easy']);
-        }
-        allow read: if isMe(uid);
-        allow create, update: if isMe(uid) && validDrill(request.resource.data);
-        allow delete: if isMe(uid);
-      }
-
       // Sessions are logged once: the day credit (jobs) is computed from them.
+      // 'smart' is no longer written (smart drills were removed); old sessions
+      // of that kind stay readable, they are simply never created again.
       match /sessions/{id} {
         function validSession(d) {
           return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], ['note'])
             && isIso(d.startedAt)
             && d.seconds is int && d.seconds >= 0 && d.seconds <= 21600
-            && d.kind in ['smart', 'circuit', 'item', 'log']
+            && d.kind in ['circuit', 'item', 'log']
             && d.items is list && d.items.size() <= 100
             && strLen(d.tz, 1, 64)
             && strLen(d.get('note', ''), 0, 140);
