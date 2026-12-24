@@ -25,7 +25,7 @@ This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can bui
 **Principles:**
 
 - **Read directly, write cross-user through the API.** The client reads Firestore directly, guarded by security rules. Any write that touches another person's data goes through `api`: making a friend, a poke, checking in, nearby. The client may write its own profile, library, drill schedule and sessions directly.
-- **One shared package.** `packages/shared` holds the types, zod schemas, SM-2 scheduling, scoring and the backoff schedule. The web app, the API and the jobs all import it, so there is one source of truth.
+- **One shared package.** `packages/shared` holds the types, zod schemas, scoring and the backoff schedule. The web app, the API and the jobs all import it, so there is one source of truth.
 - **The front end never blocks on the back end.** Screens talk to a `DataClient` interface. It has a Firestore implementation and an in-memory fake with seed data, so FE workstreams start on day one against the fake.
 - **Local development** uses the Firebase Emulator Suite (Auth, Firestore, Functions) plus `api` running locally.
 - **Hosting moves from GitHub Pages to Firebase Hosting.** Share links (`8bitwcs.com/u/:handle`) need server-rendered Open Graph tags and images, which Pages can't serve. The domain stays `8bitwcs.com`.
@@ -40,7 +40,7 @@ apps/web/            React 19 + Vite + TS. The current src/ moves here.
   src/features/      onboarding/ studio/ map/ social/ training/ library/ ranks/ reminders/
   src/audio/         existing groove engine (kept)
   src/analytics/     existing analytics (kept, extended)
-packages/shared/     types.ts, schemas.ts (zod), sm2.ts, scoring.ts, backoff.ts, ids.ts
+packages/shared/     types.ts, schemas.ts (zod), scoring.ts, backoff.ts, ids.ts
 services/api/        Cloud Run, Hono + firebase-admin, TS
 services/og/         Cloud Run, satori + resvg: share cards, OG pages
 services/jobs/       Cloud Functions 2nd gen: Firestore triggers and scheduled jobs
@@ -69,9 +69,8 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | `items/{itemId}` | owner | `owner` {kind: user/event, id}, `type` (video/song/playlist/note/drill), `url?`, `provider?`, `title`, `thumb?`, `text?`, `durationSec?`, `tags[]`, `inStudio`, `visibility` (friends/public) |
 | `circuits/{circuitId}` | owner | `owner`, `name`, `steps[]` {itemId, seconds}, `published`, `totalSec` |
 | `users/{uid}/library/{refId}` | owner | `kind` (item/circuit), `id`, `tags[]`, `savedAt` |
-| `users/{uid}/drills/{itemId}` | owner | SM-2 fields: `ease`, `intervalDays`, `reps`, `due`, `lastRating`. Any library item with one is a smart drill, not only type `drill` (WS-TIDY) |
 | `users/{uid}/private/starter` | api only | `addedAt`, `items`, `circuits`: marks the starter content as added (WS-TIDY) |
-| `users/{uid}/sessions/{id}` | owner | `startedAt`, `seconds`, `kind` (smart/circuit/item/log), `items[]` |
+| `users/{uid}/sessions/{id}` | owner | `startedAt`, `seconds`, `kind` (circuit/item/log; `smart` only in sessions saved before smart drills were removed, kept so they parse and count, never written now), `items[]` |
 | `users/{uid}/days/{yyyy-mm-dd}` | jobs (trigger on sessions) | `seconds` (credited up to 20 min per day) |
 | `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL; a Timestamp at rest) |
 | `nearby/{uid}` | api | `geohash6`, `eventId?`, `expiresAt` (TTL, 3 h; stored as a Timestamp at rest so the TTL policy fires) |
@@ -104,14 +103,14 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /reports` {targetKind, id, reason} | Report and block |
 | `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |
 | `POST /me/first-friend` {} | Once, at onboarding: makes Tom (everyone's first friend, whose studio holds a link to his MySpace) if the project doesn't have him, then the friendship. Idempotent: returns `{friendshipId, friend, created}` |
-| `POST /me/starter` {} | Once, after the first profile save: adds the starter drills and circuits (`STARTER` in `packages/shared`) to your library and the drills to smart drills. Idempotent: returns `{added, items, circuits}` (WS-TIDY) |
+| `POST /me/starter` {} | Once, after the first profile save: adds the starter drills and circuits (`STARTER` in `packages/shared`) to your library. Idempotent: returns `{added, items, circuits}` (WS-TIDY) |
 
 `services/og` serves `GET /og/u/:handle` (HTML with OG tags that redirects to the app) and `GET /img/{card|studio|board}/:id.png`. Images are cached on a CDN and keyed by content hash.
 
 ## 5. Front-end contracts
 
-- **`DataClient`** (`apps/web/src/data/client.ts`): methods such as `me()`, `profile(handle)`, `friends()`, `world()` (friends + places + coaches as map nodes), `items(ownerId)`, `library()`, `saveToLibrary()`, `circuits()`, `dueDrills(limit)`, `rateDrill(itemId, rating)`, `logSession()`, `leaderboard(scope)`, `myStats()`, `checkin()`, `nearby()`, `poke()`, `unfurl(url)`. Each returns typed values from `packages/shared`. React hooks in `src/data/hooks.ts` wrap it with TanStack Query.
-- **WS-TIDY additions (additive, approved by the coordinator):** `DataClient.addToSmartDrills(itemId)` (saves the item to my library if needed and gives it `sm2.newDrillState` unless it has a state; `dueDrills` counts every library item with a drill state, plus drills) and `DataClient.addStarter()` (`POST /me/starter`, called by onboarding after the profile is saved). `packages/shared` gains `eventTime` and `geo` (one copy for the api, the fake client and the web app), and `STARTER`/`starterItems()`/`starterCircuits()` (the starter content, also in `SEED`). The starter circuits (`ci_starter_*`, a coach's, published) are readable by anyone signed in.
+- **`DataClient`** (`apps/web/src/data/client.ts`): methods such as `me()`, `profile(handle)`, `friends()`, `world()` (friends + places + coaches as map nodes), `items(ownerId)`, `library()`, `saveToLibrary()`, `circuits()`, `saveCircuit()`, `logSession()`, `leaderboard(scope)`, `myStats()`, `checkin()`, `nearby()`, `poke()`, `unfurl(url)`. Each returns typed values from `packages/shared`. React hooks in `src/data/hooks.ts` wrap it with TanStack Query.
+- **WS-TIDY additions (additive, approved by the coordinator):** `DataClient.addStarter()` (`POST /me/starter`, called by onboarding after the profile is saved). `packages/shared` gains `eventTime` and `geo` (one copy for the api, the fake client and the web app), and `STARTER`/`starterItems()`/`starterCircuits()` (the starter content, also in `SEED`). The starter circuits (`ci_starter_*`, a coach's, published) are readable by anyone signed in.
 - **Pixel kit** (`src/pixel/`): `<Sprite look facing pose arms legs flip size />`, `<Studio room items onItemTap />` and `<MapRenderer nodes edges walkers selected onSelect />`. These are ports of the canvas components `Sprite`, `Studio` and `MapView`, with the same 20×28 sprite grid and palette tokens.
 - **Design tokens** go in `src/styles/tokens.css`: the colours, fonts (Pixelify Sans for headings, Figtree for body), radii and the button styles from the canvas.
 - **Routes:** `/u/:handle` (landing), `/start/*` (onboarding), `/` (home), `/map`, `/map/search`, `/s/:uid` (a studio), `/e/:eventId`, `/find`, `/scan`, `/train`, `/train/play`, `/library`, `/library/add`, `/circuits/new`, `/ranks`, `/ranks/me`, `/share/:kind`, `/settings/reminders`.
@@ -192,9 +191,9 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 - **Done when:** two test phones in the same place can see each other only while both have sharing on, and visibility expires on schedule.
 
 **WS-TRAIN Training (S15–S19, S21).**
-- **Owns:** the train picker (time budget, smart drills or a circuit, log practice), `sm2.ts` in shared (Hard / Just right / Easy mapped to SM-2 qualities 3, 4 and 5; interval and ease updates; due queue trimmed to the time budget), the drill player (timer, the BOOM/TICK beat badge from the existing audio engine, the practice track, the content card), the rating screen, session done (days and minutes only), the library (filters, tags, search), the circuit builder (reorder, durations, publish, add to smart drills), and seeding the curriculum as starter drills and circuits.
+- **Owns:** Train in two parts (Practice: pick drills and circuits, set each drill's length, play them in one session, or log practice; Library: drills and circuits in one list with search, add and edit), the drill player (timer, the BOOM/TICK beat badge from the existing audio engine, the practice track, the content card), session done (days and minutes only), the circuit editor (reorder, durations, tags, publish), and seeding the curriculum as starter drills and circuits. (Smart drills with SM-2 were here and were removed.)
 - **Depends on:** WS-PIXEL and WS-STUDIO (items). The jobs trigger for daily credit comes from WS-RANKS.
-- **Done when:** SM-2 has unit tests, a 1-minute session counts toward that day, and the drill player keeps the beat with the screen locked off, or the beat keeps going when audio is blocked.
+- **Done when:** a 1-minute session counts toward that day, and the drill player keeps the beat with the screen locked off, or the beat keeps going when audio is blocked.
 
 **WS-RANKS Leaderboards and progress (S22–S24).**
 - **Owns:** jobs that update `days/{date}` from session writes (credited up to 20 min per day) and recompute `public/stats` (`days28`, `minutes28`). An hourly job builds `leaderboards/global` and `leaderboards/scene:*`. The friends board is computed on the client from friends' `public/stats`.
@@ -321,11 +320,7 @@ Checks marked **[device]** need a real phone. I'll ask you to do those and recor
 - [ ] **J6, content and circuits:** A adds a YouTube link with tags, builds a 4-step circuit and publishes it. B finds it in A's studio and saves it to their library. A circuit's total time equals the sum of its steps.
 
 **Training**
-- [ ] SM-2 property tests over 10,000 random histories:
-  - Intervals order Easy ≥ Just right ≥ Hard for the same history.
-  - Ease never drops below 1.3.
-  - "Hard" never schedules beyond 1 day after a lapse.
-- [ ] With a fake clock, the due queue is ordered by due date and trimmed to the time budget. A 1-minute budget gives at least 1 drill.
+- [ ] Practice plays any mix of drills and circuits in the order chosen, each drill at the length set, as one session.
 - [ ] Day credit: a 1-minute session counts that day. A day caps at 20 minutes. A session at 23:59 local time counts on that local day (tested in three timezones).
 - [ ] The drill player's beat badge stays in time within 30 ms of the audio clock over 60 s. With audio blocked it keeps time on the page clock.
 

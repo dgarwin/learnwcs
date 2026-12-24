@@ -16,7 +16,7 @@ Things we've decided not to do in V1. Roughly in the order we'd pick them up.
 - **A realistic left side pass** (and other patterns) in the side-view animation. The first storyboard on the canvas isn't realistic yet.
 
 ## Training
-- **Make smart drills clear.** It isn't clear how smart drills work: what makes something "smart", how to add one, why a drill comes back when it does, and how they relate to circuits. Rework the Train and Library UI around one simple idea (for example: "Drills that come back on their own: rate how it went, and it returns sooner or later"), with a clear way to add and remove them. Revisit the data model too: today a library item is "smart" when it has a spaced-repetition state in `users/{uid}/drills`, which is invisible to the dancer; consider an explicit flag or a "practice list" the UI can show directly.
+- **Delete from the library.** Library rows can be edited but not removed there (the content view's Save toggle removes an item); add a Remove on the edit screens.
 - **Custom drill animations.** Let people make an animation for a drill: their dancer (or a pair) doing the move, step by step on the counts, shown in the drill player instead of text alone. Likely a simple pose-per-count editor built on the existing sprite poses, saved with the drill item.
 
 ## Platform

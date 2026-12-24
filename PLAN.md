@@ -2,7 +2,7 @@
 
 ## In one paragraph
 
-8 Bit WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and a "smart drills" mode schedules them like flashcards. A minute of drills a day is the gentle goal, and your sprite shows off what you've practised. Progress shows up on leaderboards that are made to be screenshotted and shared.
+8 Bit WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and pick drills and circuits to practice for as long as you like. A minute of drills a day is the gentle goal, and your sprite shows off what you've practised. Progress shows up on leaderboards that are made to be screenshotted and shared.
 
 ## Who we build for first
 
@@ -12,7 +12,7 @@ The **social butterfly**, someone who enjoys meeting people in the scene. The ga
 
 1. **Scan** people's and events' QR codes to add them to your world.
 2. **View** what people and events share: video, song, playlist, text.
-3. **Train** with circuits built from your own content and other people's, optionally scheduled by smart drills.
+3. **Train** with drills and circuits built from your own content and other people's.
 4. **Compare** progress on friend, local, global and personal leaderboards, all easy to share.
 5. **Get reminded** to train, gently, with reminders that back off.
 
@@ -44,7 +44,7 @@ The **social butterfly**, someone who enjoys meeting people in the scene. The ga
 
 ### J5. Coming back (2nd … Nth open)
 The home screen shows your sprite dancing happily in your studio and asks one question, "What do you feel like doing?", with three equal choices:
-1. **Do drills:** a suggestion, never a task. It offers your smart-drills queue or a circuit you like, one minute by default.
+1. **Do drills:** a suggestion, never a task. Pick a few drills or circuits you like and how long each runs, one minute by default.
 2. **Find others:** who's new in your world, what people added, events you've unlocked, and **who's nearby** (see below).
 3. **Enhance your world:** tweak your character or studio, add something to share, build a circuit.
 
@@ -62,15 +62,15 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 
 ## Daily rhythm (inspiring, not guilt)
 
-- **Gentle goal:** a minute of drills a day, if you want it. It counts in any mode: smart drills, a circuit, or logging practice you did in real life.
+- **Gentle goal:** a minute of drills a day, if you want it. It counts in any mode: drills and circuits you pick, or logging practice you did in real life.
 - **Progress is days and minutes, nothing else.** A session adds to your training days and minutes; there are no "moves learned" to collect. A sprite you haven't trained in a while is never sad or sick: it's still dancing, maybe humming a song from your library, as an invitation rather than a guilt trip.
 - **Nothing decays and nothing resets.** No streak counter to lose. Missing days costs nothing; training just adds.
 
-## Smart drills (spaced repetition)
+## Train: Practice and Library
 
-- Any library item can be a drill. After doing it you rate it: **Hard / Just right / Easy**.
-- Scheduling follows the Anki-style SM-2 idea: each drill has an interval and an ease factor. "Easy" stretches the interval, "Hard" shortens it, and "Just right" grows it at the normal rate. Due drills form today's queue, trimmed to the time you have.
-- Optional, and marketed as the fun, smart way to train. Players who don't want it pick a circuit or a single item instead.
+- **Practice:** choose one or more drills and circuits, set how long each drill runs (a circuit runs at its own lengths), and play them in one go; or log practice you did somewhere else.
+- **Library:** your drills and circuits in one list, searchable by name and tag. Add a drill or a circuit, and edit any of them. Editing something someone else made changes your own copy; theirs stays as it is.
+- Smart drills (SM-2 scheduling with Hard / Just right / Easy ratings) were tried and removed: picking for yourself is simpler.
 
 ## Achievements and leaderboards
 
@@ -99,7 +99,7 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 2. **Accounts and links.** Firebase project, sign-in, profiles saved to Firestore, your QR code and link, and the J1 landing page for someone else's link.
 3. **Friends and events.** Scanning creates two-way friendships. Event codes add an event space. Walk around a small world to visit friends' studios and events. Opt-in "Share my studio nearby" at dances.
 4. **Library and circuits.** Unlocked content in a library with tags. Build, play and publish circuits. Seed content from the current curriculum.
-5. **Daily drills and smart drills.** One-minute default session, Hard / Just right / Easy rating, SM-2 scheduling, days and minutes tracking, achievements.
+5. **Daily drills.** One-minute default session, days and minutes tracking, achievements. (Smart drills with SM-2 scheduling shipped here and were later removed.)
 6. **Leaderboards and share images.** Friend, local, global and personal boards, plus share cards for dance card, studio, circuit and leaderboard.
 7. **Reminders.** Push opt-in, with exponential backoff. Email is on the backlog.
 8. **Launch readiness.** Analytics funnels, feedback prompt, report and block, privacy page, a few real event QR posters for a soft launch in DC.
