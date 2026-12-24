@@ -1,12 +1,13 @@
 import { useGoBack } from '../../ui/back.ts'
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveToLibrary } from '../../data/hooks.ts'
+import { useCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { addTag, MAX_TAGS, removeTag } from '../library/addContentForm.ts'
 import { entryTagsFor, startTags } from '../library/edit.ts'
+import { filterLibrary, isDrill } from '../library/filter.ts'
 import { clock, lengthLabel, STEP_MAX_SEC, STEP_MIN_SEC, stepSeconds, totalSeconds } from './plan.ts'
 import './training.css'
 
@@ -18,13 +19,13 @@ interface Draft {
   seconds: number
 }
 
-const TYPE_LABEL: Record<ItemDoc['type'], string> = { video: 'Video', song: 'Song', playlist: 'Playlist', note: 'Note', drill: 'Drill' }
 const NUDGE = 15
 const MAX_STEPS = 30
 
 /**
  * S21. /circuits/new builds a circuit, and /circuits/new?edit=<id> changes
- * one: steps from your library in order, each with its own length (the total
+ * one. A circuit is strictly a collection of drills: drills from your library
+ * (or new ones made right here) in order, each with its own length (the total
  * is always the sum), a name, and your tags. Yours change in place. Someone
  * else's (a coach's starter circuit, a friend's) keeps your tag changes on your
  * library entry; any other change saves your own copy in its place (edit.ts).
@@ -72,13 +73,14 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
 
   const owners = new Map<string, string>((friends.data ?? []).map((f) => [f.id, f.displayName]))
   const whose = (it: ItemDoc) => (it.owner.id === me.data?.id ? 'Yours' : owners.get(it.owner.id) ?? '')
-  const items = (library.data ?? []).flatMap((l) => (l.item ? [l.item] : []))
+  // A circuit is a collection of drills: only drills can go in.
+  const drills = (library.data ?? []).flatMap((l) => (l.item && isDrill(l.item) ? [l.item] : []))
   const total = totalSeconds(steps)
 
-  const add = (item: WithId<ItemDoc>) => {
-    if (steps.length >= MAX_STEPS) return
-    setSteps((s) => [...s, { key: nextKey, itemId: item.id, item, seconds: stepSeconds(item) }])
-    setNextKey((k) => k + 1)
+  const addMany = (chosen: WithId<ItemDoc>[]) => {
+    const room = chosen.slice(0, MAX_STEPS - steps.length)
+    setSteps((s) => [...s, ...room.map((item, i) => ({ key: nextKey + i, itemId: item.id, item, seconds: stepSeconds(item) }))])
+    setNextKey((k) => k + room.length)
     setPicking(false)
   }
   const move = (i: number, by: -1 | 1) => setSteps((s) => {
@@ -100,7 +102,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
   const save = async () => {
     setError(null)
     if (!name.trim()) return setError('Give it a name first.')
-    if (steps.length === 0) return setError('Add at least one step from your library.')
+    if (steps.length === 0) return setError('Add at least one drill.')
     const allTags = tagDraft.trim() ? addTag(tags, tagDraft).tags : tags
     const input = { name: name.trim(), published: circuit?.published ?? true, steps: steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })) }
     try {
@@ -141,7 +143,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
       </label>
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h2 className="label" style={{ color: 'var(--chalk)' }}>Steps, in order</h2>
+        <h2 className="label" style={{ color: 'var(--chalk)' }}>Drills, in order</h2>
         <span className="circuit-total" data-testid="circuit-total" aria-live="polite">{lengthLabel(total)} total</span>
       </div>
 
@@ -161,32 +163,17 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
       </ol>
 
       {picking ? (
-        <section className="card stack" style={{ gap: 4 }} aria-labelledby="pick-title">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <h2 id="pick-title" className="label" style={{ color: 'var(--chalk)' }}>Add from my library</h2>
-            <button type="button" className="btn" onClick={() => setPicking(false)}>Close</button>
-          </div>
-          <Status loading={library.isPending} error={library.error} />
-          {library.data && items.length === 0 && (
-            <p className="muted" data-testid="circuit-empty">Nothing to add yet. <Link to="/library/add?for=train" className="inline-link">Add a drill or video</Link> first.</p>
-          )}
-          <ul className="list" data-testid="circuit-candidates">
-            {items.map((it) => (
-              <li key={it.id}>
-                <button type="button" className="pick-item" onClick={() => add(it)}>
-                  <span className="stack grow" style={{ gap: 0 }}>
-                    <b>{it.title}</b>
-                    <span className="muted step-meta">{TYPE_LABEL[it.type]}{whose(it) ? ` · ${whose(it)}` : ''}</span>
-                  </span>
-                  <span className="muted">{clock(stepSeconds(it))}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <DrillPicker
+          drills={drills}
+          loading={library.isPending}
+          room={MAX_STEPS - steps.length}
+          whose={whose}
+          onAdd={addMany}
+          onClose={() => setPicking(false)}
+        />
       ) : (
-        <button type="button" className="add-step" onClick={() => setPicking(true)} disabled={steps.length >= MAX_STEPS}>
-          + Add from my library
+        <button type="button" className="add-step" onClick={() => setPicking(true)} disabled={steps.length >= MAX_STEPS} data-testid="circuit-add-drills">
+          + Add drills
         </button>
       )}
 
@@ -248,7 +235,7 @@ function StepRow({ step, n, last, whose, onRemove, onMove, onNudge }: {
         <span className="step-n" aria-hidden="true">{n}</span>
         <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
           <b className="step-title">{title}</b>
-          {item && <span className="muted step-meta">{TYPE_LABEL[item.type]}{whose(item) ? ` · ${whose(item)}` : ''}</span>}
+          {item && whose(item) && <span className="muted step-meta">{whose(item)}</span>}
         </span>
         <button type="button" className="icon-btn" aria-label={`Remove ${title}`} onClick={onRemove}>✕</button>
       </div>
@@ -261,5 +248,115 @@ function StepRow({ step, n, last, whose, onRemove, onMove, onNudge }: {
         <button type="button" className="icon-btn" aria-label={`${NUDGE} seconds more for ${title}`} onClick={() => onNudge(NUDGE)}>+</button>
       </div>
     </li>
+  )
+}
+
+/**
+ * Adding drills to a circuit: tick as many as you like (search by name or
+ * #tag), then add them in the order ticked. A drill you haven't made yet can
+ * be made right here, and it goes into your library too.
+ */
+function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
+  drills: WithId<ItemDoc>[]; loading: boolean; room: number; whose: (it: ItemDoc) => string
+  onAdd: (chosen: WithId<ItemDoc>[]) => void; onClose: () => void
+}) {
+  const [q, setQ] = useState('')
+  const [chosen, setChosen] = useState<string[]>([])
+  const [making, setMaking] = useState(false)
+  const byId = new Map(drills.map((d) => [d.id, d]))
+  const shown = filterLibrary(drills.map((d) => ({ kind: 'item' as const, id: d.id, tags: [], savedAt: '', item: d })), { kind: 'all', tag: null, q })
+  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < room ? [...c, id] : c))
+  const add = () => onAdd(chosen.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])))
+
+  return (
+    <section className="card stack drill-picker" style={{ gap: 8 }} aria-labelledby="pick-title" data-testid="drill-picker">
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 id="pick-title" className="label" style={{ color: 'var(--chalk)' }}>Add drills</h2>
+        <button type="button" className="btn" onClick={onClose}>Close</button>
+      </div>
+      {making ? (
+        <NewDrill onMade={(d) => onAdd([...chosen.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])), d])} onCancel={() => setMaking(false)} />
+      ) : (
+        <>
+          {drills.length > 0 && (
+            <input className="input" type="search" placeholder="Search by name or #tag" aria-label="Search your drills" value={q} onChange={(e) => setQ(e.target.value)} />
+          )}
+          {!loading && drills.length === 0 && <p className="muted" data-testid="circuit-empty">No drills in your library yet. Make one below.</p>}
+          <ul className="list" data-testid="circuit-candidates">
+            {shown.map((e) => {
+              const it = e.item!
+              const at = chosen.indexOf(it.id)
+              return (
+                <li key={it.id}>
+                  <button type="button" className={at >= 0 ? 'pick-item pick-on' : 'pick-item'} aria-pressed={at >= 0} onClick={() => toggle(it.id)}>
+                    <span className="pick-check" aria-hidden="true">{at >= 0 ? at + 1 : ''}</span>
+                    <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
+                      <b className="step-title">{it.title}</b>
+                      {whose(it) && <span className="muted step-meta">{whose(it)}</span>}
+                    </span>
+                    <span className="muted">{clock(stepSeconds(it))}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn grow" onClick={() => setMaking(true)} data-testid="picker-new-drill">+ New drill</button>
+            <button type="button" className="btn btn-primary grow" disabled={chosen.length === 0} onClick={add} data-testid="picker-add">
+              {chosen.length === 0 ? 'Tick drills to add' : `Add ${chosen.length} ${chosen.length === 1 ? 'drill' : 'drills'}`}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** A quick new drill, made without leaving the circuit: a name, how to do it, and how long. */
+function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; onCancel: () => void }) {
+  const saveItem = useSaveItem()
+  const toLibrary = useSaveToLibrary()
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const [minutes, setMinutes] = useState(1)
+  const [error, setError] = useState<string | null>(null)
+  const busy = saveItem.isPending || toLibrary.isPending
+  const make = async () => {
+    setError(null)
+    try {
+      // Training stays out of your studio until you put it there.
+      const d = await saveItem.mutateAsync({
+        input: { type: 'drill', title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), durationSec: Math.round(minutes * 60), tags: [], inStudio: false, visibility: 'friends' },
+      })
+      await toLibrary.mutateAsync({ kind: 'item', id: d.id, tags: [] })
+      onMade(d)
+    } catch {
+      setError('That didn’t save. Please try again.')
+    }
+  }
+  return (
+    <div className="stack" style={{ gap: 8 }} data-testid="new-drill">
+      <label className="field">
+        <span className="label" style={{ color: 'var(--chalk)' }}>Drill name</span>
+        <input className="input" value={title} maxLength={100} placeholder="Anchor triples" onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="field">
+        <span className="label" style={{ color: 'var(--chalk)' }}>How to do it (optional)</span>
+        <textarea className="input" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div className="row pick-len-row" style={{ paddingLeft: 0 }}>
+        <span className="grow">How long?</span>
+        <button type="button" className="icon-btn" aria-label="Half a minute less" onClick={() => setMinutes((m) => Math.max(0.5, m - 0.5))}>−</button>
+        <b className="step-len" data-testid="new-drill-len">{lengthLabel(minutes * 60)}</b>
+        <button type="button" className="icon-btn" aria-label="Half a minute more" onClick={() => setMinutes((m) => Math.min(60, m + 0.5))}>+</button>
+      </div>
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn grow" onClick={onCancel}>Back</button>
+        <button type="button" className="btn btn-primary grow" disabled={busy || !title.trim()} onClick={() => void make()} data-testid="new-drill-save">
+          {busy ? 'Saving…' : 'Make and add'}
+        </button>
+      </div>
+    </div>
   )
 }

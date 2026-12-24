@@ -215,3 +215,14 @@ export interface DataClient {
   shareBoardKey(): Promise<string>
   // ---- end WS-LAUNCH ----
 }
+
+/**
+ * The drills your circuits use that aren't in your library yet. A circuit is
+ * a collection of your drills, so its drills belong in your library with it:
+ * a circuit saved from someone else, or one from before this rule, brings them.
+ */
+export function missingDrills(entries: readonly LibraryEntry[]): string[] {
+  const have = new Set(entries.flatMap((e) => (e.kind === 'item' ? [e.id] : [])))
+  const want = entries.flatMap((e) => e.circuit?.steps.map((s) => s.itemId) ?? [])
+  return [...new Set(want)].filter((id) => !have.has(id))
+}

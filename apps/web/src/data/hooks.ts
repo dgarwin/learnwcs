@@ -2,11 +2,12 @@
 // queries; writes are mutations that invalidate the reads they change.
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import type { DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
-import type { BoardScope, CircuitInput, ItemInput, ProfilePatch } from './client.ts'
+import { missingDrills, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch } from './client.ts'
 import { useDataClient } from './context.ts'
 
 /** Query keys. The first element is the root that mutations invalidate. */
@@ -185,11 +186,54 @@ export function useSaveToLibrary() {
   const c = useDataClient()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ kind, id, tags }: { kind: LibraryDoc['kind']; id: string; tags?: string[] }) =>
-      c.saveToLibrary(kind, id, tags),
+    mutationFn: async ({ kind, id, tags }: { kind: LibraryDoc['kind']; id: string; tags?: string[] }) => {
+      const entry = await c.saveToLibrary(kind, id, tags)
+      // A circuit is a collection of your drills: saving one brings its drills into your library too.
+      if (kind === 'circuit') await adoptDrills(c, await c.library())
+      return entry
+    },
     onSuccess: () => invalidate(qc, 'library'),
   })
 }
+/**
+ * Saves to your library each drill your circuits use that it lacks
+ * (missingDrills). One that is gone or no longer shared is skipped: the
+ * circuit still plays, with that step marked as missing.
+ */
+export async function adoptDrills(c: DataClient, entries: readonly LibraryEntry[]): Promise<number> {
+  let added = 0
+  for (const id of missingDrills(entries)) {
+    try {
+      await c.saveToLibrary('item', id)
+      added++
+    } catch {
+      // Gone or private: nothing to bring.
+    }
+  }
+  return added
+}
+
+/**
+ * Keeps the library whole: when it loads with a circuit whose drills aren't in
+ * it (a circuit from before circuits brought their drills), brings them in,
+ * once per drill per visit.
+ */
+export function useCircuitDrillsInLibrary() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  const library = useLibrary()
+  const tried = useRef(new Set<string>())
+  useEffect(() => {
+    if (!library.data) return
+    const todo = missingDrills(library.data).filter((id) => !tried.current.has(id))
+    if (todo.length === 0) return
+    for (const id of todo) tried.current.add(id)
+    void adoptDrills(c, library.data).then((n) => {
+      if (n > 0) void invalidate(qc, 'library')
+    })
+  }, [c, qc, library.data])
+}
+
 export function useRemoveFromLibrary() {
   const c = useDataClient()
   const qc = useQueryClient()

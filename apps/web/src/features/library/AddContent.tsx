@@ -84,6 +84,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const save = useSaveItem()
   const toLibrary = useSaveToLibrary()
   const unLibrary = useRemoveFromLibrary()
+  const library = useLibrary()
   const ids = { link: useId(), title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
@@ -153,7 +154,9 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         }
         const copy = await save.mutateAsync({ input: v.input })
         await toLibrary.mutateAsync({ kind: 'item', id: copy.id, tags: copy.tags })
-        await unLibrary.mutateAsync(copyOf.id)
+        // Theirs leaves your library, unless one of your circuits still uses it: a circuit's drills stay with it.
+        const inACircuit = (library.data ?? []).some((l) => l.circuit?.steps.some((st) => st.itemId === copyOf.id))
+        if (!inACircuit) await unLibrary.mutateAsync(copyOf.id)
         return void navigate(backOf(backTo), { replace: true })
       }
       const saved = await save.mutateAsync({ input: v.input, itemId })

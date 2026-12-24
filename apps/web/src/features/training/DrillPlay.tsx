@@ -158,6 +158,8 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
     done.current.push(plan.steps[index].itemId)
     goTo(index + 1)
   }
+  /** Back to the drill before, from its start. */
+  const prevStep = (index: number) => goTo(Math.max(0, index - 1))
   const stop = () => {
     if (watch.exact() >= 1000) finish()
     else goBack()
@@ -186,6 +188,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
     <PlayStep
       key={phase.index}
       step={step}
+      next={plan.steps[phase.index + 1]}
       steps={plan.steps.length}
       at={phase.index}
       left={left}
@@ -193,6 +196,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
       running={watch.running}
       onPause={watch.running ? watch.pause : watch.resume}
       onDone={() => endStep(phase.index)}
+      onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
       onStop={stop}
     />
   )
@@ -237,9 +241,9 @@ function useOwnerName(owner: { kind: 'user' | 'event'; id: string } | undefined)
   return owner?.kind === 'user' ? u.data?.displayName : e.data?.name
 }
 
-function PlayStep({ step, steps, at, left, look, running, onPause, onDone, onStop }: {
-  step: PlanStep; steps: number; at: number; left: number; look?: Parameters<typeof Sprite>[0]['look']; running: boolean
-  onPause: () => void; onDone: () => void; onStop: () => void
+function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone, onPrev, onStop }: {
+  step: PlanStep; next?: PlanStep; steps: number; at: number; left: number; look?: Parameters<typeof Sprite>[0]['look']; running: boolean
+  onPause: () => void; onDone: () => void; onPrev?: () => void; onStop: () => void
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
@@ -258,6 +262,9 @@ function PlayStep({ step, steps, at, left, look, running, onPause, onDone, onSto
   return (
     <PlayerFrame steps={steps} at={at} label="Practice progress" onStop={onStop}>
       <h1 className="sr-only">Drill in progress: {item?.title ?? 'loading'}</h1>
+      <p className="muted player-where" data-testid="player-where">
+        Drill {at + 1} of {steps}{step.circuit ? <> · <b>{step.circuit}</b></> : null}
+      </p>
       <div className="row timer-row">
         <span className="timer" data-testid="drill-timer" role="timer" aria-label={`${clock(left)} left`}>{clock(left)}</span>
         <span className="muted">left of {lengthLabel(step.seconds)}</span>
@@ -268,17 +275,31 @@ function PlayStep({ step, steps, at, left, look, running, onPause, onDone, onSto
           <h2 className="drill-title">{item?.title ?? (fetched.isPending ? 'Loading…' : 'Something you saved')}</h2>
           {owner && <span className="owner-name">{owner}</span>}
         </div>
-        {item && (item.type === 'drill' || item.type === 'note' || !item.url)
-          ? item.text && <p className="content-text">{item.text}</p>
-          : item && <MediaPlayer item={item} />}
+        {item?.text && <p className="content-text">{item.text}</p>}
+        {item?.url && item.type !== 'drill' && <MediaPlayer item={item} />}
         {fetched.data === null && !step.item && <p className="muted">This step isn’t available to you any more. Skip it whenever you like.</p>}
       </section>
       <PracticeTrack bpm={DRILL_BPM} />
+      {next && <UpNext step={next} />}
       <div className="grow" />
       <div className="row player-actions">
+        <button type="button" className="btn player-prev" onClick={onPrev} disabled={!onPrev} aria-label="Previous drill">‹</button>
         <button type="button" className="btn grow" onClick={onPause} aria-pressed={!running}>{running ? 'Pause' : 'Resume'}</button>
-        <button type="button" className="btn btn-primary grow-2" onClick={onDone}>Done with this one</button>
+        <button type="button" className="btn btn-primary grow-2" onClick={onDone} data-testid="player-next">{next ? 'Next drill ›' : 'Finish'}</button>
       </div>
     </PlayerFrame>
+  )
+}
+
+/** What comes after this drill, so you can get ready for it. */
+function UpNext({ step }: { step: PlanStep }) {
+  const fetched = useItem(step.item ? '' : step.itemId)
+  const title = (step.item ?? fetched.data)?.title ?? '…'
+  return (
+    <p className="row up-next" data-testid="up-next">
+      <span className="muted">Up next</span>
+      <b className="grow step-title">{title}</b>
+      <span className="muted">{lengthLabel(step.seconds)}</span>
+    </p>
   )
 }

@@ -1,24 +1,26 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { roughMinutes } from '../training/plan.ts'
-import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, tagsOf, titleOf, type KindFilter } from './filter.ts'
+import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
 import '../training/training.css'
 
-const TYPE_LABEL = { drill: 'Drill', video: 'Video', song: 'Song', playlist: 'Playlist', note: 'Note' } as const
 const MAX_TAG_CHIPS = 8
 
 /**
- * S19. Library: your drills (and the videos, songs and notes you saved) and
- * your circuits in one list, circuits marked in gold. Search by name or tag,
- * filter by kind or tag, add a drill or a circuit, and edit any of them.
+ * S19. Library: your drills and your circuits in one list, circuits marked in
+ * gold, and nothing else. A circuit is a collection of your drills, so
+ * its drills are always here too (useCircuitDrillsInLibrary). Search by name or
+ * tag, filter by kind or tag, add a drill or a circuit, and edit any of them.
+ * A circuit opens its own page, with its drills in order and a Start button.
  * Editing something someone else made changes your own copy (edit.ts).
  */
 export function Library() {
   const library = useLibrary()
+  useCircuitDrillsInLibrary()
   const me = useMe()
   const friends = useFriends()
   const [kind, setKind] = useState<KindFilter>('all')
@@ -29,7 +31,7 @@ export function Library() {
   if (me.data) names.set(me.data.id, 'Yours')
   const ownerName = (id: string) => names.get(id) ?? ''
 
-  const entries = library.data ?? []
+  const entries = practiceOnly(library.data ?? [])
   const counts = kindCounts(entries)
   const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
   const shown = filterLibrary(entries, { kind, tag, q }, ownerName)
@@ -75,7 +77,7 @@ export function Library() {
       </ul>
       {library.data && shown.length === 0 && (
         <p className="muted" data-testid="library-empty">
-          {entries.length === 0 ? 'Nothing here yet. Add a drill, or save one from a studio.' : 'Nothing matches. Try another word or tag.'}
+          {entries.length === 0 ? 'Nothing here yet. Add a drill, then put drills together into a circuit.' : 'Nothing matches. Try another word or tag.'}
         </p>
       )}
     </Screen>
@@ -86,10 +88,12 @@ function Row({ entry, owner, mine }: { entry: LibraryEntry; owner: string; mine:
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
-  const badge = c ? 'Circuit' : entry.item ? TYPE_LABEL[entry.item.type] : 'Gone'
-  const what = c ? `${c.steps.length} ${c.steps.length === 1 ? 'step' : 'steps'} · ${roughMinutes(c.totalSec)}` : ''
+  const badge = c ? 'Circuit' : 'Drill'
+  const what = c
+    ? `${c.steps.length} ${c.steps.length === 1 ? 'drill' : 'drills'} · ${roughMinutes(c.totalSec)}`
+    : ''
   const meta = [what, mine ? 'Yours' : owner, ...tags.slice(0, 3).map((t) => `#${t}`)].filter(Boolean).join(' · ')
-  const href = c ? `/train/play?circuit=${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null
+  const href = c ? `/circuits/${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null
   const edit = editHref(entry)
 
   return (

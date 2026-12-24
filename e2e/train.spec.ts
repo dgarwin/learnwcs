@@ -77,7 +77,7 @@ test.describe('training screens on the fake client', () => {
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Practice', 'Library'])
-    await expect(page.getByTestId('library-summary')).toHaveText('4 drills · 1 circuit')
+    await expect(page.getByTestId('library-summary')).toHaveText('3 drills · 1 circuit')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await page.getByTestId('start-practice').click()
@@ -93,7 +93,7 @@ test.describe('training screens on the fake client', () => {
 
     // S16: the timer counts down, and the beat badge keeps time with the music off.
     await expect(page.getByTestId('drill-timer')).toHaveText('1:30')
-    await expect(page.getByText('1 of 4')).toBeVisible()
+    await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
     await page.clock.runFor(18_000)
     await expect(page.getByTestId('drill-timer')).toHaveText('1:12')
@@ -107,9 +107,11 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('current-drill')).toContainText('Walk-walk on the line')
     await expect(page.getByText('left of 2 min')).toBeVisible()
     // The page clock drives animation frames too, so it moves on a little before each tap.
+    await expect(page.getByTestId('player-where')).toHaveText('Drill 2 of 4 · Ten-minute warm-up')
+    await expect(page.getByTestId('up-next')).toContainText('Anchor triple, 8 counts')
     for (const next of ['Anchor triple, 8 counts', 'Sugar push stretch', null]) {
       await page.clock.runFor(1_000)
-      await page.getByRole('button', { name: 'Done with this one' }).click()
+      await page.getByTestId('player-next').click()
       if (next) await expect(page.getByTestId('current-drill')).toContainText(next)
     }
 
@@ -145,7 +147,9 @@ test.describe('training screens on the fake client', () => {
     const errors = watchErrors(page)
     await page.goto('/library')
     const list = page.getByTestId('library-list')
-    await expect(list.getByRole('listitem')).toHaveCount(5)
+    // Drills and circuits only: the saved video isn't listed.
+    await expect(list.getByRole('listitem')).toHaveCount(4)
+    await expect(page.getByTestId('lib-it_maya_video')).toHaveCount(0)
     await expect(page.getByTestId('lib-ci_rio_warmup')).toHaveAttribute('data-kind', 'circuit')
     await expect(page.getByRole('link', { name: '+ Add drill' })).toBeVisible()
     await expect(page.getByRole('link', { name: '+ Add circuit' })).toBeVisible()
@@ -171,29 +175,43 @@ test.describe('training screens on the fake client', () => {
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(list).toContainText('My anchor triple')
-    await expect(list).not.toContainText('Anchor triple, 8 counts')
+    // Theirs stays alongside: the warm-up circuit still uses it.
+    await expect(list).toContainText('Anchor triple, 8 counts')
 
-    // A circuit opens in the editor with its steps.
-    await page.getByRole('link', { name: 'Edit Ten-minute warm-up' }).click()
+    // A circuit opens its own page: its drills in order, Start and Edit.
+    await page.getByRole('link', { name: /^Ten-minute warm-up/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Ten-minute warm-up' })).toBeVisible()
+    await expect(page.getByTestId('circuit-drills').getByRole('listitem')).toHaveCount(3)
+    await checkScreen(page, 'S21-circuit.png')
+    await page.getByTestId('circuit-edit').click()
     await expect(page.getByRole('heading', { level: 1, name: 'Edit circuit' })).toBeVisible()
     await expect(page.getByTestId('step-3')).toContainText('Sugar push stretch')
     await checkScreen(page, 'S21-edit-circuit.png')
     expect(errors).toEqual([])
   })
 
-  test('circuit builder: 4 steps, reorder, durations; the total is the sum', async ({ page }) => {
+  test('circuit builder: drills only, tick several, a new one made here, reorder, durations; the total is the sum', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/circuits/new')
     await page.getByRole('textbox', { name: 'Name' }).fill('Morning triples')
-    for (const t of ['Anchor triple, 8 counts', 'Walk-walk on the line', 'Sugar push stretch', 'Stretch and anchor demo']) {
-      await page.getByRole('button', { name: '+ Add from my library' }).click()
-      await page.getByTestId('circuit-candidates').getByRole('button', { name: new RegExp(t) }).click()
+    await page.getByRole('button', { name: '+ Add drills' }).click()
+    const pick = page.getByTestId('circuit-candidates')
+    await expect(pick.getByRole('button')).toHaveCount(3)
+    for (const t of ['Anchor triple, 8 counts', 'Walk-walk on the line', 'Sugar push stretch']) {
+      await pick.getByRole('button', { name: new RegExp(t) }).click()
     }
+    await checkScreen(page, 'S21-add-drills.png')
+    await page.getByRole('button', { name: 'Add 3 drills' }).click()
+    await page.getByRole('button', { name: '+ Add drills' }).click()
+    await page.getByTestId('picker-new-drill').click()
+    await page.getByRole('textbox', { name: 'Drill name' }).fill('Sugar tuck prep')
+    await page.getByRole('button', { name: 'Make and add' }).click()
+    await expect(page.getByTestId('step-4')).toContainText('Sugar tuck prep')
     await page.getByRole('button', { name: '15 seconds more for Walk-walk on the line' }).click()
-    await page.getByRole('button', { name: 'Move Stretch and anchor demo up' }).click()
+    await page.getByRole('button', { name: 'Move Sugar tuck prep up' }).click()
     const lens = await page.locator('[data-testid$="-len"]').allTextContents()
     const sum = lens.reduce((s, l) => s + Number(l.split(':')[0]) * 60 + Number(l.split(':')[1]), 0)
-    expect(sum).toBe(60 + 75 + 212 + 90)
+    expect(sum).toBe(60 + 75 + 90 + 60)
     await expect(page.getByTestId('circuit-total')).toHaveText(`${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')} total`)
     await checkScreen(page, 'S21-circuit-builder.png')
     await page.getByRole('button', { name: 'Save circuit' }).click()
@@ -320,11 +338,20 @@ test.describe('training against the emulators', () => {
     const a = await phone(browser, ana)
     await a.page.goto('/circuits/new')
     await a.page.getByRole('textbox', { name: 'Name' }).fill('Ana’s warm-up')
-    for (const t of ['Breathe on 5', 'Anchor triple, 8 counts', 'Walk-walk on the line', 'Sugar push stretch']) {
-      await a.page.getByRole('button', { name: '+ Add from my library' }).click()
-      await a.page.getByTestId('circuit-candidates').getByRole('button', { name: new RegExp(t) }).click()
+    // Only drills: Ana's note isn't offered. Her new drill is made right here.
+    await a.page.getByRole('button', { name: '+ Add drills' }).click()
+    const pick = a.page.getByTestId('circuit-candidates')
+    await expect(pick.getByRole('button', { name: /Breathe on 5/ })).toHaveCount(0)
+    await a.page.getByTestId('picker-new-drill').click()
+    await a.page.getByRole('textbox', { name: 'Drill name' }).fill('Breathe on 5 and 6')
+    await a.page.getByRole('button', { name: 'Make and add' }).click()
+    await expect(a.page.getByTestId('step-1')).toContainText('Breathe on 5 and 6')
+    await a.page.getByRole('button', { name: '+ Add drills' }).click()
+    for (const t of ['Anchor triple, 8 counts', 'Walk-walk on the line', 'Sugar push stretch']) {
+      await pick.getByRole('button', { name: new RegExp(t) }).click()
     }
-    await a.page.getByRole('button', { name: '15 seconds more for Breathe on 5' }).click()
+    await a.page.getByRole('button', { name: 'Add 3 drills' }).click()
+    await a.page.getByRole('button', { name: '15 seconds more for Breathe on 5 and 6' }).click()
     await a.page.getByRole('button', { name: 'Move Sugar push stretch up' }).click()
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
     await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
@@ -335,7 +362,9 @@ test.describe('training against the emulators', () => {
     expect(circuits.size).toBe(1)
     const c = circuits.docs[0]
     const steps = c.get('steps') as { itemId: string; seconds: number }[]
-    expect(steps.map((x) => x.itemId)).toEqual(['it_ana_note', 'it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
+    const breathe = steps[0].itemId
+    expect((await db.doc(`items/${breathe}`).get()).get('type')).toBe('drill')
+    expect(steps.slice(1).map((x) => x.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
     expect(c.get('published')).toBe(true)
     expect(c.get('totalSec')).toBe(steps.reduce((s, x) => s + x.seconds, 0))
     expect(c.get('totalSec')).toBe(285)
@@ -351,7 +380,9 @@ test.describe('training against the emulators', () => {
     // Ben sees it on Practice with the same total.
     await b.page.goto('/train/practice')
     await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Ana’s warm-up')
-    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Circuit · 4 steps · 5 min')
+    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Circuit · 4 drills · 5 min')
+    // Saving the circuit brought its drills into Ben's library.
+    await expect.poll(async () => (await db.doc(`users/${ben.uid}/library/${breathe}`).get()).exists).toBe(true)
 
     // Ana renames hers in place, under the rules.
     await a.page.getByRole('link', { name: 'Edit Ana’s warm-up' }).click()
@@ -363,7 +394,7 @@ test.describe('training against the emulators', () => {
     // Ben can't change Ana's: dropping a step saves his own copy in its place.
     await b.page.goto(`/circuits/new?edit=${c.id}`)
     await expect(b.page.getByTestId('copy-note')).toBeVisible()
-    await b.page.getByRole('button', { name: 'Remove Breathe on 5' }).click()
+    await b.page.getByRole('button', { name: 'Remove Breathe on 5 and 6' }).click()
     await b.page.getByRole('button', { name: 'Save changes' }).click()
     await expect(b.page).toHaveURL(/\/library$/)
     const bens = await db.collection('circuits').where('owner.id', '==', ben.uid).get()

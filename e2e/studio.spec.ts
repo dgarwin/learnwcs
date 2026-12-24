@@ -103,9 +103,10 @@ test('a friend’s studio: tap the TV, see the video, save it to the library', a
   await expect(save).toContainText('Saved to your library')
   await checkScreen(page, 'S7-content-view-saved.png')
 
-  // It's in library().
+  // The library is drills and circuits only, so a saved video isn't listed there.
   await spaGo(page, '/library')
-  await expect(page.getByTestId('library-list')).toContainText('Stretch and anchor demo')
+  await expect(page.getByTestId('library-list')).not.toContainText('Stretch and anchor demo')
+
   expect(errors).toEqual([])
 })
 

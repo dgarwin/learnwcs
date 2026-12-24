@@ -594,3 +594,66 @@
   background: var(--floor);
   border-top: 2px solid var(--line-soft);
 }
+
+/* A circuit's page: its drills in order, each opening to how to do it. */
+.circuit-sum {
+  margin: 0;
+  font-size: 14px;
+}
+.circuit-drills {
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.circuit-drill summary {
+  list-style: none;
+  cursor: pointer;
+}
+.circuit-drill summary::-webkit-details-marker {
+  display: none;
+}
+.circuit-drill-head {
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding-right: 6px;
+}
+.circuit-drill-text {
+  margin: 0 6px 8px 26px;
+  font-size: 14px;
+}
+
+/* Adding drills to a circuit: tick several, or make one on the spot. */
+.drill-picker .pick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.drill-picker .pick-on {
+  border-radius: var(--r-sm);
+}
+
+/* The player: where you are in the circuit, and what comes next. */
+.player-where {
+  margin: 0;
+  font-size: 14px;
+}
+.player-where b {
+  color: var(--gold);
+}
+.up-next {
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px dashed var(--line);
+  border-radius: var(--r-md);
+  font-size: 14px;
+}
+.player-prev {
+  min-width: var(--tap);
+  font-size: 26px;
+  line-height: 1;
+}

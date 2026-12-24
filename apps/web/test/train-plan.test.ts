@@ -5,7 +5,7 @@ import { SEED, SessionDoc, scoring, type ItemDoc, type WithId } from '@8bit/shar
 import { describe, expect, it } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
-import { allTags, filterLibrary, kindCounts, normTag } from '../src/features/library/filter.ts'
+import { allTags, filterLibrary, kindCounts, missingDrills, normTag, practiceOnly } from '../src/features/library/filter.ts'
 import { editHref, entryTagsFor, isMine, startTags } from '../src/features/library/edit.ts'
 import {
   circuitPlan, clock, decodeMix, encodeMix, lastSevenDays, lengthLabel, mixPlan, parseMinutes, stepSeconds, totalSeconds,
@@ -93,33 +93,41 @@ describe('library filters (S19)', () => {
   const lib = [
     entry('triples', 'item', ['triples'], { title: 'Triple steps in place', tags: ['footwork'] }),
     entry('anchor', 'item', ['#Anchor'], { title: 'Settle the anchor', type: 'note' }),
-    entry('video', 'item', [], { title: 'Stretch demo', type: 'video', tags: ['anchor'], owner: { kind: 'user', id: 'u_maya' } }),
+    entry('video', 'item', [], { title: 'Stretch demo', type: 'drill', tags: ['anchor'], owner: { kind: 'user', id: 'u_maya' } }),
     entry('blues', 'item', [], { title: 'Slow blues', type: 'playlist', tags: ['musicality'] }),
     entry('morning', 'circuit', ['triples']),
   ]
   const names = (id: string) => ({ u_maya: 'Maya', u_rio: 'Coach Rio' })[id] ?? ''
   const ids = (q: Parameters<typeof filterLibrary>[1]) => filterLibrary(lib, q, names).map((e) => e.id)
 
-  it('filters by kind; songs and playlists share a chip', () => {
-    expect(ids({ kind: 'all', tag: null, q: '' })).toHaveLength(5)
-    expect(ids({ kind: 'drill', tag: null, q: '' })).toEqual(['triples'])
-    expect(ids({ kind: 'song', tag: null, q: '' })).toEqual(['blues'])
+  it('is drills and circuits only: notes, songs and videos never show', () => {
+    expect(ids({ kind: 'all', tag: null, q: '' })).toEqual(['triples', 'video', 'morning'])
+    expect(ids({ kind: 'drill', tag: null, q: '' })).toEqual(['triples', 'video'])
     expect(ids({ kind: 'circuit', tag: null, q: '' })).toEqual(['morning'])
-    expect(kindCounts(lib)).toEqual({ all: 5, drill: 1, video: 1, song: 1, note: 1, circuit: 1 })
+    expect(kindCounts(lib)).toEqual({ all: 3, drill: 2, circuit: 1 })
+    expect(practiceOnly(lib).map((e) => e.id)).toEqual(['triples', 'video', 'morning'])
+    const vid = entry('clip', 'item', [], { title: 'A clip', type: 'video' })
+    expect(practiceOnly([vid])).toEqual([])
   })
   it('filters by tag, mine and the owner’s, case and # ignored', () => {
     expect(normTag('#Anchor ')).toBe('anchor')
-    expect(ids({ kind: 'all', tag: 'anchor', q: '' })).toEqual(['anchor', 'video'])
+    expect(ids({ kind: 'all', tag: 'anchor', q: '' })).toEqual(['video'])
     expect(ids({ kind: 'all', tag: 'triples', q: '' })).toEqual(['triples', 'morning'])
-    expect(allTags(lib).slice(0, 2)).toEqual(['anchor', 'triples'])
+    expect(allTags(practiceOnly(lib))[0]).toBe('triples')
   })
   it('searches titles, tags and owners, every word', () => {
     expect(ids({ kind: 'all', tag: null, q: 'triple' })).toEqual(['triples', 'morning'])
     expect(ids({ kind: 'all', tag: null, q: 'in place' })).toEqual(['triples'])
     expect(ids({ kind: 'all', tag: null, q: 'maya' })).toEqual(['video'])
-    expect(ids({ kind: 'all', tag: null, q: '#musicality' })).toEqual(['blues'])
+    expect(ids({ kind: 'all', tag: null, q: '#musicality' })).toEqual([])
     expect(ids({ kind: 'all', tag: null, q: 'slow nothing' })).toEqual([])
-    expect(ids({ kind: 'note', tag: 'anchor', q: 'settle' })).toEqual(['anchor'])
+  })
+  it('a circuit’s drills belong in the library with it', () => {
+    const steps = SEED.circuits.ci_rio_warmup.steps.map((x) => x.itemId)
+    const only = [entry('morning', 'circuit', [])]
+    expect(missingDrills(only)).toEqual([...new Set(steps)])
+    const whole = [...only, ...steps.map((id) => entry(id, 'item', []))]
+    expect(missingDrills(whole)).toEqual([])
   })
 })
 

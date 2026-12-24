@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useLibrary } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, practiceOnly, tagsOf, titleOf, type KindFilter } from '../library/filter.ts'
 import { plural } from '../ranks/progress.ts'
@@ -11,7 +11,6 @@ import './training.css'
 const KIND_CHIPS: { id: KindFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'drill', label: 'Drills' },
-  { id: 'video', label: 'Videos' },
   { id: 'circuit', label: 'Circuits' },
 ]
 /** Drill lengths move in half minutes: fine enough, and quick to tap. */
@@ -26,11 +25,12 @@ const NUDGE = 30
 export function Practice() {
   const navigate = useNavigate()
   const library = useLibrary()
+  useCircuitDrillsInLibrary()
   const [picks, setPicks] = useState<PracticePick[]>([])
   const [kind, setKind] = useState<KindFilter>('all')
   const [q, setQ] = useState('')
 
-  const entries = practiceOnly(library.data ?? []).filter((e) => e.item || e.circuit)
+  const entries = practiceOnly(library.data ?? [])
   const shown = filterLibrary(entries, { kind, tag: null, q })
   const byId = new Map(entries.map((e) => [e.id, e]))
   const total = picks.reduce((s, p) => s + (p.kind === 'item' ? p.seconds : byId.get(p.id)?.circuit?.totalSec ?? 0), 0)
@@ -92,8 +92,8 @@ function PickRow({ entry, order, pick, onToggle, onNudge }: {
   const c = entry.circuit
   const tags = tagsOf(entry).slice(0, 2).map((t) => `#${t}`)
   const meta = c
-    ? [`Circuit · ${plural(c.steps.length, 'step')} · ${roughMinutes(c.totalSec)}`, ...tags].join(' · ')
-    : [entry.item?.type === 'video' ? 'Video' : 'Drill', ...tags].join(' · ')
+    ? [`Circuit · ${plural(c.steps.length, 'drill')} · ${roughMinutes(c.totalSec)}`, ...tags].join(' · ')
+    : ['Drill', ...tags].join(' · ')
   const on = order > 0
   return (
     <li className={`lib-row ${c ? 'lib-row-circuit' : 'lib-row-item'}${on ? ' pick-on' : ''}`} data-testid={`pick-${entry.id}`}>

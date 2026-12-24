@@ -1,30 +1,29 @@
-// S19 library filtering: by kind, by tag, and by a search over titles, tags
+// S19 library filtering: drills and circuits only, by kind, by tag, and by a search over titles, tags
 // and owners. Pure, so it is unit tested without the screen.
 import type { LibraryEntry } from '../../data/client.ts'
 
-export const KINDS = ['all', 'drill', 'video', 'song', 'note', 'circuit'] as const
+export const KINDS = ['all', 'drill', 'circuit'] as const
 export type KindFilter = (typeof KINDS)[number]
 
-export const KIND_LABEL: Record<KindFilter, string> = {
-  all: 'All', drill: 'Drills', video: 'Videos', song: 'Songs', note: 'Notes', circuit: 'Circuits',
-}
+export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Drills', circuit: 'Circuits' }
 
-/** What À la carte (the library opened from Train) shows: things you can practice. */
-export const PRACTICE_KINDS: readonly Exclude<KindFilter, 'all'>[] = ['drill', 'video', 'circuit']
-
-/** Only the entries you can practice. */
-export function practiceOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
-  return entries.filter((e) => {
-    const k = kindOf(e)
-    return k !== null && PRACTICE_KINDS.includes(k)
-  })
-}
-
-/** Songs and playlists share a chip, as in the mockup. */
+/**
+ * The library is drills and circuits, nothing else: no videos, notes or
+ * songs, and nothing no longer shared.
+ */
 export function kindOf(e: LibraryEntry): Exclude<KindFilter, 'all'> | null {
   if (e.circuit) return 'circuit'
-  if (!e.item) return null
-  return e.item.type === 'playlist' ? 'song' : e.item.type
+  return isDrill(e.item) ? 'drill' : null
+}
+
+/** Only drills and circuits: what the library, Practice and Log it list. */
+export function practiceOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  return entries.filter((e) => kindOf(e) !== null)
+}
+
+/** A drill can be in a circuit; nothing else can. */
+export function isDrill(item: { type: string } | null | undefined): boolean {
+  return item?.type === 'drill'
 }
 
 /** Your tags on the entry plus the owner's tags on the item, lower case, once each. */
@@ -57,7 +56,8 @@ export interface LibraryQuery {
 export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQuery, ownerName: (id: string) => string = () => ''): LibraryEntry[] {
   const words = query.q.toLowerCase().split(/\s+/).map((w) => w.replace(/^#/, '')).filter(Boolean)
   return entries.filter((e) => {
-    if (query.kind !== 'all' && kindOf(e) !== query.kind) return false
+    const k = kindOf(e)
+    if (!k || (query.kind !== 'all' && k !== query.kind)) return false
     const tags = tagsOf(e)
     if (query.tag && !tags.includes(query.tag)) return false
     if (words.length === 0) return true
@@ -69,10 +69,15 @@ export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQu
 
 /** How many entries each kind chip would show. */
 export function kindCounts(entries: readonly LibraryEntry[]): Record<KindFilter, number> {
-  const c = { all: entries.length, drill: 0, video: 0, song: 0, note: 0, circuit: 0 }
+  const c = { all: 0, drill: 0, circuit: 0 }
   for (const e of entries) {
     const k = kindOf(e)
-    if (k) c[k]++
+    if (!k) continue
+    c[k]++
+    c.all++
   }
   return c
 }
+
+
+export { missingDrills } from '../../data/client.ts'
