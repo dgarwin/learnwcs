@@ -12,7 +12,8 @@ export interface LogDay {
   day: string
   minutes: number
   seconds: number
-  rows: { id: string; title: string; minutes: number }[]
+  drills: number
+  rows: { id: string; title: string; minutes: number; drills: number }[]
 }
 
 /** Sessions of one month, by the local day each counted toward, newest first. Minutes round up, as everywhere. */
@@ -21,9 +22,11 @@ export function logDays(sessions: WithId<SessionDoc>[], month: string, titleOf: 
   for (const s of sessions) {
     const day = scoring.localDay(s.startedAt, s.tz)
     if (!day.startsWith(month)) continue
-    const d = byDay.get(day) ?? { day, minutes: 0, seconds: 0, rows: [] }
+    const d = byDay.get(day) ?? { day, minutes: 0, seconds: 0, drills: 0, rows: [] }
+    const drills = new Set(s.items).size
     d.seconds += s.seconds
-    d.rows.push({ id: s.id, title: titleOf(s), minutes: Math.ceil(s.seconds / 60) })
+    d.drills += drills
+    d.rows.push({ id: s.id, title: titleOf(s), minutes: Math.ceil(s.seconds / 60), drills })
     byDay.set(day, d)
   }
   for (const d of byDay.values()) d.minutes = Math.ceil(d.seconds / 60)

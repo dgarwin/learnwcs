@@ -41,9 +41,7 @@ export function stats28(days: Record<string, DayDoc>, today: string): { days28: 
   return { days28: n, minutes28: Math.ceil(sec / 60) }
 }
 
-/** Board order: most days, then most minutes, then name A to Z. */
-export function sortBoard<T extends Pick<BoardRow, 'days28' | 'minutes28' | 'displayName'>>(rows: T[]): T[] {
-  return [...rows].sort(
-    (a, b) => b.days28 - a.days28 || b.minutes28 - a.minutes28 || a.displayName.localeCompare(b.displayName, 'en'),
-  )
+/** Board order: most days practiced, then name A to Z. Minutes don't count: a day is a day. */
+export function sortBoard<T extends Pick<BoardRow, 'days28' | 'displayName'>>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => b.days28 - a.days28 || a.displayName.localeCompare(b.displayName, 'en'))
 }

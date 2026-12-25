@@ -41,7 +41,7 @@ export function Podium({ rows, meId, size = 46, scale = 1 }: { rows: BoardRow[];
             <div className={cls} style={{ height: Math.round(HEIGHTS[place] * scale) }}>
               <b>{me ? 'You' : row.displayName}</b>
               <span>{plural(row.days28, 'day')}</span>
-              <span className="sr-only">, {plural(row.minutes28, 'minute')}, place {place}</span>
+              <span className="sr-only">, place {place}</span>
             </div>
           </li>
         )

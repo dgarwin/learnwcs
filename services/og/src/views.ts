@@ -151,10 +151,10 @@ export function boardView(b: Board, origin: string): BoardView {
 /** The headline on the Me picture, the same words the app uses. */
 export const meHeadline = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`
 
-/** "Me" (S24): days and minutes this month and minutes this week, as of `day` (the dancer's local today). */
+/** "Me" (S24): days and drills this month and drills this week, as of `day` (the dancer's local today). */
 export function meView(p: Practice, day: string, origin: string): MeView {
-  const month = monthStats(p.days, day)
-  const week = calendar(p.days, day, 1).at(-1)?.minutes ?? 0
+  const month = monthStats(p.days, day, p.drills)
+  const week = calendar(p.days, day, 1, p.drills).at(-1)?.drills ?? 0
   return {
     kind: 'me',
     kicker: `${BRAND.toUpperCase()} · ${monthName(day)}`,
@@ -162,7 +162,7 @@ export function meView(p: Practice, day: string, origin: string): MeView {
     name: p.owner.user.displayName,
     sprite: p.owner.user.sprite,
     ...(p.owner.user.move ? { move: p.owner.user.move } : {}),
-    stats: [[month.days, 'days this month'], [month.minutes, 'min this month'], [week, 'min this week']],
+    stats: [[month.days, 'days this month'], [month.drills, month.drills === 1 ? 'drill this month' : 'drills this month'], [week, week === 1 ? 'drill this week' : 'drills this week']],
     url: profileUrl(origin, p.owner.user.handle),
   }
 }

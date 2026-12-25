@@ -1,28 +1,30 @@
 import { Link } from 'react-router'
-import { useMe, useMyStats } from '../../data/hooks.ts'
+import { scoring } from '@8bit/shared'
+import { useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
+import { useDrillCounts, useSessionTitle } from './useSessions.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { RanksTabs } from './parts.tsx'
 import { useToday } from './useToday.ts'
-import { barScale, calendar, dayLabel, monthStats, plural, shortDay } from './progress.ts'
+import { calendar, dayLabel, monthStats } from './progress.ts'
 import './ranks.css'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 /**
- * S23 My progress (MyProgress.dc.html): training days and minutes only. A
- * calendar of the last four weeks and the minutes in each. No streaks, no
- * "moves learned", nothing that runs out: rest days are just rest.
+ * S23 My progress (MyProgress.dc.html): training days and drills done. A
+ * calendar of the last four weeks, then your latest practice. No minutes, no
+ * streaks, nothing that runs out: rest days are just rest.
  */
 export function RanksMe() {
   const me = useMe()
   const progress = useMyStats()
   const s = progress.data?.stats
   const day = useToday()
-  const weeks = progress.data ? calendar(progress.data.days, day) : []
+  const drills = useDrillCounts()
+  const weeks = progress.data ? calendar(progress.data.days, day, 4, drills) : []
   const thisWeek = weeks.at(-1)
-  const month = monthStats(progress.data?.days ?? {}, day)
-  const scale = barScale(weeks)
+  const month = monthStats(progress.data?.days ?? {}, day, drills)
 
   return (
     <Screen name="ranks-me" title="Ranks" back="/train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
@@ -31,14 +33,10 @@ export function RanksMe() {
       <Status loading={progress.isPending} error={progress.error} />
       {s && thisWeek && (
         <>
-          <div className="rk-stats rk-stats-log" data-testid="my-stats">
+          <div className="rk-stats" data-testid="my-stats">
             <div className="rk-stat"><b data-testid="stat-days">{month.days}</b><span>days this month</span></div>
-            <div className="rk-stat"><b data-testid="stat-minutes">{month.minutes}</b><span>min this month</span></div>
-            <div className="rk-stat"><b data-testid="stat-week">{thisWeek.minutes}</b><span>min this week</span></div>
-            <Link to="/ranks/log" className="rk-stat rk-stat-log" data-testid="open-log" aria-label="Practice log">
-              <LogIcon />
-              <span>Log</span>
-            </Link>
+            <div className="rk-stat"><b data-testid="stat-drills">{month.drills}</b><span>{month.drills === 1 ? 'drill' : 'drills'} this month</span></div>
+            <div className="rk-stat"><b data-testid="stat-week">{thisWeek.drills}</b><span>{thisWeek.drills === 1 ? 'drill' : 'drills'} this week</span></div>
           </div>
 
           <section className="card stack rk-cal" aria-labelledby="rk-cal-h">
@@ -55,35 +53,50 @@ export function RanksMe() {
             </ol>
             <div className="rk-legend" aria-hidden="true">
               <span><i className="rk-rest" />rest</span>
-              <span><i className="rk-some" />1–5 min</span>
-              <span><i className="rk-more" />5+ min</span>
+              <span><i className="rk-some" />1–2 drills</span>
+              <span><i className="rk-more" />3+ drills</span>
             </div>
           </section>
+          <p className="muted rk-note">Every day you train stays on your calendar.</p>
 
-          <section className="card stack" aria-labelledby="rk-weeks-h">
-            <h3 id="rk-weeks-h" className="rk-h">Minutes each week</h3>
-            <ol className="rk-weeks" data-testid="weeks">
-              {weeks.map((w, i) => (
-                <li key={w.start} className="rk-week">
-                  <span className="rk-week-min">{w.minutes}</span>
-                  <span className="rk-bar"><span style={{ height: `${Math.round(scale(w.minutes) * 100)}%` }} /></span>
-                  <span className="rk-week-label">{i === weeks.length - 1 ? 'This week' : shortDay(w.start)}</span>
-                  <span className="sr-only">: {plural(w.minutes, 'minute')} over {plural(w.trained, 'training day')}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <p className="muted rk-note">Every day you train stays on your calendar. Up to 20 minutes counts each day.</p>
+          <RecentPractice />
         </>
       )}
     </Screen>
   )
 }
 
-function LogIcon() {
+const RECENT = 5
+const WHEN = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** Your last few sessions, newest first, and the whole log a tap away. */
+function RecentPractice() {
+  const sessions = useMySessions()
+  const titleOf = useSessionTitle()
+  const recent = (sessions.data ?? []).slice(0, RECENT)
   return (
-    <svg width="22" height="22" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true">
-      <path d="M1 0h9v11H1zM2 1v9h7V1zM3 2h5v1H3zM3 4h5v1H3zM3 6h5v1H3zM3 8h3v1H3z" fill="currentColor" fillRule="evenodd" />
-    </svg>
+    <section className="card stack" aria-labelledby="rk-recent-h" data-testid="recent-practice">
+      <h3 id="rk-recent-h" className="rk-h">Recent practice</h3>
+      {sessions.data && recent.length === 0 && <p className="muted">Nothing yet. Every day you dance counts.</p>}
+      {recent.length > 0 && (
+        <ul className="list">
+          {recent.map((x) => {
+            const n = new Set(x.items).size
+            return (
+              <li key={x.id} className="list-row" data-testid={`recent-${x.id}`}>
+                <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
+                  <span className="rk-log-title">{titleOf(x)}</span>
+                  <span className="muted">{WHEN.format(new Date(`${scoring.localDay(x.startedAt, x.tz)}T12:00:00Z`))}</span>
+                </span>
+                {n > 0 && <span className="muted">{n} {n === 1 ? 'drill' : 'drills'}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {(sessions.data?.length ?? 0) > 0 && (
+        <Link to="/ranks/log" className="btn" data-testid="open-log">See all practice</Link>
+      )}
+    </section>
   )
 }

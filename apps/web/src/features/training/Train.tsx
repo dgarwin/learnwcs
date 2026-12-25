@@ -8,6 +8,7 @@ import { Icon } from '../../pixel/icons.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 import { calendar, monthStats, plural } from '../ranks/progress.ts'
+import { useDrillCounts } from '../ranks/useSessions.ts'
 import { useToday } from '../ranks/useToday.ts'
 import '../ranks/ranks.css'
 import './training.css'
@@ -65,8 +66,9 @@ function BoardCard() {
   const me = useMe()
   const day = useToday()
   const days = progress.data?.days ?? {}
-  const week = progress.data ? calendar(days, day).at(-1) : undefined
-  const month = monthStats(days, day)
+  const drills = useDrillCounts()
+  const week = progress.data ? calendar(days, day, 4, drills).at(-1) : undefined
+  const month = monthStats(days, day, drills)
   const monthName = MONTH_NAME.format(new Date(`${day}T12:00:00Z`))
   const [y, m, today] = day.split('-').map(Number)
   const length = new Date(Date.UTC(y, m, 0)).getUTCDate()
@@ -93,8 +95,8 @@ function BoardCard() {
       </span>
       <span className="rk-stats train-stats" data-testid="train-stats">
         <span className="rk-stat"><b>{month.days}</b><span>days danced</span></span>
-        <span className="rk-stat"><b>{month.minutes}</b><span>minutes</span></span>
-        <span className="rk-stat"><b>{week?.minutes ?? 0}</b><span>min this week</span></span>
+        <span className="rk-stat"><b>{month.drills}</b><span>{month.drills === 1 ? 'drill' : 'drills'}</span></span>
+        <span className="rk-stat"><b>{week?.drills ?? 0}</b><span>{week?.drills === 1 ? 'drill' : 'drills'} this week</span></span>
       </span>
     </Link>
   )

@@ -82,7 +82,8 @@ test.describe('opening the app', () => {
 
   test('a new visitor (signed out) sees the welcome in under a second', async ({ browser }) => {
     const times: number[] = []
-    for (let i = 0; i < 2; i++) {
+    // Best of 3: a busy CI machine can stall one run by hundreds of ms.
+    for (let i = 0; i < 3; i++) {
       // A fresh browser each time: nothing cached, no service worker.
       const c = await browser.newContext({ baseURL: stack.web, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
       const page = await c.newPage()

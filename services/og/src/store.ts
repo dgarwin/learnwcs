@@ -4,7 +4,8 @@
 // Every lookup answers undefined for "no such thing", never throws for it.
 import { FieldPath, type Firestore } from 'firebase-admin/firestore'
 import { Handle, Id, scoring, SEED } from '@8bit/shared'
-import type { BoardRow, DayDoc, EventDoc, ItemDoc, LeaderboardDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import type { BoardRow, DayDoc, EventDoc, ItemDoc, LeaderboardDoc, SessionDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import { drillsByDay } from '../../../apps/web/src/features/ranks/progress.ts'
 import type { StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
 
 export interface Dancer {
@@ -47,6 +48,8 @@ export interface Practice {
   owner: Dancer
   /** By local day (yyyy-mm-dd). */
   days: Record<string, DayDoc>
+  /** Drills done by local day, from their sessions. */
+  drills: Record<string, number>
 }
 
 /** Share ids: the api's POST /share/ids keys. */
@@ -154,10 +157,15 @@ export function firestoreStore(db: Firestore): Store {
       if (typeof uid !== 'string') return undefined
       const owner = await dancer(uid)
       if (!owner) return undefined
-      const snaps = await db.collection(`users/${uid}/days`).where(FieldPath.documentId(), '>=', from).get()
+      // Sessions from the day before `from`: a session's local day can be a day behind its UTC time.
+      const since = `${scoring.addDays(from, -1)}T00:00:00.000Z`
+      const [snaps, sessions] = await Promise.all([
+        db.collection(`users/${uid}/days`).where(FieldPath.documentId(), '>=', from).get(),
+        db.collection(`users/${uid}/sessions`).where('startedAt', '>=', since).limit(500).get(),
+      ])
       const days: Record<string, DayDoc> = {}
       for (const d of snaps.docs) days[d.id] = d.data() as DayDoc
-      return { owner, days }
+      return { owner, days, drills: drillsByDay(sessions.docs.map((d) => d.data() as SessionDoc)) }
     },
   }
 }
@@ -204,7 +212,8 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
         const [who, day] = k.split('/')
         if (who === uid && day >= from) days[day] = d
       }
-      return { owner, days }
+      const sessions = Object.entries(seed.sessions).filter(([k]) => k.startsWith(`${uid}/`)).map(([, s]) => s)
+      return { owner, days, drills: drillsByDay(sessions) }
     },
   }
 }

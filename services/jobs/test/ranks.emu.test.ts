@@ -180,12 +180,11 @@ describe.skipIf(!hasEmulator)('ranks jobs (emulator)', () => {
     const homes = await Promise.all(dcBoard.rows.map(async (x) => (await h.db.doc(`users/${x.uid}`).get()).get('homeScene')))
     expect(new Set(homes)).toEqual(new Set(['dc']))
     expect(row(await getBoard('scene:nyc'), nyc)).toBeDefined()
-    // Global order holds for everyone on it.
+    // Global order holds for everyone on it: days practiced, then name (minutes never count).
     const rows = global.rows
     for (let i = 1; i < rows.length; i++) {
       const [a, b] = [rows[i - 1], rows[i]]
-      expect(a.days28 > b.days28 || (a.days28 === b.days28 && (a.minutes28 > b.minutes28 ||
-        (a.minutes28 === b.minutes28 && a.displayName.localeCompare(b.displayName, 'en') <= 0)))).toBe(true)
+      expect(a.days28 > b.days28 || (a.days28 === b.days28 && a.displayName.localeCompare(b.displayName, 'en') <= 0)).toBe(true)
     }
   })
 

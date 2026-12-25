@@ -59,7 +59,7 @@ describe('progress helpers', () => {
     expect(scopeOf('friends', 'dc')).toBe('friends')
   })
 
-  it('lays out four Monday-to-Sunday weeks ending this week, with minutes per week', () => {
+  it('lays out four Monday-to-Sunday weeks ending this week, shaded by drills done', () => {
     const days: Record<string, DayDoc> = {
       '2026-12-14': { seconds: 420, rawSeconds: 420 }, // Monday, today
       '2026-12-13': { seconds: 1200, rawSeconds: 1500 },
@@ -69,17 +69,19 @@ describe('progress helpers', () => {
       '2026-11-22': { seconds: 600, rawSeconds: 600 }, // before the calendar
     }
     expect(weekdayOf('2026-12-14')).toBe(0)
-    const weeks = calendar(days, '2026-12-14')
+    const drills = { '2026-12-13': 4, '2026-12-12': 1, '2026-12-14': 2 }
+    const weeks = calendar(days, '2026-12-14', 4, drills)
     expect(weeks.map((w) => w.start)).toEqual(['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])
     expect(weeks.map((w) => w.minutes)).toEqual([10, 0, 24, 7])
     expect(weeks.map((w) => w.trained)).toEqual([1, 0, 3, 1])
+    expect(weeks.map((w) => w.drills)).toEqual([0, 0, 5, 2])
     const flat = weeks.flatMap((w) => w.days)
     expect(flat).toHaveLength(28)
     const shade = (d: string) => flat.find((x) => x.day === d)!.shade
     expect([shade('2026-12-13'), shade('2026-12-12'), shade('2026-12-11'), shade('2026-12-10'), shade('2026-12-15')])
-      .toEqual(['more', 'some', 'some', 'rest', 'ahead']) // 59 seconds is a day too
+      .toEqual(['more', 'some', 'some', 'rest', 'ahead']) // 3+ drills is more; logged practice with no drills is a day too
     expect(flat.find((x) => x.isToday)!.day).toBe('2026-12-14')
-    expect(dayLabel(flat.find((x) => x.day === '2026-12-13')!)).toBe('Sunday, December 13: 20 minutes')
+    expect(dayLabel(flat.find((x) => x.day === '2026-12-13')!)).toBe('Sunday, December 13: 4 drills')
     expect(dayLabel(flat.find((x) => x.day === '2026-12-10')!)).toBe('Thursday, December 10: rest day')
   })
 })
@@ -109,17 +111,21 @@ describe('screens', () => {
     expect(board.textContent).not.toContain('Omar')
   })
 
-  it('S23 shows days, minutes, the calendar and weekly minutes only', async () => {
+  it('S23 shows days and drills, the calendar and recent practice; no minutes', async () => {
     renderApp('/ranks')
     const stats = await screen.findByTestId('my-stats')
     const today = progressToday(new Date())
     const mine = Object.fromEntries(Object.entries(SEED.days).filter(([k]) => k.startsWith('u_me/')).map(([k, d]) => [k.slice(5), d]))
     const month = monthStats(mine, today)
     expect(within(stats).getByTestId('stat-days').textContent).toBe(String(month.days))
-    expect(within(stats).getByTestId('stat-minutes').textContent).toBe(String(month.minutes))
+    expect(within(stats).getByTestId('stat-drills')).toBeTruthy()
+    expect(within(stats).queryByTestId('stat-minutes')).toBeNull()
     expect(within(stats).getByText('days this month')).toBeTruthy()
     expect(screen.getByTestId('calendar').querySelectorAll('li')).toHaveLength(28)
-    expect(screen.getByTestId('weeks').querySelectorAll('li')).toHaveLength(4)
+    expect(screen.queryByTestId('weeks')).toBeNull()
+    expect(screen.queryByText('Minutes each week')).toBeNull()
+    expect(screen.getByTestId('recent-practice')).toBeTruthy()
+    expect(within(stats).queryByText(/min/)).toBeNull()
     expect(document.body.textContent).not.toMatch(/moves|streak|learned/i)
   })
 })

@@ -159,17 +159,17 @@ Screens S6 (a studio), S7 (the content view) and S20 (add content), over the `Da
 
 ## Ranks and progress (WS-RANKS: S22, S23, S24)
 
-Progress is training **days and minutes** only. A day counts from 60 seconds, and credit caps at 20 minutes a day (`packages/shared/src/scoring.ts`).
+Progress is **days practiced and drills done**; minutes are never shown or ranked. A day counts from the first second of practice (`packages/shared/src/scoring.ts`). Drills are counted from your sessions' `items` (`drillsByDay` in `progress.ts`), per local day. The day documents still keep seconds (capped at 20 minutes a day) for the jobs, but nothing on screen uses them.
 
 - **Day credit** (`services/jobs/src/ranks/`): `ranksOnSession` fires on any write to `users/{uid}/sessions/{id}`. It takes the local day of the session's start in the session's `tz`, falling back to the reminders zone in `private/settings`, then UTC. For the day before and after the write, it re-sums every session on that local day into `days/{yyyy-mm-dd}` (`seconds` capped, `rawSeconds` uncapped), then recomputes `public/stats` (`days28`, `minutes28`), all in one transaction. It never adds to a running total, so retries, edits and deletes all converge on the same documents. A day with no sessions left is deleted.
 - **Boards:** `ranksRun` is a private HTTP function for Cloud Scheduler to call hourly. Each run:
   1. Heals days a trigger missed by comparing recent sessions (a collection-group query on `sessions.startedAt`; the index override is in `firestore.indexes.json`) with their day documents.
   2. Refreshes stats whose 4-week window has moved to a new local day.
-  3. Writes `leaderboards/global` and `leaderboards/scene:<homeScene>`: the top 100, ordered by days, then minutes, then name A to Z. Only people who trained in the window are listed. Scene boards that have no one left are written empty.
+  3. Writes `leaderboards/global` and `leaderboards/scene:<homeScene>`: the top 100, ordered by days practiced, then name A to Z (minutes don't count). Only people who trained in the window are listed. Scene boards that have no one left are written empty.
 - **Friends board:** computed on the client (`leaderboard('friends')` in `fake.ts` and `firestore.ts`). It shows you and your friends from their `public/stats`; friends whose stats are zero are shown as "warming up".
 - **Screens** (`apps/web/src/features/ranks/`):
   - **S22 `/ranks`:** Friends, your home scene (DC), Global and Me, with a podium and the list. Friends with nothing logged yet are under "Warming up", without a number. If you're not on a big board, a "You" line shows your own numbers. Nobody is ever called last.
-  - **S23 `/ranks/me`:** days and minutes over 4 weeks, minutes this week, a Monday-to-Sunday calendar of the last four weeks and the minutes in each week. The mockup's "moves learned" and "social dance" are left out (product rule).
+  - **S23 `/ranks/me`:** days this month, drills this month and this week, a Monday-to-Sunday calendar of the last four weeks (shaded by drills: 1–2, 3+), then Recent practice: your last 5 sessions with "See all practice" opening the full log (`/ranks/log`, a month at a time, drills per day). The Train card shows the same days and drills. The mockup's "moves learned" and "social dance" are left out (product rule).
   - **S24 `/share/board?board=friends|scene|global`:** shows the og service's story picture, fetched ahead with `prefetchBoard`. "Story" opens `navigator.share` with the PNG file and copies the link if the browser can't share. "Save image" downloads the picture, and "More…" shares just the link. If the picture can't load, the board is drawn in the page instead.
 - **Tests:**
   - `services/jobs/test/ranks.test.ts`: scoring on fixture data, giving exact `days28`/`minutes28` and board order with ties by name, plus 23:59 in three zones.

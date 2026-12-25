@@ -10,7 +10,7 @@ import { ShareAction } from '../../ui/ShareAction.tsx'
 
 /**
  * S22 Leaderboards (Leaderboards.dc.html): Friends, your home scene, Global,
- * and Me. Training days in the last 4 weeks, then minutes, then name. Cozy:
+ * and Me. Training days in the last 4 weeks, then name. Cozy:
  * nobody is called last, friends with nothing logged yet are "warming up"
  * without a number, and if you're not on a big board you get your own line.
  */
@@ -36,12 +36,12 @@ export function Ranks() {
   return (
     <Screen name="ranks" title="Ranks" back="/train" action={<ShareAction to={share} label="Share my board" />}>
       <RanksTabs active={tab} scene={scene} />
-      <p className="muted rk-note">Training days in the last 4 weeks. Up to 20 minutes counts each day.</p>
+      <p className="muted rk-note">Days practiced in the last 4 weeks.</p>
       <Status loading={board.isPending} error={board.error} />
       {split && (
         <section aria-label={`${tab === 'friends' ? 'Friends' : tab === 'scene' ? sceneLabel(scene) : 'Global'} board`} className="stack rk-board" data-testid="board" data-scope={board.data?.scope}>
           {split.ranked.length === 0 ? (
-            <p className="card rk-empty">The board fills up as people train. One minute counts!</p>
+            <p className="card rk-empty">The board fills up as people train. Every day counts!</p>
           ) : (
             <Podium rows={split.ranked} meId={meId} />
           )}
@@ -53,7 +53,7 @@ export function Ranks() {
                   <li key={r.uid} className={isMe ? 'rk-row rk-row-me' : 'rk-row'} data-uid={r.uid}>
                     <b className="rk-place">{r.place}</b>
                     <span className="grow">{isMe ? 'You' : r.displayName}</span>
-                    <span className="rk-days">{plural(r.days28, 'day')}<span className="sr-only">, {plural(r.minutes28, 'minute')}</span></span>
+                    <span className="rk-days">{plural(r.days28, 'day')}</span>
                   </li>
                 )
               })}
@@ -70,8 +70,8 @@ export function Ranks() {
               <span className="grow">You</span>
               <span className="rk-days">
                 {mine.data.stats.days28 > 0
-                  ? `${plural(mine.data.stats.days28, 'day')}, ${plural(mine.data.stats.minutes28, 'min', 'min')}`
-                  : 'A minute of practice puts you here'}
+                  ? plural(mine.data.stats.days28, 'day')
+                  : 'A day of practice puts you here'}
               </span>
             </div>
           )}

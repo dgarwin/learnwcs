@@ -123,7 +123,7 @@ test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('S23 Me: days, minutes, calendar and weekly minutes', async ({ page }) => {
+test('S23 Me: days and drills, calendar, recent practice; no minutes', async ({ page }) => {
   const errors = watchErrors(page)
   // Ranks opens on Me, the first tab.
   await start(page, '/ranks')
@@ -132,19 +132,26 @@ test('S23 Me: days, minutes, calendar and weekly minutes', async ({ page }) => {
   await expect(tabs.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
   const stats = page.getByTestId('my-stats')
   await expect(stats.getByTestId('stat-days')).toHaveText(String(meMonth().days))
-  await expect(stats.getByTestId('stat-minutes')).toHaveText(String(meMonth().minutes))
-  // This week (Mon Dec 14): 7 minutes today.
-  await expect(stats.getByTestId('stat-week')).toHaveText('7')
+  // The seed's sessions name no drills: practice days, 0 drills.
+  await expect(stats.getByTestId('stat-drills')).toHaveText('0')
+  await expect(stats.getByTestId('stat-week')).toHaveText('0')
+  await expect(stats).not.toContainText(/min/)
+  await expect(page.getByTestId('open-log')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Practice log' })).toHaveCount(0)
 
   const cal = page.getByTestId('calendar')
   await expect(cal.locator('li')).toHaveCount(28)
   await expect(cal.locator('li').first()).toHaveAttribute('data-day', '2026-11-23')
   await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveClass(/rk-today/)
-  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveAttribute('data-shade', 'more')
+  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveAttribute('data-shade', 'some')
   await expect(cal.locator('li[data-day="2026-12-12"]')).toHaveAttribute('data-shade', 'rest')
   await expect(cal.locator('li[data-day="2026-12-15"]')).toHaveAttribute('data-shade', 'ahead')
-  await expect(cal.locator('li[data-day="2026-12-13"]')).toContainText('Sunday, December 13: 15 minutes')
-  await expect(page.getByTestId('weeks').locator('li')).toHaveCount(4)
+  await expect(cal.locator('li[data-day="2026-12-13"]')).toContainText('Sunday, December 13: practiced')
+  await expect(page.getByTestId('weeks')).toHaveCount(0)
+  await expect(page.getByText('Minutes each week')).toHaveCount(0)
+  const recent = page.getByTestId('recent-practice')
+  await expect(recent.getByRole('listitem')).toHaveCount(5)
+  await expect(recent.getByRole('link', { name: 'See all practice' })).toBeVisible()
   await expect(page.locator('body')).not.toContainText(/moves|learned|streak|missed/i)
   await shot(page, 'S23-ranks-me.png')
   expect(await axe(page), 'axe serious/critical').toEqual([])

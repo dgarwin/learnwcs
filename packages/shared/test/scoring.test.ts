@@ -40,13 +40,13 @@ describe('stats28', () => {
 })
 
 describe('board order', () => {
-  it('days, then minutes, then name', () => {
+  it('days practiced, then name: minutes never count', () => {
     const rows = [
       { displayName: 'Zed', days28: 5, minutes28: 100 },
       { displayName: 'Amy', days28: 5, minutes28: 100 },
       { displayName: 'Bo', days28: 5, minutes28: 200 },
       { displayName: 'Cy', days28: 9, minutes28: 10 },
     ]
-    expect(scoring.sortBoard(rows).map((r) => r.displayName)).toEqual(['Cy', 'Bo', 'Amy', 'Zed'])
+    expect(scoring.sortBoard(rows).map((r) => r.displayName)).toEqual(['Cy', 'Amy', 'Bo', 'Zed'])
   })
 })

@@ -198,7 +198,7 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 
 **WS-RANKS Leaderboards and progress (S22–S24).**
 - **Owns:** jobs that update `days/{date}` from session writes (credited up to 20 min per day) and recompute `public/stats` (`days28`, `minutes28`). An hourly job builds `leaderboards/global` and `leaderboards/scene:*`. The friends board is computed on the client from friends' `public/stats`.
-- **Also:** the Ranks screen (Friends, DC, Global, Me), the Me page (calendar and minutes each week), and the share board (via WS-OG).
+- **Also:** the Ranks screen (Friends, DC, Global, Me), the Me page (days and drills, the calendar, recent practice), and the share board (via WS-OG).
 - **Depends on:** WS-BE-CORE and WS-TRAIN (sessions).
 - **Done when:** scoring has unit tests and the boards update within an hour.
 

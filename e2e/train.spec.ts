@@ -338,7 +338,7 @@ test.describe('training against the emulators', () => {
     await expect.poll(async () => (await db.doc(`users/${ana.uid}/assessments/it_rio_anchor`).get()).data()).toEqual({ rating: 'hard', at: s.startedAt })
     // Practice shows it on the drill, and filters by it.
     await page.goto('/train/practice')
-    await expect(page.getByTestId('feel-it_rio_anchor')).toHaveText(/^Hard · [A-Z][a-z]{2} \d{1,2}$/)
+    await expect(page.getByTestId('feel-it_rio_anchor')).toHaveText('Hard · today')
     await page.getByTestId('filter-feel').selectOption('hard')
     await expect(page.getByTestId('practice-list').getByRole('listitem')).toHaveCount(1)
     expect(errors).toEqual([])

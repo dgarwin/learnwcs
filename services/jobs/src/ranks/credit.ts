@@ -88,7 +88,7 @@ export interface BoardPerson {
 export const onBoard = (s: Pick<StatsDoc, 'days28' | 'minutes28'>) => s.days28 > 0 || s.minutes28 > 0
 
 /**
- * The global board and one board per home scene: days, then minutes, then
+ * The global board and one board per home scene: days practiced, then
  * name A to Z (scoring.sortBoard), top 100 each.
  */
 export function buildBoards(people: BoardPerson[], now: Date): LeaderboardDoc[] {

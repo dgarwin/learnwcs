@@ -3,8 +3,8 @@
 import type { Assessment, AssessmentDoc } from '@8bit/shared'
 import { useId } from 'react'
 import {
-  assessLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS,
-  type AssessQuery, type FeelFilter, type SortBy,
+  assessLine, recentLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS,
+  type AssessQuery, type FeelFilter, type Recent, type SortBy,
 } from './assess.ts'
 
 /** "Hard · Dec 13", coloured by how it felt; "Not rated yet" when you haven't said. */
@@ -12,6 +12,13 @@ export function FeelBadge({ a, testid }: { a: AssessmentDoc | undefined; testid?
   if (!a) return <span className="feel feel-none" data-testid={testid}>Not rated yet</span>
   return <span className={`feel feel-${a.rating}`} data-testid={testid}>{assessLine(a)}</span>
 }
+
+/** A row's line: "Hard · 3 days ago" coloured by how it felt, "Done yesterday", or "Not done yet". */
+export function RecentBadge({ r, testid }: { r: Recent | undefined; testid?: string }) {
+  if (!r) return <span className="feel feel-none" data-testid={testid}>Not done yet</span>
+  return <span className={`feel feel-${r.rating ?? 'none'}`} data-testid={testid}>{recentLine(r)}</span>
+}
+
 
 /** Sort (by date added, when you last did it, difficulty or name) and difficulty: two selects in a row. */
 export function AssessFilters({ sort, onSort, query, onQuery }: {

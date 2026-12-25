@@ -313,10 +313,10 @@ describe('me picture', () => {
 
   it('is your month and week, by the board share id, never by uid', async () => {
     const owner = (await memoryStore().dancer('u_me'))!
-    const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') } }, '2026-12-15', ORIGIN)
-    // Mon 14 Dec starts the week: 2 + 5 minutes. December: 3 days, 9 minutes.
+    const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') }, drills: { '2026-11-30': 4, '2026-12-01': 2, '2026-12-14': 1, '2026-12-15': 3 } }, '2026-12-15', ORIGIN)
+    // Mon 14 Dec starts the week: 1 + 3 drills. December: 3 days, 6 drills. Minutes don't show.
     expect(v).toMatchObject({ kicker: '8 BIT WCS · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://8bitwcs.com/u/dani' })
-    expect(v.stats).toEqual([[3, 'days this month'], [9, 'min this month'], [7, 'min this week']])
+    expect(v.stats).toEqual([[3, 'days this month'], [6, 'drills this month'], [4, 'drills this week']])
     expect(v.sprite).toEqual(owner.user.sprite)
     expect(await memoryStore().practice('u_me', '2026-01-01')).toBeUndefined()
     expect((await app.request('/img/me/u_me.png')).status).toBe(404)
@@ -348,7 +348,7 @@ describe('your move in the pictures', () => {
     const store = memoryStore(seedWith((s) => { s.users.u_me.move = 'twerk' }))
     const owner = (await store.dancer('u_me'))!
     expect(cardView(owner, {}, ORIGIN).move).toBe('twerk')
-    expect(meView({ owner, days: {} }, '2026-12-15', ORIGIN).move).toBe('twerk')
+    expect(meView({ owner, days: {}, drills: {} }, '2026-12-15', ORIGIN).move).toBe('twerk')
     // The move changes the picture (and its ETag).
     const tag = async (st: Store, path: string) => (await make(st).request(path)).headers.get('etag')
     for (const path of ['/img/card/dani.png', '/img/studio/dani.png']) {

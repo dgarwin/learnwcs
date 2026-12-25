@@ -1,8 +1,9 @@
-// The practice log: every session, a month at a time, from the Log square on Ranks Me.
+// The practice log: every session, a month at a time, from Recent practice on Ranks Me.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { logDays, shiftMonth } from '../src/features/ranks/logDays.ts'
+import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
 describe('logDays', () => {
@@ -29,11 +30,16 @@ describe('logDays', () => {
 })
 
 describe('practice log screen', () => {
-  it('opens from the Log square on Ranks Me and lists what you logged', async () => {
+  it('Ranks Me lists your latest practice at the bottom; See all practice opens the log', async () => {
     const user = userEvent.setup()
-    const { client, router } = renderApp('/ranks')
+    const client = createFakeClient()
     await client.logSession({ startedAt: new Date().toISOString(), seconds: 300, kind: 'log', items: [], tz: Intl.DateTimeFormat().resolvedOptions().timeZone, note: 'Whips in the kitchen' })
-    await user.click(await screen.findByRole('link', { name: 'Practice log' }))
+    const { router } = renderApp('/ranks', client)
+    const recent = await screen.findByTestId('recent-practice')
+    expect(await within(recent).findByText('Whips in the kitchen')).toBeTruthy()
+    // No Log square up top any more.
+    expect(screen.queryByRole('link', { name: 'Practice log' })).toBeNull()
+    await user.click(within(recent).getByRole('link', { name: 'See all practice' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/ranks/log'))
     const log = await screen.findByTestId('practice-log')
     expect(await within(log).findByText('Whips in the kitchen')).toBeTruthy()

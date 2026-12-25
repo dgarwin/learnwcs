@@ -236,40 +236,6 @@
   width: 10px;
   height: 10px;
 }
-.rk-weeks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  align-items: end;
-}
-.rk-week {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-}
-.rk-week-min {
-  font: 700 16px/1 var(--font-head);
-}
-.rk-bar {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  height: 72px;
-  border-radius: 3px;
-  background: var(--line-soft);
-  overflow: hidden;
-}
-.rk-bar span {
-  display: block;
-  width: 100%;
-  background: var(--teal);
-}
-.rk-week-label {
-  color: var(--muted);
-}
-
 .rk-outcome {
   min-height: 20px;
   font-size: 14px;
@@ -295,23 +261,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 /* Practice log */
-.rk-stats-log {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-}
-.rk-stat-log {
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 56px;
-  padding: 10px 8px;
-  border: 2px solid var(--line);
-  box-shadow: 0 3px 0 var(--line);
-  color: var(--chalk);
-  text-decoration: none;
-}
-.rk-stat-log span {
-  font-weight: 700;
-}
 .rk-log-month {
   align-items: center;
 }

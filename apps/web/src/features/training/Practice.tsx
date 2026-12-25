@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useAssessments, useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, practiceOnly, tagsOf, titleOf, type KindFilter } from '../library/filter.ts'
-import { ANY, filterByAssessment, sortEntries, type Assessments, type AssessQuery, type SortBy } from '../library/assess.ts'
-import { AssessFilters, FeelBadge } from '../library/AssessParts.tsx'
-import type { AssessmentDoc } from '@8bit/shared'
+import { ANY, filterByAssessment, recentOf, sortEntries, type AssessQuery, type Recent, type SortBy } from '../library/assess.ts'
+import { AssessFilters, RecentBadge } from '../library/AssessParts.tsx'
+import { useRecents } from '../library/useRecents.ts'
 import { plural } from '../ranks/progress.ts'
 import { clampStep, encodeMix, lengthLabel, roughMinutes, stepSeconds, type PracticePick } from './plan.ts'
 import { track } from '../../analytics/activity.ts'
@@ -36,7 +36,7 @@ export function Practice() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortBy>('saved')
   const [feel, setFeel] = useState<AssessQuery>(ANY)
-  const rated: Assessments = useAssessments().data ?? {}
+  const rated = useRecents()
 
   const entries = practiceOnly(library.data ?? [])
   const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag: null, q }), feel, rated), sort, rated)
@@ -76,7 +76,7 @@ export function Practice() {
       <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and circuits">
         {shown.map((e) => {
           const at = picks.findIndex((p) => p.id === e.id)
-          return <PickRow key={e.id} entry={e} order={at + 1} pick={picks[at]} rated={rated[e.id]} onToggle={() => toggle(e)} onNudge={(by) => nudge(e.id, by)} />
+          return <PickRow key={e.id} entry={e} order={at + 1} pick={picks[at]} rated={recentOf(e, rated)} onToggle={() => toggle(e)} onNudge={(by) => nudge(e.id, by)} />
         })}
       </ul>
       {library.data && shown.length === 0 && (
@@ -98,7 +98,7 @@ export function Practice() {
 }
 
 function PickRow({ entry, order, pick, rated, onToggle, onNudge }: {
-  entry: LibraryEntry; order: number; pick?: PracticePick; rated?: AssessmentDoc; onToggle: () => void; onNudge: (by: number) => void
+  entry: LibraryEntry; order: number; pick?: PracticePick; rated?: Recent; onToggle: () => void; onNudge: (by: number) => void
 }) {
   const title = titleOf(entry)
   const c = entry.circuit
@@ -114,7 +114,7 @@ function PickRow({ entry, order, pick, rated, onToggle, onNudge }: {
         <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
           <b className="lib-title">{title}</b>
           <span className="muted lib-meta">{meta}</span>
-          {!c && <FeelBadge a={rated} testid={`feel-${entry.id}`} />}
+          <RecentBadge r={rated} testid={`feel-${entry.id}`} />
         </span>
       </button>
       {pick?.kind === 'item' && (

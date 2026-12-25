@@ -85,7 +85,7 @@ describe('the 28-day window', () => {
 })
 
 describe('boards', () => {
-  it('orders days, then minutes, then name; one board per scene; nobody with zero', () => {
+  it('orders days practiced, then name; one board per scene; nobody with zero', () => {
     const boards = buildBoards(people(), NOW)
     expect(boards.map((b) => b.scope)).toEqual(['global', 'scene:dc', 'scene:nyc'])
     const names = (scope: string) => boards.find((b) => b.scope === scope)!.rows.map((r) => r.displayName)

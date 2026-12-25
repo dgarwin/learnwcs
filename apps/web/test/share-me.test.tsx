@@ -25,9 +25,10 @@ describe('Share my practice', () => {
 })
 
 describe('this month', () => {
-  it('counts days with practice and minutes in this calendar month only, up to today', async () => {
+  it('counts days with practice, minutes and drills in this calendar month only, up to today', async () => {
     const { monthStats } = await import('../src/features/ranks/progress.ts')
     const d = (seconds: number) => ({ seconds, rawSeconds: seconds })
-    expect(monthStats({ '2026-11-30': d(600), '2026-12-01': d(61), '2026-12-02': d(0), '2026-12-14': d(120), '2026-12-15': d(300) }, '2026-12-14')).toEqual({ days: 2, minutes: 4 })
+    expect(monthStats({ '2026-11-30': d(600), '2026-12-01': d(61), '2026-12-02': d(0), '2026-12-14': d(120), '2026-12-15': d(300) }, '2026-12-14')).toEqual({ days: 2, minutes: 4, drills: 0 })
+    expect(monthStats({ '2026-12-01': d(61) }, '2026-12-14', { '2026-11-30': 5, '2026-12-01': 2, '2026-12-14': 3, '2026-12-15': 9 }).drills).toBe(5)
   })
 })

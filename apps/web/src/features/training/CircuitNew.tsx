@@ -3,8 +3,9 @@ import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useAssessments, useCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
-import { FeelBadge } from '../library/AssessParts.tsx'
+import { useCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
+import { RecentBadge } from '../library/AssessParts.tsx'
+import { useRecents } from '../library/useRecents.ts'
 import { parseVideo } from '../../media/video.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { addTag, MAX_TAGS, removeTag } from '../library/addContentForm.ts'
@@ -265,7 +266,7 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
   const [q, setQ] = useState('')
   const [chosen, setChosen] = useState<string[]>([])
   const [making, setMaking] = useState(false)
-  const rated = useAssessments().data ?? {}
+  const rated = useRecents()
   const byId = new Map(drills.map((d) => [d.id, d]))
   const shown = filterLibrary(drills.map((d) => ({ kind: 'item' as const, id: d.id, tags: [], savedAt: '', item: d })), { kind: 'all', tag: null, q })
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < room ? [...c, id] : c))
@@ -296,7 +297,7 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
                     <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
                       <b className="step-title">{it.title}</b>
                       {whose(it) && <span className="muted step-meta">{whose(it)}</span>}
-                      <FeelBadge a={rated[it.id]} />
+                      <RecentBadge r={rated[it.id]} />
                     </span>
                     <span className="muted">{clock(stepSeconds(it))}</span>
                   </button>

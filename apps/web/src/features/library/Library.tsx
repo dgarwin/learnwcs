@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useAssessments, useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { roughMinutes } from '../training/plan.ts'
 import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
-import { ANY, filterByAssessment, sortEntries, type Assessments, type AssessQuery, type SortBy } from './assess.ts'
-import { AssessFilters, FeelBadge } from './AssessParts.tsx'
+import { ANY, filterByAssessment, recentOf, sortEntries, type AssessQuery, type Recents, type SortBy } from './assess.ts'
+import { AssessFilters, RecentBadge } from './AssessParts.tsx'
+import { useRecents } from './useRecents.ts'
 import '../training/training.css'
 
 const MAX_TAG_CHIPS = 8
@@ -31,7 +32,7 @@ export function Library() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortBy>('saved')
   const [feel, setFeel] = useState<AssessQuery>(ANY)
-  const rated: Assessments = useAssessments().data ?? {}
+  const rated = useRecents()
 
   const names = new Map<string, string>((friends.data ?? []).map((f) => [f.id, f.displayName]))
   if (me.data) names.set(me.data.id, 'Yours')
@@ -92,7 +93,7 @@ export function Library() {
   )
 }
 
-function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Assessments }) {
+function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents }) {
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
@@ -113,7 +114,7 @@ function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string
             <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
               <b className="lib-title">{title}</b>
               {meta && <span className="muted lib-meta">{meta}</span>}
-              {!c && <FeelBadge a={rated[entry.id]} testid={`feel-${entry.id}`} />}
+              <RecentBadge r={recentOf(entry, rated)} testid={`feel-${entry.id}`} />
             </span>
           </Link>
         ) : (

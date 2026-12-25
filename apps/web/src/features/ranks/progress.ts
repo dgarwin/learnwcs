@@ -1,7 +1,7 @@
 // WS-RANKS: the pure parts of the Ranks (S22), Me (S23) and Share board (S24)
-// screens. Progress is training days and minutes only: no streaks, nothing
-// that decays, nobody called last.
-import { scoring, type BoardRow, type DayDoc } from '@8bit/shared'
+// screens. Progress is training days and drills done: no minutes, no streaks,
+// nothing that decays, nobody called last.
+import { scoring, type BoardRow, type DayDoc, type SessionDoc } from '@8bit/shared'
 import type { BoardScope } from '../../data/client.ts'
 
 export type BoardTab = 'friends' | 'scene' | 'global'
@@ -70,7 +70,9 @@ export interface CalendarDay {
   day: string
   /** Credited minutes (up to 20). */
   minutes: number
-  /** rest: nothing yet that day; some: under 5 minutes; more: 5 or more; ahead: later this week. */
+  /** Drills done that day (from your sessions). */
+  drills: number
+  /** rest: nothing yet that day; some: 1 or 2 drills (or logged practice); more: 3 or more; ahead: later this week. */
   shade: Shade
   counts: boolean
   isToday: boolean
@@ -84,13 +86,27 @@ export interface CalendarWeek {
   minutes: number
   /** Training days that week. */
   trained: number
+  /** Drills done that week. */
+  drills: number
+}
+
+export type DrillCounts = Readonly<Record<string, number>>
+
+/** Drills done per local day: each session's drills, by the day it counted toward. */
+export function drillsByDay(sessions: readonly Pick<SessionDoc, 'startedAt' | 'tz' | 'items'>[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const s of sessions) {
+    const day = scoring.localDay(s.startedAt, s.tz)
+    out[day] = (out[day] ?? 0) + new Set(s.items).size
+  }
+  return out
 }
 
 /**
  * The last four calendar weeks, Monday to Sunday, ending with this week.
  * Days after today are "ahead" (drawn empty, not as rest).
  */
-export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks = 4): CalendarWeek[] {
+export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks = 4, drills: DrillCounts = {}): CalendarWeek[] {
   const monday = scoring.addDays(todayKey, -weekdayOf(todayKey))
   const out: CalendarWeek[] = []
   for (let w = weeks - 1; w >= 0; w--) {
@@ -102,22 +118,24 @@ export function calendar(days: Record<string, DayDoc>, todayKey: string, weeks =
       const minutes = Math.ceil((d?.seconds ?? 0) / 60)
       const ahead = day > todayKey
       const counts = scoring.dayCounts(d)
+      const n = drills[day] ?? 0
       week.push({
-        day, minutes, counts, isToday: day === todayKey,
-        shade: ahead ? 'ahead' : !counts ? 'rest' : minutes < 5 ? 'some' : 'more',
+        day, minutes, drills: n, counts, isToday: day === todayKey,
+        shade: ahead ? 'ahead' : !counts && n === 0 ? 'rest' : n < 3 ? 'some' : 'more',
       })
     }
     out.push({
       start, days: week,
       minutes: Math.ceil(week.reduce((n, d) => n + (days[d.day]?.seconds ?? 0), 0) / 60),
       trained: week.filter((d) => d.counts).length,
+      drills: week.reduce((n, d) => n + d.drills, 0),
     })
   }
   return out
 }
 
-/** Your days and minutes this calendar month (up to today), from your day records. */
-export function monthStats(days: Record<string, DayDoc>, todayKey: string): { days: number; minutes: number } {
+/** Your days, drills and minutes this calendar month (up to today), from your day records and sessions. */
+export function monthStats(days: Record<string, DayDoc>, todayKey: string, drills: DrillCounts = {}): { days: number; minutes: number; drills: number } {
   const month = todayKey.slice(0, 7)
   let n = 0
   let seconds = 0
@@ -126,7 +144,9 @@ export function monthStats(days: Record<string, DayDoc>, todayKey: string): { da
     if (scoring.dayCounts(d)) n++
     seconds += d.seconds
   }
-  return { days: n, minutes: Math.ceil(seconds / 60) }
+  let done = 0
+  for (const [day, k] of Object.entries(drills)) if (day.startsWith(month) && day <= todayKey) done += k
+  return { days: n, minutes: Math.ceil(seconds / 60), drills: done }
 }
 
 const LONG = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
@@ -138,20 +158,14 @@ const at = (day: string) => new Date(`${day}T12:00:00Z`)
 export function dayLabel(d: CalendarDay): string {
   const when = LONG.format(at(d.day))
   if (d.shade === 'ahead') return `${when}: still ahead`
-  if (d.minutes === 0) return `${when}: rest day`
-  return `${when}: ${plural(d.minutes, 'minute')}`
+  if (d.shade === 'rest') return `${when}: rest day`
+  return d.drills ? `${when}: ${plural(d.drills, 'drill')}` : `${when}: practiced`
 }
 
 /** "Dec 8" */
 export const shortDay = (day: string) => SHORT.format(at(day))
 /** "DECEMBER" */
 export const monthName = (day: string) => MONTH.format(at(day)).toUpperCase()
-
-/** A week's bar height, 0 to 1, against the biggest week shown (at least an hour, so a quiet month still looks calm). */
-export function barScale(weeks: CalendarWeek[]): (minutes: number) => number {
-  const top = Math.max(60, ...weeks.map((w) => w.minutes))
-  return (m) => Math.min(1, m / top)
-}
 
 /** The Me picture's headline (the og service draws the same words). */
 export const ME_HEADLINE = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`
