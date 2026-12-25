@@ -1,5 +1,6 @@
-// How a drill felt (easy, just right, hard) the last time you did it, and
-// filtering and sorting your drills and circuits by that and by when. Pure, so
+// How hard a drill felt (easy, just right, hard) the last time you did it:
+// filtering your drills by that difficulty, and sorting by it or by when you
+// last did them. Pure, so
 // it is unit tested without the screens. Circuits have no rating of their own:
 // they show under "any", and sort after the drills that have one.
 import type { Assessment, AssessmentDoc } from '@8bit/shared'
@@ -13,16 +14,12 @@ export const FEELS = ['any', 'easy', 'right', 'hard', 'unrated'] as const
 export type FeelFilter = (typeof FEELS)[number]
 export const FEEL_LABEL: Record<FeelFilter, string> = { any: 'Any', easy: 'Easy', right: 'Just right', hard: 'Hard', unrated: 'Not rated' }
 
-export const WHENS = ['any', 'week', 'stale'] as const
-export type WhenFilter = (typeof WHENS)[number]
-export const WHEN_LABEL: Record<WhenFilter, string> = { any: 'Any time', week: 'This week', stale: 'Not this week' }
-
 export const SORTS = ['saved', 'recent', 'oldest', 'hardest', 'easiest', 'name'] as const
 export type SortBy = (typeof SORTS)[number]
 export const SORT_LABEL: Record<SortBy, string> = {
-  saved: 'Newest',
-  recent: 'Last done',
-  oldest: 'Longest ago',
+  saved: 'Newest added',
+  recent: 'Done recently',
+  oldest: 'Done longest ago',
   hardest: 'Hardest',
   easiest: 'Easiest',
   name: 'A to Z',
@@ -30,8 +27,6 @@ export const SORT_LABEL: Record<SortBy, string> = {
 
 export type Assessments = Readonly<Record<string, AssessmentDoc>>
 
-const DAY_MS = 86_400_000
-const WEEK_MS = 7 * DAY_MS
 const HARDNESS: Record<Assessment, number> = { easy: 0, right: 1, hard: 2 }
 
 /** The rating for a library entry: drills only. */
@@ -53,22 +48,17 @@ export function assessLine(a: AssessmentDoc | undefined, now: Date = new Date())
 
 export interface AssessQuery {
   feel: FeelFilter
-  when: WhenFilter
 }
 
-export const ANY: AssessQuery = { feel: 'any', when: 'any' }
+export const ANY: AssessQuery = { feel: 'any' }
 
-/** Entries matching the feel and when filters. Anything but "any" narrows to drills. */
-export function filterByAssessment(entries: readonly LibraryEntry[], q: AssessQuery, map: Assessments, now: Date = new Date()): LibraryEntry[] {
-  if (q.feel === 'any' && q.when === 'any') return [...entries]
+/** Entries of that difficulty (or not rated yet). Anything but "any" narrows to drills. */
+export function filterByAssessment(entries: readonly LibraryEntry[], q: AssessQuery, map: Assessments): LibraryEntry[] {
+  if (q.feel === 'any') return [...entries]
   return entries.filter((e) => {
     if (!e.item) return false
     const a = map[e.id]
-    if (q.feel === 'unrated' ? !!a : q.feel !== 'any' && a?.rating !== q.feel) return false
-    const recent = !!a && now.getTime() - Date.parse(a.at) < WEEK_MS
-    if (q.when === 'week' && !recent) return false
-    if (q.when === 'stale' && recent) return false
-    return true
+    return q.feel === 'unrated' ? !a : a?.rating === q.feel
   })
 }
 

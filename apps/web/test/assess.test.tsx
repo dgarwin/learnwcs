@@ -41,19 +41,14 @@ describe('rating lines', () => {
 })
 
 describe('filterByAssessment', () => {
-  it('any and any keeps everything, circuits too', () => {
-    expect(ids(filterByAssessment(ALL, { feel: 'any', when: 'any' }, MAP, NOW))).toEqual(['a', 'b', 'c', 'd', 'ci'])
+  it('any keeps everything, circuits too', () => {
+    expect(ids(filterByAssessment(ALL, { feel: 'any' }, MAP))).toEqual(['a', 'b', 'c', 'd', 'ci'])
   })
-  it('by how it felt, or not rated yet; circuits drop out', () => {
-    expect(ids(filterByAssessment(ALL, { feel: 'hard', when: 'any' }, MAP, NOW))).toEqual(['a'])
-    expect(ids(filterByAssessment(ALL, { feel: 'easy', when: 'any' }, MAP, NOW))).toEqual(['b'])
-    expect(ids(filterByAssessment(ALL, { feel: 'right', when: 'any' }, MAP, NOW))).toEqual(['c'])
-    expect(ids(filterByAssessment(ALL, { feel: 'unrated', when: 'any' }, MAP, NOW))).toEqual(['d'])
-  })
-  it('by when: in the last 7 days, or not (never counts as not)', () => {
-    expect(ids(filterByAssessment(ALL, { feel: 'any', when: 'week' }, MAP, NOW))).toEqual(['a', 'c'])
-    expect(ids(filterByAssessment(ALL, { feel: 'any', when: 'stale' }, MAP, NOW))).toEqual(['b', 'd'])
-    expect(ids(filterByAssessment(ALL, { feel: 'easy', when: 'week' }, MAP, NOW))).toEqual([])
+  it('by difficulty, or not rated yet; circuits drop out', () => {
+    expect(ids(filterByAssessment(ALL, { feel: 'hard' }, MAP))).toEqual(['a'])
+    expect(ids(filterByAssessment(ALL, { feel: 'easy' }, MAP))).toEqual(['b'])
+    expect(ids(filterByAssessment(ALL, { feel: 'right' }, MAP))).toEqual(['c'])
+    expect(ids(filterByAssessment(ALL, { feel: 'unrated' }, MAP))).toEqual(['d'])
   })
 })
 
@@ -96,6 +91,20 @@ describe('rating on session done', () => {
     await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].rating).toBe('easy'))
   })
 
+  it('no card when none of the session’s drills can be rated (deleted, or an old note)', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    // A circuit whose only step is gone.
+    client.db.circuits.ci_rio_warmup = { ...client.db.circuits.ci_rio_warmup, steps: [{ itemId: 'it_gone', seconds: 60 }] }
+    renderApp('/train/play?mode=log&min=5', client)
+    const circuits = await screen.findByRole('radiogroup', { name: 'Your circuits' })
+    await user.click(within(circuits).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await screen.findByTestId('done-stats')
+    await new Promise((r) => setTimeout(r, 300))
+    expect(screen.queryByTestId('rate-drills')).toBeNull()
+  })
+
   it('logging in your own words has no drills to rate', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?mode=log&min=5')
@@ -107,8 +116,8 @@ describe('rating on session done', () => {
   })
 })
 
-describe('Practice and the library show the last rating and sort and filter by it', () => {
-  it('Practice: each drill shows how it felt and when; filter by feel, sort hardest first', async () => {
+describe('Practice and the library show the last rating; sort by it or by when, filter by difficulty', () => {
+  it('Practice: each drill shows its difficulty and when; filter by difficulty, sort hardest first', async () => {
     const user = userEvent.setup()
     renderApp('/train/practice')
     await waitFor(async () => expect((await screen.findByTestId('feel-it_rio_anchor')).textContent).toBe('Hard · Dec 13'))
@@ -121,6 +130,16 @@ describe('Practice and the library show the last rating and sort and filter by i
     await user.selectOptions(screen.getByTestId('filter-feel'), 'any')
     await user.selectOptions(screen.getByTestId('sort-by'), 'hardest')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).slice(0, 2)).toEqual(['pick-it_rio_anchor', 'pick-it_wren_walk']))
+  })
+
+  it('the Difficulty filter and the Sort, and no Done filter any more', async () => {
+    renderApp('/train/practice')
+    expect(await screen.findByLabelText('Difficulty')).toBeTruthy()
+    expect(screen.getByLabelText('Sort')).toBeTruthy()
+    expect(screen.queryByLabelText('Felt')).toBeNull()
+    expect(screen.queryByLabelText('Done')).toBeNull()
+    expect(screen.queryByTestId('filter-when')).toBeNull()
+    expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Newest added', 'Done recently', 'Done longest ago', 'Hardest', 'Easiest', 'A to Z'])
   })
 
   it('library: the same badges, filters and sort', async () => {

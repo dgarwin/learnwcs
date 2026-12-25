@@ -76,6 +76,11 @@ export function useItem(itemId: string) {
   const c = useDataClient()
   return useQuery({ queryKey: keys.item(itemId), queryFn: () => c.item(itemId), enabled: !!itemId })
 }
+/** Several items at once (each its own cached query): the drills of a session, say. */
+export function useItemsById(ids: readonly string[]) {
+  const c = useDataClient()
+  return useQueries({ queries: ids.map((id) => ({ queryKey: keys.item(id), queryFn: () => c.item(id) })) })
+}
 export function useLibrary() {
   const c = useDataClient()
   return useQuery({ queryKey: keys.library(), queryFn: () => c.library() })

@@ -3,8 +3,8 @@
 import type { Assessment, AssessmentDoc } from '@8bit/shared'
 import { useId } from 'react'
 import {
-  assessLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS, WHEN_LABEL, WHENS,
-  type AssessQuery, type FeelFilter, type SortBy, type WhenFilter,
+  assessLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS,
+  type AssessQuery, type FeelFilter, type SortBy,
 } from './assess.ts'
 
 /** "Hard · Dec 13", coloured by how it felt; "Not rated yet" when you haven't said. */
@@ -13,7 +13,7 @@ export function FeelBadge({ a, testid }: { a: AssessmentDoc | undefined; testid?
   return <span className={`feel feel-${a.rating}`} data-testid={testid}>{assessLine(a)}</span>
 }
 
-/** Sort by, how it felt, and when: three selects in a row. */
+/** Sort (by date added, when you last did it, difficulty or name) and difficulty: two selects in a row. */
 export function AssessFilters({ sort, onSort, query, onQuery }: {
   sort: SortBy
   onSort: (s: SortBy) => void
@@ -30,15 +30,9 @@ export function AssessFilters({ sort, onSort, query, onQuery }: {
         </select>
       </label>
       <label className="assess-field" htmlFor={`${id}-feel`}>
-        <span>Felt</span>
+        <span>Difficulty</span>
         <select id={`${id}-feel`} className="input" value={query.feel} onChange={(e) => onQuery({ ...query, feel: e.target.value as FeelFilter })} data-testid="filter-feel">
           {FEELS.map((f) => <option key={f} value={f}>{FEEL_LABEL[f]}</option>)}
-        </select>
-      </label>
-      <label className="assess-field" htmlFor={`${id}-when`}>
-        <span>Done</span>
-        <select id={`${id}-when`} className="input" value={query.when} onChange={(e) => onQuery({ ...query, when: e.target.value as WhenFilter })} data-testid="filter-when">
-          {WHENS.map((w) => <option key={w} value={w}>{WHEN_LABEL[w]}</option>)}
         </select>
       </label>
     </div>

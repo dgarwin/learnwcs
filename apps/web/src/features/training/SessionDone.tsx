@@ -1,7 +1,7 @@
 import type { DayDoc, SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
-import { useAssess, useAssessments, useItem, useMe, useMyStats } from '../../data/hooks.ts'
+import { useAssess, useAssessments, useItemsById, useMe, useMyStats } from '../../data/hooks.ts'
 import { RateButtons } from '../library/AssessParts.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { SHARE_OUTCOME_TEXT, prefetchStudio, sharePicture, studioRequest } from '../../share/index.ts'
@@ -112,32 +112,36 @@ export function SessionDone({ session, result, failed, onRetry }: {
   )
 }
 
-/** "How did it feel?" for each drill in the session, once each, in the order you did them. */
+/**
+ * "How did it feel?" for each drill in the session, once each, in the order
+ * you did them. Only drills that load are listed (one deleted since, or an old
+ * note or video, has nothing to rate); with none, there is no card at all.
+ */
 function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
   const unique = [...new Set(ids)]
-  if (unique.length === 0) return null
+  const items = useItemsById(unique)
+  const drills = items.flatMap((q) => (q.data && q.data.type === 'drill' ? [q.data] : []))
+  if (drills.length === 0) return null
   return (
     <section className="card stack rate-card" aria-labelledby="rate-head" data-testid="rate-drills">
       <h2 id="rate-head" className="rate-head">How did it feel?</h2>
       <ul className="stack" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
-        {unique.map((id) => <RateOne key={id} id={id} at={at} />)}
+        {drills.map((d) => <RateOne key={d.id} id={d.id} title={d.title} at={at} />)}
       </ul>
     </section>
   )
 }
 
-function RateOne({ id, at }: { id: string; at: string }) {
-  const item = useItem(id)
+function RateOne({ id, title, at }: { id: string; title: string; at: string }) {
   const rated = useAssessments()
   const assess = useAssess()
-  if (!item.data || item.data.type !== 'drill') return null
   const mine = rated.data?.[id]
   // Only this session's rating shows as chosen: an older one is last time's.
-  const value = assess.variables?.itemId === id && assess.isPending ? assess.variables.rating : mine?.at === at ? mine.rating : undefined
+  const value = assess.isPending ? assess.variables?.rating : mine?.at === at ? mine.rating : undefined
   return (
     <li className="stack" style={{ gap: 6 }} data-testid={`rate-${id}`}>
-      <b className="rate-title">{item.data.title}</b>
-      <RateButtons title={item.data.title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
+      <b className="rate-title">{title}</b>
+      <RateButtons title={title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
       {assess.isError && <span className="muted" role="status">That didn’t save. Tap again.</span>}
     </li>
   )
