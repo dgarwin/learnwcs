@@ -6,8 +6,8 @@
 import type { AdminEvent, AdminEventReq, AdminPerson, LocalRes, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
-  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeRes, PublicProfile,
-  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
+  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
+  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 
 export interface Account {
@@ -53,7 +53,7 @@ export interface World {
 /** One line under "Since last time" on Home (J5). Always about something new, never about missed days. */
 export interface FeedEntry {
   id: string
-  kind: 'item' | 'circuit' | 'poke' | 'friend' | 'event'
+  kind: 'item' | 'circuit' | 'friend' | 'event'
   at: string
   who: { name: string; sprite?: SpriteLook; ref: OwnerRef }
   text: string
@@ -160,7 +160,6 @@ export interface DataClient {
   circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
   circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
   saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>
-  unfurl(url: string): Promise<UnfurlResult>
 
   // ---- training ----
   /** Saves a session; returns the local day it counted toward and that day's credit. */
@@ -176,7 +175,6 @@ export interface DataClient {
   eventNight(eventId: string): Promise<EventNight>
   nearby(): Promise<NearbyRes>
   setNearby(req: NearbyReq): Promise<NearbyRes>
-  poke(to: string, eventId?: string): Promise<PokeRes>
 
   // ---- settings ----
   settings(): Promise<SettingsDoc>
@@ -187,7 +185,7 @@ export interface DataClient {
   // ---- WS-LAUNCH ----
   /** Who I blocked. Their content and sprites are hidden from me everywhere (useBlocked). */
   blocked(): Promise<BlockedPerson[]>
-  /** Blocks someone: ends any friendship; neither side can friend or poke the other. */
+  /** Blocks someone: ends any friendship; neither side can friend the other. */
   block(uid: string): Promise<void>
   unblock(uid: string): Promise<void>
   /** The moderators' list. Throws forbidden without the admin claim. */

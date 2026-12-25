@@ -4,7 +4,7 @@ import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useUser } from '../../data/hooks.ts'
-import { MediaPlayer, PracticeTrack } from '../../media/index.ts'
+import { PracticeTrack } from '../../media/index.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
@@ -276,7 +276,6 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
           {owner && <span className="owner-name">{owner}</span>}
         </div>
         {item?.text && <p className="content-text">{item.text}</p>}
-        {item?.url && item.type !== 'drill' && <MediaPlayer item={item} />}
         {fetched.data === null && !step.item && <p className="muted">This step isn’t available to you any more. Skip it whenever you like.</p>}
       </section>
       <PracticeTrack bpm={DRILL_BPM} />

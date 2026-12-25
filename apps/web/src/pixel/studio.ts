@@ -1,13 +1,14 @@
 // The studio room as data. A port of the canvas component "Studio"
 // (Studio.dc.html): a 240×150 scene with wall, string lights, a poster, the
-// floor boards and four item slots. Pure, so share images can reuse it.
+// floor boards and two item slots: a circuit board on the wall and a drill mat. Pure, so share images can reuse it.
 import type { Room } from '@8bit/shared'
 
 export const STUDIO_W = 240
 export const STUDIO_H = 150
 
-export type StudioSlot = 'video' | 'song' | 'note' | 'drill'
-export const STUDIO_SLOTS: readonly StudioSlot[] = ['video', 'song', 'note', 'drill']
+/** A studio shows drills and circuits, nothing else: a drill mat on the floor and a circuit board on the wall. */
+export type StudioSlot = 'circuit' | 'drill'
+export const STUDIO_SLOTS: readonly StudioSlot[] = ['circuit', 'drill']
 export const ROOMS: readonly Room[] = ['den', 'loft', 'garage', 'rooftop']
 
 export interface RoomColors {
@@ -70,30 +71,18 @@ export function roomShapes(c: RoomColors): StudioShape[] {
   ]
 }
 
-/** The art for each item slot, as in the mockup (TV, record player, note, drill mat). */
+/**
+ * The art for each slot: a chalkboard with a numbered list on the wall (a
+ * circuit is drills in order) and the drill mat on the floor.
+ */
 export const SLOT_SHAPES: Record<StudioSlot, StudioShape[]> = {
-  video: [
-    { rect: [60, 54, 36, 2], fill: '#8d6b47' },
-    { rect: [62, 56, 32, 15], fill: '#7a5a3a' },
-    { rect: [66, 60, 24, 1], fill: '#5a3f27' },
-    { rect: [74, 48, 8, 6], fill: '#2a2a30' },
-    { rect: [58, 22, 40, 27], fill: '#1d1d22' },
-    { rect: [61, 25, 34, 21], fill: '#224a52' },
-    { d: 'M74 30h2v11h-2zM76 31h2v9h-2zM78 32h2v7h-2zM80 33h2v5h-2zM82 34h2v3h-2z', fill: '#f5f0e6' },
-  ],
-  song: [
-    { rect: [174, 54, 46, 2], fill: '#8d6b47' },
-    { rect: [176, 56, 42, 15], fill: '#7a5a3a' },
-    { rect: [180, 47, 34, 7], fill: '#2a2a30' },
-    { rect: [184, 45, 22, 3], fill: '#0b0b0d' },
-    { rect: [193, 45, 4, 2], fill: '#ffc94a' },
-    { rect: [208, 42, 2, 6], fill: '#b2b2bd' },
-    { d: 'M188 30h1v8h-1zM185 37h4v2h-4zM199 25h1v8h-1zM196 32h4v2h-4zM200 25h3v1h-3z', fill: '#ffc94a' },
-  ],
-  note: [
-    { rect: [28, 112, 24, 17], fill: '#f5f0e6' },
-    { rect: [28, 112, 3, 17], fill: '#ff7a66' },
-    { d: 'M34 116h15v1H34zM34 120h15v1H34zM34 124h11v1H34z', fill: '#8a8a96' },
+  circuit: [
+    { rect: [58, 22, 40, 30], fill: '#8d6b47' },
+    { rect: [60, 24, 36, 25], fill: '#1f3a2e' },
+    { d: 'M63 28h2v3h-2zM63 34h2v3h-2zM63 40h2v3h-2z', fill: '#ffc94a' },
+    { d: 'M68 29h22v1H68zM68 35h17v1H68zM68 41h20v1H68z', fill: '#f5f0e6', opacity: 0.85 },
+    { rect: [60, 49, 36, 3], fill: '#5a3f27' },
+    { rect: [86, 49, 6, 2], fill: '#f5f0e6' },
   ],
   drill: [
     { rect: [150, 118, 68, 24], fill: '#1f6f68' },
@@ -104,18 +93,11 @@ export const SLOT_SHAPES: Record<StudioSlot, StudioShape[]> = {
 
 /** Where each slot's art sits (studio units): the tap target covers it. */
 export const SLOT_BOUNDS: Record<StudioSlot, [x: number, y: number, w: number, h: number]> = {
-  video: [58, 22, 40, 49],
-  song: [174, 25, 46, 46],
-  note: [28, 112, 24, 17],
+  circuit: [58, 22, 40, 30],
   drill: [150, 118, 68, 24],
 }
 
-export const SLOT_LABEL: Record<StudioSlot, string> = { video: 'Video', song: 'Song', note: 'Note', drill: 'Drill' }
-
-/** Which slot an item type shows in: playlists sit on the record player. */
-export function slotFor(type: 'video' | 'song' | 'playlist' | 'note' | 'drill'): StudioSlot {
-  return type === 'playlist' ? 'song' : type
-}
+export const SLOT_LABEL: Record<StudioSlot, string> = { circuit: 'Circuit', drill: 'Drill' }
 
 /** Where the owner stands: sprite scale 2 in studio units, feet on the boards between the TV and the mat. */
 export const OWNER_SPOT = { x: 98, y: 80, scale: 2 } as const

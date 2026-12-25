@@ -18,9 +18,7 @@ const LOOKS: [string, SpriteLook][] = [
   ['omar', { hair: '#8b8fa3', skin: '#6e4428', top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6', hairLong: false }],
 ]
 const ITEMS: StudioItems = {
-  video: { title: 'Sugar push basics' },
-  song: { title: 'Stay (slow WCS)' },
-  note: { title: 'Anchor, then stretch' },
+  circuit: { title: 'Morning warm-up' },
   drill: { title: 'Triple-step ladder' },
 }
 
@@ -114,7 +112,7 @@ export function DevPixel() {
           }),
         )}
         <Specimen id="studio-den-owner" caption="den with its owner">
-          <Studio room="den" items={{ video: ITEMS.video, song: ITEMS.song }} look={SAM} scale={2} onItemTap={setTapped} aria-label="Sam’s studio" />
+          <Studio room="den" items={{ circuit: ITEMS.circuit }} look={SAM} scale={2} onItemTap={setTapped} aria-label="Sam’s studio" />
         </Specimen>
       </div>
       <p data-testid="studio-tapped" aria-live="polite">{tapped ? `Tapped: ${tapped}` : 'Tap or press Enter on an item.'}</p>

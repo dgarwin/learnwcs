@@ -80,31 +80,28 @@ const item = (
 })
 
 const items: Record<string, ItemDoc> = {
-  it_maya_video: item('u_maya', 'video', 'Stretch and anchor demo', {
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube', durationSec: 212, tags: ['anchor', 'stretch'],
+  it_maya_stretch: item('u_maya', 'drill', 'Stretch and anchor', {
+    text: 'Stretch into the anchor, then settle into it. Breathe on 5.', durationSec: 120, tags: ['anchor', 'stretch'],
     createdAt: '2026-12-13T22:00:00.000Z',
   }),
-  it_maya_song: item('u_maya', 'song', 'Slow groove for practice', {
-    url: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', provider: 'spotify', durationSec: 225, tags: ['slow'],
-  }),
-  it_maya_note: item('u_maya', 'note', 'Notes from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', tags: ['anchor'] }),
+  it_maya_bop: item('u_maya', 'drill', 'Small anchors from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', durationSec: 60, tags: ['anchor'] }),
   it_rio_anchor: item('u_rio', 'drill', 'Anchor triple, 8 counts', {
     text: 'Triple in place on 5&6, keep your weight back.', durationSec: 60, tags: ['anchor', 'footwork'], visibility: 'public',
   }),
   it_rio_sugar: item('u_rio', 'drill', 'Sugar push stretch', {
     text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], visibility: 'public',
   }),
-  it_rio_video: item('u_rio', 'video', 'Leading from the body', {
-    url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', provider: 'youtube', durationSec: 300, tags: ['lead'], visibility: 'public',
+  it_rio_lead: item('u_rio', 'drill', 'Leading from the body', {
+    text: 'Walk your partner down the slot with your torso, not your arms.', durationSec: 120, tags: ['lead'], visibility: 'public',
   }),
   it_wren_walk: item('u_wren', 'drill', 'Walk-walk on the line', {
     text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], visibility: 'public',
   }),
-  it_wren_playlist: item('u_wren', 'playlist', 'Warm-up playlist', {
-    url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', provider: 'spotify', tags: ['music'], visibility: 'public',
-  }),
-  it_me_note: item('u_me', 'note', 'What I want to work on', { text: 'Anchors and keeping my frame.', tags: ['goals'] }),
-  it_bop_poster: item('ev_bop', 'note', 'Bop Night: lesson at 8, social at 9', { text: 'Every Thursday.', visibility: 'public' }, 'event'),
+  // Bop Night's organizers share a warm-up on the event page.
+  it_bop_warmup: item('ev_bop', 'drill', 'Bop Night warm-up', {
+    text: 'Before the lesson at 8: two minutes of walks and triples on the slot.', durationSec: 120, tags: ['warmup'], visibility: 'public',
+  }, 'event'),
+  it_me_frame: item('u_me', 'drill', 'Keep my frame', { text: 'Anchors, keeping my frame.', durationSec: 60, tags: ['goals'] }),
   // Every new player's starter drills (starter.ts), as the emulator seed and the api have them.
   ...starterItems(),
 }
@@ -115,6 +112,11 @@ const circuits: Record<string, CircuitDoc> = {
     steps: [{ itemId: 'it_wren_walk', seconds: 120 }, { itemId: 'it_rio_anchor', seconds: 180 }, { itemId: 'it_rio_sugar', seconds: 300 }],
     published: true, totalSec: 600, createdAt: T0,
   },
+  ci_maya_anchors: {
+    owner: { kind: 'user', id: 'u_maya' }, name: 'Anchor practice',
+    steps: [{ itemId: 'it_maya_stretch', seconds: 120 }, { itemId: 'it_maya_bop', seconds: 60 }],
+    published: true, totalSec: 180, createdAt: '2026-12-13T22:30:00.000Z',
+  },
   ...starterCircuits(),
 }
 
@@ -122,7 +124,6 @@ const library: Record<string, LibraryDoc> = {
   'u_me/it_rio_anchor': { kind: 'item', id: 'it_rio_anchor', tags: ['anchor'], savedAt: '2026-11-10T12:00:00.000Z' },
   'u_me/it_rio_sugar': { kind: 'item', id: 'it_rio_sugar', tags: [], savedAt: '2026-11-10T12:00:00.000Z' },
   'u_me/it_wren_walk': { kind: 'item', id: 'it_wren_walk', tags: ['footwork'], savedAt: '2026-11-12T12:00:00.000Z' },
-  'u_me/it_maya_video': { kind: 'item', id: 'it_maya_video', tags: [], savedAt: '2026-12-14T01:00:00.000Z' },
   'u_me/ci_rio_warmup': { kind: 'circuit', id: 'ci_rio_warmup', tags: [], savedAt: '2026-11-12T12:00:00.000Z' },
 }
 
@@ -188,9 +189,8 @@ const nearby: Record<string, NearbyDoc> = {
   u_sam: { geohash6: 'dqcjv9', expiresAt: '2026-12-14T20:00:00.000Z' },
 }
 
-const pokes: Record<string, PokeDoc> = {
-  pk_1: { from: 'u_maya', to: 'u_me', eventId: 'ev_bop', createdAt: '2026-12-14T16:00:00.000Z' },
-}
+// Pokes are gone; the collection stays empty (old ones are only deleted with an account).
+const pokes: Record<string, PokeDoc> = {}
 
 const reports: Record<string, ReportDoc> = {}
 const blocks: Record<string, BlockDoc> = {}

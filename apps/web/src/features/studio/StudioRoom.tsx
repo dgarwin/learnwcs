@@ -4,7 +4,7 @@ import { useLibrary, useRemoveFromLibrary, useSaveToLibrary } from '../../data/h
 import { Icon } from '../../pixel/icons.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { humanDuration, itemHref, itemMeta } from '../content/format.ts'
-import { byNewest, studioFill } from './slots.ts'
+import { byNewest, slotHref, studioFill } from './slots.ts'
 import { SHARE_POSE } from '../../pixel/sharePose.ts'
 import './studio.css'
 
@@ -17,6 +17,8 @@ export interface StudioRoomProps {
   move?: DanceMove
   catchphrase?: string
   items: readonly WithId<ItemDoc>[]
+  /** Their circuits: the newest published one goes on the board. */
+  circuits?: readonly WithId<CircuitDoc>[]
   /** Makes the whole room one link (Home: tap your studio to open it). */
   href?: string
   /** Hold the share pose (dancing, facing front) instead of playing the move: the same dancer the shared picture shows. */
@@ -25,12 +27,12 @@ export interface StudioRoomProps {
 
 /**
  * The owner's pixel room (S6): their sprite dancing, their catchphrase in a
- * speech bubble, and a tappable TV, record player, notebook and mat for the
- * newest item of each kind they chose to show. Tapping one opens it (/c/:id).
+ * speech bubble, their newest drill on the mat and their newest circuit on the
+ * board. That's all a studio shows. Tapping one opens it.
  */
-export function StudioRoom({ label, room, look, move, catchphrase, items, href, still }: StudioRoomProps) {
+export function StudioRoom({ label, room, look, move, catchphrase, items, circuits = [], href, still }: StudioRoomProps) {
   const navigate = useNavigate()
-  const fill = studioFill(items)
+  const fill = studioFill(items, circuits)
   return (
     <div className="studio-frame" data-testid="studio-room" data-room={room}>
       <Studio
@@ -43,7 +45,7 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, href, 
         onItemTap={(slot) => {
           const id = fill.ids[slot]
           if (href) void navigate(href)
-          else if (id) void navigate(itemHref(id))
+          else if (id) void navigate(slotHref(slot, id))
         }}
       />
       {href && <Link to={href} className="studio-frame-link" aria-label={`Open ${label.toLowerCase()}`} data-testid="studio-room-link" />}
@@ -57,7 +59,7 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, href, 
   )
 }
 
-/** Everything an owner shares that you can see: items (newest first), then published circuits. */
+/** Everything an owner shares that you can see: their drills (newest first), then their published circuits. */
 export function StudioContents({ items, circuits, mine, empty, addHref }: {
   items: readonly WithId<ItemDoc>[]
   circuits: readonly WithId<CircuitDoc>[]
@@ -67,21 +69,23 @@ export function StudioContents({ items, circuits, mine, empty, addHref }: {
   addHref?: string
 }) {
   const shown = mine ? circuits : circuits.filter((c) => c.published)
+  // Drills only: videos, songs and notes saved before they were removed don't show.
+  const drills = items.filter((it) => it.type === 'drill')
   return (
     <>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>Shared here</h2>
+        <h2>Drills</h2>
         {addHref && (
-          <Link to={addHref} className="btn studio-add" aria-label="Add something to share" data-testid="studio-add">
+          <Link to={addHref} className="btn studio-add" aria-label="Add a drill" data-testid="studio-add">
             <span aria-hidden="true">+</span>
           </Link>
         )}
       </div>
       <ul className="list" data-testid="studio-items">
-        {[...items].sort(byNewest).map((it) => (
+        {[...drills].sort(byNewest).map((it) => (
           <li key={it.id}>
             <Link to={itemHref(it.id)} className="list-row">
-              <span className="studio-row-icon"><Icon name={it.type} size={24} /></span>
+              <span className="studio-row-icon"><Icon name="drill" size={24} /></span>
               <span className="stack grow" style={{ gap: 0 }}>
                 <b className="studio-row-title">{it.title}</b>
                 <span className="muted studio-row-meta">
@@ -93,7 +97,7 @@ export function StudioContents({ items, circuits, mine, empty, addHref }: {
             </Link>
           </li>
         ))}
-        {items.length === 0 && <li className="list-row muted">{empty}</li>}
+        {drills.length === 0 && <li className="list-row muted">{empty}</li>}
       </ul>
       {shown.length > 0 && <CircuitList circuits={shown} />}
     </>
@@ -115,13 +119,13 @@ function CircuitList({ circuits }: { circuits: readonly WithId<CircuitDoc>[] }) 
           return (
             <li key={c.id} className="list-row">
               <span className="studio-row-icon"><Icon name="train" size={24} /></span>
-              <span className="stack grow" style={{ gap: 0 }}>
+              <Link to={slotHref('circuit', c.id)} className="stack grow studio-circuit-link" style={{ gap: 0 }}>
                 <b className="studio-row-title">{c.name}</b>
                 <span className="muted studio-row-meta">
-                  {c.steps.length} {c.steps.length === 1 ? 'step' : 'steps'} · {humanDuration(c.totalSec)}
+                  {c.steps.length} {c.steps.length === 1 ? 'drill' : 'drills'} · {humanDuration(c.totalSec)}
                   {!c.published ? ' · draft' : ''}
                 </span>
-              </span>
+              </Link>
               <button
                 type="button"
                 className="btn"

@@ -134,7 +134,7 @@ describe('rate limits', () => {
   })
   it('a signed-in route is limited per uid', async () => {
     const app = createApp({ version: 't', auth: fakeAuth, log: quiet, rateLimit: { capacity: 2, refillPerSec: 0.1 } })
-    const post = () => app.request('/pokes', { method: 'POST', headers: { authorization: 'Bearer good-sam', 'content-type': 'application/json' }, body: '{}' })
+    const post = () => app.request('/reports', { method: 'POST', headers: { authorization: 'Bearer good-sam', 'content-type': 'application/json' }, body: '{}' })
     await expectError(await post(), 400, 'bad_request')
     await expectError(await post(), 400, 'bad_request')
     await expectError(await post(), 429, 'rate_limited')

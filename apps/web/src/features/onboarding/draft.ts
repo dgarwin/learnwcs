@@ -2,16 +2,19 @@
 // account. It lives in localStorage so it survives a reload and the trip out
 // to an email sign-in link and back. Nothing here is sent anywhere until the
 // save step.
-import type { DanceMove, DancerLevel, Focus, ItemType, Role, Room, SpriteLook } from '@8bit/shared'
+import type { DanceMove, DancerLevel, Focus, Role, Room, SpriteLook } from '@8bit/shared'
 import { useCallback, useSyncExternalStore } from 'react'
 import { PALETTES } from '../studio/look.ts'
 
-/** The one thing a new player may share from the starter studio (S4). */
+/**
+ * The one drill a new player may put in their studio from the starter studio
+ * (S4). A draft saved before videos and notes were removed may still hold
+ * those fields: without a title it is simply not used.
+ */
 export interface StarterShare {
-  type: Extract<ItemType, 'video' | 'song' | 'playlist' | 'note'>
-  /** A link, for video, song and playlist. */
-  url?: string
-  /** The words, for a note. */
+  /** The drill's name. */
+  title?: string
+  /** How to do it. */
   text?: string
 }
 

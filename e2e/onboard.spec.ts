@@ -6,7 +6,7 @@
 //    QR decoded with jsQR, sharing, "My code", and scanning with a simulated
 //    camera. Screenshots go to docs/screens/onboard/.
 // 2. Two phones against the real api and the Auth + Firestore emulators
-//    (e2e/social/stack.ts on its own ports): J1 from B's link to B's video in
+//    (e2e/social/stack.ts on its own ports): J1 from B's link to B's drill in
 //    ≤25 taps and under 2 minutes, the friendship on both sides, A's QR giving
 //    A's own /u/ link; then J2: scanning an event poster adds the place, which
 //    shows on A's map and in search.
@@ -151,8 +151,8 @@ test.describe('onboarding on the fake client', () => {
 
     // 5. Studio: skippable.
     await expect(page.getByTestId('screen-start-studio')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Room', 4], ['Share one thing', 4]])
-    await page.getByRole('button', { name: 'Skip sharing for now' }).click()
+    expect(await expectAtMostSixChoices(page)).toEqual([['Room', 4]])
+    await page.getByRole('button', { name: 'Skip the drill for now' }).click()
 
     // 6. Sign-in: no skip.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()
@@ -196,7 +196,7 @@ test.describe('onboarding on the fake client', () => {
       await expect(page.getByTestId(s.testid)).toBeVisible()
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page.getByText('Loading…')).toHaveCount(0)
-      if (s.path.startsWith('/start/visit')) await expect(page.getByRole('button', { name: 'Open the TV' })).toBeVisible()
+      if (s.path.startsWith('/start/visit')) await expect(page.getByRole('button', { name: 'Try the drill' })).toBeVisible()
       await shot(page, s.shot)
       expect(await seriousAxe(page)).toEqual([])
       expect(await smallTargets(page)).toEqual([])
@@ -207,11 +207,11 @@ test.describe('onboarding on the fake client', () => {
   test('a filled-in studio step and the save step with an inviter', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/start/studio')
-    await page.getByRole('button', { name: /^Video/ }).click()
-    const link = page.getByRole('textbox', { name: 'Link to your video' })
-    await link.fill('youtube')
+    // Words without a name can't be saved yet.
+    await page.getByRole('textbox', { name: 'How to do it' }).fill('Triple in place on 5 and 6')
     await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
-    await link.fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    await page.getByRole('textbox', { name: 'Drill name' }).fill('Anchor triples')
+    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
     await shot(page, 's4-starter-studio-share.png')
     expect(await seriousAxe(page)).toEqual([])
     await page.getByRole('button', { name: 'Next' }).click()
@@ -316,15 +316,12 @@ test.describe('J1 and J2 against the api and the emulators', () => {
   let aUid = ''
   let aHandle = ''
 
-  const EMBED = /^https:\/\/www\.youtube-nocookie\.com\//
-
   async function newPhone(browser: import('@playwright/test').Browser) {
     const ctx = await browser.newContext({
       baseURL: stack.web, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
     })
-    // The YouTube player is a stub page here (no internet); everything else outside is cut off.
-    await ctx.route(EMBED, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title><p>stub player</p>' }))
-    await ctx.route(/^https:\/\/(?!www\.youtube-nocookie\.com)/, (r) => r.abort())
+    // No internet here: everything outside is cut off.
+    await ctx.route(/^https:\/\//, (r) => r.abort())
     await ctx.addInitScript(FAKE_CAMERA)
     return ctx
   }
@@ -337,9 +334,9 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     admin = initializeApp({ projectId: PROJECT }, `onboard-e2e-${Date.now()}`)
     db = getFirestore(admin)
     for (const [id, e] of Object.entries(SEED.events)) await db.doc(`events/${id}`).set(e)
-    await db.doc('items/it_bop_poster').set(SEED.items.it_bop_poster)
+    await db.doc('items/it_bop_warmup').set(SEED.items.it_bop_warmup)
 
-    // B: a real account with a dancer and a video in their studio.
+    // B: a real account with a dancer and a drill in their studio.
     B.email = `bea-${Date.now()}@example.test`
     const res = await fetch(`http://${stack.authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -352,9 +349,9 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       handle: B.handle, displayName: 'Bea', role: 'follow', sprite: SEED.users.u_maya.sprite, catchphrase: 'Five, six, let’s get it!',
       studio: { room: 'loft' }, homeScene: 'dc', createdAt: SEED.now,
     })
-    await db.doc('items/it_bea_video').set({
-      owner: { kind: 'user', id: B.uid }, type: 'video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube',
-      title: 'Bea’s anchor demo', durationSec: 212, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+    await db.doc('items/it_bea_drill').set({
+      owner: { kind: 'user', id: B.uid }, type: 'drill', text: 'Anchor small, weight back.',
+      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
     })
 
     ctxA = await newPhone(browser)
@@ -381,7 +378,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await stack?.stop()
   })
 
-  test('J1: from B’s link to B’s video in ≤25 taps and under 2 minutes; friends on both sides; A’s QR is A’s link', async () => {
+  test('J1: from B’s link to B’s drill in ≤25 taps and under 2 minutes; friends on both sides; A’s QR is A’s link', async () => {
     let taps = 0
     const tap = async (l: Locator) => { taps++; await l.click() }
     const type = async (l: Locator, text: string) => { taps++; await l.fill(text) }
@@ -429,13 +426,13 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     expect(link).toBeTruthy()
     await pageA.goto(`/start/save${new URL(link!.oobLink).search}`)
 
-    // S6: B's studio tour, then B's video.
+    // S6: B's studio tour, then B's drill.
     await expect(pageA.getByTestId('screen-start-visit')).toBeVisible({ timeout: 30_000 })
     await expect(pageA.getByText('Bea’s studio')).toBeVisible()
-    await expect(pageA.getByRole('button', { name: 'Open the TV' })).toBeVisible()
+    await expect(pageA.getByRole('button', { name: 'Try the drill' })).toBeVisible()
     await shot(pageA, 'j1-s6-first-visit.png')
     expect(await seriousAxe(pageA)).toEqual([])
-    await tap(pageA.getByRole('button', { name: 'Open the TV' }))
+    await tap(pageA.getByRole('button', { name: 'Try the drill' }))
     await expect(pageA.getByTestId('screen-content')).toBeVisible()
     await expect(pageA.getByTestId('content-title')).toHaveText('Bea’s anchor demo')
     await shot(pageA, 'j1-s7-content.png')

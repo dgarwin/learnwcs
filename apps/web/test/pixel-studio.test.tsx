@@ -4,12 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { Sprite } from '../src/pixel/Sprite.tsx'
 import { Studio } from '../src/pixel/Studio.tsx'
-import { ROOM_COLORS, ROOMS, slotFor, studioSvgString } from '../src/pixel/studio.ts'
+import { ROOM_COLORS, ROOMS, studioSvgString } from '../src/pixel/studio.ts'
 
 const ITEMS = {
-  video: { title: 'Sugar push basics' },
-  song: { title: 'Stay' },
-  note: { title: 'Anchor' },
+  circuit: { title: 'Warm-up' },
   drill: { title: 'Ladder' },
 }
 
@@ -21,13 +19,13 @@ describe('Studio', () => {
   })
 
   it('renders a button per filled slot only, named by type and title', () => {
-    render(<Studio room="den" items={{ video: ITEMS.video, note: ITEMS.note, song: null }} onItemTap={() => {}} />)
+    render(<Studio room="den" items={{ drill: ITEMS.drill, circuit: null }} onItemTap={() => {}} />)
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
-    expect(names).toEqual(['Video: Sugar push basics', 'Note: Anchor'])
+    expect(names).toEqual(['Drill: Ladder'])
   })
 
   it('draws the items but no buttons when nothing opens them (a share preview)', () => {
-    const { container } = render(<Studio room="den" items={{ video: ITEMS.video, note: ITEMS.note }} />)
+    const { container } = render(<Studio room="den" items={ITEMS} />)
     expect(screen.queryAllByRole('button')).toEqual([])
     expect(container.querySelectorAll('g[data-slot]')).toHaveLength(2)
   })
@@ -36,13 +34,13 @@ describe('Studio', () => {
     const user = userEvent.setup()
     const onItemTap = vi.fn()
     render(<Studio room="loft" items={ITEMS} onItemTap={onItemTap} />)
-    for (const [slot, name] of [['video', 'Video: Sugar push basics'], ['song', 'Song: Stay'], ['note', 'Note: Anchor'], ['drill', 'Drill: Ladder']]) {
+    for (const [slot, name] of [['circuit', 'Circuit: Warm-up'], ['drill', 'Drill: Ladder']]) {
       await user.tab()
       expect(document.activeElement).toBe(screen.getByRole('button', { name }))
       await user.keyboard('{Enter}')
       expect(onItemTap).toHaveBeenLastCalledWith(slot)
     }
-    expect(onItemTap).toHaveBeenCalledTimes(4)
+    expect(onItemTap).toHaveBeenCalledTimes(2)
   })
 
   it('draws the owner when given a look', () => {
@@ -50,8 +48,7 @@ describe('Studio', () => {
     expect(container.querySelector('[data-owner] path[fill="#123456"]')).toBeTruthy()
   })
 
-  it('playlists sit in the song slot; svg string has the room colours', () => {
-    expect(slotFor('playlist')).toBe('song')
+  it('svg string has the room colours', () => {
     expect(studioSvgString({ room: 'rooftop', scale: 2 })).toContain('fill="#1b3a5c"')
   })
 })

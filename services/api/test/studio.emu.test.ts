@@ -47,7 +47,7 @@ describe.skipIf(!hasEmulator)('WS-STUDIO content through the Firestore DataClien
     await b.client.addFriend({ handle: a.handle, via: 'qr' })
 
     const video = await a.client.saveItem({
-      type: 'video', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', provider: 'youtube', title: 'Anchor study',
+      type: 'drill', title: 'Anchor study', text: 'Triple, triple, settle.', durationSec: 90,
       tags: ['anchor', 'musicality'], inStudio: true, visibility: 'friends',
     })
     const { id, ...doc } = video
@@ -71,7 +71,7 @@ describe.skipIf(!hasEmulator)('WS-STUDIO content through the Firestore DataClien
     const edited = await a.client.saveItem({ ...(({ id: _i, owner: _o, createdAt: _c, ...r }) => r)(video), inStudio: false }, id)
     expect(edited.createdAt).toBe(video.createdAt)
     expect((await b.client.item(id))?.inStudio).toBe(false)
-    await expect(b.client.saveItem({ type: 'note', title: 'Mine now', text: 'x', tags: [], inStudio: true, visibility: 'friends' }, id))
+    await expect(b.client.saveItem({ type: 'drill', title: 'Mine now', durationSec: 60, tags: [], inStudio: true, visibility: 'friends' }, id))
       .rejects.toMatchObject({ code: 'forbidden' })
     const me = await a.client.saveMe({ studio: { room: 'rooftop' }, catchphrase: 'Triples all day' })
     expect((await b.client.user(a.uid))?.studio.room).toBe(me.studio.room)

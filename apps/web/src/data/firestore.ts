@@ -13,8 +13,8 @@ import type { Auth, User } from 'firebase/auth'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
-  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PokeDoc, PokeRes,
-  PublicProfile, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UnfurlResult, UserDoc, WithId,
+  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  PublicProfile, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UserDoc, WithId,
   WorldEdgesRes,
 } from '@8bit/shared'
 import {
@@ -153,8 +153,11 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
 
   async function ownerItems(owner: OwnerRef, extra: QueryConstraint[] = []): Promise<WithId<ItemDoc>[]> {
     const base = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id), ...extra]
+    // Drills only: a video, song or note saved before they were removed is never shown.
     const run = async (cs: QueryConstraint[]) =>
-      (await getDocs(query(collection(db, 'items'), ...cs))).docs.map((d) => ({ ...(d.data() as ItemDoc), id: d.id }))
+      (await getDocs(query(collection(db, 'items'), ...cs))).docs
+        .map((d) => ({ ...(d.data() as ItemDoc), id: d.id }))
+        .filter((it) => it.type === 'drill')
     try {
       return await run(base)
     } catch (e) {
@@ -164,9 +167,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     }
   }
 
+  /** A drill, or null: older videos, songs and notes read as gone. */
+  const drillOnly = (it: WithId<ItemDoc> | null) => (it?.type === 'drill' ? it : null)
+
   async function libraryEntry(id: string, l: LibraryDoc): Promise<LibraryEntry> {
     const target = l.kind === 'item'
-      ? { item: (await readOrNull<ItemDoc>(doc(db, 'items', l.id))) ?? undefined }
+      ? { item: drillOnly(await readOrNull<ItemDoc>(doc(db, 'items', l.id))) ?? undefined }
       : { circuit: (await readOrNull<CircuitDoc>(doc(db, 'circuits', l.id))) ?? undefined }
     return { ...l, id, ...target }
   }
@@ -307,14 +313,6 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
           out.push({ id: it.id, kind: 'item', at: it.createdAt, who: { name: e.name, sprite: e.sprite, ref }, text: `added “${it.title}”`, href: `/e/${e.id}` })
         }
       }))
-      const pokes = await fs(() => getDocs(query(collection(db, 'pokes'), where('to', '==', uid), ...recent)))
-      const byId = new Map(friends.map((f) => [f.id, f]))
-      for (const d of pokes.docs) {
-        const p = d.data() as PokeDoc
-        const f = byId.get(p.from)
-        const ref: OwnerRef = { kind: 'user', id: p.from }
-        out.push({ id: d.id, kind: 'poke', at: p.createdAt, who: { name: f?.displayName ?? 'Someone', sprite: f?.sprite, ref }, text: 'poked you', href: `/s/${p.from}` })
-      }
       return out.sort((a, b) => b.at.localeCompare(a.at))
     },
     event(eventId) {
@@ -329,8 +327,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       await requireUser()
       return (await fs(() => ownerItems(owner))).sort(newestFirst)
     },
-    item(itemId) {
-      return readOrNull<ItemDoc>(doc(db, 'items', itemId))
+    async item(itemId) {
+      return drillOnly(await readOrNull<ItemDoc>(doc(db, 'items', itemId)))
     },
     async saveItem(input: ItemInput, itemId?: string) {
       const uid = await myUid()
@@ -389,9 +387,6 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       await fs(() => setDoc(ref, next))
       return { ...next, id: ref.id }
     },
-    unfurl(url) {
-      return api<UnfurlResult>('POST', '/unfurl', { url })
-    },
 
     // ---- training ----
     async logSession(s: SessionDoc) {
@@ -439,9 +434,6 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     setNearby(req: NearbyReq) {
       return api<NearbyRes>('POST', '/nearby', req)
-    },
-    poke(to, eventId) {
-      return api<PokeRes>('POST', '/pokes', eventId ? { to, eventId } : { to })
     },
     async eventNight(eventId): Promise<EventNight> {
       const uid = await myUid()

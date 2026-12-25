@@ -52,9 +52,10 @@ describe('finishOnboarding (fake client, a brand-new visitor)', () => {
 
   it('saves the one shared thing, and a re-run does not add it twice', async () => {
     const c = createFakeClient({ newUser: true })
-    const d = draft({ share: { type: 'note', text: 'Bring water shoes' } })
+    const d = draft({ share: { title: 'Bring water shoes', text: 'Then dance' } })
     const first = await finishOnboarding(c, d)
-    expect(first.item).toMatchObject({ type: 'note', title: 'Bring water shoes' })
+    expect(first.item).toMatchObject({ type: 'drill', title: 'Bring water shoes' })
+    expect(await c.item(first.item!.id)).toMatchObject({ text: 'Then dance', durationSec: 60, inStudio: true })
     await finishOnboarding(c, d)
     const mine = await c.items({ kind: 'user', id: c.uid })
     expect(mine.filter((i) => i.title === 'Bring water shoes')).toHaveLength(1)
@@ -95,19 +96,15 @@ describe('finishOnboarding (fake client, a brand-new visitor)', () => {
 })
 
 describe('starter item', () => {
-  it('uses the unfurl for links, and keeps the link when unfurl fails', async () => {
-    const c = createFakeClient({ newUser: true })
-    c.unfurl = async (url) => ({ provider: 'youtube', type: 'video', title: 'Rio’s anchor', thumb: null, durationSec: 200, embedUrl: null, url })
-    expect(await starterItem(c, { type: 'video', url: 'https://youtu.be/x' })).toMatchObject({ provider: 'youtube', title: 'Rio’s anchor', durationSec: 200, inStudio: true })
-    c.unfurl = async () => { throw new Error('no') }
-    expect(await starterItem(c, { type: 'song', url: 'https://example.com/s' })).toMatchObject({ type: 'song', title: 'My song', url: 'https://example.com/s' })
-    expect(await starterItem(c, { type: 'video', url: ' ' })).toBeNull()
+  it('is a one-minute drill in the studio, or nothing without a name', () => {
+    expect(starterItem({ title: ' Anchor triples ', text: 'Count 5&6' })).toMatchObject({ type: 'drill', title: 'Anchor triples', text: 'Count 5&6', durationSec: 60, inStudio: true })
+    expect(starterItem({ title: ' ', text: 'words' })).toBeNull()
   })
   it('is ready only when complete', () => {
     expect(shareReady(undefined)).toBe(false)
-    expect(shareReady({ type: 'video', url: 'youtube' })).toBe(false)
-    expect(shareReady({ type: 'video', url: 'https://youtu.be/x' })).toBe(true)
-    expect(shareReady({ type: 'note', text: '  ' })).toBe(false)
+    expect(shareReady({ text: 'no name' })).toBe(false)
+    expect(shareReady({ title: '  ' })).toBe(false)
+    expect(shareReady({ title: 'Anchors' })).toBe(true)
   })
 })
 
@@ -128,15 +125,16 @@ describe('the draft', () => {
 
 describe('studio helpers', () => {
   it('preview and tour pick the right slots', () => {
-    expect(previewItems({ displayName: 'Maya', counts: { video: 1, song: 0, playlist: 2, note: 0, drill: 0 } })).toEqual({
-      video: { title: 'Maya’s video' }, song: { title: 'Maya’s music' },
-    })
+    expect(previewItems({ displayName: 'Maya', counts: { drill: 2 } })).toEqual({ drill: { title: 'Maya’s drill' } })
+    expect(previewItems({ displayName: 'Maya', counts: { drill: 0 } })).toEqual({})
     const base = { owner: { kind: 'user' as const, id: 'u' }, tags: [], visibility: 'friends' as const, createdAt: SEED.now }
     const items = [
       { ...base, id: 'n', type: 'note' as const, title: 'n', inStudio: true },
-      { ...base, id: 'v', type: 'video' as const, title: 'v', inStudio: true },
+      { ...base, id: 'd', type: 'drill' as const, title: 'd', inStudio: true },
     ]
-    expect(tourTarget(items)).toEqual({ slot: 'video', id: 'v' })
+    expect(tourTarget(items)).toEqual({ slot: 'drill', id: 'd' })
+    const circuit = { id: 'c', owner: base.owner, name: 'c', steps: [], published: true, totalSec: 0, createdAt: SEED.now }
+    expect(tourTarget([items[0]], [circuit])).toEqual({ slot: 'circuit', id: 'c' })
     expect(tourTarget([])).toBeNull()
   })
 })

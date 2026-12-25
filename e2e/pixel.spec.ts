@@ -124,12 +124,10 @@ test('Studio hotspots: Tab reaches each, Enter opens it, each has a name and a f
   await openKit(page)
   const studio = page.getByTestId('studio-den-on')
   const expected = [
-    ['video', 'Video: Sugar push basics'],
-    ['song', 'Song: Stay (slow WCS)'],
-    ['note', 'Note: Anchor, then stretch'],
+    ['circuit', 'Circuit: Morning warm-up'],
     ['drill', 'Drill: Triple-step ladder'],
   ]
-  await expect(studio.getByRole('button')).toHaveCount(4)
+  await expect(studio.getByRole('button')).toHaveCount(2)
   await expect(page.getByTestId('studio-loft-off').getByRole('button')).toHaveCount(0)
   // Start from the top of the page: the den's hotspots are the first tab stops.
   await page.locator('body').focus()
@@ -155,7 +153,7 @@ test.describe('canvas mockup side by side', () => {
     { mock: 'sprite-front-stand.html', ours: 'sprite-front-stand-down-together', title: 'Sprite · front, stand' },
     { mock: 'sprite-side-dance-forward-step.html', ours: 'sprite-side-dance-forward-step', title: 'Sprite · side, dance, arms forward, legs step' },
     { mock: 'sprite-back-stand.html', ours: 'sprite-back-stand-down-together', title: 'Sprite · back, stand' },
-    { mock: 'studio-den-all-items.html', ours: 'studio-den-on', title: 'Studio · den, all items' },
+    // The den mockup draws a TV, record player and notebook, which studios no longer have (drills and circuits only).
   ]
 
   test('the port renders exactly like the canvas components', async ({ page, browser }) => {

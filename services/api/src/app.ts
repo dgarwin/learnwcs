@@ -19,14 +19,12 @@ import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
 import { checkinRoutes } from './routes/checkins.ts'
 import { nearbyRoutes } from './routes/nearby.ts'
-import { pokeRoutes } from './routes/pokes.ts'
 import { worldRoutes } from './routes/world.ts'
 import { starterRoutes } from './routes/starter.ts'
 import { firstFriendRoutes } from './routes/firstFriend.ts'
 import { localRoutes } from './routes/local.ts'
 import { analyticsRoutes } from './routes/analytics.ts'
 import { defaultAnalyticsDeps } from './routes/analyticsSink.ts'
-import { createUnfurlRoute, defaultUnfurlDeps } from './unfurl/index.ts'
 // ---- WS-LAUNCH ----
 import { appCheckRequired, requireAppCheck } from './routes/appcheck.ts'
 import { mountLaunch } from './routes/launch.ts'
@@ -35,7 +33,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -52,8 +50,6 @@ export function createApp(input: DepsInput | string = {}) {
     log: opts.log ?? jsonLog,
     rateLimit: opts.rateLimit ?? { capacity: 60, refillPerSec: 1 },
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
-    // The unfurl cache reaches Firestore only when used, through the same lazy db.
-    unfurl: opts.unfurl ?? defaultUnfurlDeps({ collection: (path) => deps.db.collection(path) }),
     // WS-ANALYTICS: the sink and ledger are made on first use, so the db stays lazy.
     get analytics() {
       analytics ??= { ...defaultAnalyticsDeps(() => deps.db), ...opts.analytics }
@@ -100,14 +96,12 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', pushRoutes)
   app.route('/', checkinRoutes)
   app.route('/', nearbyRoutes)
-  app.route('/', pokeRoutes)
   app.route('/', worldRoutes)
   app.route('/', starterRoutes)
   app.route('/', firstFriendRoutes)
   app.route('/', localRoutes)
   app.route('/', analyticsRoutes(() => deps.analytics))
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
-  app.route('/', createUnfurlRoute(deps.unfurl) as unknown as Hono<Env>)
 
   for (const r of API_ROUTES) {
     if (BUILT.has(r.path)) continue

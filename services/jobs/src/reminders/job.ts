@@ -189,10 +189,12 @@ export async function gatherNews(store: ReminderStore, index: NewsIndex, uid: st
   const named: News[] = []
   for (const t of things) {
     if (blocked.has(t.ownerId)) continue
+    // Drills only: a video, song or note saved before they were removed is never news.
+    if (t.kind === 'item' && t.type !== undefined && t.type !== 'drill') continue
     const name = await store.displayName(t.ownerId)
     if (!name) continue
     named.push(t.kind === 'item'
-      ? { kind: 'item', at: t.createdAt, from: { uid: t.ownerId, name }, itemId: t.id, itemType: t.type ?? 'note', title: t.title }
+      ? { kind: 'item', at: t.createdAt, from: { uid: t.ownerId, name }, itemId: t.id, itemType: t.type ?? 'drill', title: t.title }
       : { kind: 'circuit', at: t.createdAt, from: { uid: t.ownerId, name }, circuitId: t.id, title: t.title })
     break // newest first: the first that can be named wins
   }

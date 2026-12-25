@@ -1,5 +1,5 @@
 // Tom: everyone's first friend. A normal dancer whose studio holds one thing,
-// a link to his MySpace. POST /me/first-friend writes him (once, on a project
+// a drill for meeting people. POST /me/first-friend writes him (once, on a project
 // that doesn't have him yet) and makes the friendship, so no one starts alone.
 import type { ItemDoc, UserDoc } from './types.ts'
 
@@ -25,10 +25,10 @@ export function tomUser(): UserDoc {
 export function tomItem(): ItemDoc {
   return {
     owner: { kind: 'user', id: TOM_UID },
-    type: 'note',
-    url: 'https://myspace.com/',
-    title: 'My MySpace',
-    text: 'Thanks for the add! Come say hi on my page.',
+    type: 'drill',
+    title: 'Ask someone new to dance',
+    text: 'Thanks for the add! Tonight, find someone you haven’t danced with and ask them for one song.',
+    durationSec: 60,
     tags: [],
     inStudio: true,
     visibility: 'public',

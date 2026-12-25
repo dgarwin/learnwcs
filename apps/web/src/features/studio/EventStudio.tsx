@@ -14,7 +14,7 @@ export function EventStudio({ eventId, event }: { eventId: string; event: EventD
   const circuits = useCircuits({ kind: 'event', id: eventId })
   return (
     <>
-      <StudioRoom label={`${possessive(event.name)} studio`} room={EVENT_ROOM} look={event.sprite} items={items.data ?? []} />
+      <StudioRoom label={`${possessive(event.name)} studio`} room={EVENT_ROOM} look={event.sprite} items={items.data ?? []} circuits={circuits.data ?? []} />
       <Status loading={items.isPending} error={items.error} />
       {items.data && (
         <StudioContents items={items.data} circuits={circuits.data ?? []} mine={false} empty="The organizers haven’t shared anything yet." />

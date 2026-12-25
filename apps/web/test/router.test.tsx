@@ -69,7 +69,7 @@ describe('screens show seed data from the fake client', () => {
   it('a studio shows its owner and items', async () => {
     renderApp('/s/u_maya')
     expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeTruthy()
-    expect(await screen.findByText('Stretch and anchor demo')).toBeTruthy()
+    expect(await screen.findByText('Stretch and anchor')).toBeTruthy()
   })
 
   it('an event page shows the event', async () => {

@@ -1,6 +1,6 @@
 // An in-memory ReminderStore and push sender, for unit tests and local runs.
 // Same semantics as the Firestore store: ISO strings compare in time order.
-import type { CircuitDoc, EventDoc, ItemDoc, PokeDoc, ReminderStateDoc, SettingsDoc, UserDoc } from '@8bit/shared'
+import type { CircuitDoc, EventDoc, ItemDoc, ReminderStateDoc, SettingsDoc, UserDoc } from '@8bit/shared'
 import type { DueState, PushSender, ReminderStore, SendResult } from './job.ts'
 import type { ReminderMessage } from './messages.ts'
 
@@ -10,7 +10,6 @@ export interface MemoryWorld {
   reminderState: Record<string, ReminderStateDoc>
   /** Sorted-pair friendships, as [a, b]. */
   friendships: [string, string][]
-  pokes: PokeDoc[]
   items: Record<string, Pick<ItemDoc, 'owner' | 'type' | 'title' | 'createdAt'>>
   circuits: Record<string, Pick<CircuitDoc, 'owner' | 'name' | 'published' | 'createdAt'>>
   events: Record<string, EventDoc>
@@ -21,7 +20,7 @@ export interface MemoryWorld {
 }
 
 export function emptyWorld(): MemoryWorld {
-  return { users: {}, settings: {}, reminderState: {}, friendships: [], pokes: [], items: {}, circuits: {}, events: {}, places: {}, blocks: {} }
+  return { users: {}, settings: {}, reminderState: {}, friendships: [], items: {}, circuits: {}, events: {}, places: {}, blocks: {} }
 }
 
 export function memoryStore(w: MemoryWorld): ReminderStore {

@@ -250,11 +250,6 @@ export function useSaveCircuit() {
     onSuccess: () => invalidate(qc, 'circuits', 'circuit', 'library'),
   })
 }
-/** Unfurl is a read over POST: a mutation so it runs on demand (e.g. when a link is pasted). */
-export function useUnfurl() {
-  const c = useDataClient()
-  return useMutation({ mutationFn: (url: string) => c.unfurl(url) })
-}
 export function useAddStarter() {
   const c = useDataClient()
   const qc = useQueryClient()
@@ -285,14 +280,6 @@ export function useSetNearby() {
   return useMutation({
     mutationFn: (req: NearbyReq) => c.setNearby(req),
     onSuccess: (res) => qc.setQueryData(keys.nearby(), res),
-  })
-}
-export function usePoke() {
-  const c = useDataClient()
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ to, eventId }: { to: string; eventId?: string }) => c.poke(to, eventId),
-    onSuccess: () => invalidate(qc, 'feed'),
   })
 }
 export function useAccount() {

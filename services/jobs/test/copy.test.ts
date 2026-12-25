@@ -34,7 +34,7 @@ describe('reminder copy', () => {
     })
   }
   it('a typed title with a banned word is never sent as is', () => {
-    const n: News = { kind: 'item', at: AT, from: { uid: 'u_maya', name: 'Maya' }, itemId: 'x', itemType: 'note', title: 'The streak I lost' }
+    const n: News = { kind: 'item', at: AT, from: { uid: 'u_maya', name: 'Maya' }, itemId: 'x', itemType: 'drill', title: 'The streak I lost' }
     const m = composeMessage(n)
     expect(m.body).not.toMatch(BANNED)
     expect(m.body).toContain('Maya')
@@ -44,13 +44,9 @@ describe('reminder copy', () => {
     s.w.events.ev_bop = BOP
     s.w.places.u_me = ['ev_bop']
     await s.open(START)
-    let i = 0
     await s.runUntil(new Date(START.getTime() + 60 * 86_400_000), (now) => {
       const news = dailyNews(s.w)
       news(now)
-      if (now.getUTCHours() === 15 && now.getUTCMinutes() === 0 && i++ % 3 === 0) {
-        s.w.pokes.push({ from: 'u_jun', to: 'u_me', createdAt: now.toISOString() })
-      }
     })
     expect(s.sends.length).toBe(5)
     for (const x of s.sends) {

@@ -5,7 +5,7 @@
 import { FieldPath, type Firestore } from 'firebase-admin/firestore'
 import { Handle, Id, scoring, SEED } from '@8bit/shared'
 import type { BoardRow, DayDoc, EventDoc, ItemDoc, LeaderboardDoc, StatsDoc, UserDoc } from '@8bit/shared'
-import { slotFor, type StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
+import type { StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
 
 export interface Dancer {
   uid: string
@@ -61,9 +61,11 @@ export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1
 export const validHandle = (h: string) => Handle.safeParse(h).success
 export const validId = (id: string) => Id.safeParse(id).success
 
-function slotsOf(items: Pick<ItemDoc, 'type'>[]): Slots {
+/** A studio shows a drill on the mat and a circuit on the board; nothing else (older videos, songs and notes don't count). */
+function slotsOf(items: Pick<ItemDoc, 'type'>[], circuits: number): Slots {
   const slots: Slots = {}
-  for (const it of items) slots[slotFor(it.type)] = true
+  if (items.some((it) => it.type === 'drill')) slots.drill = true
+  if (circuits > 0) slots.circuit = true
   return slots
 }
 
@@ -98,7 +100,14 @@ export function firestoreStore(db: Firestore): Store {
         .where('inStudio', '==', true)
         .select('type')
         .get()
-      return slotsOf(items.docs.map((d) => ({ type: d.get('type') as ItemDoc['type'] })))
+      const circuits = await db
+        .collection('circuits')
+        .where('owner.kind', '==', 'user')
+        .where('owner.id', '==', uid)
+        .where('published', '==', true)
+        .limit(1)
+        .get()
+      return slotsOf(items.docs.map((d) => ({ type: d.get('type') as ItemDoc['type'] })), circuits.size)
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined
@@ -163,7 +172,8 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
       return uid ? dancer(uid) : undefined
     },
     async studioSlots(uid) {
-      return slotsOf(Object.values(seed.items).filter((i) => i.owner.kind === 'user' && i.owner.id === uid && i.inStudio))
+      const circuits = Object.values(seed.circuits).filter((c) => c.owner.kind === 'user' && c.owner.id === uid && c.published).length
+      return slotsOf(Object.values(seed.items).filter((i) => i.owner.kind === 'user' && i.owner.id === uid && i.inStudio), circuits)
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined

@@ -6,7 +6,7 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { currentPosition, errorText, useEventNight, useWorldEvents, type WorldEvent } from './data.ts'
 import { clock, duration, nextDay, useNow, when } from './format.ts'
-import { AddButton, CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
+import { AddButton, CheckinButtons, PersonRow, VisitButton } from './parts.tsx'
 import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 
@@ -135,7 +135,7 @@ function NearbyPanel({ now, events }: { now: Date; events: WorldEvent[] }) {
                 action={
                   <span className="person-actions">
                     {p.isFriend
-                      ? <PokeButton to={p.uid} name={p.displayName} eventId={atEvent?.event.id} />
+                      ? <VisitButton uid={p.uid} name={p.displayName} />
                       : <AddButton handle={p.handle} name={p.displayName} />}
                     <BlockButton uid={p.uid} name={p.displayName} compact />
                   </span>
@@ -150,7 +150,7 @@ function NearbyPanel({ now, events }: { now: Date; events: WorldEvent[] }) {
   )
 }
 
-/** Friends checked in at an event tonight, with a poke for each. */
+/** Friends checked in at an event tonight, each a tap from their studio. */
 function FriendsTonight({ we, showEmpty }: { we: WorldEvent; showEmpty?: boolean }) {
   const night = useEventNight(we.event.id)
   const friends = useFriends()
@@ -170,7 +170,7 @@ function FriendsTonight({ we, showEmpty }: { we: WorldEvent; showEmpty?: boolean
               look={u.sprite}
               name={u.displayName}
               line={f.status === 'here' ? `At ${we.event.name}` : 'Dancing from home'}
-              action={<PokeButton to={f.uid} name={u.displayName} eventId={we.event.id} label={f.status === 'home' ? 'Poke: come!' : 'Poke'} />}
+              action={<VisitButton uid={f.uid} name={u.displayName} />}
             />
           )
         })}

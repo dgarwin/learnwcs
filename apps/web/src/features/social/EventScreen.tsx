@@ -9,7 +9,7 @@ import { Studio } from '../../pixel/Studio.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { errorText, useEventNight } from './data.ts'
 import { clock, nextDay, useNow, when } from './format.ts'
-import { CheckinButtons, PersonRow, PokeButton } from './parts.tsx'
+import { CheckinButtons, PersonRow, VisitButton } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 
 const GUEST_SPOTS = ['8%', '30%', '62%']
@@ -72,7 +72,6 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
   const here = (night.data?.friends ?? []).filter((f) => byId.has(f.uid) && !blocked.isBlocked(f.uid))
   const guests = here.filter((f) => f.status === 'here').map((f) => byId.get(f.uid)!.sprite)
   const next = nextDay(e.schedule, eventTime.weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
-  const notes = (items.data ?? []).filter((i) => i.type === 'note' && i.text)
 
   return (
     <Screen name="event" title={e.name} back="/map">
@@ -82,12 +81,9 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
       </div>
       <EventStage event={e} guests={guests} items={items.data} />
 
-      {notes.map((n) => (
-        <div key={n.id} className="note-card"><b>From the organizers</b><span>{n.text}</span></div>
-      ))}
       {/* WS-STUDIO: what the organizers shared, each opening the content view. */}
       {items.data && (
-        <StudioContents items={items.data} circuits={circuits.data ?? []} mine={false} empty="The organizers haven’t shared anything else yet." />
+        <StudioContents items={items.data} circuits={circuits.data ?? []} mine={false} empty="The organizers haven’t shared any drills yet." />
       )}
 
       <section className="stack" style={{ gap: 8 }} aria-labelledby="here-tonight">
@@ -105,7 +101,7 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
                   look={u.sprite}
                   name={u.displayName}
                   line={f.status === 'here' ? 'Here now' : 'Dancing from home'}
-                  action={<PokeButton to={f.uid} name={u.displayName} eventId={e.id} label={f.status === 'home' ? 'Poke: come!' : 'Poke'} />}
+                  action={<VisitButton uid={f.uid} name={u.displayName} />}
                 />
               )
             })}

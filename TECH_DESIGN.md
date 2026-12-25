@@ -6,6 +6,8 @@ This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can bui
 
 ---
 
+
+> **December 2026 change.** Videos, songs, playlists, notes and pokes are removed. Items are drills only (old ones still parse and are hidden), studios show drills and circuits, and `POST /pokes` and `POST /unfurl` are gone. Sections below that mention them describe the original plan.
 ## 1. Architecture at a glance
 
 ```
@@ -74,7 +76,7 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | `users/{uid}/days/{yyyy-mm-dd}` | jobs (trigger on sessions) | `seconds` (credited up to 20 min per day) |
 | `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL; a Timestamp at rest) |
 | `nearby/{uid}` | api | `geohash6`, `eventId?`, `expiresAt` (TTL, 3 h; stored as a Timestamp at rest so the TTL policy fires) |
-| `pokes/{id}` | api | `from`, `to`, `eventId`, `createdAt` |
+| `pokes/{id}` | none (removed) | old documents only; no one reads or writes them |
 | `leaderboards/{scope}` | jobs | `scope` (global, or scene:dc), `rows[]` top 100 {uid, handle, sprite, days28}, `updatedAt` |
 
 **Rules of the model:**
@@ -97,8 +99,6 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /checkins` {eventId, status: here/home, lat?, lng?} | "I'm here" is verified against the event's geofence (about 300 m) at event time |
 | `POST /nearby` {lat, lng, on} | Turns "Share my studio nearby" on or off. Stores a 6-character geohash only, never exact coordinates |
 | `GET /nearby` | Sharers in the same or neighbouring geohash cells, or at the same event check-in |
-| `POST /pokes` {to, eventId} | Rate-limited: 1 per friend per day. Sends a push |
-| `POST /unfurl` {url} | Returns {provider, type, title, thumb, durationSec, embedUrl} (see WS-INT) |
 | `POST /push/register` {token} | Saves an FCM token |
 | `POST /reports` {targetKind, id, reason} | Report and block |
 | `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |

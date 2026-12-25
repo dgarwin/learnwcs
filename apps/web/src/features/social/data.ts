@@ -84,7 +84,7 @@ export function useCheckinAction(eventId: string) {
 /** A friendly line for an error from a social action. */
 export function errorText(e: unknown): string {
   if (e instanceof DataError) {
-    if (e.code === 'rate_limited') return 'You already poked them today. Tomorrow’s another day.'
+    if (e.code === 'rate_limited') return 'Too many tries just now. Give it a minute.'
     if (e.code === 'unauthenticated') return 'Make your dancer first, then try again.'
     return e.message
   }

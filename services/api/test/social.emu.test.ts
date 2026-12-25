@@ -1,11 +1,11 @@
 // WS-SOCIAL against the emulators: check-ins (geofence and hours), nearby
-// (geohash only, both sharing, expiry on a fake clock, blocks), pokes (friends
+// (geohash only, both sharing, expiry on a fake clock, blocks), pokes (gone; friends
 // only, one a day, no push), and a scan of the whole database
 // for coordinates.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getAuth } from 'firebase-admin/auth'
 import { Timestamp } from 'firebase-admin/firestore'
-import { CheckinRes, NearbyRes, PokeRes, SEED, friendshipId } from '@8bit/shared'
+import { CheckinRes, NearbyRes, SEED, friendshipId } from '@8bit/shared'
 import type { EventDoc } from '@8bit/shared'
 import { createApp } from '../src/app.ts'
 import { call, dancer, expectError, harness, hasEmulator, rand, type Harness } from './emu.ts'
@@ -153,43 +153,9 @@ describe.skipIf(!hasEmulator)('social api (emulator)', () => {
     })
   })
 
-  describe('POST /pokes', () => {
-    it('friends only, one per friend per day, and no push', async () => {
-      clock = new Date(THU_9PM)
-      const a = await dancer(base, { displayName: 'Maya' })
-      const b = await dancer(base)
-      const stranger = await dancer(base)
-      await base.db.doc(`friendships/${friendshipId(a.uid, b.uid)}`).set({
-        a: a.uid < b.uid ? a.uid : b.uid, b: a.uid < b.uid ? b.uid : a.uid, via: 'qr', createdAt: SEED.now,
-      })
-      await base.db.doc(`users/${b.uid}/private/settings`).set({
-        pushTokens: ['good-token', 'dead-token'], locationConsent: false,
-        reminders: { push: true, days: [], time: '18:30', tz: 'America/New_York' },
-      })
-
-      await expectError(await req('POST', '/pokes', a.idToken, { to: stranger.uid }), 403, 'forbidden')
-      await expectError(await req('POST', '/pokes', a.idToken, { to: a.uid }), 400, 'bad_request')
-      await expectError(await req('POST', '/pokes', a.idToken, { to: b.uid, eventId: 'ev_nope' }), 404, 'not_found')
-
-      const res = await req('POST', '/pokes', a.idToken, { to: b.uid, eventId })
-      expect(res.status).toBe(200)
-      const { id } = PokeRes.parse(await res.json())
-      const poke = await base.db.doc(`pokes/${id}`).get()
-      expect(poke.data()).toEqual({ from: a.uid, to: b.uid, eventId, createdAt: THU_9PM })
-      // No push: the friend's tokens are untouched, and the poke waits on their map.
-      expect((await base.db.doc(`users/${b.uid}/private/settings`).get()).get('pushTokens')).toEqual(['good-token', 'dead-token'])
-
-      // A second poke the same (UTC) day: 429, with or without an event.
-      clock = new Date('2026-12-18T20:00:00Z')
-      await expectError(await req('POST', '/pokes', a.idToken, { to: b.uid }), 429, 'rate_limited')
-      // The next day it works again.
-      clock = new Date('2026-12-19T02:00:00Z')
-      expect((await req('POST', '/pokes', a.idToken, { to: b.uid })).status).toBe(200)
-      // b pokes back once; the sender's own timezone sets the day.
-      await base.db.doc(`users/${b.uid}/private/settings`).update({ pushTokens: [] })
-      expect((await req('POST', '/pokes', b.idToken, { to: a.uid })).status).toBe(200)
-      await expectError(await req('POST', '/pokes', b.idToken, { to: a.uid }), 429, 'rate_limited')
-    })
+  it('pokes are gone: POST /pokes is not an endpoint', async () => {
+    const a = await dancer(base)
+    expect((await req('POST', '/pokes', a.idToken, { to: a.uid })).status).toBe(404)
   })
 
   it('no lat or lng anywhere in Firestore, and nearby documents hold only geohash6, expiresAt and eventId', async () => {

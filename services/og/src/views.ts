@@ -207,7 +207,7 @@ export function eventCardView(eventId: string, e: EventDoc, origin: string): Car
     bubble: e.venue,
     sprite: e.sprite ?? { skin: '#c68642', hair: '#1b1b1f', hairLong: false, top: '#ffc94a', bottom: '#1d1d22', shoes: '#f5f0e6' },
     room: 'loft',
-    slots: { song: true },
+    slots: { circuit: true },
     cta: `Add it on ${BRAND}`,
     url: eventUrl(origin, eventId),
   }

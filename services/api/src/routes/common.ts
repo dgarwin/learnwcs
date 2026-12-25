@@ -1,7 +1,7 @@
 // Lookups more than one route needs.
 import type { Firestore } from 'firebase-admin/firestore'
 import { Handle } from '@8bit/shared'
-import type { ItemType, PublicProfile, UserDoc } from '@8bit/shared'
+import type { PublicProfile, UserDoc } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 
 /** The uid that owns a handle, or undefined. Malformed handles own nothing. */
@@ -12,12 +12,12 @@ export async function uidOfHandle(db: Firestore, handle: string): Promise<string
   return typeof uid === 'string' ? uid : undefined
 }
 
-/** Only the fields anyone may see, plus how many of each kind of thing is in their studio. */
+/** Only the fields anyone may see, plus how many drills are in their studio. */
 export async function publicProfile(db: Firestore, uid: string): Promise<PublicProfile> {
   const snap = await db.doc(`users/${uid}`).get()
   if (!snap.exists) throw new HttpError('not_found', 'that dancer has not made a profile yet')
   const u = snap.data() as UserDoc
-  const counts: Record<ItemType, number> = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
+  const counts = { drill: 0 }
   const items = await db
     .collection('items')
     .where('owner.kind', '==', 'user')
@@ -25,10 +25,8 @@ export async function publicProfile(db: Firestore, uid: string): Promise<PublicP
     .where('inStudio', '==', true)
     .select('type')
     .get()
-  for (const d of items.docs) {
-    const t = d.get('type') as ItemType
-    if (t in counts) counts[t]++
-  }
+  // Videos, songs and notes saved before they were removed don't count: they no longer show.
+  for (const d of items.docs) if (d.get('type') === 'drill') counts.drill++
   return {
     uid,
     handle: u.handle,

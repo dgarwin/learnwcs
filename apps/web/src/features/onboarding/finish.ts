@@ -1,5 +1,5 @@
 // The save step's work (S5), once the player is signed in: claim a handle,
-// write the profile, put their one shared thing in the studio, and make the
+// write the profile, put their one drill in the studio, and make the
 // friendship with whoever brought them in (and add the event they scanned).
 // It can run again after a failure: each part is idempotent.
 import { Handle, type AddFriendRes, type ItemDoc, type PublicProfile, type StarterRes } from '@8bit/shared'
@@ -36,34 +36,12 @@ export function handleCandidates(name: string, count = 6, random: () => number =
   return out.filter((h) => Handle.safeParse(h).success)
 }
 
-/** The item for the starter share, using the unfurl when it worked. */
-export async function starterItem(client: DataClient, share: StarterShare): Promise<ItemInput | null> {
-  const base = { tags: [], inStudio: true, visibility: 'friends' as const }
-  if (share.type === 'note') {
-    const text = share.text?.trim()
-    if (!text) return null
-    const title = text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text
-    return { ...base, type: 'note', title, text }
-  }
-  const url = share.url?.trim()
-  if (!url) return null
-  const fallback: ItemInput = { ...base, type: share.type, url, title: `My ${share.type}` }
-  try {
-    const u = await client.unfurl(url)
-    const item: ItemInput = {
-      ...base,
-      type: share.type,
-      url: u.url,
-      provider: u.provider,
-      title: (u.title || fallback.title).slice(0, 100),
-    }
-    if (u.thumb) item.thumb = u.thumb
-    if (u.durationSec) item.durationSec = u.durationSec
-    return item
-  } catch {
-    // The link still goes in the studio; the content view links out to it.
-    return fallback
-  }
+/** The drill for the starter share (S4): on the mat in their studio, a minute long. */
+export function starterItem(share: StarterShare): ItemInput | null {
+  const title = share.title?.trim()
+  if (!title) return null
+  const text = share.text?.trim()
+  return { type: 'drill', title: title.slice(0, 100), ...(text ? { text: text.slice(0, 2000) } : {}), durationSec: 60, tags: [], inStudio: true, visibility: 'friends' }
 }
 
 export interface FinishResult {
@@ -133,7 +111,7 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
 
   // One shared thing, once: a re-run after a failure doesn't add it twice.
   if (draft.share && !existing) {
-    const input = await starterItem(client, draft.share)
+    const input = starterItem(draft.share)
     if (input) {
       const saved = await client.saveItem(input)
       out.item = { id: saved.id, type: saved.type, title: saved.title }

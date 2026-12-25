@@ -57,10 +57,10 @@ async function check(page: Page, errors: string[], shot: string) {
   expect(errors).toEqual([])
 }
 
-test('S7 Content view: someone else\'s note has Save and Share, no back-to-studio', async ({ page }) => {
+test('S7 Content view: someone else\'s drill has Save and Share, no back-to-studio', async ({ page }) => {
   const errors = watchErrors(page)
-  await start(page, '/c/it_maya_note')
-  await expect(page.getByTestId('media-note')).toBeVisible()
+  await start(page, '/c/it_maya_bop')
+  await expect(page.getByTestId('media-drill')).toBeVisible()
   await expect(page.getByTestId('save-to-library')).toBeVisible()
   await expect(page.getByRole('button', { name: /Share/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)

@@ -12,7 +12,7 @@ rules_version = '2';
 //   circuits.
 // - Anyone signed in reads public items, events, leaderboards and public stats.
 // - Cross-user and derived data (friendships, handles, stats, reminder state,
-//   leaderboards, days, check-ins, nearby, pokes, reports, blocks, places,
+//   leaderboards, days, check-ins, nearby, old pokes, reports, blocks, places,
 //   unfurlCache) is written only by the api and jobs, through the Admin SDK,
 //   which bypasses these rules.
 //
@@ -56,9 +56,6 @@ service cloud.firestore {
       return v is string && v.matches('^[A-Za-z0-9_:-]{1,128}$');
     }
 
-    function isUrl(v) {
-      return v is string && v.size() <= 2048 && v.matches('^https?://.+');
-    }
 
     function strLen(v, lo, hi) {
       return v is string && v.size() >= lo && v.size() <= hi;
@@ -253,9 +250,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Pokes are gone: old ones are only deleted with an account, by the api.
     match /pokes/{id} {
-      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
-      allow write: if false;
+      allow read, write: if false;
     }
 
     // ---- WS-SOCIAL ----
@@ -297,22 +294,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
     // ---- end WS-LAUNCH ----
-    match /unfurlCache/{hash} {
-      allow read, write: if false;
-    }
 
     // ---------- content ----------
 
     match /items/{itemId} {
       function validItem(d) {
+        // Drills only: videos, songs and notes were removed. Old ones can still be read and deleted, not written.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
-                            ['url', 'provider', 'thumb', 'text', 'durationSec'])
+                            ['text', 'durationSec'])
           && validOwner(d.owner)
-          && d.type in ['video', 'song', 'playlist', 'note', 'drill']
-          && optional(d, 'url', isUrl(d.url))
-          && optional(d, 'provider', d.provider in ['youtube', 'spotify', 'apple', 'instagram', 'web'])
+          && d.type == 'drill'
           && strLen(d.title, 1, 100) && d.title.matches('.*[^ ].*')
-          && optional(d, 'thumb', isUrl(d.thumb))
           && optional(d, 'text', d.text is string && d.text.size() <= 2000)
           && optional(d, 'durationSec', d.durationSec is int && d.durationSec >= 0 && d.durationSec <= 86400)
           && isTags(d.tags)

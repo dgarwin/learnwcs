@@ -1,7 +1,7 @@
 // In-memory DataClient over the seed world. Screens are built and tested
 // against it; it follows the same rules the real back end will (handles are
-// unique, friendships are two-sided and idempotent, one poke per friend per
-// day, nearby stores a geohash only).
+// unique, friendships are two-sided and idempotent, nearby stores a geohash
+// only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
@@ -62,9 +62,10 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const isFriend = (a: string, b: string) => a !== b && friendshipId(a, b) in db.friendships
   const friendIds = (of: string) =>
     Object.values(db.friendships).flatMap((f) => (f.a === of ? [f.b] : f.b === of ? [f.a] : []))
-  const canSeeItem = (it: ItemDoc) =>
+  // Drills only: a video, song or note saved before they were removed is never shown.
+  const canSeeItem = (it: ItemDoc) => it.type === 'drill' && (
     it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
-    it.owner.kind === 'event'
+    it.owner.kind === 'event')
 
   // As the rules: my own circuits, published ones from friends and events,
   // and the starter circuits (a coach's, published) for everyone.
@@ -77,8 +78,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
 
   const publicProfile = (id: string, u: UserDoc): PublicProfile => {
-    const counts = { video: 0, song: 0, playlist: 0, note: 0, drill: 0 }
-    for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio) counts[it.type]++
+    const counts = { drill: 0 }
+    for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio && it.type === 'drill') counts.drill++
     const { handle, displayName, role, sprite, catchphrase, studio, homeScene, move } = u
     return { uid: id, handle, displayName, role, sprite, catchphrase, studio, homeScene, ...(move ? { move } : {}), counts }
   }
@@ -250,12 +251,6 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         if (it.owner.kind === 'user' && !isFriend(uid, it.owner.id)) continue
         out.push({ id, kind: 'item', at: it.createdAt, who: who(it.owner), text: `added “${it.title}”`, href: href(it.owner) })
       }
-      for (const [id, p] of Object.entries(db.pokes)) {
-        if (p.to !== uid || Date.parse(p.createdAt) < since) continue
-        const ref: OwnerRef = { kind: 'user', id: p.from }
-        const ev = p.eventId ? db.events[p.eventId]?.name : undefined
-        out.push({ id, kind: 'poke', at: p.createdAt, who: who(ref), text: ev ? `poked you from ${ev}` : 'poked you', href: href(ref) })
-      }
       return wait(out.sort((a, b) => b.at.localeCompare(a.at)))
     },
     async event(id) {
@@ -306,6 +301,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       const id = itemId ?? newId('it')
       const prev = db.items[id]
       if (prev && (prev.owner.kind !== 'user' || prev.owner.id !== uid)) throw new DataError('forbidden', 'not your item')
+      // As the rules: drills only.
+      if (input.type !== 'drill' || (prev && prev.type !== 'drill')) throw new DataError('forbidden', 'only drills can be saved')
       const doc: ItemDoc = { ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso() }
       db.items[id] = doc
       return wait(withId(id, doc))
@@ -362,29 +359,6 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       db.circuits[id] = doc
       return wait(withId(id, doc))
     },
-    async unfurl(url) {
-      let u: URL
-      try {
-        u = new URL(url)
-      } catch {
-        throw new DataError('bad_request', 'not a link')
-      }
-      if (!/^https?:$/.test(u.protocol)) throw new DataError('bad_request', 'only http and https links')
-      const host = u.hostname.replace(/^www\./, '')
-      const yt = host === 'youtube.com' || host === 'youtu.be' || host === 'm.youtube.com'
-      const sp = host === 'open.spotify.com'
-      const vid = yt ? (u.searchParams.get('v') ?? u.pathname.split('/').pop() ?? '') : ''
-      return wait({
-        provider: yt ? 'youtube' : sp ? 'spotify' : host.endsWith('instagram.com') ? 'instagram' : host === 'music.apple.com' ? 'apple' : 'web',
-        type: yt ? 'video' : sp ? (u.pathname.startsWith('/playlist') ? 'playlist' : 'song') : 'note',
-        title: yt ? 'A YouTube video' : sp ? 'A Spotify track' : host,
-        thumb: yt ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : null,
-        durationSec: null,
-        embedUrl: yt ? `https://www.youtube-nocookie.com/embed/${vid}` : sp ? `https://open.spotify.com/embed${u.pathname}` : null,
-        url,
-      } as const)
-    },
-
     async logSession(s: SessionDoc) {
       requireMe()
       db.sessions[`${uid}/${newId('s')}`] = structuredClone(s)
@@ -496,20 +470,6 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       db.nearby[uid] = { geohash6, ...(eventId ? { eventId } : {}), expiresAt: new Date(now().getTime() + NEARBY_TTL_MS).toISOString() }
       return client.nearby()
     },
-    async poke(to, eventId) {
-      requireMe()
-      if (!isFriend(uid, to) || `${uid}/${to}` in db.blocks || `${to}/${uid}` in db.blocks) throw new DataError('forbidden', 'you can poke friends only')
-      if (eventId && !db.events[eventId]) throw new DataError('not_found', 'no such event')
-      // One per friend per day, on the sender's own (reminder) clock, as the api does.
-      const tz = db.settings[uid]?.reminders.tz ?? 'UTC'
-      const today = scoring.localDay(now(), tz)
-      const dup = Object.values(db.pokes).some((p) => p.from === uid && p.to === to && scoring.localDay(p.createdAt, tz) === today)
-      if (dup) throw new DataError('rate_limited', 'one poke per friend a day: try again tomorrow')
-      const id = `${uid}_${to}_${today}`
-      db.pokes[id] = { from: uid, to, ...(eventId ? { eventId } : {}), createdAt: iso() }
-      return wait({ id })
-    },
-
     async settings() {
       return wait(structuredClone(db.settings[uid] ?? defaultSettings()))
     },

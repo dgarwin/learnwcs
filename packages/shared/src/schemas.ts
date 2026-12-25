@@ -21,6 +21,11 @@ export const Url = z.url({ protocol: /^https?$/ }).max(2048)
 
 export const Role = z.enum(['lead', 'follow', 'both'])
 export const Room = z.enum(['den', 'loft', 'garage', 'rooftop'])
+/**
+ * Every item is a drill now. The other values stay only so items saved before
+ * videos, songs and notes were removed still read; the app hides them, and the
+ * rules let clients write drills only.
+ */
 export const ItemType = z.enum(['video', 'song', 'playlist', 'note', 'drill'])
 export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'web'])
 export const Visibility = z.enum(['friends', 'public'])
@@ -215,7 +220,7 @@ export const NearbyDoc = z.strictObject({
   expiresAt: IsoTime,
 })
 
-/** pokes/{id} (api only) */
+/** pokes/{id} (api only). Pokes are gone: nothing writes these now, and account deletion still removes old ones. */
 export const PokeDoc = z.strictObject({
   from: Id,
   to: Id,
@@ -253,13 +258,6 @@ export const ReportDoc = z.strictObject({
 /** users/{uid}/blocks/{otherUid} (api only) */
 export const BlockDoc = z.strictObject({ createdAt: IsoTime })
 
-/** unfurlCache/{sha256(url)} (api only) */
-export const UnfurlCacheDoc = z.strictObject({
-  url: Url,
-  result: z.lazy(() => UnfurlResult),
-  fetchedAt: IsoTime,
-})
-
 /** Every collection, by a short name, for tests and tooling. */
 export const COLLECTIONS = {
   users: { path: 'users/{uid}', schema: UserDoc },
@@ -281,7 +279,6 @@ export const COLLECTIONS = {
   leaderboards: { path: 'leaderboards/{scope}', schema: LeaderboardDoc },
   reports: { path: 'reports/{id}', schema: ReportDoc },
   blocks: { path: 'users/{uid}/blocks/{otherUid}', schema: BlockDoc },
-  unfurlCache: { path: 'unfurlCache/{hash}', schema: UnfurlCacheDoc },
 } as const
 
 // ---------- API (TECH_DESIGN.md section 4) ----------
@@ -314,7 +311,8 @@ export const PublicProfile = z.strictObject({
   studio: z.strictObject({ room: Room }),
   homeScene: z.string(),
   move: DanceMove.optional(),
-  counts: z.strictObject({ video: z.number().int(), song: z.number().int(), playlist: z.number().int(), note: z.number().int(), drill: z.number().int() }),
+  /** How many drills are in their studio (the only kind of item there is). */
+  counts: z.strictObject({ drill: z.number().int() }),
 })
 
 export const ClaimHandleReq = z.strictObject({ handle: Handle })
@@ -367,21 +365,6 @@ export const NearbyPerson = z.strictObject({
 })
 export const NearbyRes = z.strictObject({ on: z.boolean(), expiresAt: IsoTime.nullable(), people: z.array(NearbyPerson) })
 
-export const PokeReq = z.strictObject({ to: Id, eventId: Id.optional() })
-export const PokeRes = z.strictObject({ id: Id })
-
-export const UnfurlReq = z.strictObject({ url: Url })
-export const UnfurlResult = z.strictObject({
-  provider: Provider,
-  type: ItemType,
-  title: z.string().max(200),
-  thumb: Url.nullable(),
-  durationSec: z.number().int().min(0).nullable(),
-  /** Null when the provider can only be linked out to (Instagram). */
-  embedUrl: Url.nullable(),
-  url: Url,
-})
-
 export const PushRegisterReq = z.strictObject({ token: z.string().min(1).max(4096) })
 export const OkRes = z.strictObject({ ok: z.literal(true) })
 
@@ -424,8 +407,6 @@ export const API_ROUTES = [
   { method: 'POST', path: '/checkins', auth: true, req: CheckinReq, res: CheckinRes },
   { method: 'POST', path: '/nearby', auth: true, req: NearbyReq, res: NearbyRes },
   { method: 'GET', path: '/nearby', auth: true, res: NearbyRes },
-  { method: 'POST', path: '/pokes', auth: true, req: PokeReq, res: PokeRes },
-  { method: 'POST', path: '/unfurl', auth: true, req: UnfurlReq, res: UnfurlResult },
   { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
@@ -481,8 +462,6 @@ export type CheckinRes = z.infer<typeof CheckinRes>
 export type NearbyReq = z.infer<typeof NearbyReq>
 export type NearbyPerson = z.infer<typeof NearbyPerson>
 export type NearbyRes = z.infer<typeof NearbyRes>
-export type PokeRes = z.infer<typeof PokeRes>
-export type UnfurlResult = z.infer<typeof UnfurlResult>
 export type ReportReq = z.infer<typeof ReportReq>
 export type WorldEdgesRes = z.infer<typeof WorldEdgesRes>
 export type StarterReq = z.infer<typeof StarterReq>

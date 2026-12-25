@@ -34,7 +34,6 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     await seedPeople(h.db, [
       { uid: star, name: 'Maya' },
       { uid: u('news'), settings: settings({}, ['tok-1', 'dead-2']), state: state(), friends: [star] },
-      { uid: u('poked'), settings: settings(), state: state() },
       { uid: u('event'), settings: settings(), state: state() },
       { uid: u('quiet'), settings: settings(), state: state() },
       { uid: u('off'), settings: settings({ push: false }), state: state(), friends: [star] },
@@ -43,10 +42,9 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
       { uid: u('stopped'), settings: settings(), state: state({ stopped: true, nextAt: null, gapDays: null }), friends: [star] },
     ])
     await h.db.collection('items').add({
-      owner: { kind: 'user', id: star }, type: 'video', title: 'Sugar push, slow', tags: [], inStudio: true,
+      owner: { kind: 'user', id: star }, type: 'drill', title: 'Sugar push, slow', durationSec: 60, tags: [], inStudio: true,
       visibility: 'friends', createdAt: new Date(at.getTime() - 3600_000).toISOString(),
     })
-    await h.db.collection('pokes').add({ from: star, to: u('poked'), createdAt: new Date(at.getTime() - 600_000).toISOString() })
     // Thursday Bop Night, for the event person, whose slot is a Thursday.
     await h.db.doc(`events/ev_${id}`).set({ ...BOP, schedule: 'FREQ=WEEKLY;BYDAY=TU' })
     await h.db.doc(`users/${u('event')}/places/ev_${id}`).set({ addedAt: open, via: 'qr' })
@@ -54,7 +52,6 @@ describe.skipIf(!hasEmulator)('reminders job (emulator)', () => {
     const sender = memorySender()
     const sentTo: string[] = []
     const r = await runReminders({ store: firestoreStore(h.db), sender, now: () => at, onSend: (uid) => sentTo.push(uid) })
-    // A poke alone sends nothing: pokes wait on the map.
     expect(sentTo.sort()).toEqual([u('event'), u('news')].sort())
     expect(sender.sent).toHaveLength(2)
     expect(r.outcomes.error).toBe(0)
@@ -139,7 +136,7 @@ describe.skipIf(!hasEmulator)(`reminders load (${LOAD_N} people, emulator)`, () 
     ])
     for (const s of stars.slice(0, 2)) {
       await h.db.collection('items').add({
-        owner: { kind: 'user', id: s }, type: 'video', title: 'New social footage', tags: [], inStudio: true,
+        owner: { kind: 'user', id: s }, type: 'drill', title: 'New social footage', durationSec: 60, tags: [], inStudio: true,
         visibility: 'friends', createdAt: new Date(at.getTime() - 3600_000).toISOString(),
       })
     }

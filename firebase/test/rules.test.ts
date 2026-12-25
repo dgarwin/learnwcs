@@ -29,7 +29,7 @@ const newUser = (handle: string, over: Partial<UserDoc> = {}): UserDoc => ({
   ...SEED.users.u_me, handle, createdAt: NOW, ...over,
 })
 const newItem = (owner: string, over: Partial<ItemDoc> = {}): ItemDoc => ({
-  owner: { kind: 'user', id: owner }, type: 'note', title: 'A note', text: 'hi', tags: ['x'],
+  owner: { kind: 'user', id: owner }, type: 'drill', title: 'A drill', text: 'hi', durationSec: 60, tags: ['x'],
   inStudio: true, visibility: 'friends', createdAt: NOW, ...over,
 })
 const newCircuit = (owner: string, over: Partial<CircuitDoc> = {}): CircuitDoc => ({
@@ -176,15 +176,15 @@ describe.skipIf(!host)('firestore.rules', () => {
   })
 
   describe('library and sessions', () => {
-    const lib = { kind: 'item', id: 'it_maya_note', tags: ['anchor'], savedAt: NOW }
+    const lib = { kind: 'item', id: 'it_maya_bop', tags: ['anchor'], savedAt: NOW }
     const session = { startedAt: NOW, seconds: 60, kind: 'item', items: ['it_rio_anchor'], tz: 'America/New_York' }
 
     it('allows the owner to write their library', async () => {
-      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_note'), lib))
-      await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_note')))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_bop'), lib))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_bop')))
     })
     it('denies another user writing my library', async () => {
-      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/library/it_maya_note'), lib))
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/library/it_maya_bop'), lib))
       await assertFails(getDoc(doc(as('u_maya'), 'users/u_me/library/it_rio_anchor')))
     })
     it('denies a library entry whose id does not match its document', async () => {
@@ -216,14 +216,14 @@ describe.skipIf(!host)('firestore.rules', () => {
 
   describe('items', () => {
     it('lets a friend read an item with visibility friends', async () => {
-      await assertSucceeds(getDoc(doc(as('u_me'), 'items/it_maya_video')))
+      await assertSucceeds(getDoc(doc(as('u_me'), 'items/it_maya_stretch')))
     })
     it('denies a non-friend an item with visibility friends', async () => {
-      await assertFails(getDoc(doc(as('u_omar'), 'items/it_maya_video')))
+      await assertFails(getDoc(doc(as('u_omar'), 'items/it_maya_stretch')))
     })
     it('lets anyone signed in read a public item', async () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_rio_anchor')))
-      await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_bop_poster')))
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_bop_warmup')))
     })
     it('denies a signed-out user even public items', async () => {
       await assertFails(getDoc(doc(anon(), 'items/it_rio_anchor')))
@@ -232,7 +232,7 @@ describe.skipIf(!host)('firestore.rules', () => {
       const mayaItems = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
         getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', 'u_maya'), ...more))
       const snap = await assertSucceeds(mayaItems(as('u_me')))
-      expect(snap.size).toBe(3)
+      expect(snap.size).toBe(2)
       await assertFails(mayaItems(as('u_omar')))
       await assertSucceeds(mayaItems(as('u_omar'), where('visibility', '==', 'public')))
     })
@@ -246,16 +246,24 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), 'items/it_new'), newItem('u_me', { owner: { kind: 'event', id: 'u_me' } })))
     })
     it('denies editing or deleting someone else\'s item', async () => {
-      await assertFails(updateDoc(doc(as('u_me'), 'items/it_maya_note'), { title: 'Mine now' }))
-      await assertFails(deleteDoc(doc(as('u_me'), 'items/it_maya_note')))
+      await assertFails(updateDoc(doc(as('u_me'), 'items/it_maya_bop'), { title: 'Mine now' }))
+      await assertFails(deleteDoc(doc(as('u_me'), 'items/it_maya_bop')))
     })
     it('denies taking over an item by changing its owner', async () => {
-      await assertFails(updateDoc(doc(as('u_me'), 'items/it_me_note'), { owner: { kind: 'user', id: 'u_maya' } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { owner: { kind: 'user', id: 'u_maya' } }))
+    })
+    it('allows drills only: no new videos, songs, playlists or notes', async () => {
+      for (const type of ['video', 'song', 'playlist', 'note'] as const) {
+        await assertFails(setDoc(doc(as('u_me'), `items/it_${type}`), newItem('u_me', { type })))
+      }
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_v'), newItem('u_me', { type: 'video', url: 'https://youtu.be/x', provider: 'youtube' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me')))
+      await assertFails(updateDoc(doc(as('u_me'), 'items/it_d1'), { type: 'note' }))
     })
     it('denies an invalid item', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'items/it_a'), { ...newItem('u_me'), likes: 3 }))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_b'), newItem('u_me', { type: 'podcast' as never })))
-      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'javascript:alert(1)' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'https://youtu.be/x' })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_d'), newItem('u_me', { title: 'x'.repeat(101) })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_e'), newItem('u_me', { tags: Array(11).fill('t') })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_f'), newItem('u_me', { visibility: 'everyone' as never })))
@@ -310,10 +318,10 @@ describe.skipIf(!host)('firestore.rules', () => {
         await assertFails(getDoc(doc(as('u_maya'), p)))
       }
     })
-    it('lets the two people in a poke read it', async () => {
-      await assertSucceeds(getDoc(doc(as('u_me'), 'pokes/pk_1')))
-      await assertSucceeds(getDoc(doc(as('u_maya'), 'pokes/pk_1')))
-      await assertFails(getDoc(doc(as('u_omar'), 'pokes/pk_1')))
+    it('pokes are gone: no one reads them', async () => {
+      await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore() as unknown as Firestore, 'pokes/pk_old'), { from: 'u_maya', to: 'u_me', createdAt: NOW }))
+      await assertFails(getDoc(doc(as('u_me'), 'pokes/pk_old')))
+      await assertFails(getDoc(doc(as('u_maya'), 'pokes/pk_old')))
     })
     it('denies reading nearby and reports from the client', async () => {
       await assertFails(getDoc(doc(as('u_priya'), 'nearby/u_priya')))
@@ -346,7 +354,6 @@ describe.skipIf(!host)('firestore.rules', () => {
       ['blocks', 'users/u_me/blocks/u_maya', { createdAt: NOW }],
       ['places', 'users/u_me/places/ev_sunday', { addedAt: NOW, via: 'qr' }],
       ['events', 'events/ev_mine', SEED.events.ev_bop],
-      ['unfurlCache', 'unfurlCache/abc', { url: 'https://example.com', result: {}, fetchedAt: NOW }],
     ]
     for (const [name, path, data] of cases) {
       it(`denies writing ${name}`, async () => {

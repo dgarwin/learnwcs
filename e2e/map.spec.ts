@@ -90,7 +90,7 @@ test.describe('S10 world map', () => {
   test('since last time sits at the bottom: the newest thing, tap for the rest; a pin card takes its place', async ({ page }) => {
     await openMap(page)
     const strip = page.getByTestId('map-since')
-    await expect(strip).toContainText('Maya poked you')
+    await expect(strip).toContainText('Maya added “Stretch and anchor”')
     await strip.click()
     const list = page.getByTestId('map-since-list')
     await expect(list.getByRole('heading', { name: 'Since last time' })).toBeVisible()

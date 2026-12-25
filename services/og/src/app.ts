@@ -45,7 +45,7 @@ export function brandView(origin: string): CardView {
     bubble: 'Come dance with us!',
     sprite: { skin: '#e0a878', hair: '#4a2a17', hairLong: false, top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6' },
     room: 'den',
-    slots: { video: true, song: true },
+    slots: { drill: true, circuit: true },
     cta: 'Make your own dancer',
     url: `${origin}/`,
   }

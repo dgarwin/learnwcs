@@ -1,4 +1,4 @@
-import type { DanceMove, ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
+import type { CircuitDoc, DanceMove, ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useSaveItem, useSaveMe } from '../../data/hooks.ts'
@@ -22,7 +22,11 @@ function asInput({ id: _id, owner: _o, createdAt: _c, ...rest }: WithId<ItemDoc>
  * Edit mode of your own studio: the room, the catchphrase, the look and which
  * items stand in the room. Saves through saveMe and saveItem.
  */
-export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; onDone: () => void }) {
+export function StudioEditor({ me, items: all, circuits = [], onDone }: {
+  me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; circuits?: readonly WithId<CircuitDoc>[]; onDone: () => void
+}) {
+  // A studio shows drills (and circuits) only.
+  const items = all.filter((i) => i.type === 'drill')
   const [room, setRoom] = useState<Room>(me.studio.room)
   const [name, setName] = useState(me.displayName)
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
@@ -63,7 +67,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
         void save()
       }}
     >
-      <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} />
+      <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} circuits={circuits} />
 
       <div className="field">
         <label className="label" htmlFor={ids.name}>Your name</label>
@@ -151,7 +155,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
       {items.length > 0 && (
         <fieldset className="studio-fieldset">
           <legend className="label">In the room</legend>
-          <p className="muted studio-help">The newest of each kind stands in the room. Everything still shows in your list.</p>
+          <p className="muted studio-help">Your newest drill ticked here goes on the mat, and your newest circuit on the board. Every drill still shows in your list.</p>
           <ul className="list">
             {[...items].sort(byNewest).map((it) => (
               <li key={it.id}>
@@ -174,7 +178,7 @@ export function StudioEditor({ me, items, onDone }: { me: WithId<UserDoc>; items
       )}
 
       {error && <p role="alert" className="muted">{error}</p>}
-      <Link to={`/library/add?back=${encodeURIComponent(`/s/${me.id}`)}`} className="btn btn-block" data-testid="studio-add">Add a video, song or note</Link>
+      <Link to={`/library/add?back=${encodeURIComponent(`/s/${me.id}`)}`} className="btn btn-block" data-testid="studio-add">Add a drill</Link>
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong || badName}>
         {busy ? 'Saving…' : 'Save my studio'}
       </button>

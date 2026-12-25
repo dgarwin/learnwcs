@@ -19,7 +19,7 @@ const WorldNode = z.strictObject({
 })
 const World = z.strictObject({ nodes: z.array(WorldNode), edges: z.array(z.strictObject({ from: z.string(), to: z.string() })) })
 const Feed = z.array(z.strictObject({
-  id: z.string(), kind: z.enum(['item', 'circuit', 'poke', 'friend', 'event']), at: S.IsoTime,
+  id: z.string(), kind: z.enum(['item', 'circuit', 'friend', 'event']), at: S.IsoTime,
   who: z.strictObject({ name: z.string(), sprite: SpriteOpt, ref: S.OwnerRef }), text: z.string(), href: z.string().startsWith('/'),
 }))
 
@@ -82,16 +82,16 @@ describe('fake DataClient against the schemas', async () => {
 
   it('content', async () => {
     for (const it of await c.items({ kind: 'user', id: 'u_maya' })) ok(withId(S.ItemDoc), it)
-    ok(withId(S.ItemDoc), await c.item('it_maya_video'))
-    const mine = await c.saveItem({ type: 'note', title: 'Test note', text: 'hi', tags: ['t'], inStudio: true, visibility: 'friends' })
+    ok(withId(S.ItemDoc), await c.item('it_maya_stretch'))
+    const mine = await c.saveItem({ type: 'drill', title: 'Test drill', text: 'hi', durationSec: 60, tags: ['t'], inStudio: true, visibility: 'friends' })
     ok(withId(S.ItemDoc), mine)
     await c.deleteItem(mine.id)
     expect(await c.item(mine.id)).toBeNull()
     for (const l of await c.library()) ok(withId(S.LibraryDoc), { ...l, item: undefined, circuit: undefined })
-    const saved = await c.saveToLibrary('item', 'it_maya_song', ['slow'])
-    expect(saved.item?.id).toBe('it_maya_song')
-    await c.removeFromLibrary('it_maya_song')
-    expect((await c.library()).some((l) => l.id === 'it_maya_song')).toBe(false)
+    const saved = await c.saveToLibrary('item', 'it_rio_lead', ['slow'])
+    expect(saved.item?.id).toBe('it_rio_lead')
+    await c.removeFromLibrary('it_rio_lead')
+    expect((await c.library()).some((l) => l.id === 'it_rio_lead')).toBe(false)
     for (const ci of await c.circuits({ kind: 'user', id: 'u_rio' })) ok(withId(S.CircuitDoc), ci)
     ok(withId(S.CircuitDoc), await c.circuit('ci_rio_warmup'))
     const ci = await c.saveCircuit({
@@ -100,8 +100,6 @@ describe('fake DataClient against the schemas', async () => {
     })
     ok(withId(S.CircuitDoc), ci)
     expect(ci.totalSec).toBe(150)
-    ok(S.UnfurlResult, await c.unfurl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'))
-    await expect(c.unfurl('ftp://x')).rejects.toMatchObject({ code: 'bad_request' })
   })
 
   it('training', async () => {
@@ -118,7 +116,7 @@ describe('fake DataClient against the schemas', async () => {
     ok(S.AddFriendRes, tom)
     expect(tom).toMatchObject({ created: true, friend: { handle: 'tom', displayName: 'Tom', catchphrase: 'Thanks for the add!' } })
     expect((await c.addFirstFriend()).created).toBe(false)
-    expect(await c.item('it_tom_myspace')).toMatchObject({ type: 'note', url: 'https://myspace.com/', inStudio: true })
+    expect(await c.item('it_tom_myspace')).toMatchObject({ type: 'drill', inStudio: true })
     const logged = await c.logSession({ startedAt: '2026-12-14T18:00:00.000Z', seconds: 60, kind: 'smart', items: [], tz: 'America/New_York' })
     expect(logged.day).toBe('2026-12-14')
     ok(S.DayDoc, logged.credit)
@@ -147,8 +145,6 @@ describe('fake DataClient against the schemas', async () => {
     expect(Object.keys(raw.db.nearby.u_me)).toEqual(['geohash6', 'expiresAt'])
     const off = await c.setNearby({ lat: 0, lng: 0, on: false })
     expect(off.on).toBe(false)
-    ok(S.PokeRes, await c.poke('u_jun'))
-    await expect(c.poke('u_jun')).rejects.toMatchObject({ code: 'rate_limited' })
   })
 
   it('settings', async () => {
@@ -168,18 +164,17 @@ describe('fake DataClient against the schemas', async () => {
     const list = await c.blocked()
     expect(list.map((b) => b.uid).sort()).toEqual(['u_maya', 'u_omar'])
     expect(list.find((b) => b.uid === 'u_maya')).toMatchObject({ handle: 'maya', displayName: 'Maya' })
-    await expect(c.poke('u_maya')).rejects.toBeInstanceOf(DataError)
     await c.unblock('u_maya')
     expect((await c.blocked()).map((b) => b.uid)).toEqual(['u_omar'])
     expect(await c.shareBoardKey()).toBe('sbdemo00000000000000000000000000me')
 
     await expect(c.adminReports()).rejects.toMatchObject({ code: 'forbidden' })
     const mod = track(createFakeClient({ admin: true }))
-    await mod.report({ targetKind: 'item', id: 'it_maya_note', reason: 'spam' })
+    await mod.report({ targetKind: 'item', id: 'it_maya_bop', reason: 'spam' })
     const [r] = await mod.adminReports()
-    expect(r).toMatchObject({ targetKind: 'item', targetId: 'it_maya_note', canHide: true, reason: 'spam' })
+    expect(r).toMatchObject({ targetKind: 'item', targetId: 'it_maya_bop', canHide: true, reason: 'spam' })
     await mod.resolveReport(r.id, 'hide')
-    expect(await mod.item('it_maya_note')).toBeNull()
+    expect(await mod.item('it_maya_bop')).toBeNull()
     expect(await mod.adminReports()).toEqual([])
 
     // The admin portal: dances and coaches.

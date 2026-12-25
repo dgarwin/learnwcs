@@ -1,11 +1,10 @@
-// WS-STUDIO: the add-content form's pure logic (S20): validation against the
-// shared ItemDoc rules, the unfurl prefill, tags and links. Plus the studio
-// slot fill and the share fallback.
+// WS-STUDIO: the add-drill form's pure logic (S20): validation against the
+// shared ItemDoc rules and tags. Plus the studio slot fill and the share fallback.
 import { describe, expect, it, vi } from 'vitest'
 import { ItemDoc, SEED } from '@8bit/shared'
-import type { UnfurlResult, WithId } from '@8bit/shared'
+import type { WithId } from '@8bit/shared'
 import {
-  addTag, emptyForm, formFromItem, normalizeLink, normalizeTag, prefillFromUnfurl, toItemInput, validateForm,
+  addTag, emptyForm, formFromItem, normalizeTag, validateForm,
   type AddContentForm,
 } from '../src/features/library/addContentForm.ts'
 import { humanDuration, itemMeta, possessive } from '../src/features/content/format.ts'
@@ -14,11 +13,6 @@ import { studioFill } from '../src/features/studio/slots.ts'
 import { swatches } from '../src/features/studio/look.ts'
 
 const form = (over: Partial<AddContentForm> = {}): AddContentForm => ({ ...emptyForm(), ...over })
-
-const YT: UnfurlResult = {
-  provider: 'youtube', type: 'video', title: 'Anchor variations', thumb: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
-  durationSec: 240, embedUrl: 'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
-}
 
 /** The input a valid form gives must parse as a full ItemDoc once owner and createdAt are added. */
 function expectValidDoc(f: AddContentForm) {
@@ -30,53 +24,40 @@ function expectValidDoc(f: AddContentForm) {
 }
 
 describe('validateForm', () => {
-  it('accepts a video with a link and a title, and gives a valid ItemDoc', () => {
-    const input = expectValidDoc(form({ link: 'youtube.com/watch?v=aqz-KE-bpKQ', title: '  Anchor  ', tags: ['anchor'] }))
+  it('always makes a drill, and gives a valid ItemDoc', () => {
+    const input = expectValidDoc(form({ title: '  Anchor  ', text: ' Breathe on 5. ', tags: ['anchor'] }))
     expect(input).toEqual({
-      type: 'video', url: 'https://youtube.com/watch?v=aqz-KE-bpKQ', title: 'Anchor', tags: ['anchor'], inStudio: true, visibility: 'friends',
+      type: 'drill', title: 'Anchor', text: 'Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends',
     })
   })
 
-  it('needs a title of 1 to 100 characters', () => {
-    expect(validateForm(form({ link: 'https://x.com/a', title: '   ' }))).toMatchObject({ ok: false, errors: { title: 'Give it a title.' } })
-    expect(validateForm(form({ link: 'https://x.com/a', title: 'x'.repeat(101) }))).toMatchObject({ ok: false, errors: { title: expect.any(String) } })
-    expectValidDoc(form({ link: 'https://x.com/a', title: 'x'.repeat(100) }))
+  it('needs a name of 1 to 100 characters', () => {
+    expect(validateForm(form({ title: '   ' }))).toMatchObject({ ok: false, errors: { title: 'Give it a name.' } })
+    expect(validateForm(form({ title: 'x'.repeat(101) }))).toMatchObject({ ok: false, errors: { title: expect.any(String) } })
+    expectValidDoc(form({ title: 'x'.repeat(100) }))
   })
 
-  it('needs a link for videos, songs and playlists, but not notes or drills', () => {
-    for (const type of ['video', 'song', 'playlist'] as const) {
-      expect(validateForm(form({ type, title: 'T' }))).toMatchObject({ ok: false, errors: { link: expect.stringContaining(type) } })
-    }
-    expectValidDoc(form({ type: 'note', title: 'T', text: 'Breathe on 5.' }))
-    expectValidDoc(form({ type: 'drill', title: 'T', duration: '1' }))
+  it('the how-to is optional, at most 2000 characters', () => {
+    expect(expectValidDoc(form({ title: 'T', text: '' }))?.text).toBeUndefined()
+    expect(validateForm(form({ title: 'T', text: 'x'.repeat(2001) }))).toMatchObject({ ok: false, errors: { text: expect.any(String) } })
   })
 
-  it('refuses links that are not http(s)', () => {
-    expect(validateForm(form({ link: 'javascript:alert(1)', title: 'T' }))).toMatchObject({ ok: false, errors: { link: expect.any(String) } })
-    expect(validateForm(form({ type: 'note', link: 'not a link', title: 'T', text: 'x' }))).toMatchObject({ ok: false, errors: { link: expect.any(String) } })
-  })
-
-  it('a note needs words, at most 2000 characters', () => {
-    expect(validateForm(form({ type: 'note', title: 'T' }))).toMatchObject({ ok: false, errors: { text: expect.any(String) } })
-    expect(validateForm(form({ type: 'note', title: 'T', text: 'x'.repeat(2001) }))).toMatchObject({ ok: false, errors: { text: expect.any(String) } })
-  })
-
-  it('a drill needs a length in minutes, between 0.1 and 60', () => {
-    expect(validateForm(form({ type: 'drill', title: 'T' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '1:30' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '0.05' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ type: 'drill', title: 'T', duration: '61' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(expectValidDoc(form({ type: 'drill', title: 'T', duration: '1.5' }))?.durationSec).toBe(90)
-    expect(expectValidDoc(form({ type: 'drill', title: 'T', duration: '60' }))?.durationSec).toBe(3600)
+  it('needs a length in minutes, between 0.1 and 60', () => {
+    expect(validateForm(form({ title: 'T', duration: '' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(validateForm(form({ title: 'T', duration: '1:30' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(validateForm(form({ title: 'T', duration: '0.05' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(validateForm(form({ title: 'T', duration: '61' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
+    expect(expectValidDoc(form({ title: 'T', duration: '1.5' }))?.durationSec).toBe(90)
+    expect(expectValidDoc(form({ title: 'T', duration: '60' }))?.durationSec).toBe(3600)
   })
 
   it('the shared schema has the final say on tags', () => {
-    const r = validateForm(form({ type: 'note', title: 'T', text: 'x', tags: Array.from({ length: 11 }, (_, i) => `t${i}`) }))
+    const r = validateForm(form({ title: 'T', tags: Array.from({ length: 11 }, (_, i) => `t${i}`) }))
     expect(r).toMatchObject({ ok: false, errors: { tags: expect.any(String) } })
   })
 
-  it('round-trips an existing item through the edit form', () => {
-    for (const [id, it] of Object.entries(SEED.items).filter(([, i]) => i.owner.kind === 'user')) {
+  it('round-trips an existing drill through the edit form', () => {
+    for (const [id, it] of Object.entries(SEED.items).filter(([, i]) => i.owner.kind === 'user' && i.type === 'drill')) {
       const input = expectValidDoc(formFromItem({ ...it, id } as WithId<ItemDoc>))
       const { owner: _o, createdAt: _c, ...expected } = it
       expect(input).toEqual(expected)
@@ -84,42 +65,7 @@ describe('validateForm', () => {
   })
 })
 
-describe('prefillFromUnfurl', () => {
-  it('fills title, type, provider, thumb, duration and the canonical link', () => {
-    const f = prefillFromUnfurl(form({ type: 'song', link: 'youtu.be/aqz-KE-bpKQ' }), YT)
-    expect(f).toMatchObject({
-      type: 'video', title: 'Anchor variations', provider: 'youtube', thumb: YT.thumb, duration: '4', link: YT.url,
-    })
-    expect(toItemInput(f)).toMatchObject({ url: YT.url, provider: 'youtube', thumb: YT.thumb, durationSec: 240 })
-  })
-
-  it('never overwrites what the person chose or typed', () => {
-    const f = prefillFromUnfurl(
-      form({ type: 'drill', title: 'My drill', duration: '30', touched: { type: true, title: true, duration: true } }),
-      YT,
-    )
-    expect(f).toMatchObject({ type: 'drill', title: 'My drill', duration: '30', provider: 'youtube' })
-  })
-
-  it('handles a bare result: no thumb, no duration, a long title', () => {
-    const f = prefillFromUnfurl(form(), { ...YT, provider: 'web', type: 'note', title: 'x'.repeat(150), thumb: null, durationSec: null })
-    expect(f.thumb).toBeUndefined()
-    expect(f.duration).toBe('')
-    expect(f.title).toHaveLength(100)
-    expect(f.type).toBe('note')
-  })
-})
-
-describe('links and tags', () => {
-  it('normalizeLink adds https and refuses non-web links', () => {
-    expect(normalizeLink('youtube.com/watch?v=1')).toBe('https://youtube.com/watch?v=1')
-    expect(normalizeLink(' http://a.b/c ')).toBe('http://a.b/c')
-    expect(normalizeLink('ftp://a.b/c')).toBeNull()
-    expect(normalizeLink('javascript:alert(1)')).toBeNull()
-    expect(normalizeLink('hello')).toBeNull()
-    expect(normalizeLink('')).toBeNull()
-  })
-
+describe('tags', () => {
   it('tags are lowercase, without #, deduped, at most 10 of 24 characters', () => {
     expect(normalizeTag('  #Sugar Push ')).toBe('sugar-push')
     expect(normalizeTag('x'.repeat(30))).toHaveLength(24)
@@ -131,16 +77,19 @@ describe('links and tags', () => {
 })
 
 describe('studio helpers', () => {
-  it('fills each slot with the newest item shown in the studio; playlists share the record player', () => {
+  it('puts the newest studio drill on the mat and the newest published circuit on the board', () => {
     const items = Object.entries(SEED.items).map(([id, it]) => ({ ...it, id }))
+    const circuits = Object.entries(SEED.circuits).map(([id, c]) => ({ ...c, id }))
     const maya = items.filter((i) => i.owner.id === 'u_maya')
-    expect(studioFill(maya).ids).toEqual({ video: 'it_maya_video', song: 'it_maya_song', note: 'it_maya_note' })
-    const wren = items.filter((i) => i.owner.id === 'u_wren')
-    expect(studioFill(wren).ids).toEqual({ drill: 'it_wren_walk', song: 'it_wren_playlist' })
-    const hidden = maya.map((i) => (i.id === 'it_maya_video' ? { ...i, inStudio: false } : i))
-    expect(studioFill(hidden).items.video).toBeUndefined()
+    const mayaC = circuits.filter((c) => c.owner.id === 'u_maya')
+    expect(studioFill(maya, mayaC).ids).toEqual({ drill: 'it_maya_stretch', circuit: 'ci_maya_anchors' })
+    const hidden = maya.map((i) => ({ ...i, inStudio: false }))
+    expect(studioFill(hidden).items.drill).toBeUndefined()
     const newer = [...maya, { ...maya[0], id: 'it_new', title: 'Newer', createdAt: '2026-12-14T23:00:00.000Z' }]
-    expect(studioFill(newer).items.video).toEqual({ title: 'Newer' })
+    expect(studioFill(newer).items.drill).toEqual({ title: 'Newer' })
+    // A video saved before videos were removed never shows.
+    expect(studioFill([{ ...maya[0], id: 'v', type: 'video' as const }]).ids).toEqual({})
+    expect(studioFill(maya, mayaC.map((c) => ({ ...c, published: false }))).ids.circuit).toBeUndefined()
   })
 
   it('formats durations, metas and names', () => {
@@ -148,8 +97,8 @@ describe('studio helpers', () => {
     expect(humanDuration(212)).toBe('4 min')
     expect(humanDuration(3900)).toBe('1 h 5 min')
     expect(humanDuration(0)).toBeNull()
-    expect(itemMeta({ type: 'video', durationSec: 240 })).toBe('Video · 4 min')
-    expect(itemMeta({ type: 'note' })).toBe('Note')
+    expect(itemMeta({ durationSec: 240 })).toBe('Drill · 4 min')
+    expect(itemMeta({})).toBe('Drill')
     expect(possessive('Maya')).toBe('Maya’s')
     expect(possessive('Coach Wes')).toBe('Coach Wes’')
   })

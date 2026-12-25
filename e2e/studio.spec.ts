@@ -76,45 +76,47 @@ test.beforeEach(async ({ page }) => {
   await offline(page)
 })
 
-test('a friend’s studio: tap the TV, see the video, save it to the library', async ({ page }) => {
+test('a friend’s studio: tap the mat, see the drill, save it to the library', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')
   await expect(page.getByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeVisible()
   await expect(page.getByTestId('studio-bubble')).toContainText('Stretch it out!')
-  await expect(page.getByTestId('studio-items').getByRole('link')).toHaveCount(3)
+  // Drills, then her published circuit: nothing else lives in a studio.
+  await expect(page.getByTestId('studio-items').getByRole('link')).toHaveCount(2)
+  await expect(page.getByTestId('studio-circuits')).toContainText('Anchor practice')
   await checkScreen(page, 'S6-studio-maya.png')
 
-  await page.getByRole('button', { name: 'Video: Stretch and anchor demo' }).click()
-  await expect(page).toHaveURL('/c/it_maya_video')
-  await expect(page.getByRole('heading', { level: 1, name: 'Maya’s TV' })).toBeVisible()
-  await expect(page.getByTestId('content-title')).toHaveText('Stretch and anchor demo')
-  await expect(page.getByTestId('media-youtube').locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/)
+  await page.getByRole('button', { name: 'Drill: Stretch and anchor' }).click()
+  await expect(page).toHaveURL('/c/it_maya_stretch')
+  await expect(page.getByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeVisible()
+  await expect(page.getByTestId('content-title')).toHaveText('Stretch and anchor')
+  await expect(page.getByTestId('media-drill')).toContainText('Breathe on 5.')
   await expect(page.getByText('#stretch')).toBeVisible()
 
-  // Seeded as saved: take it out, then save it again.
   const save = page.getByTestId('save-to-library')
-  await expect(save).toHaveAttribute('aria-pressed', 'true')
-  await save.click()
   await expect(save).toHaveAttribute('aria-pressed', 'false')
-  await expect(save).toContainText('Save to my library')
   await checkScreen(page, 'S7-content-view.png')
   await save.click()
   await expect(save).toHaveAttribute('aria-pressed', 'true')
   await expect(save).toContainText('Saved to your library')
   await checkScreen(page, 'S7-content-view-saved.png')
 
-  // The library is drills and circuits only, so a saved video isn't listed there.
+  // Saved: it's in the library, ready for Practice.
   await spaGo(page, '/library')
-  await expect(page.getByTestId('library-list')).not.toContainText('Stretch and anchor demo')
+  await expect(page.getByTestId('library-list')).toContainText('Stretch and anchor')
 
   expect(errors).toEqual([])
 })
 
-test('a friend’s note in the studio, and an event’s studio', async ({ page }) => {
+test('a friend’s circuit on the board, a report, and an event’s studio', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')
-  await page.getByRole('button', { name: 'Note: Notes from Bop Night' }).click()
-  await expect(page.getByTestId('media-note')).toContainText('Keep the anchor small')
+  await page.getByRole('button', { name: 'Circuit: Anchor practice' }).click()
+  await expect(page).toHaveURL('/circuits/ci_maya_anchors')
+  await expect(page.getByTestId('circuit-drills')).toContainText('Small anchors from Bop Night')
+
+  await page.goto('/c/it_maya_bop')
+  await expect(page.getByTestId('media-drill')).toContainText('Keep the anchor small')
   await page.getByRole('button', { name: 'Report' }).click()
   await checkScreen(page, 'S7-content-note-report.png')
   await page.getByRole('button', { name: 'Send report' }).click()
@@ -122,37 +124,34 @@ test('a friend’s note in the studio, and an event’s studio', async ({ page }
 
   await page.goto('/e/ev_bop')
   await expect(page.getByRole('group', { name: 'Bop Night’s studio' })).toBeVisible()
-  await page.getByRole('button', { name: /^Note: Bop Night/ }).click()
-  await expect(page).toHaveURL('/c/it_bop_poster')
-  await expect(page.getByRole('heading', { level: 1, name: 'Bop Night’s notebook' })).toBeVisible()
+  await page.getByRole('button', { name: 'Drill: Bop Night warm-up' }).click()
+  await expect(page).toHaveURL('/c/it_bop_warmup')
+  await expect(page.getByRole('heading', { level: 1, name: 'Bop Night’s drill' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('add a YouTube link with tags; it appears in my studio', async ({ page }) => {
+test('add a drill with tags; it appears in my studio', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/library/add')
-  await expect(page.getByRole('heading', { level: 1, name: 'Add to your studio' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Add a drill' })).toBeVisible()
+  await expect(page.getByLabel('Link')).toHaveCount(0)
   await checkScreen(page, 'S20-add-content-empty.png')
 
-  // The fake client stands in for POST /unfurl.
-  await page.getByLabel('Link').fill('youtube.com/watch?v=aqz-KE-bpKQ')
-  await page.getByLabel('Link').blur()
-  await expect(page.getByTestId('unfurl-preview')).toContainText('A YouTube video')
-  await expect(page.getByLabel('Title')).toHaveValue('A YouTube video')
-  await page.getByLabel('Title').fill('Anchor study')
-  await page.getByLabel(/^Say something/).fill('Watch the anchor at 1:20.')
+  await page.getByLabel('Name').fill('Anchor study')
+  await page.getByLabel('How to do it').fill('Triple, triple, settle on 5&6.')
+  await page.getByLabel(/^Length in minutes/).fill('2')
   await page.getByRole('textbox', { name: /^Tags/ }).fill('anchor')
   await page.keyboard.press('Enter')
   await page.getByRole('textbox', { name: /^Tags/ }).fill('#Musicality')
   await page.getByRole('button', { name: 'Add tag' }).click()
   await expect(page.getByTestId('tag-chips').getByRole('button')).toHaveText(['#anchor ×', '#musicality ×'])
   await checkScreen(page, 'S20-add-content.png')
-  await page.getByRole('button', { name: 'Add it' }).click()
+  await page.getByRole('button', { name: 'Add drill' }).click()
 
   await expect(page).toHaveURL(/\/c\/it_/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Your TV' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your drill' })).toBeVisible()
   await expect(page.getByTestId('content-title')).toHaveText('Anchor study')
-  await expect(page.getByText('You said')).toBeVisible()
+  await expect(page.getByTestId('media-drill')).toContainText('Triple, triple, settle')
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible()
   // Your own things are already yours: no Save to my library.
   await expect(page.getByTestId('save-to-library')).toHaveCount(0)
@@ -160,7 +159,7 @@ test('add a YouTube link with tags; it appears in my studio', async ({ page }) =
 
   await page.getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL('/s/u_me')
-  await expect(page.getByRole('button', { name: 'Video: Anchor study' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Drill: Anchor study' })).toBeVisible()
   await expect(page.getByTestId('studio-items')).toContainText('Anchor study')
   expect(errors).toEqual([])
 })

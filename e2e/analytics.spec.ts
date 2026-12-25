@@ -136,9 +136,9 @@ test.describe('J1 funnel events reach the collector', () => {
     db = getFirestore(admin)
     await dancer(B, 'Bea')
     await dancer(C, 'Cam')
-    await db.doc('items/it_bea_video').set({
-      owner: { kind: 'user', id: B.uid }, type: 'video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube',
-      title: 'Bea’s anchor demo', durationSec: 212, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+    await db.doc('items/it_bea_drill').set({
+      owner: { kind: 'user', id: B.uid }, type: 'drill', text: 'Anchor small, weight back.',
+      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
     })
     ctx = await browser.newContext({
       baseURL: stack.web, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',
@@ -168,7 +168,7 @@ test.describe('J1 funnel events reach the collector', () => {
     await page.getByRole('link', { name: 'Next' }).click()
     await page.getByRole('button', { name: 'Meme with friends' }).click()
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.getByRole('button', { name: 'Skip sharing for now' }).click()
+    await page.getByRole('button', { name: 'Skip the drill for now' }).click()
 
     // Account, with an email link from the Auth emulator.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()

@@ -36,7 +36,7 @@ async function client(h: Harness): Promise<Client> {
 }
 
 const friendsItem = (uid: string): ItemDoc => ({
-  owner: { kind: 'user', id: uid }, type: 'note', title: 'Only for friends', text: 'anchor!', tags: [],
+  owner: { kind: 'user', id: uid }, type: 'drill', title: 'Only for friends', text: 'anchor!', durationSec: 60, tags: [],
   inStudio: true, visibility: 'friends', createdAt: SEED.now,
 })
 

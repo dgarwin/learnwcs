@@ -56,12 +56,12 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await b.client.saveMe({ handle: hb, displayName: 'Bo' })
     expect((await a.client.saveMe({ catchphrase: 'Stretch' })).catchphrase).toBe('Stretch')
 
-    const note = await a.client.saveItem({ type: 'note', title: 'Friends only', text: 'hi', tags: [], inStudio: true, visibility: 'friends' })
+    const note = await a.client.saveItem({ type: 'drill', title: 'Friends only', text: 'hi', durationSec: 60, tags: [], inStudio: true, visibility: 'friends' })
     const { id: _n, ...itemDoc } = note
     expect(ItemDoc.parse(itemDoc).owner).toEqual({ kind: 'user', id: a.uid })
     const pub = await a.client.saveItem({ type: 'drill', title: 'Public drill', durationSec: 60, tags: [], inStudio: true, visibility: 'public' })
 
-    expect(PublicProfile.parse(await b.client.profile(ha))).toMatchObject({ handle: ha, counts: { note: 1, drill: 1 } })
+    expect(PublicProfile.parse(await b.client.profile(ha))).toMatchObject({ handle: ha, counts: { drill: 2 } })
     expect(await b.client.profile(uniqueHandle('none'))).toBeNull()
 
     // Not friends yet: only the public item, and no profile.
@@ -108,10 +108,8 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await expect(b.client.deleteItem(note.id)).rejects.toMatchObject({ code: 'forbidden' })
     await a.client.deleteItem(note.id)
 
-    // Social (WS-SOCIAL): nearby is off until turned on, and pokes are friends only, once a day.
+    // Social (WS-SOCIAL): nearby is off until turned on.
     expect(await b.client.nearby()).toEqual({ on: false, expiresAt: null, people: [] })
-    await b.client.poke(a.uid)
-    await expect(b.client.poke(a.uid)).rejects.toMatchObject({ code: 'rate_limited' })
 
     // Report and block ends the friendship.
     await b.client.report({ targetKind: 'user', id: a.uid, reason: 'test', block: true })

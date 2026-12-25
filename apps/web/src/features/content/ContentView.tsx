@@ -5,16 +5,15 @@ import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
   useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useUser,
 } from '../../data/hooks.ts'
-import { MediaPlayer } from '../../media/MediaPlayer.tsx'
+import '../../media/media.css'
 import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
-import { humanDuration, ownerHref, possessive, TYPE_LABEL, TYPE_THING } from './format.ts'
+import { humanDuration, ownerHref, possessive } from './format.ts'
 import { shareLink, type ShareOutcome } from './share.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
-const PROVIDER_NAME = { youtube: 'YouTube', spotify: 'Spotify', apple: 'Apple Music', instagram: 'Instagram', web: 'the web' } as const
 
 /** /c/:itemId (S7). One shared thing: play it, save it (if it's someone else's), share it. */
 export function ContentView() {
@@ -57,39 +56,26 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const owner = useOwner(item)
   const next = useNext()
   const back = ownerHref(item.owner)
-  const meta = [TYPE_LABEL[item.type], humanDuration(item.durationSec), item.provider && item.url ? `from ${PROVIDER_NAME[item.provider]}` : null]
-    .filter(Boolean).join(' · ')
-  // The player already shows a note's or a drill's words; for links they are the owner's comment.
-  const says = item.text && item.url && item.type !== 'note' && item.type !== 'drill'
-  const note = item.type === 'note'
+  const meta = ['Drill', humanDuration(item.durationSec)].filter(Boolean).join(' · ')
 
   return (
     <Screen
       name="content"
-      title={<span className="content-head"><Icon name={item.type} size={24} />{owner.mine ? `Your ${TYPE_THING[item.type]}` : `${possessive(owner.name)} ${TYPE_THING[item.type]}`}</span>}
+      title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : `${possessive(owner.name)} drill`}</span>}
       back={back}
       action={<ShareAction onShare={() => shareItem(item)} />}
     >
-      <MediaPlayer item={item} showTitle={false} />
-      {!note && (
-        <div className="stack" style={{ gap: 6 }}>
-          <h2 className="content-title" data-testid="content-title">{item.title}</h2>
-          <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
-        </div>
-      )}
+      <div className="stack" style={{ gap: 6 }}>
+        <h2 className="content-title" data-testid="content-title">{item.title}</h2>
+        <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
+      </div>
+      <div className="media media-text card" data-testid="media-drill">
+        <p className="media-body">{item.text || 'No steps written for this one yet.'}</p>
+      </div>
       <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>
       </Link>
-      {says && (
-        <div className="content-says">
-          {owner.sprite && <Sprite look={owner.sprite} size={2} />}
-          <div className="stack" style={{ gap: 4 }}>
-            <b style={{ fontSize: 14 }}>{owner.mine ? 'You said' : `${owner.name} says`}</b>
-            <p>{item.text}</p>
-          </div>
-        </div>
-      )}
       {item.tags.length > 0 && (
         <ul className="tag-list" aria-label="Tags">
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
@@ -130,9 +116,7 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
       <p id={hint} className="muted content-hint" aria-live="polite">
         {saved
           ? 'Find it in your library and on Practice. Tap again to take it out.'
-          : item.type === 'drill'
-            ? 'Save it to practice it on Train, or put it in a circuit.'
-            : 'Keep it in your library to use in your circuits.'}
+          : 'Save it to practice it on Train, or put it in a circuit.'}
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
       </p>
     </div>

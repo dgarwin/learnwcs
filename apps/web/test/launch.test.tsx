@@ -55,7 +55,7 @@ describe('block', () => {
   it('their content view is hidden', async () => {
     const client = createFakeClient()
     await client.block('u_maya')
-    renderAt('/c/it_maya_note', { client })
+    renderAt('/c/it_maya_bop', { client })
     expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeTruthy()
   })
 
@@ -75,13 +75,13 @@ describe('admin review list', () => {
   it('lists reports for a moderator, with dismiss and hide', async () => {
     const u = userEvent.setup()
     const client = createFakeClient({ admin: true })
-    await client.report({ targetKind: 'item', id: 'it_maya_note', reason: 'spammy' })
+    await client.report({ targetKind: 'item', id: 'it_maya_bop', reason: 'spammy' })
     renderAt('/admin/reports', { client })
     await screen.findByText('spammy')
     const list = screen.getByTestId('admin-list')
     await u.click(within(list).getByRole('button', { name: /^Hide/ }))
     expect(await screen.findByTestId('admin-empty')).toBeTruthy()
-    expect(client.db.items.it_maya_note).toBeUndefined()
+    expect(client.db.items.it_maya_bop).toBeUndefined()
   })
   it('anyone else gets a short note, not the list', async () => {
     renderAt('/admin/reports')

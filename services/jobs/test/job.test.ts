@@ -155,13 +155,6 @@ describe('something new, or nothing', () => {
     await processOne(s.store, s.sender, due(), thu)
     expect(s.sender.sent.at(-1)!.msg).toMatchObject({ kind: 'circuit', url: '/s/u_jun' })
 
-    reset()
-    s.w.reminderState.u_me.gapDays = 1
-    s.w.reminderState.u_me.lastSentAt = null
-    // Pokes never send a push: they wait on the map.
-    s.w.pokes.push({ from: 'u_maya', to: 'u_me', eventId: 'ev_bop', createdAt: new Date(thu.getTime() - 7200_000).toISOString() })
-    await processOne(s.store, s.sender, due(), thu)
-    expect(s.sender.sent.at(-1)!.msg.kind).not.toBe('poke')
   })
 
   it('ignores news from people they blocked, and unpublished circuits', async () => {

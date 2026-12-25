@@ -1,8 +1,10 @@
 // Small pieces shared by Find others and the event page.
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { CheckinStatus, SpriteLook } from '@8bit/shared'
-import { keys, useAddFriend, usePoke } from '../../data/hooks.ts'
+import { Link } from 'react-router'
+import { keys, useAddFriend } from '../../data/hooks.ts'
+import { possessive } from '../content/format.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { errorText, useCheckinAction } from './data.ts'
 import './social.css'
@@ -23,24 +25,12 @@ export function PersonRow({ look, name, line, action, testid }: {
   )
 }
 
-/** A friend's poke button: one a day, and it says so kindly. */
-export function PokeButton({ to, name, eventId, label = 'Poke' }: { to: string; name: string; eventId?: string; label?: string }) {
-  const poke = usePoke()
-  const [note, setNote] = useState<string | null>(null)
-  const done = poke.isSuccess || note !== null
+/** A friend's row action: go and see their studio (their drills and circuits). */
+export function VisitButton({ uid, name }: { uid: string; name: string }) {
   return (
-    <>
-      <button
-        type="button"
-        className="btn-small"
-        aria-label={done ? `Poked ${name}` : `${label === 'Poke' ? 'Poke' : label} ${name}`}
-        disabled={done || poke.isPending}
-        onClick={() => poke.mutate({ to, eventId }, { onError: (e) => setNote(errorText(e)) })}
-      >
-        {done ? 'Poked' : label}
-      </button>
-      {note && <span className="sr-only" role="status">{note}</span>}
-    </>
+    <Link to={`/s/${encodeURIComponent(uid)}`} className="btn-small" aria-label={`Visit ${possessive(name)} studio`}>
+      Studio
+    </Link>
   )
 }
 

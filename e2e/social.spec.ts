@@ -5,7 +5,7 @@
 // 2. Two phones against the real api and the emulators (e2e/social/stack.ts):
 //    two contexts at the same mocked location see each other only while both
 //    share; turning it off, or the clock passing 3 h, removes them; check-ins
-//    follow the geofence and hours; a second poke the same day is 429; and
+//    follow the geofence and hours; friends are a tap from their studio; and
 //    nothing in Firestore holds a coordinate. Screenshots of S12, S14 and the
 //    event page go to docs/screens/social/.
 import AxeBuilder from '@axe-core/playwright'
@@ -115,9 +115,9 @@ test.describe('social screens on the fake client', () => {
     await expect(page.getByTestId('nearby-countdown')).toContainText('3 h')
     await expect(page.getByTestId('nearby-priya')).toBeVisible()
     await expect(page.getByTestId('nearby-sam')).toBeVisible()
-    await expect(page.getByTestId('nearby-priya').getByRole('button', { name: 'Poke Priya' })).toBeVisible()
+    await expect(page.getByTestId('nearby-priya').getByRole('link', { name: 'Visit Priya’s studio' })).toHaveAttribute('href', '/s/u_priya')
     await page.getByRole('button', { name: 'Add Sam' }).click()
-    await expect(page.getByTestId('nearby-sam').getByRole('button', { name: 'Poke Sam' })).toBeVisible()
+    await expect(page.getByTestId('nearby-sam').getByRole('link', { name: 'Visit Sam’s studio' })).toBeVisible()
     expect(await seriousAxe(page)).toEqual([])
     await sw.click()
     await expect(sw).toHaveAttribute('aria-checked', 'false')
@@ -216,7 +216,7 @@ test.describe('two phones against the api and the emulators', () => {
     admin = initializeApp({ projectId: PROJECT }, `social-e2e-${Date.now()}`)
     db = getFirestore(admin)
     for (const [id, e] of Object.entries(SEED.events)) await db.doc(`events/${id}`).set(e)
-    await db.doc('items/it_bop_poster').set(SEED.items.it_bop_poster)
+    await db.doc('items/it_bop_warmup').set(SEED.items.it_bop_warmup)
     ;[ana, ben, maya] = [await signUp('Ana'), await signUp('Ben'), await signUp('Maya')]
     await db.doc(`users/${ana.uid}/places/ev_bop`).set({ addedAt: SEED.now, via: 'qr' })
     await friends(ana, maya)
@@ -333,7 +333,7 @@ test.describe('two phones against the api and the emulators', () => {
     await share(pageB, true)
     await expect(row(pageB, ana)).toBeVisible()
     await pageB.getByRole('button', { name: 'Add Ana' }).click()
-    await expect(row(pageB, ana).getByRole('button', { name: 'Poke Ana' })).toBeVisible()
+    await expect(row(pageB, ana).getByRole('link', { name: 'Visit Ana’s studio' })).toBeVisible()
 
     // Now Ben's event page shows Ana here tonight, and Maya at home.
     await pageB.goto('/e/ev_bop')
@@ -349,7 +349,7 @@ test.describe('two phones against the api and the emulators', () => {
     await pageB.goto('/e/code/BOPNIGHT')
     await expect(pageB.getByRole('heading', { level: 1, name: 'Bop Night is in your world' })).toBeVisible()
     await expect(pageB.getByText('New place on your map')).toBeVisible()
-    await expect(pageB.getByText('Every Thursday.')).toBeVisible()
+    await expect(pageB.getByText(/Thursdays/).first()).toBeVisible()
     expect(await seriousAxe(pageB)).toEqual([])
     await pageB.screenshot({ path: join(SHOTS, 'S14-event-added.png'), fullPage: true })
     expect((await db.doc(`users/${ben.uid}/places/ev_bop`).get()).get('via')).toBe('qr')
@@ -360,26 +360,17 @@ test.describe('two phones against the api and the emulators', () => {
     await expect(pageB).toHaveURL(/\/map$/)
   })
 
-  test('S12: friends tonight, a poke, and 429 for a second poke the same day', async () => {
+  test('S12: friends tonight, each a tap from their studio; no pokes', async () => {
     await pageA.goto('/find')
     await share(pageA, true)
     await expect(row(pageA, ben)).toBeVisible()
     await expect(pageA.getByText('Tonight: Bop Night')).toBeVisible()
-    await expect(pageA.getByRole('button', { name: 'Poke: come! Maya' })).toBeVisible()
+    await expect(pageA.getByRole('link', { name: 'Visit Maya’s studio' }).first()).toBeVisible()
+    await expect(pageA.getByRole('button', { name: /Poke/ })).toHaveCount(0)
     expect(await seriousAxe(pageA)).toEqual([])
     expect(await smallTargets(pageA)).toEqual([])
     await pageA.screenshot({ path: join(SHOTS, 'S12-find-nearby.png'), fullPage: true })
 
-    const first = pageA.waitForResponse((r) => r.url().endsWith('/api/pokes'))
-    await pageA.getByRole('button', { name: 'Poke: come! Maya' }).click()
-    expect((await first).status()).toBe(200)
-    await expect(pageA.getByRole('button', { name: 'Poked Maya' }).first()).toBeDisabled()
-
-    await pageA.reload()
-    const second = pageA.waitForResponse((r) => r.url().endsWith('/api/pokes'))
-    await pageA.getByRole('button', { name: 'Poke: come! Maya' }).click()
-    expect((await second).status()).toBe(429)
-    await expect(pageA.getByRole('status').filter({ hasText: 'You already poked them today' }).first()).toBeAttached()
 
     await pageA.getByRole('tab', { name: 'Tonight' }).click()
     await expect(pageA.getByTestId('tonight-ev_bop')).toContainText('On now')

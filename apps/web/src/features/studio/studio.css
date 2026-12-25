@@ -298,3 +298,10 @@
   border-radius: inherit;
 }
 
+.studio-circuit-link {
+  color: var(--chalk);
+  text-decoration: none;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+}

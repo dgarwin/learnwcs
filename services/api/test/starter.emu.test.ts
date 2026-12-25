@@ -121,7 +121,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     await a.client.saveToLibrary('circuit', 'ci_starter_p1', ['warmup'])
   })
 
-  it('POST /me/first-friend: Tom is written once, with his MySpace link, and is everyone\'s friend, once', async () => {
+  it('POST /me/first-friend: Tom is written once, with his drill on the mat, and is everyone\'s friend, once', async () => {
     const a = await dancer(h)
     const b = await dancer(h)
     const first = async (token: string) => {
@@ -134,7 +134,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect((await first(a.idToken)).created).toBe(false)
     expect((await first(b.idToken)).created).toBe(true)
     expect((await h.db.doc(`friendships/${friendshipId(a.uid, TOM_UID)}`).get()).exists).toBe(true)
-    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ url: 'https://myspace.com/', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
+    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ type: 'drill', title: 'Ask someone new to dance', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
     expect((await h.db.doc('handles/tom').get()).get('uid')).toBe(TOM_UID)
     await expectError(await call(h, 'POST', '/me/first-friend', { token: a.idToken, body: { extra: 1 } }), 400, 'bad_request')
 

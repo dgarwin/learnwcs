@@ -147,9 +147,7 @@ test.describe('training screens on the fake client', () => {
     const errors = watchErrors(page)
     await page.goto('/library')
     const list = page.getByTestId('library-list')
-    // Drills and circuits only: the saved video isn't listed.
     await expect(list.getByRole('listitem')).toHaveCount(4)
-    await expect(page.getByTestId('lib-it_maya_video')).toHaveCount(0)
     await expect(page.getByTestId('lib-ci_rio_warmup')).toHaveAttribute('data-kind', 'circuit')
     await expect(page.getByRole('link', { name: '+ Add drill' })).toBeVisible()
     await expect(page.getByRole('link', { name: '+ Add circuit' })).toBeVisible()
@@ -171,7 +169,7 @@ test.describe('training screens on the fake client', () => {
     await page.getByRole('link', { name: 'Edit Anchor triple, 8 counts' }).click()
     await expect(page.getByTestId('copy-note')).toBeVisible()
     await checkScreen(page, 'S19-edit-drill.png')
-    await page.getByLabel('Title').fill('My anchor triple')
+    await page.getByLabel('Name').fill('My anchor triple')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(list).toContainText('My anchor triple')

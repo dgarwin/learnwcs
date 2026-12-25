@@ -6,6 +6,19 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
+import { SEED } from '@8bit/shared'
+
+
+/** A fake world with a video in my library, saved before videos were removed. */
+function withOldVideo() {
+  const c = createFakeClient()
+  c.db.items.it_old_video = {
+    owner: { kind: 'user', id: 'u_maya' }, type: 'video', title: 'Old video', url: 'https://youtu.be/x', tags: [],
+    inStudio: true, visibility: 'friends', createdAt: SEED.now,
+  }
+  c.db.library['u_me/it_old_video'] = { kind: 'item', id: 'it_old_video', tags: [], savedAt: SEED.now }
+  return c
+}
 
 describe('Train (S15)', () => {
   it('is two parts, Practice and Library, each with its buttons; none about the studio or smart drills', async () => {
@@ -75,15 +88,15 @@ describe('Practice: choose drills and circuits, set how long, play them all', ()
 
   it('searches by name and tag, and unpicking takes it out', async () => {
     const user = userEvent.setup()
-    renderApp('/train/practice')
+    renderApp('/train/practice', withOldVideo())
     const list = await screen.findByTestId('practice-list')
-    // Drills and circuits only: the saved video isn't here.
+    // Drills and circuits only: a video saved before videos were removed isn't here.
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
-    expect(screen.queryByTestId('pick-it_maya_video')).toBeNull()
+    expect(screen.queryByTestId('pick-it_old_video')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Videos' })).toBeNull()
     await user.type(screen.getByLabelText('Search by name or tag'), '#footwork')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(expect.arrayContaining(['pick-it_wren_walk'])))
-    for (const li of within(list).getAllByRole('listitem')) expect(li.dataset.testid).not.toBe('pick-it_maya_video')
+    for (const li of within(list).getAllByRole('listitem')) expect(li.dataset.testid).not.toBe('pick-it_old_video')
     await user.click(screen.getByRole('button', { name: 'Circuits' }))
     await user.clear(screen.getByLabelText('Search by name or tag'))
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(['pick-ci_rio_warmup']))
@@ -153,11 +166,11 @@ describe('drill player and session done (S16–S18)', () => {
 
 describe('library (S19)', () => {
   it('lists drills and circuits together, marked apart, with Add drill and Add circuit', async () => {
-    renderApp('/library')
+    renderApp('/library', withOldVideo())
     const list = await screen.findByRole('list', { name: 'Drills and circuits' })
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
-    // Just drills and circuits: no videos, notes or songs.
-    expect(screen.queryByTestId('lib-it_maya_video')).toBeNull()
+    // Just drills and circuits: a video saved before videos were removed doesn't show.
+    expect(screen.queryByTestId('lib-it_old_video')).toBeNull()
     expect(screen.queryByRole('button', { name: /Videos|Notes|Songs/ })).toBeNull()
     expect(screen.getByRole('link', { name: /^Ten-minute warm-up/ }).getAttribute('href')).toBe('/circuits/ci_rio_warmup')
     expect(screen.getByTestId('lib-ci_rio_warmup').dataset.kind).toBe('circuit')
@@ -201,7 +214,7 @@ describe('library (S19)', () => {
     await client.saveToLibrary('item', mine.id, ['basics'])
     const { router } = renderApp('/library', client)
     await user.click(await screen.findByRole('link', { name: 'Edit My sugar push' }))
-    const title = await screen.findByLabelText('Title')
+    const title = await screen.findByLabelText('Name')
     await user.clear(title)
     await user.type(title, 'Sugar push, slow')
     await user.click(screen.getByRole('button', { name: 'Remove tag basics' }))
@@ -224,7 +237,7 @@ describe('library (S19)', () => {
     expect(client.db.items.it_wren_walk.tags).not.toContain('styling')
 
     await user.click(await screen.findByRole('link', { name: 'Edit Anchor triple, 8 counts' }))
-    const title = await screen.findByLabelText('Title')
+    const title = await screen.findByLabelText('Name')
     await user.clear(title)
     await user.type(title, 'My anchor triple')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))

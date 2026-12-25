@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
-import { useAddPlace, useItems } from '../../data/hooks.ts'
+import { useAddPlace } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { errorText } from './data.ts'
 import { EventStage } from './EventScreen.tsx'
@@ -19,7 +19,6 @@ export function EventAdded() {
   }, [code, add])
 
   const res = add.data
-  const items = useItems({ kind: 'event', id: res?.eventId ?? '' })
   if (add.isError) {
     const signedOut = (add.error as { code?: string }).code === 'unauthenticated'
     return (
@@ -33,7 +32,6 @@ export function EventAdded() {
   if (!res) return <Screen name="event-added" title="Adding the event…"><Status loading /></Screen>
 
   const e = { ...res.event, id: res.eventId }
-  const note = items.data?.find((i) => i.type === 'note' && i.text)
   return (
     <Screen name="event-added" title={`${e.name} is in your world`}>
       <div className="stack" style={{ gap: 6 }}>
@@ -41,7 +39,6 @@ export function EventAdded() {
         <p className="muted">{when(e)} · {e.venue}</p>
       </div>
       <EventStage event={e} />
-      {note && <div className="note-card"><b>From the organizers</b><span>{note.text}</span></div>}
       <div style={{ flexGrow: 1 }} />
       <Link to={`/e/${e.id}`} className="btn btn-primary btn-block">Open {e.name}</Link>
       <Link to="/map" className="btn btn-block">See it on the map</Link>

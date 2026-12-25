@@ -1,15 +1,13 @@
 // Unit tests that need no emulator: the route table, auth, validation, rate
 // limits, logs and the error format. Firestore is never reached here.
 import { describe, expect, it } from 'vitest'
-import { API_ROUTES, ApiError, HealthRes, UnfurlResult } from '@8bit/shared'
+import { API_ROUTES, ApiError, HealthRes } from '@8bit/shared'
 import { createApp } from '../src/app.ts'
 import type { LogEntry, TokenVerifier } from '../src/deps.ts'
 import { RateLimiter } from '../src/ratelimit.ts'
 import { handleFromCode } from '../src/routes/friends.ts'
-import { memoryUnfurlCache } from '../src/unfurl/index.ts'
-import { jsonRes, mockFetch, mockLookup } from './unfurl/helpers.ts'
 
-const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/unfurl', '/checkins', '/nearby', '/pokes', '/world', '/me/starter', '/me/first-friend', '/me/local'])
+const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local'])
 const fakeAuth: TokenVerifier = {
   async verifyIdToken(token) {
     if (token.startsWith('good-')) return { uid: token.slice(5) }
@@ -171,41 +169,5 @@ describe('dance-card codes', () => {
     expect(handleFromCode('MAYA')).toBe('maya')
     expect(handleFromCode(' @Maya ')).toBe('maya')
     expect(handleFromCode('https://8bitwcs.com/u/maya?x=1')).toBe('maya')
-  })
-})
-
-describe('POST /unfurl, mounted in the api (WS-INT)', () => {
-  const url = 'https://www.youtube.com/watch?v=aB3dE5fG7hJ'
-  const setup = () => {
-    const f = mockFetch()
-    const fetch: typeof f.fetch = async (u, init) =>
-      u.startsWith('https://www.youtube.com/oembed')
-        ? jsonRes(JSON.stringify({ title: 'Anchor demo', thumbnail_url: 'https://i.ytimg.com/vi/aB3dE5fG7hJ/hqdefault.jpg' }))
-        : f.fetch(u, init)
-    const cache = memoryUnfurlCache()
-    const app = createApp({
-      auth: fakeAuth, log: quiet,
-      unfurl: { fetch, cache, lookup: mockLookup(), now: () => new Date('2026-12-14T12:00:00.000Z') },
-    })
-    return { app, calls: f.calls, cache }
-  }
-  it('is 401 without a token', async () => {
-    const { app } = setup()
-    const res = await app.request('/unfurl', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) })
-    await expectError(res, 401, 'unauthenticated')
-  })
-  it('returns an UnfurlResult with a token and a mock fetch, also under /api', async () => {
-    const { app, cache } = setup()
-    for (const path of ['/unfurl', '/api/unfurl']) {
-      const res = await app.request(path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer good-u1' },
-        body: JSON.stringify({ url }),
-      })
-      expect(res.status).toBe(200)
-      const body = UnfurlResult.parse(await res.json())
-      expect(body).toMatchObject({ provider: 'youtube', type: 'video', title: 'Anchor demo' })
-    }
-    expect(cache.store.size).toBe(1)
   })
 })

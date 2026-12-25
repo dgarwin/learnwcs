@@ -1,5 +1,5 @@
 // WS-LAUNCH against the emulators: block and unblock (and that neither side
-// can friend or poke the other), the admin review list (claim-gated,
+// can friend the other), the admin review list (claim-gated,
 // dismiss and hide), share ids, and deleting an account.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getAuth } from 'firebase-admin/auth'
@@ -35,7 +35,7 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
   })
 
   describe('blocks', () => {
-    it('blocking ends the friendship; then neither side can friend or poke the other', async () => {
+    it('blocking ends the friendship; then neither side can friend the other', async () => {
       const a = await dancer(h)
       const b = await dancer(h)
       expect((await call(h, 'POST', '/friends', { token: a.idToken, body: { handle: b.handle, via: 'qr' } })).status).toBe(200)
@@ -48,8 +48,6 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
 
       await expectError(await call(h, 'POST', '/friends', { token: a.idToken, body: { handle: b.handle, via: 'qr' } }), 403, 'forbidden')
       await expectError(await call(h, 'POST', '/friends', { token: b.idToken, body: { handle: a.handle, via: 'link' } }), 403, 'forbidden')
-      await expectError(await call(h, 'POST', '/pokes', { token: a.idToken, body: { to: b.uid } }), 403, 'forbidden')
-      await expectError(await call(h, 'POST', '/pokes', { token: b.idToken, body: { to: a.uid } }), 403, 'forbidden')
       expect((await h.db.doc(`friendships/${pair}`).get()).exists).toBe(false)
     })
 
@@ -76,7 +74,6 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       const res = await call(h, 'POST', '/reports', { token: a.idToken, body: { targetKind: 'user', id: b.uid, reason: 'rude', block: true } })
       expect(res.status).toBe(200)
       expect((await h.db.doc(`users/${a.uid}/blocks/${b.uid}`).get()).exists).toBe(true)
-      await expectError(await call(h, 'POST', '/pokes', { token: b.idToken, body: { to: a.uid } }), 403, 'forbidden')
     })
   })
 
@@ -100,7 +97,7 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       const onItem = list.reports.find((r) => r.targetId === bad.id)!
       const onUser = list.reports.find((r) => r.targetId === author.uid)!
       expect(onItem).toMatchObject({ targetKind: 'item', reason: 'spam', canHide: true, from: { uid: reporter.uid, handle: reporter.handle } })
-      expect(onItem.target).toMatchObject({ label: 'video: Spam spam', owner: `@${author.handle}` })
+      expect(onItem.target).toMatchObject({ label: 'drill: Spam spam', owner: `@${author.handle}` })
       expect(onUser).toMatchObject({ targetKind: 'user', canHide: false })
 
       // Hide moves the item out of sight and closes the report.
@@ -178,7 +175,8 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       const a = await dancer(h)
       const b = await dancer(h)
       await call(h, 'POST', '/friends', { token: a.idToken, body: { handle: b.handle, via: 'qr' } })
-      await call(h, 'POST', '/pokes', { token: b.idToken, body: { to: a.uid } })
+      // A poke from before pokes were removed: deleting the account still clears it.
+      await h.db.collection('pokes').add({ from: b.uid, to: a.uid, createdAt: '2026-12-01T00:00:00.000Z' })
       await call(h, 'POST', '/share/ids', { token: a.idToken })
       const it1 = await h.db.collection('items').add(item(a.uid))
       const keep = await h.db.collection('items').add(item(b.uid))

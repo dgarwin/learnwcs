@@ -1,14 +1,5 @@
 // Small shared helpers for showing content: type names, durations, links.
-import type { ItemDoc, ItemType, OwnerRef } from '@8bit/shared'
-
-export const TYPE_LABEL: Record<ItemType, string> = {
-  video: 'Video', song: 'Song', playlist: 'Playlist', note: 'Note', drill: 'Drill',
-}
-
-/** What each type is in a studio (the canvas tour: TV, record player, notebook, mat). */
-export const TYPE_THING: Record<ItemType, string> = {
-  video: 'TV', song: 'record player', playlist: 'record player', note: 'notebook', drill: 'mat',
-}
+import type { ItemDoc, OwnerRef } from '@8bit/shared'
 
 /** "4 min", "45 s", "1 h 5 min". Null for no or zero duration. */
 export function humanDuration(sec: number | null | undefined): string | null {
@@ -30,7 +21,7 @@ export const ownerHref = (o: OwnerRef) => (o.kind === 'user' ? `/s/${o.id}` : `/
 /** "Maya’s" (a curly apostrophe, as in the mockups). */
 export const possessive = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`)
 
-/** One line for an item: "Video · 4 min". */
-export function itemMeta(it: Pick<ItemDoc, 'type' | 'durationSec'>): string {
-  return [TYPE_LABEL[it.type], humanDuration(it.durationSec)].filter(Boolean).join(' · ')
+/** One line for a drill: "Drill · 4 min". */
+export function itemMeta(it: Pick<ItemDoc, 'durationSec'>): string {
+  return ['Drill', humanDuration(it.durationSec)].filter(Boolean).join(' · ')
 }

@@ -1,7 +1,7 @@
 // POST /me/first-friend: Tom, everyone's first friend (packages/shared tom.ts).
 // A project that doesn't have Tom yet gets him written first: his profile,
 // his handle (unless a real dancer already holds "tom") and the one thing in
-// his studio, a link to his MySpace. Then the friendship, once: a second call
+// his studio, a drill on his mat. Then the friendship, once: a second call
 // changes nothing. Nobody starts the game alone.
 import { Hono } from 'hono'
 import { FirstFriendReq, TOM_HANDLE, TOM_ITEM, TOM_UID, friendshipId, tomItem, tomUser } from '@8bit/shared'

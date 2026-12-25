@@ -10,9 +10,7 @@ import { journey } from './journey.ts'
 import '../studio/studio.css'
 import './onboarding.css'
 
-const TYPE_LABEL: Record<string, [string, string]> = {
-  video: ['video', 'videos'], song: ['song', 'songs'], playlist: ['playlist', 'playlists'], note: ['note', 'notes'], drill: ['drill', 'drills'],
-}
+const TYPE_LABEL: Record<string, [string, string]> = { drill: ['drill', 'drills'] }
 
 /** S1. Landing from someone's link (J1): their sprite, catchphrase and a peek at their studio. No sign-up wall. */
 export function Landing() {
@@ -47,7 +45,7 @@ export function Landing() {
   const remember = () => writeDraft({ from: p.handle, via })
   const mine = !!me.data && me.data.handle === p.handle
   const signedIn = !!me.data && !mine
-  const counts = Object.entries(p.counts).filter(([, n]) => n > 0)
+  const counts = Object.entries(p.counts).filter(([t, n]) => n > 0 && t in TYPE_LABEL)
 
   return (
     <main className="screen onb onb-landing" data-testid="screen-landing">

@@ -51,7 +51,7 @@ export function StudioScreen() {
   if (mine && editing) {
     return (
       <Screen name="studio" title="Edit your studio" back={`/s/${uid}`}>
-        <StudioEditor me={me.data!} items={items.data ?? []} onDone={() => setEditing(false)} />
+        <StudioEditor me={me.data!} items={items.data ?? []} circuits={circuits.data ?? []} onDone={() => setEditing(false)} />
       </Screen>
     )
   }
@@ -71,6 +71,7 @@ export function StudioScreen() {
         move={u.move}
         catchphrase={u.catchphrase}
         items={items.data ?? []}
+        circuits={mine ? (circuits.data ?? []) : (circuits.data ?? []).filter((c) => c.published)}
       />
       {mine && (
         <button type="button" className="btn btn-block studio-edit" data-testid="studio-edit" onClick={() => setEditing(true)}>
@@ -83,7 +84,7 @@ export function StudioScreen() {
           items={items.data}
           circuits={circuits.data ?? []}
           mine={mine}
-          empty={mine ? 'Nothing shared yet. Tap Edit my studio to add a video, a song or a few words.' : 'Nothing shared here yet.'}
+          empty={mine ? 'No drills here yet. Tap Edit my studio to add one.' : 'Nothing shared here yet.'}
         />
       )}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}

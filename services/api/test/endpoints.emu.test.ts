@@ -22,10 +22,14 @@ describe.skipIf(!hasEmulator)('api endpoints (emulator)', () => {
       const a = await dancer(h)
       await h.db.doc(`users/${a.uid}/private/settings`).set({ ...SEED.settings.u_me, email: a.email, pushTokens: ['secret-token'] })
       await h.db.collection('items').add({
-        owner: { kind: 'user', id: a.uid }, type: 'video', title: 'v', tags: [], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+        owner: { kind: 'user', id: a.uid }, type: 'drill', title: 'd', durationSec: 60, tags: [], inStudio: true, visibility: 'friends', createdAt: SEED.now,
       })
       await h.db.collection('items').add({
-        owner: { kind: 'user', id: a.uid }, type: 'song', title: 's', tags: [], inStudio: false, visibility: 'friends', createdAt: SEED.now,
+        owner: { kind: 'user', id: a.uid }, type: 'drill', title: 'off', durationSec: 60, tags: [], inStudio: false, visibility: 'friends', createdAt: SEED.now,
+      })
+      // A video from before videos were removed doesn't count.
+      await h.db.collection('items').add({
+        owner: { kind: 'user', id: a.uid }, type: 'video', title: 'v', tags: [], inStudio: true, visibility: 'friends', createdAt: SEED.now,
       })
       const res = await call(h, 'GET', `/u/${a.handle}`)
       expect(res.status).toBe(200)
@@ -35,7 +39,7 @@ describe.skipIf(!hasEmulator)('api endpoints (emulator)', () => {
       expect(Object.keys(body).sort()).toEqual(
         ['catchphrase', 'counts', 'displayName', 'handle', 'homeScene', 'role', 'sprite', 'studio', 'uid'],
       )
-      expect(body).toMatchObject({ uid: a.uid, handle: a.handle, counts: { video: 1, song: 0 } })
+      expect(body).toMatchObject({ uid: a.uid, handle: a.handle, counts: { drill: 1 } })
       expect(text).not.toContain(a.email)
       expect(text).not.toContain('secret-token')
       for (const k of ['email', 'settings', 'pushTokens', 'reminders', 'locationConsent', 'createdAt']) expect(text).not.toContain(k)
@@ -199,11 +203,11 @@ describe.skipIf(!hasEmulator)('api endpoints (emulator)', () => {
     it('writes a report', async () => {
       const a = await dancer(h)
       const reason = `spam ${rand()}`
-      const res = await call(h, 'POST', '/reports', { token: a.idToken, body: { targetKind: 'item', id: 'it_maya_video', reason } })
+      const res = await call(h, 'POST', '/reports', { token: a.idToken, body: { targetKind: 'item', id: 'it_maya_stretch', reason } })
       expect(OkRes.parse(await res.json())).toEqual({ ok: true })
       const docs = await h.db.collection('reports').where('from', '==', a.uid).get()
       expect(docs.size).toBe(1)
-      expect(ReportDoc.parse(docs.docs[0].data())).toEqual({ from: a.uid, targetKind: 'item', targetId: 'it_maya_video', reason, createdAt: SEED.now })
+      expect(ReportDoc.parse(docs.docs[0].data())).toEqual({ from: a.uid, targetKind: 'item', targetId: 'it_maya_stretch', reason, createdAt: SEED.now })
       expect((await h.db.collection(`users/${a.uid}/blocks`).get()).size).toBe(0)
     })
     it('with block, blocks the user and ends the friendship', async () => {

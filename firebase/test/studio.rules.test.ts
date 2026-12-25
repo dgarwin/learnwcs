@@ -34,15 +34,15 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
       const db = ctx.firestore() as unknown as Firestore
       await Promise.all(seedDocs().map((d) => setDoc(doc(db, d.path), d.data)))
       await setDoc(doc(db, 'circuits/ci_maya_draft'), {
-        owner: { kind: 'user', id: 'u_maya' }, name: 'Draft', steps: [{ itemId: 'it_maya_note', seconds: 60 }],
+        owner: { kind: 'user', id: 'u_maya' }, name: 'Draft', steps: [{ itemId: 'it_maya_bop', seconds: 60 }],
         published: false, totalSec: 60, createdAt: NOW,
       })
     })
   })
 
   it('a friend saves a friends-only item; a non-friend cannot', async () => {
-    await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_video'), lib('item', 'it_maya_video')))
-    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_maya_video'), lib('item', 'it_maya_video')))
+    await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_stretch'), lib('item', 'it_maya_stretch')))
+    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_maya_stretch'), lib('item', 'it_maya_stretch')))
   })
   it('anyone signed in saves a public item; nobody saves a missing one', async () => {
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_rio_anchor'), lib('item', 'it_rio_anchor')))
@@ -55,8 +55,8 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     await assertSucceeds(setDoc(doc(as('u_maya'), 'users/u_maya/library/ci_maya_draft'), lib('circuit', 'ci_maya_draft')))
   })
   it('an entry can always be removed, even after its item is gone', async () => {
-    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore() as unknown as Firestore, 'items/it_maya_video')))
-    await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_video')))
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore() as unknown as Firestore, 'items/it_maya_stretch')))
+    await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_stretch')))
   })
   it('a studio lists an owner’s items: all for friends, public only for others', async () => {
     const q = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
@@ -69,8 +69,8 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     expect((await assertSucceeds(ev)).size).toBe(1)
   })
   it('the owner toggles "show in my studio"; nobody else can', async () => {
-    await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_note'), { inStudio: false }))
-    await assertFails(updateDoc(doc(as('u_maya'), 'items/it_me_note'), { inStudio: true }))
+    await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { inStudio: false }))
+    await assertFails(updateDoc(doc(as('u_maya'), 'items/it_me_frame'), { inStudio: true }))
   })
   it('the owner edits their studio room, catchphrase and look', async () => {
     await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { studio: { room: 'rooftop' }, catchphrase: 'Triples all day', 'sprite.hairLong': true }))

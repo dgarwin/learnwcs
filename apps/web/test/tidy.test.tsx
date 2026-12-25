@@ -37,18 +37,18 @@ describe('starter content at sign-up (fake client)', () => {
 })
 
 describe('content view actions', () => {
-  it("someone else's note: Save and Share, no back-to-studio button", async () => {
-    renderApp('/c/it_maya_note')
-    await screen.findByTestId('media-note')
+  it("someone else's drill: Save and Share, no back-to-studio button", async () => {
+    renderApp('/c/it_maya_bop')
+    await screen.findByTestId('media-drill')
     expect(await screen.findByTestId('save-to-library')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Share/ })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Back to the studio' })).toBeNull()
     // The back arrow still goes to the owner's studio.
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_maya')
   })
-  it('your own note: Share, Edit and Remove, but no Save to my library', async () => {
-    renderApp('/c/it_me_note')
-    await screen.findByTestId('media-note')
+  it('your own drill: Share, Edit and Remove, but no Save to my library', async () => {
+    renderApp('/c/it_me_frame')
+    await screen.findByTestId('media-drill')
     expect(await screen.findByRole('button', { name: /Share/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy()
     expect(screen.queryByTestId('save-to-library')).toBeNull()
