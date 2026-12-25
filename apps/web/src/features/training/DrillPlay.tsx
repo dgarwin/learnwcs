@@ -142,7 +142,8 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   const finish = () => {
     watch.pause()
     const seconds = Math.min(6 * 3600, Math.round(watch.exact() / 1000))
-    submit({ kind: plan.kind, seconds, items: [...new Set(done.current)].slice(0, 100), startedAt })
+    // Every drill planned can be rated, so stopping a circuit early still asks how its drills felt.
+    submit({ kind: plan.kind, seconds, items: [...new Set(done.current)].slice(0, 100), startedAt, toRate: [...new Set(plan.steps.map((s) => s.itemId))] })
   }
   const goTo = (index: number) => {
     if (index >= plan.steps.length) return finish()
@@ -156,9 +157,11 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   }
   /** Back to the drill before, from its start. */
   const prevStep = (index: number) => goTo(Math.max(0, index - 1))
-  const stop = () => {
-    if (watch.exact() >= 1000) finish()
-    else goBack()
+  /** Stopping partway: the drill you were on counts (and can be rated) once you've spent a second on it. */
+  const stop = (index?: number) => {
+    if (watch.exact() < 1000) return goBack()
+    if (index !== undefined && watch.exact() - stepStart >= 1000) done.current.push(plan.steps[index].itemId)
+    finish()
   }
 
   if (phase.name === 'done' && finished) {
@@ -193,7 +196,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
       onPause={watch.running ? watch.pause : watch.resume}
       onDone={() => endStep(phase.index)}
       onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
-      onStop={stop}
+      onStop={() => stop(phase.index)}
     />
   )
 }

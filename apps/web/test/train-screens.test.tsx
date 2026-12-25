@@ -140,7 +140,7 @@ describe('drill player and session done (S16–S18)', () => {
     await user.click(within(library).getAllByRole('radio')[0])
     await user.click(screen.getByRole('button', { name: 'Log 6 minutes' }))
     expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
-    expect(screen.getByTestId('screen-session-done').textContent).toContain('NICE WORK · 6 MINUTES')
+    expect(screen.getByTestId('screen-session-done').textContent).toContain('That counts. Every day does.')
     expect(screen.getByRole('button', { name: 'Share my practice' })).toBeTruthy()
     await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360 && s.items.length === 1 && !!s.note)).toBe(true))
   })

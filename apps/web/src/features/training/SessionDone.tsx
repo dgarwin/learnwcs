@@ -1,7 +1,8 @@
-import type { DayDoc, SessionKind } from '@8bit/shared'
+import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
-import { useAssess, useAssessments, useItemsById, useMe, useMyStats } from '../../data/hooks.ts'
+import { useAssess, useAssessments, useItemsById, useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
+import { drillsByDay } from '../ranks/progress.ts'
 import { RateButtons } from '../library/AssessParts.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { SHARE_OUTCOME_TEXT, prefetchStudio, sharePicture, studioRequest } from '../../share/index.ts'
@@ -23,12 +24,14 @@ export interface FinishedSession {
   note?: string
   /** The local day it finished on, in `tz`. */
   today: string
+  /** The drills to ask "How did it feel?" about: every drill of the circuit or practice, even if you stopped early. Default: `items`. */
+  toRate?: string[]
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /**
- * S18. Session done: it counts, and here is your week in days and minutes.
+ * S18. Session done: it counts, and here is your week in days and drills.
  * Nothing about streaks, nothing about moves: just that you showed up. Then
  * "How did it feel?": Easy, Just right or Hard for each drill you did, saved
  * as that drill's latest rating (shown on Practice and in the library).
@@ -48,8 +51,13 @@ export function SessionDone({ session, result, failed, onRetry }: {
   const days: Record<string, DayDoc> = { ...(stats.data?.days ?? {}) }
   if (result && (days[result.day]?.rawSeconds ?? 0) < result.credit.rawSeconds) days[result.day] = result.credit
   const week = lastSevenDays(days, session.today)
-  const mins = Math.max(1, Math.ceil(session.seconds / 60))
-  const ready = !!result && !!stats.data
+  const sessions = useMySessions()
+  const byDay = drillsByDay(sessions.data ?? [])
+  let weekDrills = 0
+  for (let i = 0; i < 7; i++) weekDrills += byDay[scoring.addDays(session.today, -i)] ?? 0
+  const these = new Set(session.items).size
+  // The sessions list refreshes once this one is saved; until then it's still loading.
+  const ready = !!result && !!stats.data && !!sessions.data && !sessions.isFetching
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
   const handle = me.data?.handle
@@ -57,20 +65,20 @@ export function SessionDone({ session, result, failed, onRetry }: {
   useEffect(() => {
     if (handle) void prefetchStudio(handle)
   }, [handle])
-  const practised = session.seconds < 60 ? plural(session.seconds, 'second') : plural(mins, 'minute')
   const share = async () => {
     if (!handle) return ''
-    return SHARE_OUTCOME_TEXT[await sharePicture(studioRequest(handle, `I just practiced ${practised} of West Coast Swing on 8 Bit WCS. Come dance with me!`))]
+    const what = these ? `${plural(these, 'drill')} of West Coast Swing` : 'West Coast Swing'
+    return SHARE_OUTCOME_TEXT[await sharePicture(studioRequest(handle, `I just practiced ${what} on 8 Bit WCS. Come dance with me!`))]
   }
 
   return (
     <main className="screen session-done" data-testid="screen-session-done">
       <div className="stack" style={{ gap: 6 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="eyebrow">NICE WORK · {session.seconds < 60 ? plural(session.seconds, 'SECOND', 'SECONDS') : plural(mins, 'MINUTE', 'MINUTES')}</span>
+          <span className="eyebrow">{these ? `NICE WORK · ${plural(these, 'DRILL', 'DRILLS')}` : 'NICE WORK'}</span>
           <ShareAction onShare={share} label="Share my practice" disabled={!handle} testid="done-share" />
         </div>
-        <h1 className="done-title">That counts. Every minute does.</h1>
+        <h1 className="done-title">That counts. Every day does.</h1>
       </div>
       <div className="done-studio">
         {/* Your own move, played over and over, as friends see it in your studio. No move yet: the plain dance pose. */}
@@ -95,12 +103,12 @@ export function SessionDone({ session, result, failed, onRetry }: {
             <span className="muted">trained in the last 7 days</span>
           </div>
           <div className="card stat-tile">
-            <b data-testid="done-minutes">{ready ? `${week.minutes} min` : '…'}</b>
+            <b data-testid="done-drills">{ready ? plural(weekDrills, 'drill') : '…'}</b>
             <span className="muted">in the last 7 days</span>
           </div>
         </div>
       )}
-      {!failed && <RateDrills ids={session.items} at={session.startedAt} />}
+      {!failed && <RateDrills ids={session.toRate ?? session.items} at={session.startedAt} />}
       {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}
       {fbStore && <FeedbackPrompt store={fbStore} sessionKey={session.startedAt} saved={!!result} />}
 
@@ -114,14 +122,23 @@ export function SessionDone({ session, result, failed, onRetry }: {
 
 /**
  * "How did it feel?" for each drill in the session, once each, in the order
- * you did them. Only drills that load are listed (one deleted since, or an old
- * note or video, has nothing to rate); with none, there is no card at all.
+ * you did them (for a circuit or practice, every drill in it, even if you
+ * stopped early). Only drills that load are listed (one deleted since, or an
+ * old note, has nothing to rate); if none do, a line says so.
  */
 function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
   const unique = [...new Set(ids)]
   const items = useItemsById(unique)
   const drills = items.flatMap((q) => (q.data && q.data.type === 'drill' ? [q.data] : []))
-  if (drills.length === 0) return null
+  if (drills.length === 0) {
+    // Nothing to ask about yet (still loading), or ever (logged practice).
+    if (unique.length === 0 || items.some((q) => q.isPending)) return null
+    return (
+      <p className="card muted" data-testid="rate-none">
+        {unique.length === 1 ? 'This drill can’t be rated: it was deleted or isn’t a drill any more.' : 'These drills can’t be rated: they were deleted or aren’t drills any more.'}
+      </p>
+    )
+  }
   return (
     <section className="card stack rate-card" aria-labelledby="rate-head" data-testid="rate-drills">
       <h2 id="rate-head" className="rate-head">How did it feel?</h2>

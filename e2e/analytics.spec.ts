@@ -259,7 +259,7 @@ test.describe('the feedback prompt', () => {
     await page.getByRole('button', { name: 'Other' }).click()
     await page.getByTestId('log-note').fill('Social dancing')
     await page.getByRole('button', { name: 'Log 1 minute' }).click()
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
+    await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
   }
   const prompt = (page: Page) => page.getByTestId('feedback-prompt')
   const outbox = (page: Page) => page.evaluate(() =>

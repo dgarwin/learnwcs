@@ -124,7 +124,7 @@ describe('rating on session done', () => {
     await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].rating).toBe('easy'))
   })
 
-  it('no card when none of the session’s drills can be rated (deleted, or an old note)', async () => {
+  it('when none of the session’s drills can be rated (deleted, or an old note), it says so', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     // A circuit whose only step is gone.
@@ -136,6 +136,22 @@ describe('rating on session done', () => {
     await screen.findByTestId('done-stats')
     await new Promise((r) => setTimeout(r, 300))
     expect(screen.queryByTestId('rate-drills')).toBeNull()
+    expect((await screen.findByTestId('rate-none')).textContent).toContain('can’t be rated')
+  })
+
+  it('stopping a circuit early still asks how all its drills felt', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/train/play?circuit=ci_rio_warmup', client)
+    await screen.findByTestId('player-next')
+    await new Promise((r) => setTimeout(r, 1100))
+    // Stop on the first drill with the back button, long before Finish.
+    await user.click(screen.getAllByRole('button').find((b) => b.classList.contains('back'))!)
+    const card = await screen.findByTestId('rate-drills', {}, { timeout: 3000 })
+    const steps = [...new Set(SEED.circuits.ci_rio_warmup.steps.map((s) => s.itemId))]
+    await waitFor(() => expect(within(card).getAllByRole('group')).toHaveLength(steps.length))
+    // The drill you were on counts as done.
+    await waitFor(() => expect(Object.values(client.db.sessions).at(-1)!.items).toEqual([steps[0]]))
   })
 
   it('logging in your own words has no drills to rate', async () => {

@@ -117,9 +117,9 @@ test.describe('training screens on the fake client', () => {
     // S18: days and minutes only.
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText(/^\d+ days?$/)
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
+    await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
     // 94 seconds of practice: minutes round up.
-    await expect(page.getByText(/NICE WORK · 2 MINUTES/)).toBeVisible()
+    await expect(page.getByText('That counts. Every day does.')).toBeVisible()
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await checkScreen(page, 'S18-session-done.png')
     expect(errors).toEqual([])
@@ -138,7 +138,7 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('log-submit')).toBeDisabled()
     await page.getByTestId('log-note').fill('Social at Bop Night')
     await page.getByRole('button', { name: 'Log 6 minutes' }).click()
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^\d+ min$/)
+    await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
     expect(errors).toEqual([])
   })
 
@@ -317,7 +317,7 @@ test.describe('training against the emulators', () => {
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')
-    await expect(page.getByTestId('done-minutes')).toHaveText(/^2 min$/) // a minute and a bit rounds up
+    await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
 
     const sessions = await db.collection(`users/${ana.uid}/sessions`).get()
     expect(sessions.size).toBe(1)
