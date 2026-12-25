@@ -247,18 +247,18 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       // dates), so the map's layout never moves anyone when someone new
       // arrives. Roads between friends come from GET /world, because the rules
       // hide other people's friendships.
+      // Only Firestore reads, all at once: the roads (the api, which may be
+      // waking up) and the "new" marks come after, from worldExtras().
       const uid = await myUid()
-      const me = await readOrNull<UserDoc>(userRef(uid))
-      if (!me) throw new DataError('unauthenticated', 'no profile yet')
       const col = collection(db, 'friendships')
-      const [as, bs, places, feed, roads] = await Promise.all([
+      const [me, as, bs, places] = await Promise.all([
+        readOrNull<UserDoc>(userRef(uid)),
         fs(() => getDocs(query(col, where('a', '==', uid)))),
         fs(() => getDocs(query(col, where('b', '==', uid)))),
         fs(() => getDocs(collection(db, 'users', uid, 'places'))),
-        client.sinceLastTime().catch(() => [] as FeedEntry[]),
-        api<WorldEdgesRes>('GET', '/world').catch(() => null),
       ])
-      const fresh = new Set(feed.map((f) => f.who.ref.id))
+      if (!me) throw new DataError('unauthenticated', 'no profile yet')
+      const fresh = new Set<string>()
       const person = (u: WithId<UserDoc>): WorldNode => ({
         id: u.id,
         kind: u.id === uid ? 'me' : u.coach === true ? 'coach' : 'friend',
@@ -282,13 +282,15 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       ])
       joined.sort((x, y) => x.at.localeCompare(y.at) || x.node.id.localeCompare(y.node.id))
       const nodes = [person({ ...me, id: uid }), ...joined.map((j) => j.node)]
-      const inWorld = new Set(nodes.map((n) => n.id))
-      // Without the api (offline, or an older server), roads run from you.
-      const edges = roads
-        ? roads.edges.filter((e) => inWorld.has(e.from) && inWorld.has(e.to))
-        : joined.map((j) => ({ from: uid, to: j.node.id }))
-      for (const n of nodes) if (n.kind === 'event') edges.push({ from: uid, to: n.id })
-      return { nodes, edges }
+      // Until the roads between friends come in (or without the api), roads run from you.
+      return { nodes, edges: joined.map((j) => ({ from: uid, to: j.node.id })) }
+    },
+    async worldExtras() {
+      const [feed, roads] = await Promise.all([
+        client.sinceLastTime().catch(() => [] as FeedEntry[]),
+        api<WorldEdgesRes>('GET', '/world').catch(() => null),
+      ])
+      return { edges: roads?.edges ?? null, fresh: [...new Set(feed.map((f) => f.who.ref.id))] }
     },
     async sinceLastTime() {
       const uid = await myUid()

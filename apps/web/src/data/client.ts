@@ -50,6 +50,29 @@ export interface World {
   edges: WorldEdge[]
 }
 
+/**
+ * What the map adds once it's drawn: the roads between friends (null when
+ * they can't be had, so roads stay running from you) and who added something
+ * since last time. Kept apart from world() so the map never waits on them.
+ */
+export interface WorldExtras {
+  edges: WorldEdge[] | null
+  fresh: string[]
+}
+
+/** The world with its extras: their roads (plus yours to each place) and the "new" marks. */
+export function withExtras(w: World, x: WorldExtras | undefined): World {
+  if (!x) return w
+  const fresh = new Set(x.fresh)
+  const nodes = w.nodes.map((n) => (fresh.has(n.id) && !n.isNew ? { ...n, isNew: true } : n))
+  if (!x.edges) return { nodes, edges: w.edges }
+  const ids = new Set(nodes.map((n) => n.id))
+  const me = nodes.find((n) => n.kind === 'me')?.id
+  const edges = x.edges.filter((e) => ids.has(e.from) && ids.has(e.to))
+  if (me) for (const n of nodes) if (n.kind === 'event') edges.push({ from: me, to: n.id })
+  return { nodes, edges }
+}
+
 /** One line under "Since last time" on Home (J5). Always about something new, never about missed days. */
 export interface FeedEntry {
   id: string
@@ -144,7 +167,9 @@ export interface DataClient {
   addFriend(req: AddFriendReq): Promise<AddFriendRes>
 
   // ---- the world ----
+  /** People and places, quickly: roads from you to each, and nobody marked new yet (see worldExtras). */
   world(): Promise<World>
+  worldExtras(): Promise<WorldExtras>
   sinceLastTime(): Promise<FeedEntry[]>
   event(eventId: string): Promise<WithId<EventDoc> | null>
   addPlace(eventCode: string): Promise<AddPlaceRes>

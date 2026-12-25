@@ -21,7 +21,7 @@ export function useSaveEvent() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (req: AdminEventReq) => c.saveEvent(req),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['adminEvents'] }), qc.invalidateQueries({ queryKey: ['world'] })]),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['adminEvents'] }), qc.invalidateQueries({ queryKey: ['world'] }), qc.invalidateQueries({ queryKey: ['worldExtras'] })]),
   })
 }
 

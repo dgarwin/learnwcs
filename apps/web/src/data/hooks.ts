@@ -2,12 +2,12 @@
 // queries; writes are mutations that invalidate the reads they change.
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Assessment, AssessmentDoc, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
-import { missingDrills, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch } from './client.ts'
+import { missingDrills, withExtras, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch } from './client.ts'
 import { useDataClient } from './context.ts'
 import { track } from '../analytics/activity.ts'
 
@@ -18,6 +18,7 @@ export const keys = {
   user: (uid: string) => ['user', uid] as const,
   friends: () => ['friends'] as const,
   world: () => ['world'] as const,
+  worldExtras: () => ['worldExtras'] as const,
   feed: () => ['feed'] as const,
   event: (eventId: string) => ['event', eventId] as const,
   items: (owner: OwnerRef) => ['items', owner.kind, owner.id] as const,
@@ -38,7 +39,9 @@ export const keys = {
 type Root = ReturnType<(typeof keys)[keyof typeof keys]>[0]
 
 function invalidate(qc: QueryClient, ...roots: Root[]) {
-  return Promise.all(roots.map((r) => qc.invalidateQueries({ queryKey: [r] })))
+  // The map's roads and "new" marks change with the world.
+  const all: Root[] = roots.includes('world') ? [...roots, 'worldExtras'] : roots
+  return Promise.all(all.map((r) => qc.invalidateQueries({ queryKey: [r] })))
 }
 
 // ---- reads ----
@@ -61,7 +64,11 @@ export function useFriends() {
 }
 export function useWorld() {
   const c = useDataClient()
-  return useQuery({ queryKey: keys.world(), queryFn: () => c.world() })
+  const world = useQuery({ queryKey: keys.world(), queryFn: () => c.world() })
+  // Roads between friends and the "new" marks: fetched alongside, never waited for.
+  const extras = useQuery({ queryKey: keys.worldExtras(), queryFn: () => c.worldExtras() })
+  const data = useMemo(() => (world.data ? withExtras(world.data, extras.data) : undefined), [world.data, extras.data])
+  return { ...world, data } as typeof world
 }
 export function useSinceLastTime() {
   const c = useDataClient()

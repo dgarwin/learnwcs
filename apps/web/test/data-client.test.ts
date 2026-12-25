@@ -5,6 +5,7 @@ import { z } from 'zod'
 import * as S from '@8bit/shared'
 import { DataError, type DataClient } from '../src/data/client.ts'
 import { SEED } from '@8bit/shared'
+import { withExtras } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 
 const withId = <T extends z.ZodType>(s: T) => z.intersection(s, z.object({ id: z.string() }))
@@ -66,6 +67,8 @@ describe('fake DataClient against the schemas', async () => {
 
   it('world, feed, events, places', async () => {
     const w = await c.world()
+    const x = await c.worldExtras()
+    expect(withExtras(w, x).edges).toEqual(w.edges)
     ok(World, w)
     expect(w.nodes.some((n) => n.kind === 'me')).toBe(true)
     expect(w.nodes.some((n) => n.kind === 'coach')).toBe(true)

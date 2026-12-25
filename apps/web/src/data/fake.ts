@@ -234,6 +234,11 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       for (const n of nodes) if (n.kind === 'event') edges.push({ from: uid, to: n.id })
       return wait({ nodes, edges })
     },
+    async worldExtras() {
+      // The fake world() already has both; here they are again, as the api would give them.
+      const w = await client.world()
+      return { edges: w.edges.filter((e) => !w.nodes.some((n) => n.kind === 'event' && n.id === e.to)), fresh: w.nodes.filter((n) => n.isNew).map((n) => n.id) }
+    },
     async sinceLastTime() {
       requireMe()
       const since = Date.parse(lastOpen()) - 86_400_000

@@ -24,6 +24,7 @@ export function WarmUp() {
       void import('../features/map/MapScreen.tsx').catch(() => {})
       // A minute fresh: the tap a moment later uses this rather than asking again.
       void qc.prefetchQuery({ queryKey: keys.world(), queryFn: () => client.world(), staleTime: 60_000 })
+      void qc.prefetchQuery({ queryKey: keys.worldExtras(), queryFn: () => client.worldExtras(), staleTime: 60_000 })
     })
   }, [qc, client])
   return null
