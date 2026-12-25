@@ -129,3 +129,25 @@ describe('privacy, terms and the account', () => {
     expect(client.db.users.u_me).toBeUndefined()
   })
 })
+
+describe('Settings › Location', () => {
+  it('lists the scenes we know a dance in, marks yours, and saves a new one', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    client.db.events.ev_bop = { ...client.db.events.ev_bop, scene: 'nyc' }
+    renderAt('/settings/location', { client })
+    const list = await screen.findByRole('radiogroup', { name: 'Home scene' })
+    const dc = await within(list).findByRole('radio', { name: /DC/ })
+    expect(dc.getAttribute('aria-checked')).toBe('true')
+    await user.click(within(list).getByRole('radio', { name: /NYC/ }))
+    await waitFor(() => expect(client.db.users.u_me.homeScene).toBe('nyc'))
+    expect((await screen.findByTestId('location-note')).textContent).toContain('NYC')
+  })
+
+  it('Settings shows your scene and links to Location', async () => {
+    renderAt('/settings')
+    const row = await screen.findByTestId('settings-location')
+    expect(row.getAttribute('href')).toBe('/settings/location')
+    expect(row.textContent).toContain('DC')
+  })
+})

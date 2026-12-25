@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { useAccount, useHistoryShared, useMe, useSetHistoryShared } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
+import { sceneLabel } from '../ranks/progress.ts'
 import '../block/block.css'
 import '../social/social.css'
 
@@ -29,6 +30,17 @@ export function Settings() {
                 <span className="grow stack" style={{ gap: 2, minWidth: 0 }}>
                   <b>Email</b>
                   <small className="muted" style={{ overflowWrap: 'anywhere' }}>{account.data ? account.data.email ?? 'Not added yet' : ' '}</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          )}
+          {me.data && (
+            <li>
+              <Link to="/settings/location" className="list-row" data-testid="settings-location">
+                <span className="grow stack" style={{ gap: 2 }}>
+                  <b>Location</b>
+                  <small className="muted">{sceneLabel(me.data.homeScene)}: your city leaderboard</small>
                 </span>
                 <span aria-hidden="true">›</span>
               </Link>

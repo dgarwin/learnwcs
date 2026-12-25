@@ -214,6 +214,11 @@ export function useAddPlace() {
     onSuccess: () => invalidate(qc, 'world', 'feed'),
   })
 }
+/** The scenes you can pick as home (Settings › Location). */
+export function useScenes() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['scenes'], queryFn: () => c.scenes(), staleTime: 3_600_000 })
+}
 export function useFindLocalDance() {
   const c = useDataClient()
   const qc = useQueryClient()

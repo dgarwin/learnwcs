@@ -107,6 +107,7 @@ describe('fake DataClient against the schemas', async () => {
 
   it('training', async () => {
     ok(S.StarterRes, await c.addStarter())
+    expect(await c.scenes()).toEqual(['dc'])
     const far = await c.findLocalDance({ lat: 0, lng: 0 })
     ok(S.LocalRes, far)
     expect(far).toMatchObject({ found: null, scene: null })

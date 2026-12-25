@@ -1,5 +1,6 @@
 // Every route renders its shell against the fake client, in the right layout.
 import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ROUTES } from '../../../e2e/routes.ts'
 import { renderApp } from './render.tsx'
@@ -56,8 +57,15 @@ describe('screens show seed data from the fake client', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'We couldn’t find that dancer' })).toBeTruthy()
   })
 
-  it('Leaderboards lists the friends board', async () => {
+  it('Leaderboards shows each board’s top three; See all lists the friends board', async () => {
     renderApp('/leaderboards')
+    for (const tab of ['friends', 'scene', 'global']) {
+      const top = await screen.findByTestId(`board-${tab}`)
+      await waitFor(() => expect(within(top).getAllByRole('listitem')).toHaveLength(3))
+      expect(within(top).queryByTestId('board-rest')).toBeNull()
+    }
+    await userEvent.setup().click(screen.getByTestId('board-more-friends'))
+    expect(await screen.findByTestId('screen-ranks-board')).toBeTruthy()
     const board = await screen.findByTestId('board-friends')
     await waitFor(() => expect(within(board).getAllByRole('listitem').length).toBe(8))
     for (const name of ['You', 'Maya', 'Coach Rio', 'Coach Wren', 'Jun', 'Priya', 'Theo', 'Lena']) {

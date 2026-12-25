@@ -263,6 +263,10 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait(db.events[id] ? withId(id, db.events[id]) : null)
     },
     // As the api: the nearest event within LOCAL_RADIUS_M joins your places and sets your home scene.
+    async scenes() {
+      requireMe()
+      return wait([...new Set(Object.values(db.events).map((e) => e.scene))].sort())
+    },
     async findLocalDance(at) {
       const me = requireMe()
       let best: [string, EventDoc, number] | null = null

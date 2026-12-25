@@ -20,10 +20,10 @@ const APP_ROUTES: RegExp[] = [
   /^\/library(\/add)?$/,
   /^\/circuits\/new$/,
   /^\/ranks(\/me|\/log)?$/,
-  /^\/leaderboards$/,
+  /^\/leaderboards(\/(friends|scene|global))?$/,
   /^\/share\/[^/]+$/,
   /^\/settings\/reminders$/,
-  /^\/settings(\/(blocked|delete|email))?$/, // WS-LAUNCH
+  /^\/settings(\/(blocked|delete|email|location))?$/, // WS-LAUNCH
   /^\/(privacy|terms)$/, // WS-LAUNCH
   /^\/admin(\/reports|\/events|\/people)?$/, // WS-LAUNCH, admin portal
   /^\/dev\/pixel$/,

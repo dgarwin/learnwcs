@@ -96,26 +96,37 @@ test('S22 Leaderboards: friends, DC and global boards on one screen, from Histor
   await expect(podium.locator('li')).toHaveCount(3)
   // Drawn 2nd, 1st, 3rd.
   await expect(podium.locator('li b')).toHaveText([1, 0, 2].map((i) => name(expected[i].uid)))
-  await expect(board.getByTestId('board-rest').locator('li')).toHaveText(
-    expected.slice(3).map((r, i) => new RegExp(`^${i + 4}${name(r.uid)}${r.days28} days?`)),
-  )
-  await expect(board).not.toContainText('Sam')
+  // Only the top three on this screen: all three boards fit on a phone.
+  await expect(page.getByTestId('board-rest')).toHaveCount(0)
+  await expect(page.getByTestId('board-more-global')).toBeInViewport()
   await expect(page.locator('body')).not.toContainText(/you[’']re last|streak|missed/i)
   await shot(page, 'S22-ranks-friends.png')
   expect(await axe(page), 'axe serious/critical').toEqual([])
   expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
 
+  // See all: the whole friends board, in order.
+  await page.getByTestId('board-more-friends').click()
+  await expect(page).toHaveURL(/\/leaderboards\/friends$/)
+  const full = page.getByTestId('board-friends')
+  await expect(full.getByTestId('board-rest').locator('li')).toHaveText(
+    expected.slice(3).map((r, i) => new RegExp(`^${i + 4}${name(r.uid)}${r.days28} days?`)),
+  )
+  await expect(full).not.toContainText('Sam')
+  await shot(page, 'S22-ranks-friends-all.png')
+  expect(await axe(page), 'axe serious/critical (all)').toEqual([])
+  await page.goBack()
+
   // DC: only homeScene dc people (Omar's home is nyc).
   const dc = page.getByTestId('board-scene')
   await expect(dc).toHaveAttribute('data-scope', 'scene:dc')
-  await expect(dc).toContainText('Sam')
+  await expect(dc).toBeVisible()
   await expect(dc).not.toContainText('Omar')
 
   // Global: everyone, Omar too.
   const global = page.getByTestId('board-global')
   await expect(global).toHaveAttribute('data-scope', 'global')
-  await expect(global).toContainText('Omar')
-  await global.scrollIntoViewIfNeeded()
+  await page.getByTestId('board-more-global').click()
+  await expect(page.getByTestId('board-global')).toContainText('Omar')
   await shot(page, 'S22-ranks-global.png')
   expect(await smallTargets(page)).toEqual([])
   expect(errors).toEqual([])

@@ -217,6 +217,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     findLocalDance(at) {
       return api<LocalRes>('POST', '/me/local', at)
     },
+    async scenes() {
+      const snap = await fs(() => getDocs(collection(db, 'events')))
+      return [...new Set(snap.docs.map((d) => String(d.get('scene') ?? '')).filter(Boolean))].sort()
+    },
     addFirstFriend() {
       return api<AddFriendRes>('POST', '/me/first-friend', {})
     },
