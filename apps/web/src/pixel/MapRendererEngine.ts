@@ -30,6 +30,8 @@ const FRAME_MS = 180
 const FLY_MS = 450
 /** Someone with no move picked does the plain dance, turning every this many ms. */
 const PLAIN_MS = 400
+/** Dancers change pose only on this clock (pixel-art 12.5 fps), so the map redraws at most that often. */
+const SIM_MS = 80
 /** Where a dancer stands, from their pin: beside the door. */
 export const DANCER_OFFSET = { x: 24, y: 10 } as const
 
@@ -110,6 +112,8 @@ interface Dancer {
   /** So neighbours don't move in step. */
   phase: number
   frame: number
+  /** Each pose drawn once, by frame number in its cycle. */
+  bitmaps: Map<number, HTMLCanvasElement | null>
 }
 
 interface Walk {
@@ -177,6 +181,7 @@ export class MapEngine {
   private bgl: Layer
   private fgl: Layer
   private danceT = 0
+  private simAcc = 0
   private scene: MapScene | null = null
   private world: HTMLCanvasElement | null = null
   private nodes = new Map<string, MapNode>()
@@ -412,13 +417,17 @@ export class MapEngine {
     }
     if (this.walk) this.fgDirty = true
     if (!this.opts.reducedMotion && this.dancers.length) {
-      this.danceT += dt
-      for (const d of this.dancers) {
-        const ms = d.move ? MOVES[d.move].ms : PLAIN_MS
-        const frame = Math.floor((this.danceT + d.phase) / ms)
-        if (frame !== d.frame) {
-          d.frame = frame
-          this.fgDirty = true
+      this.simAcc += dt
+      if (this.simAcc >= SIM_MS) {
+        this.danceT += this.simAcc - (this.simAcc % SIM_MS)
+        this.simAcc %= SIM_MS
+        for (const d of this.dancers) {
+          const ms = d.move ? MOVES[d.move].ms : PLAIN_MS
+          const frame = Math.floor((this.danceT + d.phase) / ms)
+          if (frame !== d.frame) {
+            d.frame = frame
+            this.fgDirty = true
+          }
         }
       }
     }
@@ -436,7 +445,7 @@ export class MapEngine {
       out.push({
         id: spec.id, look: spec.look, ...(spec.move ? { move: spec.move } : {}),
         x: home.x + DANCER_OFFSET.x, y: home.y + DANCER_OFFSET.y,
-        phase: Math.floor(rng(seedOf(spec.id))() * 1000), frame: 0,
+        phase: Math.floor(rng(seedOf(spec.id))() * 1000), frame: 0, bitmaps: new Map(),
       })
     }
     this.dancers = out
@@ -573,18 +582,26 @@ export class MapEngine {
       if (!bmp) return
       ctx.drawImage(bmp, dx, dyy, w, h)
     }
+    const blit = (bmp: HTMLCanvasElement | null, x: number, y: number, dy: number) => {
+      if (!bmp) return
+      const dx = ox + (x - 11) * s
+      const dyy = oy + (y - 28 + dy) * s
+      const w = 22 * s
+      const h = 30 * s
+      if (dx + w < 0 || dyy + h < 0 || dx > W || dyy > H) return
+      ctx.drawImage(bmp, dx, dyy, w, h)
+    }
     let meDancing = false
     for (const d of this.dancers) {
       if (d.id === this.meId) {
         if (this.walk) continue
         meDancing = true
       }
-      if (d.move) {
-        const f = moveFrame(d.move, d.frame)
-        sprite({ ...f, look: d.look }, d.x, d.y, f.dy ?? 0)
-      } else {
-        sprite({ look: d.look, pose: 'dance', flip: d.frame % 2 === 0 }, d.x, d.y)
-      }
+      const cycle = d.move ? MOVES[d.move].frames.length : 2
+      const i = ((d.frame % cycle) + cycle) % cycle
+      const art: SpriteArt & { dy?: number } = d.move ? moveFrame(d.move, i) : { pose: 'dance', flip: i === 0 }
+      if (!d.bitmaps.has(i)) d.bitmaps.set(i, spriteBitmap({ ...art, look: d.look }))
+      blit(d.bitmaps.get(i)!, d.x, d.y, art.dy ?? 0)
     }
     if (this.mePos && !meDancing) {
       if (this.walk) {
