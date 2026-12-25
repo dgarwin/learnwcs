@@ -47,16 +47,17 @@ describe('drill videos', () => {
     const current = await screen.findByTestId('current-drill')
     expect(current.textContent).toContain('Anchor triple, 8 counts')
     expect((await screen.findByTestId('drill-video')).querySelector('iframe')).toBeTruthy()
-    expect(screen.queryByTestId('drill-stage')).toBeNull()
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(screen.queryByTestId('beat-badge')).toBeNull()
     expect(screen.queryByText(/BPM/)).toBeNull()
   })
 
-  it('without a video, the player shows your dancer instead', async () => {
+  it('without a video, the player shows the camera, off until you tap Record', async () => {
     renderApp('/train/play?item=it_rio_sugar')
     await screen.findByTestId('current-drill')
-    expect(await screen.findByTestId('drill-stage')).toBeTruthy()
+    expect(await screen.findByTestId('drill-camera')).toBeTruthy()
     expect(screen.queryByTestId('drill-video')).toBeNull()
+    expect(screen.getByRole('button', { name: /Record my run/ })).toBeTruthy()
   })
 
   it('an old video item reads as a drill again', async () => {

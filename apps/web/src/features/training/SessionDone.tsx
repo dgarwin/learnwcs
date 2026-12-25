@@ -1,3 +1,5 @@
+import { TakeList } from './CameraStage.tsx'
+import type { Take } from './camera.ts'
 import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
@@ -39,11 +41,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  * the jobs turn it into the day's credit, and `result` is that same sum, shown
  * straight away.
  */
-export function SessionDone({ session, result, failed, onRetry }: {
+export function SessionDone({ session, result, failed, onRetry, takes = [] }: {
   session: FinishedSession
   result?: { day: string; credit: DayDoc }
   failed: boolean
   onRetry: () => void
+  /** What you filmed this session: still only on this phone. */
+  takes?: Take[]
 }) {
   const me = useMe()
   const stats = useMyStats()
@@ -109,6 +113,13 @@ export function SessionDone({ session, result, failed, onRetry }: {
         </div>
       )}
       {!failed && <RateDrills ids={session.toRate ?? session.items} at={session.startedAt} />}
+      {takes.length > 0 && (
+        <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
+          <h2 id="takes-head" className="rate-head">Your videos</h2>
+          <TakeList takes={takes} withTitles />
+          <small className="muted">They’re only on this phone. Save the ones you want to keep before you leave.</small>
+        </section>
+      )}
       {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}
       {fbStore && <FeedbackPrompt store={fbStore} sessionKey={session.startedAt} saved={!!result} />}
 

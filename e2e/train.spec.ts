@@ -91,13 +91,13 @@ test.describe('training screens on the fake client', () => {
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the timer counts down. The drill has no video yet, so your dancer stands in; no beat badge any more.
+    // S16: the timer counts down. The drill has no video yet, so the camera is there to film your run; no beat badge any more.
     await expect(page.getByTestId('drill-timer')).toHaveText('1:30')
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
     await page.clock.runFor(18_000)
     await expect(page.getByTestId('drill-timer')).toHaveText('1:12')
-    await expect(page.getByTestId('drill-stage')).toBeVisible()
+    await expect(page.getByTestId('drill-camera')).toBeVisible()
     await expect(page.getByTestId('beat-badge')).toHaveCount(0)
     await checkScreen(page, 'S16-drill-player.png')
     // The time runs out by itself and the circuit's first step follows, at its own length.

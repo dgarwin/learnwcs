@@ -3,11 +3,12 @@ import { useGoBack } from '../../ui/back.ts'
 import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useUser } from '../../data/hooks.ts'
+import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useUser } from '../../data/hooks.ts'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
-import { Sprite } from '../../pixel/Sprite.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
+import { CameraStage } from './CameraStage.tsx'
+import { useRunCamera, type RunCamera } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
@@ -120,7 +121,6 @@ function useStopwatch() {
 
 function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   const goBack = useGoBack('/train')
-  const me = useMe()
   const log = useLogSession()
   const watch = useStopwatch()
   // Taken once: the session must not move under you if the library changes meanwhile.
@@ -130,6 +130,10 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   const [stepStart, setStepStart] = useState(0)
   const done = useRef<string[]>([])
   const [finished, setFinished] = useState<FinishedSession | null>(null)
+  const cam = useRunCamera()
+  // A take holds while practice is paused.
+  const { hold } = cam
+  useEffect(() => hold(!watch.running), [hold, watch.running])
 
   /** Saves the session (users/{uid}/sessions/{id}) and shows S18. */
   const submit = (s: Omit<FinishedSession, 'tz' | 'today'>) => {
@@ -141,6 +145,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   }
   const finish = () => {
     watch.pause()
+    cam.close()
     const seconds = Math.min(6 * 3600, Math.round(watch.exact() / 1000))
     // Every drill planned can be rated, so stopping a circuit early still asks how its drills felt.
     submit({ kind: plan.kind, seconds, items: [...new Set(done.current)].slice(0, 100), startedAt, toRate: [...new Set(plan.steps.map((s) => s.itemId))] })
@@ -166,7 +171,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
 
   if (phase.name === 'done' && finished) {
     const retry = () => log.mutate({ startedAt: finished.startedAt, seconds: finished.seconds, kind: finished.kind, items: finished.items, tz: finished.tz, ...(finished.note ? { note: finished.note } : {}) })
-    return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} />
+    return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} takes={cam.takes} />
   }
 
   // Logging practice you already did: what you worked on, and for how long.
@@ -191,7 +196,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
       steps={plan.steps.length}
       at={phase.index}
       left={left}
-      look={me.data?.sprite}
+      cam={cam}
       running={watch.running}
       onPause={watch.running ? watch.pause : watch.resume}
       onDone={() => endStep(phase.index)}
@@ -224,24 +229,14 @@ function PlayerFrame({ steps, at, label, onStop, stopLabel = 'Back', children }:
   )
 }
 
-/** Your dancer, while a drill with no video plays (or it is still loading). */
-function Stage({ look, paused }: { look?: Parameters<typeof Sprite>[0]['look']; paused: boolean }) {
-  return (
-    <div className="drill-stage pixelated" data-testid="drill-stage">
-      <div className="drill-floor" />
-      <div className="drill-sprite"><Sprite look={look} pose={paused ? 'stand' : 'dance'} size={4} /></div>
-    </div>
-  )
-}
-
 function useOwnerName(owner: { kind: 'user' | 'event'; id: string } | undefined) {
   const u = useUser(owner?.kind === 'user' ? owner.id : '')
   const e = useEvent(owner?.kind === 'event' ? owner.id : '')
   return owner?.kind === 'user' ? u.data?.displayName : e.data?.name
 }
 
-function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone, onPrev, onStop }: {
-  step: PlanStep; next?: PlanStep; steps: number; at: number; left: number; look?: Parameters<typeof Sprite>[0]['look']; running: boolean
+function PlayStep({ step, next, steps, at, left, cam, running, onPause, onDone, onPrev, onStop }: {
+  step: PlanStep; next?: PlanStep; steps: number; at: number; left: number; cam: RunCamera; running: boolean
   onPause: () => void; onDone: () => void; onPrev?: () => void; onStop: () => void
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
@@ -249,6 +244,10 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
   const owner = useOwnerName(item?.owner)
   const video = videoOf(item)
   const timeUp = left <= 0
+
+  // A take still recording when the drill ends is kept, under this drill.
+  const { stop: stopTake } = cam
+  useEffect(() => () => stopTake(), [stopTake])
 
   // When the time is up, move on by itself: the next step, or session done.
   const onDoneRef = useRef(onDone)
@@ -269,8 +268,8 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
         <span className="timer" data-testid="drill-timer" role="timer" aria-label={`${clock(left)} left`}>{clock(left)}</span>
         <span className="muted">left of {lengthLabel(step.seconds)}</span>
       </div>
-      {/* The drill's video is the drill; without one yet, your dancer keeps you company. */}
-      {video ? <DrillVideoView video={video} title={item?.title ?? 'Drill'} /> : <Stage look={look} paused={!running} />}
+      {/* The drill's video is the drill; without one, the camera films your run. */}
+      {video ? <DrillVideoView video={video} title={item?.title ?? 'Drill'} /> : <CameraStage cam={cam} step={at} title={item?.title ?? 'Drill'} />}
       <section className="card stack content-card" style={{ gap: 6 }} data-testid="current-drill">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
           <h2 className="drill-title">{item?.title ?? (fetched.isPending ? 'Loading…' : 'Something you saved')}</h2>
