@@ -3,7 +3,7 @@
 // scale (1 world pixel = 1 canvas pixel) into an offscreen canvas that the
 // MapRenderer then blits at an integer scale. Sprites come from spritePixels()
 // and walkFrames(), cached as small bitmaps.
-import type { SpriteLook } from '@8bit/shared'
+import type { DanceMove, SpriteLook } from '@8bit/shared'
 import { spritePixels, SPRITE_VIEW, type SpriteArt } from './sprite.ts'
 
 export type MapNodeKind = 'me' | 'friend' | 'coach' | 'event' | 'metro'
@@ -37,10 +37,11 @@ export interface MapRegion extends MapRect {
   label: string
 }
 
-/** A friend's sprite that wanders the roads, starting from its own pin. */
+/** Someone dancing beside their house: their own move, or the plain dance. */
 export interface MapWalker {
   id: string
   look?: SpriteLook
+  move?: DanceMove
 }
 
 export interface MapScene {

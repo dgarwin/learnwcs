@@ -212,7 +212,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       )
       const node = (id: string, u: UserDoc): WorldNode => ({
         id, kind: id === uid ? 'me' : u.coach === true ? 'coach' : 'friend', name: id === uid ? 'You' : u.displayName,
-        sprite: u.sprite, ref: { kind: 'user', id }, scene: u.homeScene, isNew: newFrom.has(id),
+        sprite: u.sprite, ...(u.move ? { move: u.move } : {}), ref: { kind: 'user', id }, scene: u.homeScene, isNew: newFrom.has(id),
       })
       const joined: { at: string; node: WorldNode }[] = []
       for (const f of Object.values(db.friendships)) {

@@ -286,7 +286,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
         id: u.id,
         kind: u.id === uid ? 'me' : u.coach === true ? 'coach' : 'friend',
         name: u.id === uid ? 'You' : u.displayName,
-        sprite: u.sprite, ref: { kind: 'user', id: u.id }, scene: u.homeScene, isNew: fresh.has(u.id),
+        sprite: u.sprite, ...(u.move ? { move: u.move } : {}), ref: { kind: 'user', id: u.id }, scene: u.homeScene, isNew: fresh.has(u.id),
       })
       const links = [
         ...as.docs.map((d) => ({ id: d.get('b') as string, at: String(d.get('createdAt') ?? '') })),

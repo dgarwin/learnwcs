@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -32,6 +32,8 @@ export interface WorldNode {
   name: string
   /** For people and events with a mascot. */
   sprite?: SpriteLook
+  /** A person's dance move, done beside their house on the map. */
+  move?: DanceMove
   /** users/{uid} for people, events/{id} for events. */
   ref: OwnerRef | null
   scene: string

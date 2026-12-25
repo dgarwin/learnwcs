@@ -10,7 +10,10 @@ import { describeNode, nodeHref } from './nodeHref.ts'
 import { mapLink, useMapWorld } from './useMapWorld.ts'
 import './map.css'
 
-/** S10, Friends: the world map, your home in the middle, friends, coaches and events around it, roads between. */
+/** No roads between houses: everyone just dances by their own. */
+const NO_ROADS: [] = []
+
+/** S10, Friends: the world map, your home in the middle, friends, coaches and events around it. */
 export function MapScreen() {
   const { world, layout, isPending, error, keep } = useMapWorld()
   const [params] = useSearchParams()
@@ -31,7 +34,12 @@ export function MapScreen() {
 
   const byId = useMemo(() => new Map((world?.nodes ?? []).map((n) => [n.id, n])), [world])
   const walkers = useMemo<MapWalker[]>(
-    () => (world?.nodes ?? []).filter((n) => n.kind === 'friend' || n.kind === 'coach').slice(0, 30).map((n) => ({ id: n.id, look: n.sprite })),
+    // Everyone dances by their own house: you first, then friends and coaches.
+    () => (world?.nodes ?? [])
+      .filter((n) => n.kind === 'me' || n.kind === 'friend' || n.kind === 'coach')
+      .sort((a, b) => (a.kind === 'me' ? -1 : b.kind === 'me' ? 1 : 0))
+      .slice(0, 30)
+      .map((n) => ({ id: n.id, look: n.sprite, ...(n.move ? { move: n.move } : {}) })),
     [world],
   )
   const node = selected ? byId.get(selected) : undefined
@@ -53,7 +61,7 @@ export function MapScreen() {
         <MapRenderer
           ref={map}
           nodes={layout.nodes}
-          edges={layout.roads}
+          edges={NO_ROADS}
           regions={layout.regions}
           island={layout.island}
           bounds={layout.bounds}

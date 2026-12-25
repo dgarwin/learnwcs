@@ -1,6 +1,6 @@
 // WS-MAP (S10 world map, S11 map search), Gate 2 "Map" checks:
-// - 300 nodes and 30 wanderers under 4× CPU throttling: p95 frame time < 20 ms over 5 s;
-// - wanderers pause while the tab is hidden;
+// - 300 nodes and 30 dancers under 4× CPU throttling: p95 frame time < 20 ms over 5 s;
+// - dancers pause while the tab is hidden;
 // - search: two letters list matches, tapping one centres it (camera asserted);
 // plus axe, console errors, taps, filters, walking and the screenshots for review.
 import AxeBuilder from '@axe-core/playwright'

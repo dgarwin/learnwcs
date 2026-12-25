@@ -8,11 +8,14 @@
 // Each layer is drawn into an OffscreenCanvas and handed to an
 // ImageBitmapRenderingContext ("bitmaprenderer"). A 2D canvas in the page
 // costs the compositor every frame, even untouched; a bitmap layer does not,
-// which is what keeps 30 wanderers cheap on a slow phone. Wanderers step at a
-// pixel-art 12.5 fps, so most animation frames draw nothing at all.
+// which is what keeps 30 dancers cheap on a slow phone. Each dancer stands by
+// their house doing their own move, a few pixel frames a second, so most
+// animation frames draw nothing at all.
 // requestAnimationFrame runs only while something moves, and never while the
 // page is hidden.
 import type { SpriteLook } from '@8bit/shared'
+import type { DanceMove } from '@8bit/shared'
+import { MOVES, moveFrame } from './moves.ts'
 import { walkFrames, type SpriteArt } from './sprite.ts'
 import {
   drawScene, KIND_ROOF, makeCanvas, MAP_COLORS, pinBox, spriteBitmap,
@@ -22,12 +25,13 @@ import {
 /** Zoom steps, in CSS pixels per world pixel. Each is snapped to a whole number of device pixels. */
 export const ZOOM_FACTORS = [0.5, 1, 2, 3] as const
 const DEFAULT_ZOOM = 1
-const MAX_WANDERERS = 30
-const WANDER_SPEED = 16 // world px per second
+const MAX_DANCERS = 30
 const FRAME_MS = 180
 const FLY_MS = 450
-/** Wanderers move in whole steps at this interval (pixel-art frame rate). */
-const SIM_MS = 80
+/** Someone with no move picked does the plain dance, turning every this many ms. */
+const PLAIN_MS = 400
+/** Where a dancer stands, from their pin: beside the door. */
+export const DANCER_OFFSET = { x: 24, y: 10 } as const
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
@@ -97,21 +101,15 @@ export function deviceScale(zoomIndex: number, dpr: number): number {
   return Math.max(1, Math.round(ZOOM_FACTORS[zoomIndex] * dpr))
 }
 
-interface Wanderer {
+interface Dancer {
   id: string
   look?: SpriteLook
-  rnd: () => number
-  at: string
-  prev: string | null
-  pts: Point[]
-  len: number
-  d: number
-  pauseAt: number
-  pauseLeft: number
+  move?: DanceMove
   x: number
   y: number
-  flip: boolean
-  t: number
+  /** So neighbours don't move in step. */
+  phase: number
+  frame: number
 }
 
 interface Walk {
@@ -170,18 +168,18 @@ export interface MapDebug {
   ticks: number
   camera: Point
   scale: number
-  walkers(): { id: string; x: number; y: number }[]
+  /** The dancers by the houses, and the frame each is on. */
+  walkers(): { id: string; x: number; y: number; frame: number }[]
 }
 
 export class MapEngine {
   readonly debug: MapDebug
   private bgl: Layer
   private fgl: Layer
-  private simAcc = 0
+  private danceT = 0
   private scene: MapScene | null = null
   private world: HTMLCanvasElement | null = null
   private nodes = new Map<string, MapNode>()
-  private adj = new Map<string, string[]>()
   private cssW = 0
   private cssH = 0
   private dpr = 1
@@ -196,7 +194,7 @@ export class MapEngine {
   private meT = 0
   private selected: string | null = null
   private walkerSpec: MapWalker[] = []
-  private wanderers: Wanderer[] = []
+  private dancers: Dancer[] = []
   private raf = 0
   private lastT: number | null = null
   private bgDirty = true
@@ -216,7 +214,7 @@ export class MapEngine {
     this.opts = opts
     this.bgl = new Layer(bg, true)
     this.fgl = new Layer(fg, false)
-    const debug = { ticks: 0, walkers: () => this.wanderers.map((w) => ({ id: w.id, x: w.x, y: w.y })) }
+    const debug = { ticks: 0, walkers: () => this.dancers.map((d) => ({ id: d.id, x: d.x, y: d.y, frame: d.frame })) }
     Object.defineProperty(debug, 'camera', { get: () => ({ ...this.cam }), enumerable: true })
     Object.defineProperty(debug, 'scale', { get: () => this.scale, enumerable: true })
     this.debug = debug as MapDebug
@@ -273,29 +271,20 @@ export class MapEngine {
     this.scene = scene
     this.meId = meId
     this.nodes = new Map(scene.nodes.map((n) => [n.id, n]))
-    this.adj = new Map()
-    for (const r of scene.roads) {
-      if (!this.nodes.has(r.from) || !this.nodes.has(r.to)) continue
-      if (!this.adj.has(r.from)) this.adj.set(r.from, [])
-      if (!this.adj.has(r.to)) this.adj.set(r.to, [])
-      this.adj.get(r.from)!.push(r.to)
-      this.adj.get(r.to)!.push(r.from)
-    }
-    for (const list of this.adj.values()) list.sort()
     this.meLook = meId ? this.nodes.get(meId)?.look : undefined
     const home = meId ? this.nodes.get(meId) : undefined
-    if (!this.walk) this.mePos = home ? { x: home.x + 24, y: home.y + 10 } : null
+    if (!this.walk) this.mePos = home ? { x: home.x + DANCER_OFFSET.x, y: home.y + DANCER_OFFSET.y } : null
     this.world = makeCanvas(scene.bounds.w, scene.bounds.h)
     if (this.world) drawScene(this.world.getContext('2d')!, scene)
     if (first) this.cam = home ? { x: home.x, y: home.y } : { x: scene.bounds.x + scene.bounds.w / 2, y: scene.bounds.y + scene.bounds.h / 2 }
     this.cam = this.clamp(this.cam)
-    this.startWanderers()
+    this.startDancers()
     this.invalidate()
   }
 
   setWalkers(walkers: MapWalker[]) {
     this.walkerSpec = walkers
-    this.startWanderers()
+    this.startDancers()
     this.invalidate()
   }
 
@@ -364,7 +353,7 @@ export class MapEngine {
   }
 
   private moving() {
-    return !!this.fly || !!this.walk || (this.wanderers.length > 0 && !this.opts.reducedMotion)
+    return !!this.fly || !!this.walk || (this.dancers.length > 0 && !this.opts.reducedMotion)
   }
 
   private kick() {
@@ -422,81 +411,35 @@ export class MapEngine {
       }
     }
     if (this.walk) this.fgDirty = true
-    if (!this.opts.reducedMotion && this.wanderers.length) {
-      this.simAcc += dt
-      while (this.simAcc >= SIM_MS) {
-        this.simAcc -= SIM_MS
-        for (const w of this.wanderers) this.stepWanderer(w, SIM_MS)
-        this.fgDirty = true
+    if (!this.opts.reducedMotion && this.dancers.length) {
+      this.danceT += dt
+      for (const d of this.dancers) {
+        const ms = d.move ? MOVES[d.move].ms : PLAIN_MS
+        const frame = Math.floor((this.danceT + d.phase) / ms)
+        if (frame !== d.frame) {
+          d.frame = frame
+          this.fgDirty = true
+        }
       }
     }
   }
 
-  // ---------- wanderers ----------
+  // ---------- dancers ----------
 
-  private startWanderers() {
+  /** Everyone stands by their own house doing their move; nobody walks. */
+  private startDancers() {
     if (!this.scene) return
-    const ids = [...this.nodes.keys()]
-    const out: Wanderer[] = []
-    for (const spec of this.walkerSpec.slice(0, MAX_WANDERERS)) {
-      const rnd = rng(seedOf(spec.id))
-      const home = this.nodes.has(spec.id) && this.adj.has(spec.id) ? spec.id : ids.find((id) => this.adj.has(id))
+    const out: Dancer[] = []
+    for (const spec of this.walkerSpec.slice(0, MAX_DANCERS)) {
+      const home = this.nodes.get(spec.id)
       if (!home) continue
-      const w: Wanderer = {
-        id: spec.id, look: spec.look, rnd, at: home, prev: null, pts: [], len: 0, d: 0,
-        pauseAt: -1, pauseLeft: 0, x: 0, y: 0, flip: false, t: 0,
-      }
-      this.nextLeg(w)
-      w.d = rnd() * w.len
-      const p = along(w.pts, w.d)
-      w.x = Math.round(p.x)
-      w.y = Math.round(p.y)
-      out.push(w)
+      out.push({
+        id: spec.id, look: spec.look, ...(spec.move ? { move: spec.move } : {}),
+        x: home.x + DANCER_OFFSET.x, y: home.y + DANCER_OFFSET.y,
+        phase: Math.floor(rng(seedOf(spec.id))() * 1000), frame: 0,
+      })
     }
-    this.wanderers = out
-  }
-
-  private nextLeg(w: Wanderer) {
-    const options = this.adj.get(w.at) ?? []
-    if (!options.length) {
-      const n = this.nodes.get(w.at)!
-      w.pts = [{ x: n.x, y: n.y }]
-      w.len = 0
-      return
-    }
-    const fresh = options.length > 1 ? options.filter((o) => o !== w.prev) : options
-    const to = fresh[Math.floor(w.rnd() * fresh.length)]
-    const a = this.nodes.get(w.at)!
-    const b = this.nodes.get(to)!
-    const corner = w.at < to ? { x: b.x, y: a.y } : { x: a.x, y: b.y }
-    w.pts = [{ x: a.x, y: a.y }, corner, { x: b.x, y: b.y }]
-    w.len = lengthOf(w.pts)
-    w.d = 0
-    w.prev = w.at
-    w.at = to
-    w.pauseAt = w.rnd() < 0.4 ? w.len * (0.3 + 0.4 * w.rnd()) : -1
-  }
-
-  private stepWanderer(w: Wanderer, dt: number) {
-    w.t += dt
-    if (w.len === 0) return
-    if (w.pauseLeft > 0) {
-      w.pauseLeft -= dt
-      return
-    }
-    const next = w.d + (WANDER_SPEED * dt) / 1000
-    if (w.pauseAt >= 0 && w.d < w.pauseAt && next >= w.pauseAt) {
-      w.d = w.pauseAt
-      w.pauseAt = -1
-      w.pauseLeft = 1000 + w.rnd() * 1500
-    } else {
-      w.d = next
-    }
-    if (w.d >= w.len) this.nextLeg(w)
-    const p = along(w.pts, w.d)
-    if (p.left !== null) w.flip = p.left
-    w.x = Math.round(p.x)
-    w.y = Math.round(p.y)
+    this.dancers = out
   }
 
   // ---------- drawing ----------
@@ -630,15 +573,20 @@ export class MapEngine {
       if (!bmp) return
       ctx.drawImage(bmp, dx, dyy, w, h)
     }
-    for (const w of this.wanderers) {
-      if (w.pauseLeft > 0) {
-        sprite({ look: w.look, pose: 'dance', flip: Math.floor(w.t / 400) % 2 === 0 }, w.x, w.y)
+    let meDancing = false
+    for (const d of this.dancers) {
+      if (d.id === this.meId) {
+        if (this.walk) continue
+        meDancing = true
+      }
+      if (d.move) {
+        const f = moveFrame(d.move, d.frame)
+        sprite({ ...f, look: d.look }, d.x, d.y, f.dy ?? 0)
       } else {
-        const f = walkFrames(w.look, w.flip)[Math.floor(w.t / FRAME_MS) % 2]
-        sprite(f, w.x, w.y, f.dy)
+        sprite({ look: d.look, pose: 'dance', flip: d.frame % 2 === 0 }, d.x, d.y)
       }
     }
-    if (this.mePos) {
+    if (this.mePos && !meDancing) {
       if (this.walk) {
         const f = walkFrames(this.meLook, this.meFlip)[Math.floor(this.meT / FRAME_MS) % 2]
         sprite(f, this.mePos.x, this.mePos.y, f.dy)
