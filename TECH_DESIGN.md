@@ -103,6 +103,7 @@ The API is JSON over HTTPS and needs a Firebase ID token (`Authorization: Bearer
 | `POST /push/register` {token} | Saves an FCM token |
 | `POST /reports` {targetKind, id, reason} | Report and block |
 | `POST /bugs` {text, context} | A bug report, with the build, recent screens and errors |
+| `POST /shares` {id, kind, title, drills} | Make or refresh a share link (`shares/{id}`, which anyone can read) for a drill or a collection; someone else's link under that id gets a fresh id |
 | `GET /world` | Roads among the people in your world (friend-to-friend edges), which rules hide from clients |
 | `POST /me/first-friend` {} | Once, at onboarding: makes Tom (everyone's first friend, whose studio holds a link to his MySpace) if the project doesn't have him, then the friendship. Idempotent: returns `{friendshipId, friend, created}` |
 | `POST /me/starter` {} | Once, after the first profile save: adds the starter drills and circuits (`STARTER` in `packages/shared`) to your library. Idempotent: returns `{added, items, circuits}` (WS-TIDY) |

@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore'
 import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
-import type { AdminBug } from '@8bit/shared'
+import type { AdminBug, ShareDoc } from '@8bit/shared'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
@@ -412,6 +412,13 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       }
       await fs(() => setDoc(ref, next))
       return { ...next, id: ref.id }
+    },
+
+    async share(input, id) {
+      return (await api<{ id: string }>('POST', '/shares', { ...input, id })).id
+    },
+    shared(shareId) {
+      return readOrNull<ShareDoc>(doc(db, 'shares', shareId))
     },
 
     // ---- training ----

@@ -146,8 +146,11 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
   return out
 }
 
-/** Where to go once the dancer is saved: the inviter's studio tour, the scanned event, or a starter studio. */
-export function afterSave(d: { from?: string; event?: string }): string {
+const SHARE_ID = /^[A-Za-z0-9_-]{1,80}$/
+
+/** Where to go once the dancer is saved: the share link that brought them, the inviter's studio tour, the scanned event, or a starter studio. */
+export function afterSave(d: { from?: string; event?: string; shared?: string }): string {
+  if (d.shared && SHARE_ID.test(d.shared)) return `/shared/${encodeURIComponent(d.shared)}?save=1`
   if (d.from) return `/start/visit?from=${encodeURIComponent(d.from)}`
   if (d.event) return `/e/code/${encodeURIComponent(d.event)}`
   return '/start/visit'

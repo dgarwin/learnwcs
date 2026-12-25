@@ -18,7 +18,7 @@ export function mountLaunch(app: Hono<Env>, limited: MiddlewareHandler<Env>, str
   app.use('/share/ids', requireAuth, limited)
   app.use('/admin/*', requireAdmin, limited)
   // Writes: one bucket per caller across all of these.
-  for (const p of ['/reports', '/bugs', '/blocks/*', '/admin/*']) {
+  for (const p of ['/reports', '/bugs', '/shares', '/blocks/*', '/admin/*']) {
     app.use(p, async (c, next) => (c.req.method === 'GET' ? next() : strict(c, next)))
   }
   app.route('/', blockRoutes)

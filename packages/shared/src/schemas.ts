@@ -181,6 +181,31 @@ export const CircuitDoc = z
     path: ['totalSec'],
   })
 
+/** One drill as a share link shows it: a copy, so the link works for anyone, signed in or not. */
+export const SharedDrill = z.strictObject({
+  title: z.string().trim().min(1).max(100),
+  text: z.string().max(2000).optional(),
+  url: z.string().max(2048).regex(/^https:\/\/(www\.youtube\.com|www\.instagram\.com)\/.+/).optional(),
+  provider: Provider.optional(),
+  /** In a collection: how long this step runs. */
+  seconds: z.number().int().min(10).max(3600).optional(),
+})
+
+/**
+ * shares/{shareId}: a drill or a collection someone shared by link. Anyone
+ * can read one (no sign-in); only its owner writes it. The id is
+ * d-<itemId> or c-<circuitId> for your own things (sharing again refreshes
+ * it), else a random one.
+ */
+export const ShareDoc = z.strictObject({
+  kind: z.enum(['drill', 'collection']),
+  owner: Id,
+  by: z.strictObject({ name: z.string().min(1).max(40), handle: z.string().max(30), sprite: SpriteLook }),
+  title: z.string().trim().min(1).max(100),
+  drills: z.array(SharedDrill).min(1).max(30),
+  updatedAt: IsoTime,
+})
+
 /** users/{uid}/library/{refId} */
 export const LibraryDoc = z.strictObject({
   kind: z.enum(['item', 'circuit']),
@@ -313,6 +338,17 @@ export const BugContext = z.strictObject({
 })
 
 /** POST /bugs */
+/** POST /shares: make or refresh a share link. `id` is d-<itemId> or c-<circuitId>. */
+export const ShareReq = z
+  .strictObject({
+    id: z.string().regex(/^[dc]-[A-Za-z0-9_-]{1,60}$/),
+    kind: z.enum(['drill', 'collection']),
+    title: z.string().trim().min(1).max(100),
+    drills: z.array(SharedDrill).min(1).max(30),
+  })
+  .refine((r) => r.kind === 'collection' || r.drills.length === 1, { message: 'a drill link carries one drill', path: ['drills'] })
+export const ShareRes = z.strictObject({ id: z.string() })
+
 export const BugReq = z.strictObject({
   text: z.string().trim().min(1).max(2000),
   context: BugContext,
@@ -352,6 +388,7 @@ export const COLLECTIONS = {
   pokes: { path: 'pokes/{id}', schema: PokeDoc },
   leaderboards: { path: 'leaderboards/{scope}', schema: LeaderboardDoc },
   reports: { path: 'reports/{id}', schema: ReportDoc },
+  shares: { path: 'shares/{shareId}', schema: ShareDoc },
   bugReports: { path: 'bugReports/{id}', schema: BugDoc },
   blocks: { path: 'users/{uid}/blocks/{otherUid}', schema: BlockDoc },
 } as const
@@ -485,6 +522,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'POST', path: '/bugs', auth: true, req: BugReq, res: OkRes },
+  { method: 'POST', path: '/shares', auth: true, req: ShareReq, res: ShareRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
   { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },
@@ -532,8 +570,12 @@ export type PokeDoc = z.infer<typeof PokeDoc>
 export type BoardRow = z.infer<typeof BoardRow>
 export type LeaderboardDoc = z.infer<typeof LeaderboardDoc>
 export type ReportDoc = z.infer<typeof ReportDoc>
+export type SharedDrill = z.infer<typeof SharedDrill>
+export type ShareDoc = z.infer<typeof ShareDoc>
 export type BugContext = z.infer<typeof BugContext>
 export type BugReq = z.infer<typeof BugReq>
+export type ShareReq = z.infer<typeof ShareReq>
+export type ShareRes = z.infer<typeof ShareRes>
 export type BugDoc = z.infer<typeof BugDoc>
 export type BlockDoc = z.infer<typeof BlockDoc>
 export type ApiError = z.infer<typeof ApiError>

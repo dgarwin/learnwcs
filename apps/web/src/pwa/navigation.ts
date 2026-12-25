@@ -22,6 +22,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/ranks(\/me|\/log)?$/,
   /^\/leaderboards(\/(friends|local|scene|global))?$/,
   /^\/share\/[^/]+$/,
+  /^\/shared\/[^/]+$/,
   /^\/settings\/reminders$/,
   /^\/settings(\/(blocked|delete|email|location|bug))?$/, // WS-LAUNCH
   /^\/(privacy|terms)$/, // WS-LAUNCH

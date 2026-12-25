@@ -13,7 +13,8 @@ import '../studio/studio.css'
 import '../training/training.css'
 import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
 import { humanDuration, ownerHref, possessive } from './format.ts'
-import { shareLink, type ShareOutcome } from './share.ts'
+import { useDataClient } from '../../data/context.ts'
+import { drillShare, shareThing } from '../shared/links.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
 
@@ -57,6 +58,7 @@ function useNext(): string | null {
 function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const owner = useOwner(item)
   const next = useNext()
+  const client = useDataClient()
   const back = ownerHref(item.owner)
   const meta = ['Drill', humanDuration(item.durationSec)].filter(Boolean).join(' · ')
 
@@ -65,7 +67,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       name="content"
       title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : `${possessive(owner.name)} drill`}</span>}
       back={back}
-      action={<ShareAction onShare={() => shareItem(item)} />}
+      action={<ShareAction onShare={() => shareThing(client, drillShare(item))} />}
     >
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
@@ -128,18 +130,6 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
       </p>
     </div>
   )
-}
-
-const SHARE_MSG: Record<ShareOutcome, string> = {
-  shared: 'Shared.',
-  copied: 'Link copied.',
-  cancelled: '',
-  failed: 'Couldn’t share from here. Copy the address bar instead.',
-}
-
-const shareItem = async (item: WithId<ItemDoc>) => {
-  const url = `${window.location.origin}/c/${encodeURIComponent(item.id)}`
-  return SHARE_MSG[await shareLink({ title: item.title, text: `${item.title} on 8 Bit WCS`, url })]
 }
 
 function OwnerActions({ item }: { item: WithId<ItemDoc> }) {

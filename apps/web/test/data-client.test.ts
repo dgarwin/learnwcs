@@ -213,6 +213,11 @@ describe('fake DataClient against the schemas', async () => {
     await mod.closeBug(bug.id)
     expect(await mod.adminBugs()).toEqual([])
 
+    // Share links: make one, read it back (no sign-in needed for the page).
+    const link = await c.share({ kind: 'drill', title: 'Frame', drills: [{ title: 'Frame' }] }, 'd-it_me_frame')
+    expect((await c.shared(link))?.title).toBe('Frame')
+    expect(await c.shared('gone')).toBeNull()
+
     // The admin portal: dances and coaches.
     await expect(c.adminEvents()).rejects.toMatchObject({ code: 'forbidden' })
     const events = await mod.adminEvents()

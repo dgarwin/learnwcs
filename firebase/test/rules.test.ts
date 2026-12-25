@@ -463,11 +463,24 @@ describe.skipIf(!host)('firestore.rules', () => {
   describe('signed-out users', () => {
     it('are denied reading every seeded document', async () => {
       const db = anon()
-      for (const d of seedDocs()) await assertFails(getDoc(doc(db, d.path)))
+      // Except share links, which are made for anyone to open.
+      for (const d of seedDocs()) if (!d.path.startsWith('shares/')) await assertFails(getDoc(doc(db, d.path)))
     })
     it('are denied writing', async () => {
       await assertFails(setDoc(doc(anon(), 'users/u_new'), newUser('newbie')))
       await assertFails(setDoc(doc(anon(), 'items/it_x'), newItem('u_new')))
+    })
+  })
+
+  describe('shares (link pages anyone can open)', () => {
+    it('anyone gets one, signed out too; nobody lists them or writes them (the api does)', async () => {
+      await assertSucceeds(getDoc(doc(anon(), 'shares/sh_maya_warmup')))
+      await assertSucceeds(getDoc(doc(as('u_me'), 'shares/sh_maya_warmup')))
+      await assertFails(getDocs(collection(anon(), 'shares')))
+      await assertFails(getDocs(query(collection(as('u_maya'), 'shares'), where('owner', '==', 'u_maya'))))
+      await assertFails(setDoc(doc(as('u_me'), 'shares/c-ci_me'), { ...SEED.shares.sh_maya_warmup, owner: 'u_me' }))
+      await assertFails(updateDoc(doc(as('u_maya'), 'shares/sh_maya_warmup'), { title: 'x' }))
+      await assertFails(deleteDoc(doc(as('u_maya'), 'shares/sh_maya_warmup')))
     })
   })
 })

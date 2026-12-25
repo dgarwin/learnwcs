@@ -10,7 +10,7 @@ import * as geo from './geo.ts'
 import { starterCircuits, starterItems } from './starter.ts'
 import type {
   AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
-  LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, BugDoc, ReportDoc, SessionDoc,
+  LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, BugDoc, ReportDoc, ShareDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
   HistoryShareDoc,
   LocationDoc,
@@ -224,11 +224,24 @@ const assessments: Record<string, AssessmentDoc> = {
 const historyShare: Record<string, HistoryShareDoc> = { u_maya: { shared: true } }
 const reports: Record<string, ReportDoc> = {}
 const bugReports: Record<string, BugDoc> = {}
+// Maya shared her warm-up by link: anyone can open it, signed in or not.
+const shares: Record<string, ShareDoc> = {
+  sh_maya_warmup: {
+    kind: 'collection', owner: 'u_maya',
+    by: { name: users.u_maya.displayName, handle: users.u_maya.handle, sprite: users.u_maya.sprite },
+    title: 'Maya’s warm-up',
+    drills: [
+      { title: 'Stretch and anchor', text: 'Stretch on 1, anchor on 5 and 6.', seconds: 120 },
+      { title: 'Small anchors from Bop Night', text: 'Keep the anchor small. Breathe on 5.', seconds: 60 },
+    ],
+    updatedAt: T0,
+  },
+}
 const blocks: Record<string, BlockDoc> = {}
 
 export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
   users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
-  sessions, assessments, historyShare, locations, days, checkins, nearby, pokes, leaderboards, reports, bugReports, blocks,
+  sessions, assessments, historyShare, locations, days, checkins, nearby, pokes, leaderboards, reports, bugReports, shares, blocks,
 }

@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel, DanceMove } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -128,6 +128,8 @@ export type ProfilePatch = Partial<Omit<UserDoc, 'handle' | 'createdAt'>>
 /** Fields the client sets on an item; the owner and createdAt are filled in. */
 export type ItemInput = Omit<ItemDoc, 'owner' | 'createdAt'>
 export type CircuitInput = Omit<CircuitDoc, 'owner' | 'createdAt' | 'totalSec'>
+/** What a share link carries; who shared it and when are filled in. */
+export type ShareInput = Omit<ShareDoc, 'owner' | 'by' | 'updatedAt'>
 
 // ---- WS-LAUNCH: blocks, moderation, account, share ids ----
 /** Someone I blocked, as the Blocked list in settings shows them. */
@@ -202,6 +204,14 @@ export interface DataClient {
   circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
   circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
   saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>
+  /**
+   * Makes (or refreshes) a share link's copy of a drill or collection and
+   * returns its id. `id` is d-<itemId> or c-<circuitId>; if someone else
+   * already shared that thing under it, a fresh id is used instead.
+   */
+  share(input: ShareInput, id: string): Promise<string>
+  /** A share link's drill or collection. Needs no sign-in. Null when it's gone. */
+  shared(shareId: string): Promise<ShareDoc | null>
 
   // ---- training ----
   /** Saves a session; returns the local day it counted toward and that day's credit. */

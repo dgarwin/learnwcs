@@ -7,7 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
-import type {
+import type { ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
@@ -567,6 +567,17 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait(undefined)
     },
 
+    async share(input, id) {
+      const me = requireMe()
+      const doc: ShareDoc = { ...input, owner: uid, by: { name: me.displayName, handle: me.handle, sprite: me.sprite }, updatedAt: iso() }
+      const key = db.shares[id] && db.shares[id].owner !== uid ? newId('sh') : id
+      db.shares[key] = doc
+      return wait(key)
+    },
+    async shared(shareId) {
+      return wait(db.shares[shareId] ?? null)
+    },
+
     async reportBug(req) {
       requireMe()
       const text = req.text.trim()
@@ -700,6 +711,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       drop(db.friendships as Record<string, unknown>, (_k, f: { a: string; b: string }) => f.a !== uid && f.b !== uid)
       drop(db.pokes as Record<string, unknown>, (_k, p: { from: string; to: string }) => p.from !== uid && p.to !== uid)
       drop(db.bugReports as Record<string, unknown>, (_k, b: { from: string }) => b.from !== uid)
+      drop(db.shares as Record<string, unknown>, (_k, s: { owner: string }) => s.owner !== uid)
       for (const rec of [db.library, db.sessions, db.days, db.places, db.blocks] as Record<string, unknown>[]) {
         drop(rec, (k) => !k.startsWith(`${uid}/`))
       }

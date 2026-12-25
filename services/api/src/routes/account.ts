@@ -34,6 +34,7 @@ export async function deleteAccount(db: Firestore, uid: string): Promise<void> {
     deleteQuery(db, db.collection('friendships').where('b', '==', uid)),
     deleteQuery(db, db.collection('pokes').where('from', '==', uid)),
     deleteQuery(db, db.collection('bugReports').where('from', '==', uid)),
+    deleteQuery(db, db.collection('shares').where('owner', '==', uid)),
     deleteQuery(db, db.collection('pokes').where('to', '==', uid)),
     db.doc(`nearby/${uid}`).delete(),
     db.doc(`locations/${uid}`).delete(),

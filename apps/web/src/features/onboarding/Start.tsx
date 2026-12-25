@@ -28,10 +28,12 @@ function useRemember() {
     const from = params.get('from')?.toLowerCase()
     const via = params.get('via')
     const event = params.get('event')?.toUpperCase()
+    const shared = params.get('shared')
     const patch: Parameters<typeof writeDraft>[0] = {}
     if (from && HANDLE.test(from) && from !== readDraft().from) patch.from = from
     if (via === 'qr' || via === 'link') patch.via = via
     if (event && EVENT.test(event)) patch.event = event
+    if (shared && /^[A-Za-z0-9_-]{1,80}$/.test(shared)) patch.shared = shared
     if (Object.keys(patch).length) writeDraft(patch)
   }, [params])
 }

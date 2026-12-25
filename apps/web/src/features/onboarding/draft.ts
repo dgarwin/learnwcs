@@ -21,6 +21,8 @@ export interface StarterShare {
 export interface Draft {
   /** The handle of whoever's link brought them in (J1). */
   from?: string
+  /** A share link (its id) that brought them in: they land back on it, and it saves. */
+  shared?: string
   /** How their link reached us: a scanned QR code or a tapped link. */
   via?: 'qr' | 'link'
   /** An event poster code scanned before they had a dancer (J2). */
@@ -100,7 +102,7 @@ export function writeDraft(patch: Partial<Draft>): Draft {
 }
 
 /** Starts over, keeping who brought them in. */
-export function resetDraft(keep: Pick<Draft, 'from' | 'via' | 'event'> = {}): Draft {
+export function resetDraft(keep: Pick<Draft, 'from' | 'via' | 'event' | 'shared'> = {}): Draft {
   cache = undefined
   try {
     storage()?.removeItem(KEY)

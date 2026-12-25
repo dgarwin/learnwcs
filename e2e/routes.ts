@@ -34,6 +34,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/library/add', testid: 'screen-library-add', tabbar: false },
   { path: '/library/add?edit=it_me_frame', testid: 'screen-library-add', tabbar: false },
   { path: '/c/it_maya_bop', testid: 'screen-content', tabbar: false },
+  { path: '/shared/sh_maya_warmup', testid: 'screen-shared', tabbar: false },
   { path: '/circuits/new', testid: 'screen-circuit-new', tabbar: false },
   { path: '/train/practice', testid: 'screen-train-practice', tabbar: false },
   { path: '/circuits/new?edit=ci_rio_warmup', testid: 'screen-circuit-new', tabbar: false },

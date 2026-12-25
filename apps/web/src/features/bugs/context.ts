@@ -5,7 +5,7 @@
 import type { BugContext } from '@8bit/shared'
 
 // The routes whose second part names someone or something.
-const NAMED = new Set(['s', 'u', 'e', 'c', 'circuits'])
+const NAMED = new Set(['s', 'u', 'e', 'c', 'circuits', 'shared'])
 /** "/u/maya" → "/u/:id"; "/e/code/AB12" → "/e/code/:id". */
 export function screenOf(pathname: string): string {
   const parts = pathname.split('/').filter(Boolean).slice(0, 4)

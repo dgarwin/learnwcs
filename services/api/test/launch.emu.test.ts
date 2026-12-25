@@ -103,6 +103,35 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
     })
   })
 
+  describe('share links', () => {
+    const drills = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Drill ${i + 1}`, text: 'Small anchors.', seconds: 60 }))
+    it('a dancer makes one anyone can read; sharing again keeps it; others get their own; it goes with the account', async () => {
+      const a = await dancer(h)
+      const b = await dancer(h)
+      const body = { id: 'c-ci_test', kind: 'collection', title: 'Warm-up', drills: drills(30) }
+      await expectError(await call(h, 'POST', '/shares', { body }), 401, 'unauthenticated')
+      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, drills: drills(31) } }), 400, 'bad_request')
+      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, kind: 'drill' } }), 400, 'bad_request')
+      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, id: '../x' } }), 400, 'bad_request')
+      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, drills: [{ title: 'x', url: 'https://evil.example/v' }] } }), 400, 'bad_request')
+
+      const first = (await (await call(h, 'POST', '/shares', { token: a.idToken, body })).json()) as { id: string }
+      expect(first.id).toBe('c-ci_test')
+      const doc = (await h.db.doc('shares/c-ci_test').get()).data()!
+      expect(doc).toMatchObject({ kind: 'collection', owner: a.uid, title: 'Warm-up', by: { handle: a.handle } })
+      expect(doc.drills).toHaveLength(30)
+      const again = (await (await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, title: 'Warm-up 2' } })).json()) as { id: string }
+      expect(again.id).toBe('c-ci_test')
+      const theirs = (await (await call(h, 'POST', '/shares', { token: b.idToken, body })).json()) as { id: string }
+      expect(theirs.id).not.toBe('c-ci_test')
+      expect((await h.db.doc('shares/c-ci_test').get()).data()).toMatchObject({ owner: a.uid, title: 'Warm-up 2' })
+
+      expect((await call(h, 'DELETE', '/account', { token: a.idToken })).status).toBe(200)
+      expect((await h.db.doc('shares/c-ci_test').get()).exists).toBe(false)
+      expect((await h.db.doc(`shares/${theirs.id}`).get()).exists).toBe(true)
+    })
+  })
+
   describe('admin review list', () => {
     it('shows reports to admins only, and dismiss or hide closes them', async () => {
       const mod = await dancer(h)

@@ -125,6 +125,12 @@ export function useAssessments() {
   const me = useMe()
   return useQuery({ queryKey: keys.assessments(), queryFn: () => c.assessments(), enabled: !!me.data })
 }
+/** A share link's drill or collection (no sign-in needed). */
+export function useShared(shareId: string) {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['shared', shareId], queryFn: () => c.shared(shareId), enabled: !!shareId })
+}
+
 /** Sends a bug report. */
 export function useReportBug() {
   const c = useDataClient()

@@ -1,6 +1,10 @@
 import { Link, useParams } from 'react-router'
 import { useCircuit, useItem, useLibrary, useMe, useSaveToLibrary, useUser } from '../../data/hooks.ts'
+import type { ItemDoc } from '@8bit/shared'
+import { useDataClient } from '../../data/context.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
+import { ShareAction } from '../../ui/ShareAction.tsx'
+import { collectionShare, shareThing } from '../shared/links.ts'
 import { plural } from '../ranks/progress.ts'
 import { lengthLabel, roughMinutes } from './plan.ts'
 import './training.css'
@@ -18,6 +22,7 @@ export function CircuitView() {
   const library = useLibrary()
   const me = useMe()
   const save = useSaveToLibrary()
+  const client = useDataClient()
   const c = circuit.data
   const owner = useUser(c?.owner.kind === 'user' ? c.owner.id : '')
 
@@ -34,7 +39,25 @@ export function CircuitView() {
   const by = mine ? 'Yours' : owner.data?.displayName
 
   return (
-    <Screen name="circuit" title={c.name} back="/library">
+    <Screen
+      name="circuit"
+      title={c.name}
+      back="/library"
+      action={(
+        <ShareAction
+          testid="circuit-share"
+          onShare={async () => {
+            // Each drill as it is now: the link keeps a copy, for anyone to open.
+            const items = new Map<string, ItemDoc>()
+            for (const s of c.steps) {
+              const it = await client.item(s.itemId).catch(() => null)
+              if (it) items.set(s.itemId, it)
+            }
+            return shareThing(client, collectionShare(c, items))
+          }}
+        />
+      )}
+    >
       <p className="muted circuit-sum" data-testid="circuit-summary">
         {plural(c.steps.length, 'drill')} · {roughMinutes(c.totalSec)}{by ? ` · ${by}` : ''}
       </p>

@@ -1,3 +1,4 @@
+import { takeAfterLogin } from '../shared/afterLogin.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -38,7 +39,7 @@ export function LogIn() {
     localStorage.removeItem(EMAIL_KEY)
     await qc.invalidateQueries()
     const me = await qc.fetchQuery({ queryKey: keys.me(), queryFn: () => client.me() })
-    if (me) await navigate('/', { replace: true })
+    if (me) await navigate(takeAfterLogin() ?? '/', { replace: true })
     else setPhase({ kind: 'no-dancer' })
   }
 

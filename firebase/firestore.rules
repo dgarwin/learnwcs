@@ -332,6 +332,13 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+    // Share links: anyone reads one, signed in or not. Only the api writes
+    // them (POST /shares checks what they carry and who shared them).
+    match /shares/{shareId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     match /bugReports/{id} {
       allow read: if isAdmin();
       allow write: if false;
