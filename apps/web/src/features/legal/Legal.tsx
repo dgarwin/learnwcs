@@ -85,9 +85,12 @@ export function Privacy() {
       <h3>Product analytics and feedback</h3>
       <p>
         To learn what helps people get started, we record a few steps in the app (for example, “made a dancer”, “first visit to a
-        studio”, “came back a week later”) and which kind of link brought you in. These records are pseudonymous: they’re tied to
-        your random account id, not your name or email, and never include your location or anything you type. If you answer the
-        one-question feedback prompt, we keep your answer and any note you add.
+        studio”, “came back a week later”) and which kind of link brought you in. To learn how the app is used, we also record
+        when you open it, which screen you’re on (by name, like “Practice”), when you start and finish practice (how long, how many
+        drills), how you rate a drill, and when you save a drill or circuit, add a friend or share a link. These records are
+        pseudonymous: they’re tied to your random account id, not your name or email, and never include your location or anything
+        you type. We keep them for about 13 months. If you answer the one-question feedback prompt, we keep your answer and any
+        note you add.
       </p>
 
       <h3>Anti-bot checks</h3>

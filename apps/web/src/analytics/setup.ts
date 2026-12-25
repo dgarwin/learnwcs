@@ -2,6 +2,7 @@
 // for clicks, visibility and errors. Screens that have their own inputs (a game, a drill player) track them where they happen.
 import { useEffect } from 'react'
 import { dataKind } from '../data/select.ts'
+import { startActivity } from './activity.ts'
 import { addSink, describe, find, flush, localSink, note, provideState, replay, seed, session, snapshot, track } from './analytics'
 import { funnelOutbox, startFunnel } from './funnel.ts'
 
@@ -31,6 +32,8 @@ export function startAnalytics() {
   // WS-ANALYTICS: journey funnel events and feedback go to the collector (VITE_ANALYTICS_URL, default
   // /api/analytics) in Firestore builds. Everything else stays in the local log.
   addSink(startFunnel({ firestore: dataKind() === 'firestore', pathname: location.pathname, replay: !!replay }))
+  // How the app is used (app opens, screens, sessions, ratings): batched to /api/analytics/activity (activity.ts).
+  startActivity({ firestore: dataKind() === 'firestore', replay: !!replay })
 
   provideState('screen', () => ({
     w: window.innerWidth,

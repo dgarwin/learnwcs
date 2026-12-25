@@ -72,6 +72,47 @@ resource "google_bigquery_table" "events" {
   ])
 }
 
+variable "activity_expiration_days" {
+  description = "Days of app activity to keep. Older days are dropped automatically, which keeps storage inside BigQuery's free 10 GB."
+  type        = number
+  default     = 400
+}
+
+# How the app is used: app opens, screens, sessions, ratings (POST
+# /analytics/activity, services/api/src/routes/activityEvents.ts). Kept cheap:
+# - partitioned by day and clustered by name, so a query for "sessions last
+#   week" reads only those days and that event;
+# - require_partition_filter: a query must say which days it wants, so a
+#   dashboard can never scan the whole table by mistake;
+# - old days expire (activity_expiration_days).
+# Queries for the dashboard are in infra/analytics/activity.sql.
+resource "google_bigquery_table" "activity" {
+  project     = var.project_id
+  dataset_id  = google_bigquery_dataset.this.dataset_id
+  table_id    = "activity"
+  description = "One row per product event (app opens, screens, sessions, ratings): repeats allowed. Pseudonymous: uid only."
+
+  deletion_protection      = true
+  require_partition_filter = true
+
+  time_partitioning {
+    type          = "DAY"
+    field         = "received_at"
+    expiration_ms = var.activity_expiration_days * 86400000
+  }
+
+  clustering = ["name", "uid"]
+
+  schema = jsonencode([
+    { name = "uid", type = "STRING", mode = "REQUIRED", description = "Firebase uid (pseudonymous)." },
+    { name = "name", type = "STRING", mode = "REQUIRED", description = "Event name, from the allowlist." },
+    { name = "session", type = "STRING", mode = "REQUIRED", description = "Random id per app open." },
+    { name = "ts", type = "TIMESTAMP", mode = "REQUIRED", description = "When it happened, by the phone's clock." },
+    { name = "received_at", type = "TIMESTAMP", mode = "REQUIRED", description = "When the api took it. Partition column." },
+    { name = "props", type = "JSON", mode = "NULLABLE", description = "The event's allowlisted props." },
+  ])
+}
+
 resource "google_bigquery_dataset_iam_member" "writer" {
   project    = var.project_id
   dataset_id = google_bigquery_dataset.this.dataset_id
@@ -85,4 +126,8 @@ output "dataset_id" {
 
 output "table_id" {
   value = google_bigquery_table.events.table_id
+}
+
+output "activity_table_id" {
+  value = google_bigquery_table.activity.table_id
 }

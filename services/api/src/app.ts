@@ -86,6 +86,7 @@ export function createApp(input: DepsInput | string = {}) {
   for (const path of authed) app.use(path, requireAuth, limited)
   // WS-ANALYTICS: /analytics is not in the shared route table, so it is wired here.
   app.use('/analytics', requireAuth, limited)
+  app.use('/analytics/activity', requireAuth, limited)
   mountLaunch(app, limited, strict) // WS-LAUNCH
 
   app.route('/', profileRoutes)

@@ -248,9 +248,8 @@ Real-phone testing (iOS silent switch), voice prompts, accessibility review, off
 ## Analytics and replays
 
 Every player action (a game button, a key, a click on the page) sends one event with the whole state of the
-site: saved progress, the open screen and pop-ups, the game (stage, text, menu, where you and your partner stand),
-and the sound (is it playing, which beat, and the browser's audio state). Free text the player types is never
-recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `setup.ts` turns it on.
+site: saved progress, the open screen and pop-ups, and the game (stage, text, menu, where you and your partner stand).
+Free text the player types is never recorded. The code is in `src/analytics/`: `analytics.ts` is the framework, `setup.ts` turns it on.
 
 - Events are kept in the browser (the last 2,000). From the browser console, `__eightbitwcs.download()` saves them
   as a JSON file and `__eightbitwcs.snapshot()` shows the state right now.
@@ -323,6 +322,37 @@ rules keep `closed` once set). The answer is sent as one `feedback` event.
 Tests: `npm test` (collector, funnel SQL vs TS, client outbox, prompt), `npm run test:emulator` (rules, ledger), and
 `e2e/analytics.spec.ts` (a scripted J1 against the api's memory sink, read from the test stack's `GET /__analytics`;
 the prompt after the 3rd session, answered and dismissed). Screenshots: `docs/screens/analytics/`.
+
+### Activity: how the app is used
+
+Repeating product events, beside the once-per-user funnel. `apps/web/src/analytics/activity.ts` records them and
+`track()` is called from where they happen: `app_open` (installed, signed in), `screen` (a fixed name per route, never a
+path, since paths hold ids), `practice_start` (drills, circuits, seconds), `session_done` (kind, seconds, drills),
+`drill_rated` (drill id, rating), `drill_saved` (provider, edit), `circuit_saved` (steps, published, edit),
+`friend_added` (via) and `share` (what kind of link). The names are in `activityNames.ts`, matched by
+`services/api/src/routes/activityEvents.ts` (strict props, no free text; a test checks the lists agree).
+
+`POST /analytics/activity {events: [...]}` (ID token, rate-limited, at most 50 a batch) streams rows into BigQuery
+`analytics.activity` with an insertId per event, so a re-sent batch isn't counted twice. Firestore builds only; the fake
+build and replays never send.
+
+**Kept cheap.** At this app's size it costs cents a month, and most of it is free tier:
+- The phone batches: every 30 s, at 50 events, and when the app is hidden (keepalive fetch). The same screen twice in a
+  row counts once, and a phone sends at most 400 events a day.
+- Streaming inserts cost $0.01 per 200 MB, each row billed as at least 1 KB: about 5 cents per million events.
+- The table is partitioned by day and clustered by name and uid, with `require_partition_filter`, so a query must name
+  the days it reads. Days older than 400 expire (`activity_expiration_days`), which keeps storage inside the free 10 GB.
+- The dashboard views in `infra/analytics/activity.sql` (daily dancers, practice minutes, drill ratings, making and
+  sharing, screens, weekly retention) read only the last 90 days: a few MB a refresh against 1 TB of free queries a month.
+  Create them with:
+
+```bash
+bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytics/activity.sql
+```
+
+Then in Looker Studio (free) add each `v_*` view as a BigQuery data source, with data freshness at 12 hours.
+
+The replay log (Analytics and replays, above) stays on the phone: it holds the whole app state, which is too much to send and too personal.
 
 ## Launch hardening (WS-LAUNCH)
 

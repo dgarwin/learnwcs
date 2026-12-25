@@ -10,6 +10,7 @@
 // Safari only allows navigator.share() close to the tap, so fetch the picture
 // ahead of time with the prefetch helpers; the share call then awaits a
 // promise that has already settled.
+import { shareWhat, track } from '../analytics/activity.ts'
 import type { BoardScope } from '../data/client.ts'
 
 export type ShareSize = 'link' | 'story'
@@ -147,6 +148,12 @@ function download(file: File | undefined, image: string | undefined, filename: s
  * pass a drawn `file`).
  */
 export async function sharePicture(req: ShareRequest, env: ShareEnv = browserEnv()): Promise<ShareOutcome> {
+  const out = await sharePictureInner(req, env)
+  if (out === 'shared' || out === 'shared-link' || out === 'copied') track('share', { what: shareWhat(req.url) })
+  return out
+}
+
+async function sharePictureInner(req: ShareRequest, env: ShareEnv): Promise<ShareOutcome> {
   const file = await pictureOf(req, env)
   const base = { title: req.title, text: req.text, url: req.url }
   try {

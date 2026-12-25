@@ -6,7 +6,9 @@ import { ApiError } from '@8bit/shared'
 import { createApp } from '../src/app.ts'
 import type { TokenVerifier } from '../src/deps.ts'
 import { AnalyticsEvent, BATCH_MAX, ENTRIES, EVENT_NAMES, FEEDBACK_CHOICES, FUNNEL_STEPS, NOTE_MAX } from '../src/routes/analyticsEvents.ts'
-import { bigQuerySink, defaultAnalyticsDeps, memoryFirsts, memorySink, type EventSink } from '../src/routes/analyticsSink.ts'
+import { activitySink, bigQuerySink, defaultAnalyticsDeps, memoryFirsts, memorySink, type EventSink } from '../src/routes/analyticsSink.ts'
+import { ACTIVITY_BATCH_MAX, ACTIVITY_NAMES, SCREENS, type ActivityRow } from '../src/routes/activityEvents.ts'
+import * as webActivity from '../../../apps/web/src/analytics/activityNames.ts'
 import * as web from '../../../apps/web/src/analytics/events.ts'
 
 const fakeAuth: TokenVerifier = {
@@ -183,5 +185,70 @@ describe('the web app and the collector agree', () => {
       const r = AnalyticsEvent.safeParse({ name: 'feedback', at: AT, entry: 'direct', props: { choice: 'loving_it', note: web.cleanNote(n) } })
       expect(r.success, n).toBe(true)
     }
+  })
+})
+
+describe('POST /analytics/activity', () => {
+  const act = (name: string, props: unknown, extra: Record<string, unknown> = {}) => ({ name, at: AT, session: 'abcd1234', props, ...extra })
+  function setupActivity(capacity = 100) {
+    const activity = memorySink<ActivityRow>()
+    const app = createApp({
+      version: 'test', auth: fakeAuth, log: () => {}, now: () => NOW,
+      rateLimit: { capacity, refillPerSec: 0.001 },
+      analytics: { sink: memorySink(), firsts: memoryFirsts(), activity },
+    })
+    const post = (body: unknown, token: string | null = 'good-u1', path = '/analytics/activity') =>
+      app.request(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      })
+    return { activity, post }
+  }
+
+  it('needs a Firebase ID token', async () => {
+    const { post } = setupActivity()
+    await expectError(await post({ events: [act('app_open', { installed: true, signedIn: true })] }, null), 401, 'unauthenticated')
+  })
+
+  it('writes every event, repeats too, with the uid from the token; /api/analytics/activity works too', async () => {
+    const { activity, post } = setupActivity()
+    const e = act('session_done', { kind: 'circuit', seconds: 600, drills: 3 })
+    const res = await post({ events: [e, e, act('drill_rated', { drill: 'it_rio_anchor', rating: 'hard' })] }, 'good-ana', '/api/analytics/activity')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, accepted: 3 })
+    expect(activity.rows[0]).toEqual({ uid: 'ana', name: 'session_done', session: 'abcd1234', ts: AT, received_at: NOW.toISOString(), props: '{"kind":"circuit","seconds":600,"drills":3}' })
+    expect(activity.rows.map((r) => r.name)).toEqual(['session_done', 'session_done', 'drill_rated'])
+  })
+
+  it('takes only the allowlist: no unknown names, props, free text or path-like screens', async () => {
+    const { activity, post } = setupActivity()
+    for (const bad of [
+      act('clicked', {}),
+      act('screen', { screen: '/s/u_maya' }),
+      act('screen', { screen: 'train', path: '/train' }),
+      act('drill_rated', { drill: 'it 1', rating: 'hard' }),
+      act('drill_rated', { drill: 'it_1', rating: 'meh' }),
+      act('share', { what: 'studio', text: 'hi' }),
+      act('app_open', { installed: true, signedIn: true }, { uid: 'someone_else' }),
+      act('app_open', { installed: true, signedIn: true }, { session: 'Has Spaces' }),
+    ]) {
+      await expectError(await post({ events: [bad] }), 400, 'bad_request')
+    }
+    await expectError(await post({ events: [] }), 400, 'bad_request')
+    await expectError(await post({ events: Array.from({ length: ACTIVITY_BATCH_MAX + 1 }, () => act('screen', { screen: 'train' })) }), 400, 'bad_request')
+    expect(activity.rows).toEqual([])
+  })
+
+  it('the web app sends the same names', () => {
+    expect([...webActivity.ACTIVITY_NAMES]).toEqual([...ACTIVITY_NAMES])
+    expect([...webActivity.SCREENS]).toEqual([...SCREENS])
+  })
+
+  it('the BigQuery sink de-duplicates a re-sent batch by uid, session, time and name', async () => {
+    const insert = vi.fn(async () => {})
+    const sink = activitySink({ tableFor: async () => ({ insert }) })
+    await sink.insert([{ uid: 'u1', name: 'screen', session: 'abcd1234', ts: AT, received_at: NOW.toISOString(), props: '{"screen":"train"}' }])
+    expect(insert).toHaveBeenCalledWith([{ insertId: `u1:abcd1234:${AT}:screen`, json: expect.objectContaining({ name: 'screen' }) }], { raw: true })
   })
 })

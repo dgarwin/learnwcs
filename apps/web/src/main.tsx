@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { provideState } from './analytics/analytics.ts'
 import { startAnalytics } from './analytics/setup.ts'
+import { trackScreen } from './analytics/activity.ts'
 import { AppErrorBoundary } from './app/AppErrorBoundary.tsx'
 import { startOpenedSignal } from './app/opened.ts'
 import { Providers } from './app/Providers.tsx'
@@ -18,6 +19,9 @@ import { createAppRouter } from './app/routes.tsx'
 
 const router = createAppRouter()
 provideState('route', () => router.state.location.pathname)
+// Which screen you're on, by name (activity.ts): never the path, which can hold ids.
+trackScreen(router.state.location.pathname)
+router.subscribe((s) => trackScreen(s.location.pathname))
 startAnalytics()
 startOpenedSignal()
 

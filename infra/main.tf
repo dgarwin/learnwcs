@@ -87,8 +87,9 @@ module "run_api" {
   env = {
     GCP_PROJECT = var.project_id
     # WS-ANALYTICS: where POST /analytics streams events.
-    ANALYTICS_DATASET = module.analytics.dataset_id
-    ANALYTICS_TABLE   = module.analytics.table_id
+    ANALYTICS_DATASET        = module.analytics.dataset_id
+    ANALYTICS_TABLE          = module.analytics.table_id
+    ANALYTICS_ACTIVITY_TABLE = module.analytics.activity_table_id
     # WS-LAUNCH: refuse requests without an App Check token. Turn on once a
     # web build with VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is live.
     REQUIRE_APP_CHECK = tostring(var.require_app_check)

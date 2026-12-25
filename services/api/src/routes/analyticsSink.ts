@@ -9,19 +9,20 @@
 //   which the rules keep away from clients.
 import type { Firestore } from 'firebase-admin/firestore'
 import type { EventName, EventRow } from './analyticsEvents.ts'
+import type { ActivityRow } from './activityEvents.ts'
 
-export interface EventSink {
+export interface EventSink<R = EventRow> {
   readonly kind: string
-  insert(rows: EventRow[]): Promise<void>
+  insert(rows: R[]): Promise<void>
 }
 
-export interface MemorySink extends EventSink {
-  readonly rows: EventRow[]
+export interface MemorySink<R = EventRow> extends EventSink<R> {
+  readonly rows: R[]
   clear(): void
 }
 
-export function memorySink(): MemorySink {
-  const rows: EventRow[] = []
+export function memorySink<R = EventRow>(): MemorySink<R> {
+  const rows: R[] = []
   return {
     kind: 'memory',
     rows,
@@ -48,14 +49,19 @@ export interface BigQuerySinkOptions {
 }
 
 /**
- * Streams rows into `dataset.table` with insertAll. Each row's insertId is
- * uid:name, so BigQuery's best-effort de-duplication backs up the ledger.
- * The client library is loaded on first use, so the service starts fast and
- * tests never load it.
+ * Streams activity rows into `dataset.activity`. The insertId is
+ * uid:session:ts:name, so a batch the phone sends twice (a retry after a
+ * timeout) is de-duplicated by BigQuery instead of counted twice.
  */
-export function bigQuerySink(opts: BigQuerySinkOptions = {}): EventSink {
-  const dataset = opts.dataset ?? 'analytics'
-  const table = opts.table ?? 'events'
+export function activitySink(opts: BigQuerySinkOptions = {}): EventSink<ActivityRow> {
+  const inner = rawSink(opts.dataset ?? 'analytics', opts.table ?? 'activity', opts)
+  return {
+    kind: 'bigquery',
+    insert: (rows) => inner(rows.map((r) => ({ insertId: `${r.uid}:${r.session}:${r.ts}:${r.name}`, json: r }))),
+  }
+}
+
+function rawSink(dataset: string, table: string, opts: BigQuerySinkOptions) {
   let t: Promise<InsertTable> | undefined
   const open =
     opts.tableFor ??
@@ -63,16 +69,24 @@ export function bigQuerySink(opts: BigQuerySinkOptions = {}): EventSink {
       const { BigQuery } = await import('@google-cloud/bigquery')
       return new BigQuery(opts.projectId ? { projectId: opts.projectId } : {}).dataset(dataset).table(table) as unknown as InsertTable
     })
+  return async (rows: { insertId: string; json: unknown }[]) => {
+    if (!rows.length) return
+    t ??= open()
+    await (await t).insert(rows, { raw: true })
+  }
+}
+
+/**
+ * Streams rows into `dataset.table` with insertAll. Each row's insertId is
+ * uid:name, so BigQuery's best-effort de-duplication backs up the ledger.
+ * The client library is loaded on first use, so the service starts fast and
+ * tests never load it.
+ */
+export function bigQuerySink(opts: BigQuerySinkOptions = {}): EventSink {
+  const inner = rawSink(opts.dataset ?? 'analytics', opts.table ?? 'events', opts)
   return {
     kind: 'bigquery',
-    async insert(rows) {
-      if (!rows.length) return
-      t ??= open()
-      await (await t).insert(
-        rows.map((r) => ({ insertId: `${r.uid}:${r.name}`, json: r })),
-        { raw: true },
-      )
-    },
+    insert: (rows) => inner(rows.map((r) => ({ insertId: `${r.uid}:${r.name}`, json: r }))),
   }
 }
 
@@ -133,6 +147,8 @@ export function firestoreFirsts(db: () => Firestore): FirstsStore {
 export interface AnalyticsDeps {
   sink: EventSink
   firsts: FirstsStore
+  /** POST /analytics/activity's sink (analytics.activity). */
+  activity: EventSink<ActivityRow>
 }
 
 /**
@@ -147,5 +163,8 @@ export function defaultAnalyticsDeps(db: () => Firestore, env: NodeJS.ProcessEnv
       ? memorySink()
       : bigQuerySink({ projectId: env.GOOGLE_CLOUD_PROJECT ?? env.GCP_PROJECT, dataset: env.ANALYTICS_DATASET, table: env.ANALYTICS_TABLE }),
     firsts: firestoreFirsts(db),
+    activity: memory
+      ? memorySink<ActivityRow>()
+      : activitySink({ projectId: env.GOOGLE_CLOUD_PROJECT ?? env.GCP_PROJECT, dataset: env.ANALYTICS_DATASET, table: env.ANALYTICS_ACTIVITY_TABLE }),
   }
 }

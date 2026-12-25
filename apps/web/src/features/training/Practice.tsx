@@ -9,6 +9,7 @@ import { AssessFilters, FeelBadge } from '../library/AssessParts.tsx'
 import type { AssessmentDoc } from '@8bit/shared'
 import { plural } from '../ranks/progress.ts'
 import { clampStep, encodeMix, lengthLabel, roughMinutes, stepSeconds, type PracticePick } from './plan.ts'
+import { track } from '../../analytics/activity.ts'
 import './training.css'
 
 const KIND_CHIPS: { id: KindFilter; label: string }[] = [
@@ -47,7 +48,10 @@ export function Practice() {
     return [...ps, e.circuit ? { kind: 'circuit', id: e.id } : { kind: 'item', id: e.id, seconds: stepSeconds(e.item) }]
   })
   const nudge = (id: string, by: number) => setPicks((ps) => ps.map((p) => (p.id === id && p.kind === 'item' ? { ...p, seconds: clampStep(Math.max(NUDGE, p.seconds + by)) } : p)))
-  const start = () => void navigate(`/train/play?mix=${encodeURIComponent(encodeMix(picks))}`)
+  const start = () => {
+    track('practice_start', { drills: picks.filter((p) => p.kind === 'item').length, circuits: picks.filter((p) => p.kind === 'circuit').length, seconds: total })
+    void navigate(`/train/play?mix=${encodeURIComponent(encodeMix(picks))}`)
+  }
 
   return (
     <Screen name="train-practice" title="Practice" back="/train">

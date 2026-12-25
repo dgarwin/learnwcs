@@ -9,6 +9,7 @@ import type {
 } from '@8bit/shared'
 import { missingDrills, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch } from './client.ts'
 import { useDataClient } from './context.ts'
+import { track } from '../analytics/activity.ts'
 
 /** Query keys. The first element is the root that mutations invalidate. */
 export const keys = {
@@ -120,7 +121,10 @@ export function useAssess() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ itemId, rating, at }: { itemId: string; rating: Assessment; at: string }) => c.assess(itemId, rating, at),
-    onSuccess: (doc, { itemId }) => qc.setQueryData(keys.assessments(), (prev: Record<string, AssessmentDoc> | undefined) => ({ ...prev, [itemId]: doc })),
+    onSuccess: (doc, { itemId }) => {
+      track('drill_rated', { drill: itemId, rating: doc.rating })
+      qc.setQueryData(keys.assessments(), (prev: Record<string, AssessmentDoc> | undefined) => ({ ...prev, [itemId]: doc }))
+    },
   })
 }
 
@@ -167,7 +171,10 @@ export function useAddFriend() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (req: AddFriendReq) => c.addFriend(req),
-    onSuccess: () => invalidate(qc, 'friends', 'world', 'feed', 'items', 'circuits', 'leaderboard'),
+    onSuccess: (_, req) => {
+      track('friend_added', { via: req.via })
+      return invalidate(qc, 'friends', 'world', 'feed', 'items', 'circuits', 'leaderboard')
+    },
   })
 }
 export function useAddPlace() {
@@ -191,7 +198,10 @@ export function useSaveItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ input, itemId }: { input: ItemInput; itemId?: string }) => c.saveItem(input, itemId),
-    onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'profile'),
+    onSuccess: (_, { input, itemId }) => {
+      track('drill_saved', { provider: input.provider === 'youtube' || input.provider === 'instagram' ? input.provider : 'none', edit: !!itemId })
+      return invalidate(qc, 'items', 'item', 'library', 'profile')
+    },
   })
 }
 export function useDeleteItem() {
@@ -267,7 +277,10 @@ export function useSaveCircuit() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ input, circuitId }: { input: CircuitInput; circuitId?: string }) => c.saveCircuit(input, circuitId),
-    onSuccess: () => invalidate(qc, 'circuits', 'circuit', 'library'),
+    onSuccess: (_, { input, circuitId }) => {
+      track('circuit_saved', { steps: input.steps.length, published: !!input.published, edit: !!circuitId })
+      return invalidate(qc, 'circuits', 'circuit', 'library')
+    },
   })
 }
 export function useAddStarter() {
@@ -283,7 +296,10 @@ export function useLogSession() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (session: SessionDoc) => c.logSession(session),
-    onSuccess: () => invalidate(qc, 'myStats', 'mySessions', 'leaderboard'),
+    onSuccess: (_, s) => {
+      track('session_done', { kind: s.kind === 'smart' ? 'item' : s.kind, seconds: s.seconds, drills: s.items.length })
+      return invalidate(qc, 'myStats', 'mySessions', 'leaderboard')
+    },
   })
 }
 export function useCheckin() {
