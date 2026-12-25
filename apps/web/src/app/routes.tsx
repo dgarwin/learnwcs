@@ -4,7 +4,7 @@ import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } f
 import { Home } from '../features/home/Home.tsx'
 import { KeepQuery } from './KeepQuery.tsx'
 import { Library } from '../features/library/Library.tsx'
-import { RanksIndex } from '../features/ranks/Ranks.tsx'
+import { Leaderboards, RanksIndex } from '../features/ranks/Ranks.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
 import { EventAdded } from '../features/social/EventAdded.tsx'
 import { EventScreen } from '../features/social/EventScreen.tsx'
@@ -41,6 +41,7 @@ export const routes: RouteObject[] = [
           { path: 'library', element: <Library />, handle: members('train') },
           { path: 'ranks', element: <RanksIndex />, handle: members('train') },
           { path: 'ranks/me', element: <Navigate to="/ranks" replace />, handle: members('train') },
+          { path: 'leaderboards', element: <Leaderboards />, handle: members('train') },
           { path: 'ranks/log', lazy: () => import('../features/ranks/PracticeLog.tsx').then((m) => ({ Component: m.PracticeLog })), handle: members('train') },
           // WS-LAUNCH: settings (a tab), loaded on demand; its inner pages are full-screen.
           { path: 'settings', lazy: () => import('../features/settings/Settings.tsx').then((m) => ({ Component: m.Settings })), handle: members('settings') },

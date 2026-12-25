@@ -82,7 +82,7 @@ function BoardCard() {
       <span className="row train-board-head">
         <Icon name="ranks" size={20} />
         <b className="grow">My practice</b>
-        <span aria-hidden="true" className="pick-len">Ranks ›</span>
+        <span aria-hidden="true" className="pick-len">History ›</span>
       </span>
       <span className="row train-cheer">
         {me.data && <span className="train-cheer-dancer"><MovingSprite look={me.data.sprite} move={any ? me.data.move : undefined} size={2} /></span>}

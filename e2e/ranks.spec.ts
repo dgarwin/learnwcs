@@ -77,18 +77,20 @@ function meMonth(): { days: number; minutes: number } {
   }
 }
 
-test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
+test('S22 Leaderboards: friends, DC and global boards on one screen, from History', async ({ page }) => {
   const errors = watchErrors(page)
-  await start(page, '/ranks?board=friends')
+  await start(page, '/ranks')
+  await page.getByTestId('open-leaderboards').click()
+  await expect(page).toHaveURL(/\/leaderboards$/)
   const screen = page.getByTestId('screen-ranks')
-  await expect(screen.getByRole('heading', { level: 1, name: 'Ranks' })).toBeVisible()
-  const tabs = page.getByRole('navigation', { name: 'Boards' })
-  await expect(tabs.getByRole('link', { name: 'Friends' })).toHaveAttribute('aria-current', 'page')
+  await expect(screen.getByRole('heading', { level: 1, name: 'Leaderboards' })).toBeVisible()
+  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['Friends', 'DC', 'Global'])
+  await expect(page.getByRole('navigation', { name: 'Boards' })).toHaveCount(0)
 
   // Friends: me and my friends, in board order (days, minutes, name).
   const friendIds = Object.values(SEED.friendships).flatMap((f) => (f.a === SEED.me ? [f.b] : f.b === SEED.me ? [f.a] : []))
   const expected = scoring.sortBoard([SEED.me, ...friendIds].map((uid) => ({ uid, ...SEED.stats[uid as keyof typeof SEED.stats], displayName: SEED.users[uid as keyof typeof SEED.users].displayName })))
-  const board = page.getByTestId('board')
+  const board = page.getByTestId('board-friends')
   await expect(board).toHaveAttribute('data-scope', 'friends')
   const podium = board.getByTestId('podium')
   await expect(podium.locator('li')).toHaveCount(3)
@@ -104,32 +106,28 @@ test('S22 Ranks: friends, DC and global boards', async ({ page }) => {
   expect(await smallTargets(page), 'tap targets under 44×44').toEqual([])
 
   // DC: only homeScene dc people (Omar's home is nyc).
-  await tabs.getByRole('link', { name: 'DC' }).click()
-  await expect(page).toHaveURL(/\/ranks\?board=scene$/)
-  await expect(board).toHaveAttribute('data-scope', 'scene:dc')
-  await expect(tabs.getByRole('link', { name: 'DC' })).toHaveAttribute('aria-current', 'page')
-  await expect(board).toContainText('Sam')
-  await expect(board).not.toContainText('Omar')
-  await shot(page, 'S22-ranks-dc.png')
-  expect(await axe(page), 'axe serious/critical (DC)').toEqual([])
+  const dc = page.getByTestId('board-scene')
+  await expect(dc).toHaveAttribute('data-scope', 'scene:dc')
+  await expect(dc).toContainText('Sam')
+  await expect(dc).not.toContainText('Omar')
 
   // Global: everyone, Omar too.
-  await tabs.getByRole('link', { name: 'Global' }).click()
-  await expect(board).toHaveAttribute('data-scope', 'global')
-  await expect(board).toContainText('Omar')
+  const global = page.getByTestId('board-global')
+  await expect(global).toHaveAttribute('data-scope', 'global')
+  await expect(global).toContainText('Omar')
+  await global.scrollIntoViewIfNeeded()
   await shot(page, 'S22-ranks-global.png')
-  expect(await axe(page), 'axe serious/critical (Global)').toEqual([])
   expect(await smallTargets(page)).toEqual([])
   expect(errors).toEqual([])
 })
 
 test('S23 Me: days and drills, calendar, recent practice; no minutes', async ({ page }) => {
   const errors = watchErrors(page)
-  // Ranks opens on Me, the first tab.
+  // History: no tabs, one button to the leaderboards.
   await start(page, '/ranks')
-  const tabs = page.getByRole('navigation', { name: 'Boards' })
-  await expect(tabs.getByRole('link')).toHaveText(['Me', 'Friends', 'DC', 'Global'])
-  await expect(tabs.getByRole('link', { name: 'Me' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Boards' })).toHaveCount(0)
+  await expect(page.getByTestId('open-leaderboards')).toHaveCount(1)
   const stats = page.getByTestId('my-stats')
   await expect(stats.getByTestId('stat-days')).toHaveText(String(meMonth().days))
   // The seed's sessions name no drills: practice days, 0 drills.
@@ -173,7 +171,7 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
       configurable: true,
     })
   })
-  await start(page, '/ranks?board=friends')
+  await start(page, '/leaderboards')
   await page.getByTestId('screen-ranks').getByRole('link', { name: 'Share my board' }).click()
   await expect(page).toHaveURL(/\/share\/board$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Share your board' })).toBeVisible()

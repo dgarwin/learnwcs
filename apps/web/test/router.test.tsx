@@ -56,9 +56,9 @@ describe('screens show seed data from the fake client', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'We couldn’t find that dancer' })).toBeTruthy()
   })
 
-  it('Ranks lists the friends board', async () => {
-    renderApp('/ranks?board=friends')
-    const board = await screen.findByTestId('board')
+  it('Leaderboards lists the friends board', async () => {
+    renderApp('/leaderboards')
+    const board = await screen.findByTestId('board-friends')
     await waitFor(() => expect(within(board).getAllByRole('listitem').length).toBe(8))
     for (const name of ['You', 'Maya', 'Coach Rio', 'Coach Wren', 'Jun', 'Priya', 'Theo', 'Lena']) {
       expect(within(board).getByText(name)).toBeTruthy()

@@ -45,8 +45,8 @@ describe('block', () => {
     const before = (await client.leaderboard('global')).rows.map((r) => r.uid)
     const victim = before.find((id) => id !== 'u_me')!
     await client.block(victim)
-    renderAt('/ranks?board=global', { client })
-    const board = await screen.findByTestId('board')
+    renderAt('/leaderboards', { client })
+    const board = await screen.findByTestId('board-global')
     await waitFor(() => expect(board.querySelector(`[data-uid="${victim}"]`)).toBeNull())
     const name = client.db.users[victim].displayName
     expect(board.textContent).not.toContain(name)

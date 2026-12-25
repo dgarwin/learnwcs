@@ -3,9 +3,9 @@ import { scoring } from '@8bit/shared'
 import { useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
 import { useDrillCounts, useSessionTitle } from './useSessions.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { RanksTabs } from './parts.tsx'
 import { useToday } from './useToday.ts'
-import { calendar, dayLabel, monthStats } from './progress.ts'
+import { calendar, dayLabel, monthStats, sceneLabel } from './progress.ts'
+import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
@@ -27,9 +27,16 @@ export function RanksMe() {
   const month = monthStats(progress.data?.days ?? {}, day, drills)
 
   return (
-    <Screen name="ranks-me" title="Ranks" back="/train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
-      <RanksTabs active="me" scene={me.data?.homeScene} />
+    <Screen name="ranks-me" title="History" back="/train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
       <h2 className="sr-only">My progress</h2>
+      <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
+        <Icon name="ranks" size={20} />
+        <span className="grow stack" style={{ gap: 2 }}>
+          <b>Leaderboards</b>
+          <small className="muted">Friends, {sceneLabel(me.data?.homeScene)} and Global</small>
+        </span>
+        <span aria-hidden="true">›</span>
+      </Link>
       <Status loading={progress.isPending} error={progress.error} />
       {s && thisWeek && (
         <>

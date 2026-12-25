@@ -2,7 +2,8 @@ import { monthStats, today as progressToday } from '../src/features/ranks/progre
 // WS-RANKS (S22–S24): the friends board holds only you and your friends, the
 // DC board only homeScene: dc people, the Me calendar and weekly minutes, and
 // sharing a board (the picture, else the link copied).
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED, scoring, type BoardRow, type DayDoc } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
@@ -94,21 +95,35 @@ describe('screens', () => {
   afterEach(() => vi.useRealTimers())
 
   it('S22 shows the friends podium and the rest, me as "You", no one called last', async () => {
-    renderApp('/ranks?board=friends')
-    const board = await screen.findByTestId('board')
-    const podium = within(board).getByTestId('podium')
+    renderApp('/leaderboards')
+    const board = await screen.findByTestId('board-friends')
+    const podium = await within(board).findByTestId('podium')
     expect(within(podium).getAllByRole('listitem')).toHaveLength(3)
-    expect(within(screen.getByRole('navigation', { name: 'Boards' })).getByRole('link', { name: 'Friends' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'DC' })).toBeTruthy()
+    // All three boards on one screen, each with its heading; no tabs.
+    for (const name of ['Friends', 'DC', 'Global']) expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Boards' })).toBeNull()
     expect(board.textContent).toContain('You')
     expect(document.body.textContent).not.toMatch(/you’?'?re last|streak|missed/i)
   })
 
   it('S22 DC tab lists only dc people', async () => {
-    renderApp('/ranks?board=scene')
-    const board = await screen.findByTestId('board')
-    expect(board.getAttribute('data-scope')).toBe('scene:dc')
+    renderApp('/leaderboards')
+    const board = await screen.findByTestId('board-scene')
+    await waitFor(() => expect(board.getAttribute('data-scope')).toBe('scene:dc'))
     expect(board.textContent).not.toContain('Omar')
+  })
+
+  it('History has one Leaderboards button; old board links land on the leaderboards', async () => {
+    const user = userEvent.setup()
+    renderApp('/ranks')
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('History')
+    await user.click(await screen.findByTestId('open-leaderboards'))
+    expect(await screen.findByTestId('board-global')).toBeTruthy()
+  })
+
+  it('an old ?board= link opens the leaderboards', async () => {
+    renderApp('/ranks?board=global')
+    expect(await screen.findByTestId('board-global')).toBeTruthy()
   })
 
   it('S23 shows days and drills, the calendar and recent practice; no minutes', async () => {

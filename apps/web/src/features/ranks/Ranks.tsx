@@ -1,45 +1,54 @@
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { Podium, RanksTabs } from './parts.tsx'
+import { Podium } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
-import { plural, sceneLabel, scopeOf, splitBoard, tabOf } from './progress.ts'
+import { BOARD_TABS, plural, sceneLabel, scopeOf, splitBoard, type BoardTab } from './progress.ts'
 import './ranks.css'
 import { RanksMe } from './RanksMe.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
-/**
- * S22 Leaderboards (Leaderboards.dc.html): Friends, your home scene, Global,
- * and Me. Training days in the last 4 weeks, then name. Cozy:
- * nobody is called last, friends with nothing logged yet are "warming up"
- * without a number, and if you're not on a big board you get your own line.
- */
-/** /ranks opens on your own progress (Me); ?board= picks a board. */
+/** /ranks is your History; an old ?board= link opens the leaderboards there. */
 export function RanksIndex() {
   const [params] = useSearchParams()
-  return params.get('board') ? <Ranks /> : <RanksMe />
+  const board = params.get('board')
+  if (board && board !== 'me') return <Navigate to={`/leaderboards#board-${board}`} replace />
+  return <RanksMe />
 }
 
-export function Ranks() {
-  const [params] = useSearchParams()
-  const tab = tabOf(params.get('board'))
+/**
+ * S22 Leaderboards (Leaderboards.dc.html): Friends, your home scene and
+ * Global, one under the other. Training days in the last 4 weeks, then name.
+ * Cozy: nobody is called last, friends with nothing logged yet are "warming
+ * up" without a number, and if you're not on a big board you get your own line.
+ */
+export function Leaderboards() {
   const me = useMe()
-  const scene = me.data?.homeScene
+  return (
+    <Screen name="ranks" title="Leaderboards" back="/ranks" action={<ShareAction to="/share/board" label="Share my board" />}>
+      <p className="muted rk-note">Days practiced in the last 4 weeks.</p>
+      {BOARD_TABS.map((tab) => <Board key={tab} tab={tab} scene={me.data?.homeScene} meId={me.data?.id} />)}
+    </Screen>
+  )
+}
+
+const titleOf = (tab: BoardTab, scene: string | undefined) => (tab === 'friends' ? 'Friends' : tab === 'scene' ? sceneLabel(scene) : 'Global')
+
+function Board({ tab, scene, meId }: { tab: BoardTab; scene: string | undefined; meId: string | undefined }) {
   const board = useLeaderboard(scopeOf(tab, scene))
   const mine = useMyStats()
-  const meId = me.data?.id
   const blocked = useBlocked() // WS-LAUNCH: blocked people are left off every board
   const split = board.data ? splitBoard(blocked.visible(board.data.rows, (r) => r.uid)) : null
   const onBoard = !!split && [...split.ranked, ...split.warming].some((r) => r.uid === meId)
-  const share = `/share/board${tab === 'friends' ? '' : `?board=${tab}`}`
+  const title = titleOf(tab, scene)
+  const headId = `board-${tab}-h`
 
   return (
-    <Screen name="ranks" title="Ranks" back="/train" action={<ShareAction to={share} label="Share my board" />}>
-      <RanksTabs active={tab} scene={scene} />
-      <p className="muted rk-note">Days practiced in the last 4 weeks.</p>
+    <section id={`board-${tab}`} aria-labelledby={headId} className="stack rk-board" data-testid={`board-${tab}`} data-scope={board.data?.scope}>
+      <h2 id={headId} className="rk-board-h">{title}</h2>
       <Status loading={board.isPending} error={board.error} />
       {split && (
-        <section aria-label={`${tab === 'friends' ? 'Friends' : tab === 'scene' ? sceneLabel(scene) : 'Global'} board`} className="stack rk-board" data-testid="board" data-scope={board.data?.scope}>
+        <>
           {split.ranked.length === 0 ? (
             <p className="card rk-empty">The board fills up as people train. Every day counts!</p>
           ) : (
@@ -75,8 +84,8 @@ export function Ranks() {
               </span>
             </div>
           )}
-        </section>
+        </>
       )}
-    </Screen>
+    </section>
   )
 }

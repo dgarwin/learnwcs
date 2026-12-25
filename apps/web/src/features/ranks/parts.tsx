@@ -1,29 +1,7 @@
-// Pieces shared by the Ranks (S22), Me (S23) and Share board (S24) screens.
-import { Link } from 'react-router'
+// Pieces shared by the Leaderboards (S22), History (S23) and Share board (S24) screens.
 import type { BoardRow } from '@8bit/shared'
 import { Sprite } from '../../pixel/Sprite.tsx'
-import { plural, podiumOrder, sceneLabel, type BoardTab } from './progress.ts'
-
-const href = (tab: BoardTab) => `/ranks?board=${tab}`
-
-/** Me first (where Ranks opens), then Friends, the home scene and Global. */
-export function RanksTabs({ active, scene }: { active: BoardTab | 'me'; scene?: string }) {
-  const tabs: { key: BoardTab | 'me'; label: string; to: string }[] = [
-    { key: 'me', label: 'Me', to: '/ranks' },
-    { key: 'friends', label: 'Friends', to: href('friends') },
-    { key: 'scene', label: sceneLabel(scene), to: href('scene') },
-    { key: 'global', label: 'Global', to: href('global') },
-  ]
-  return (
-    <nav className="rk-tabs" aria-label="Boards">
-      {tabs.map((t) => (
-        <Link key={t.key} to={t.to} replace className="rk-tab" aria-current={t.key === active ? 'page' : undefined} data-testid={`rk-tab-${t.key}`}>
-          {t.label}
-        </Link>
-      ))}
-    </nav>
-  )
-}
+import { plural, podiumOrder } from './progress.ts'
 
 const HEIGHTS = { 1: 80, 2: 56, 3: 44 } as Record<number, number>
 
