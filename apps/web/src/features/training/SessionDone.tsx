@@ -164,7 +164,11 @@ function RateOne({ id, title, at }: { id: string; title: string; at: string }) {
   const assess = useAssess()
   const mine = rated.data?.[id]
   // Only this session's rating shows as chosen: an older one is last time's.
-  const value = assess.isPending ? assess.variables?.rating : mine?.at === at ? mine.rating : undefined
+  // It's in the drill's history, which may hold a later session's on top
+  // (a logged practice starts before a drill done minutes ago).
+  const value = assess.isPending
+    ? assess.variables?.rating
+    : mine?.history?.find((h) => h.at === at)?.rating ?? (mine?.at === at ? mine.rating : undefined)
   return (
     <li className="stack" style={{ gap: 6 }} data-testid={`rate-${id}`}>
       <b className="rate-title">{title}</b>

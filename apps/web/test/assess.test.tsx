@@ -154,6 +154,25 @@ describe('rating on session done', () => {
     expect(within(card).getAllByRole('group')).toHaveLength(1)
   })
 
+  it('a rating stays chosen when the drill already has a later session’s rating', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    // Done minutes from now (a session that started after this logged one's start).
+    await client.assess('it_rio_anchor', 'easy', new Date(Date.now() + 10 * 60_000).toISOString())
+    renderApp('/train/play?mode=log&min=5', client)
+    await user.click(await screen.findByRole('button', { name: 'Library' }))
+    const library = await screen.findByRole('radiogroup', { name: 'Your library' })
+    const rio = within(library).getAllByRole('radio').find((r) => /Anchor/i.test(r.textContent ?? ''))!
+    await user.click(rio)
+    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    const card = await screen.findByTestId('rate-drills')
+    const hard = within(card).getAllByRole('button', { name: /Hard/ })[0]
+    await user.click(hard)
+    await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].history?.some((h) => h.rating === 'hard')).toBe(true))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(hard.getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('stopping a circuit early still asks how all its drills felt', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()

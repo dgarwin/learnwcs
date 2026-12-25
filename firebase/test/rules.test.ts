@@ -234,6 +234,23 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), path), { ...full, history: [{ rating: 'meh', at: NOW }] }))
       await assertFails(setDoc(doc(as('u_me'), path), { ...full, history: Array.from({ length: 51 }, () => ({ rating: 'right', at: NOW })) }))
     })
+    it('every rating saves, first time or after a history, and re-rating the same session', async () => {
+      const path = 'users/u_me/assessments/it_rio_anchor'
+      let prev: ReturnType<typeof srs.withRating> | null = null
+      const at = (d: number) => new Date(Date.UTC(2026, 11, d, 18)).toISOString()
+      for (const [i, rating] of (['hard', 'right', 'easy', 'right', 'hard', 'hard', 'right'] as const).entries()) {
+        const next = srs.withRating(prev, { rating, at: at(i + 1) })
+        await assertSucceeds(setDoc(doc(as('u_me'), path), next))
+        prev = next
+      }
+      for (const rating of ['hard', 'right', 'easy'] as const) {
+        const again = srs.withRating(prev, { rating, at: at(7) })
+        await assertSucceeds(setDoc(doc(as('u_me'), path), again))
+      }
+      for (const rating of ['hard', 'right', 'easy'] as const) {
+        await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/assessments/it_new_' + rating), srs.withRating(null, { rating, at: NOW })))
+      }
+    })
     it('friends read your ratings only when you share your history; others never', async () => {
       // Maya shares hers (seed) and we're friends; Sam isn't her friend.
       const mine = 'users/u_me/assessments/it_rio_anchor'
