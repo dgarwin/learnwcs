@@ -91,15 +91,14 @@ test.describe('training screens on the fake client', () => {
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the timer counts down, and the beat badge keeps time with the music off.
+    // S16: the timer counts down. The drill has no video yet, so your dancer stands in; no beat badge any more.
     await expect(page.getByTestId('drill-timer')).toHaveText('1:30')
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
     await page.clock.runFor(18_000)
     await expect(page.getByTestId('drill-timer')).toHaveText('1:12')
-    const beat = Number(await page.getByTestId('beat-badge').getAttribute('data-beat'))
-    expect(beat).toBeGreaterThanOrEqual(25) // 92 bpm for ~18 s ≈ 27 beats
-    expect(beat).toBeLessThanOrEqual(29)
+    await expect(page.getByTestId('drill-stage')).toBeVisible()
+    await expect(page.getByTestId('beat-badge')).toHaveCount(0)
     await checkScreen(page, 'S16-drill-player.png')
     // The time runs out by itself and the circuit's first step follows, at its own length.
     // (fastForward jumps the clock, so a minute of animation frames isn't rendered one by one.)
@@ -170,6 +169,7 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('copy-note')).toBeVisible()
     await checkScreen(page, 'S19-edit-drill.png')
     await page.getByLabel('Name').fill('My anchor triple')
+    await page.getByLabel('Video link').fill('https://youtu.be/TESTVIDEO01')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(list).toContainText('My anchor triple')
@@ -202,6 +202,7 @@ test.describe('training screens on the fake client', () => {
     await page.getByRole('button', { name: 'Add 3 drills' }).click()
     await page.getByRole('button', { name: '+ Add drills' }).click()
     await page.getByTestId('picker-new-drill').click()
+    await page.getByTestId('new-drill-video').fill('https://youtu.be/TESTVIDEO01')
     await page.getByRole('textbox', { name: 'Drill name' }).fill('Sugar tuck prep')
     await page.getByRole('button', { name: 'Make and add' }).click()
     await expect(page.getByTestId('step-4')).toContainText('Sugar tuck prep')
@@ -352,6 +353,7 @@ test.describe('training against the emulators', () => {
     const pick = a.page.getByTestId('circuit-candidates')
     await expect(pick.getByRole('button', { name: /Breathe on 5/ })).toHaveCount(0)
     await a.page.getByTestId('picker-new-drill').click()
+    await a.page.getByTestId('new-drill-video').fill('https://youtu.be/TESTVIDEO01')
     await a.page.getByRole('textbox', { name: 'Drill name' }).fill('Breathe on 5 and 6')
     await a.page.getByRole('button', { name: 'Make and add' }).click()
     await expect(a.page.getByTestId('step-1')).toContainText('Breathe on 5 and 6')

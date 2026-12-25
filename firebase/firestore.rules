@@ -310,9 +310,13 @@ service cloud.firestore {
 
     match /items/{itemId} {
       function validItem(d) {
-        // Drills only: videos, songs and notes were removed. Old ones can still be read and deleted, not written.
+        // Drills only, and drills are video-based: a YouTube or Instagram link (web/src/media/video.ts).
+        // Old videos, songs and notes can still be read and deleted; an old video saved again becomes a drill.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
-                            ['text', 'durationSec'])
+                            ['text', 'durationSec', 'url', 'provider'])
+          && optional(d, 'url', d.url is string && d.url.size() <= 2048
+               && d.url.matches('^https://(www[.]youtube[.]com|www[.]instagram[.]com)/.+'))
+          && optional(d, 'provider', d.provider in ['youtube', 'instagram'])
           && validOwner(d.owner)
           && d.type == 'drill'
           && strLen(d.title, 1, 100) && d.title.matches('.*[^ ].*')

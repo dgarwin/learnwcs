@@ -1,7 +1,6 @@
-// Turns analytics on for the site: sinks, the always-on state (audio, screen), and the page-wide listeners
+// Turns analytics on for the site: sinks, the always-on state (the screen), and the page-wide listeners
 // for clicks, visibility and errors. Screens that have their own inputs (a game, a drill player) track them where they happen.
 import { useEffect } from 'react'
-import { groove } from '../audio/engine'
 import { dataKind } from '../data/select.ts'
 import { addSink, describe, find, flush, localSink, note, provideState, replay, seed, session, snapshot, track } from './analytics'
 import { funnelOutbox, startFunnel } from './funnel.ts'
@@ -33,15 +32,12 @@ export function startAnalytics() {
   // /api/analytics) in Firestore builds. Everything else stays in the local log.
   addSink(startFunnel({ firestore: dataKind() === 'firestore', pathname: location.pathname, replay: !!replay }))
 
-  provideState('audio', () => groove.status())
   provideState('screen', () => ({
     w: window.innerWidth,
     h: window.innerHeight,
     visible: document.visibilityState === 'visible',
     modals: [...modals],
   }))
-
-  groove.onState = (state) => note('audio.state', { state })
 
   // Clicks on the page's own buttons and links. Game buttons are tracked by the game, so skip them here.
   document.addEventListener(

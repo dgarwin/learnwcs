@@ -5,7 +5,7 @@ import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
   useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useUser,
 } from '../../data/hooks.ts'
-import '../../media/media.css'
+import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -69,9 +69,12 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
         <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
       </div>
-      <div className="media media-text card" data-testid="media-drill">
-        <p className="media-body">{item.text || 'No steps written for this one yet.'}</p>
-      </div>
+      <DrillVideoView video={videoOf(item)} title={item.title} editHref={owner.mine ? `/library/add?edit=${encodeURIComponent(item.id)}` : null} />
+      {item.text && (
+        <div className="media media-text card" data-testid="media-drill">
+          <p className="media-body">{item.text}</p>
+        </div>
+      )}
       <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>

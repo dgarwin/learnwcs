@@ -1,4 +1,4 @@
-/* Media player and practice track. Tokens only, no raw colours. */
+/* Drill videos. Tokens only, no raw colours. */
 .media {
   margin: 0;
   display: flex;
@@ -14,58 +14,19 @@
 }
 .media-frame.is-tall {
   width: auto;
-  height: min(560px, 70vh);
+  height: min(480px, 58vh);
   max-width: 100%;
   margin: 0 auto;
 }
-.media-caption,
-.media-title {
-  margin: 0;
-  font: 700 16px/1.3 var(--font-head);
-  color: var(--chalk);
+.media-linkout,
+.media-none {
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--line-soft);
 }
+.media-none { border-style: dashed; }
+.media-note { margin: 0; }
 .media-body {
   margin: 0;
   white-space: pre-wrap;
   color: var(--chalk);
-}
-.media-duration {
-  margin: 0;
-  color: var(--muted);
-  font: 700 14px/1 var(--font-head);
-}
-.media-linkout {
-  border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 var(--line-soft);
-}
-.media-thumb {
-  width: 100%;
-  border-radius: var(--r-sm);
-  image-rendering: pixelated;
-}
-.practice-head {
-  align-items: baseline;
-}
-.practice-bpm {
-  font: 700 18px/1 var(--font-head);
-  color: var(--gold);
-}
-.practice-slider {
-  width: 100%;
-  min-height: var(--tap);
-  accent-color: var(--gold);
-}
-.practice-controls {
-  align-items: center;
-  gap: var(--s-3);
-}
-.practice-beat {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  background: var(--line);
-  image-rendering: pixelated;
-}
-.practice-beat.is-up {
-  background: var(--gold);
 }

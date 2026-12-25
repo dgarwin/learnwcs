@@ -274,10 +274,18 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me')))
       await assertFails(updateDoc(doc(as('u_me'), 'items/it_d1'), { type: 'note' }))
     })
+    it('a drill carries its video: a YouTube or Instagram link, nothing else', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_yt'), newItem('u_me', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_sh'), newItem('u_me', { url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ', provider: 'youtube' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_ig'), newItem('u_me', { url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x1'), newItem('u_me', { url: 'https://evil.example/watch', provider: 'web' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x2'), newItem('u_me', { url: 'http://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x3'), newItem('u_me', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'spotify' })))
+    })
     it('denies an invalid item', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'items/it_a'), { ...newItem('u_me'), likes: 3 }))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_b'), newItem('u_me', { type: 'podcast' as never })))
-      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'https://youtu.be/x' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'https://youtu.be/x' }))) // not the tidy link
       await assertFails(setDoc(doc(as('u_me'), 'items/it_d'), newItem('u_me', { title: 'x'.repeat(101) })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_e'), newItem('u_me', { tags: Array(11).fill('t') })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_f'), newItem('u_me', { visibility: 'everyone' as never })))

@@ -4,20 +4,16 @@ import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useUser } from '../../data/hooks.ts'
-import { PracticeTrack } from '../../media/index.ts'
+import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { BeatBadge } from './BeatBadge.tsx'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
   circuitPlan, clock, decodeMix, deviceTz, itemPlan, lengthLabel, logPlan, mixPlan, parseMinutes, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import './training.css'
-
-/** The practice track's starting tempo, and the silent beat's. */
-const DRILL_BPM = 92
 
 /**
  * /train/play: S16 (drill in progress) and S18 (session done) as one flow.
@@ -225,11 +221,11 @@ function PlayerFrame({ steps, at, label, onStop, stopLabel = 'Back', children }:
   )
 }
 
+/** Your dancer, while a drill with no video plays (or it is still loading). */
 function Stage({ look, paused }: { look?: Parameters<typeof Sprite>[0]['look']; paused: boolean }) {
   return (
     <div className="drill-stage pixelated" data-testid="drill-stage">
       <div className="drill-floor" />
-      <BeatBadge bpm={DRILL_BPM} paused={paused} />
       <div className="drill-sprite"><Sprite look={look} pose={paused ? 'stand' : 'dance'} size={4} /></div>
     </div>
   )
@@ -248,6 +244,7 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
   const owner = useOwnerName(item?.owner)
+  const video = videoOf(item)
   const timeUp = left <= 0
 
   // When the time is up, move on by itself: the next step, or session done.
@@ -269,7 +266,8 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
         <span className="timer" data-testid="drill-timer" role="timer" aria-label={`${clock(left)} left`}>{clock(left)}</span>
         <span className="muted">left of {lengthLabel(step.seconds)}</span>
       </div>
-      <Stage look={look} paused={!running} />
+      {/* The drill's video is the drill; without one yet, your dancer keeps you company. */}
+      {video ? <DrillVideoView video={video} title={item?.title ?? 'Drill'} /> : <Stage look={look} paused={!running} />}
       <section className="card stack content-card" style={{ gap: 6 }} data-testid="current-drill">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
           <h2 className="drill-title">{item?.title ?? (fetched.isPending ? 'Loading…' : 'Something you saved')}</h2>
@@ -278,7 +276,6 @@ function PlayStep({ step, next, steps, at, left, look, running, onPause, onDone,
         {item?.text && <p className="content-text">{item.text}</p>}
         {fetched.data === null && !step.item && <p className="muted">This step isn’t available to you any more. Skip it whenever you like.</p>}
       </section>
-      <PracticeTrack bpm={DRILL_BPM} />
       {next && <UpNext step={next} />}
       <div className="grow" />
       <div className="row player-actions">

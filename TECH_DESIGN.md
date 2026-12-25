@@ -40,7 +40,7 @@ apps/web/            React 19 + Vite + TS. The current src/ moves here.
   src/pixel/         Sprite, Studio, MapRenderer, icons (ported from the canvas mockups)
   src/data/          DataClient interface, firestore impl, fake impl + seed
   src/features/      onboarding/ studio/ map/ social/ training/ library/ ranks/ reminders/
-  src/audio/         existing groove engine (kept)
+  src/media/         drill videos (YouTube and Instagram links)
   src/analytics/     existing analytics (kept, extended)
 packages/shared/     types.ts, schemas.ts (zod), scoring.ts, backoff.ts, ids.ts
 services/api/        Cloud Run, Hono + firebase-admin, TS
@@ -159,7 +159,7 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 **WS-INT Media integrations.**
 - **Owns:** `/unfurl` in `api`, which uses oEmbed for YouTube, Spotify and Apple Music, plus Open Graph fallback for Instagram and anything else. It returns the normalised shape, cached in Firestore for 7 days.
 - **Also:** the front-end `<MediaPlayer item>`. That's an embedded iframe for YouTube, Spotify and Apple Music, and a link out for Instagram. Spotify plays 30-second previews unless the user is signed in to Spotify, which we accept for V1.
-- **Also:** the practice-track fallback, which uses the existing synthesized groove engine at a chosen tempo.
+- **Also:** drill videos. The practice track and its synthesized groove engine were removed (December 2026), along with the BOOM/TICK beat.
 - **Depends on:** WS-0 and WS-BE-CORE (the service skeleton).
 - **Done when:** unfurl tests pass with recorded fixtures, and each provider plays inside the content view (S7).
 
@@ -192,7 +192,7 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 - **Done when:** two test phones in the same place can see each other only while both have sharing on, and visibility expires on schedule.
 
 **WS-TRAIN Training (S15–S19, S21).**
-- **Owns:** Train in two parts (Practice: pick drills and circuits, set each drill's length, play them in one session, or log practice; Library: drills and circuits in one list with search, add and edit), the drill player (timer, the BOOM/TICK beat badge from the existing audio engine, the practice track, the content card), session done (days and minutes only), the circuit editor (reorder, durations, tags, publish), and seeding the curriculum as starter drills and circuits. (Smart drills with SM-2 were here and were removed.)
+- **Owns:** Train in two parts (Practice: pick drills and circuits, set each drill's length, play them in one session, or log practice; Library: drills and circuits in one list with search, add and edit), the drill player (timer, the drill's video, the content card), session done (days and minutes only), the circuit editor (reorder, durations, tags, publish), and seeding the curriculum as starter drills and circuits. (Smart drills with SM-2 were here and were removed.)
 - **Depends on:** WS-PIXEL and WS-STUDIO (items). The jobs trigger for daily credit comes from WS-RANKS.
 - **Done when:** a 1-minute session counts toward that day, and the drill player keeps the beat with the screen locked off, or the beat keeps going when audio is blocked.
 
@@ -323,7 +323,7 @@ Checks marked **[device]** need a real phone. I'll ask you to do those and recor
 **Training**
 - [ ] Practice plays any mix of drills and circuits in the order chosen, each drill at the length set, as one session.
 - [ ] Day credit: a 1-minute session counts that day. A day caps at 20 minutes. A session at 23:59 local time counts on that local day (tested in three timezones).
-- [ ] The drill player's beat badge stays in time within 30 ms of the audio clock over 60 s. With audio blocked it keeps time on the page clock.
+- [x] ~~The drill player's beat badge stays in time~~ (the beat badge was removed; drills are videos).
 
 **Ranks**
 - [ ] The scoring job on fixture data gives exactly the expected `days28` and `minutes28` and board order, with ties sorted by name.

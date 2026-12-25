@@ -1,10 +1,11 @@
 // The add-a-drill form (S20) as pure data: its state, tag chips and
 // validation against the shared ItemDoc schema. AddContent.tsx is the view
-// over it; test/studio-add-content.test.ts covers it. Every item is a drill:
-// videos, songs, playlists and notes were removed.
+// over it; test/studio-add-content.test.ts covers it. Every item is a drill,
+// and every drill is a video: a YouTube or Instagram link (media/video.ts).
 import { ItemDoc } from '@8bit/shared'
 import type { Visibility, WithId } from '@8bit/shared'
 import type { ItemInput } from '../../data/client.ts'
+import { parseVideo } from '../../media/video.ts'
 
 export const MAX_TAGS = 10
 export const MAX_TAG_LEN = 24
@@ -15,6 +16,8 @@ export const DRILL_MIN_SEC = 5
 export const DRILL_MAX_SEC = 3600
 
 export interface AddContentForm {
+  /** The drill's video, as pasted. */
+  video: string
   title: string
   /** How to do it. */
   text: string
@@ -25,10 +28,10 @@ export interface AddContentForm {
   visibility: Visibility
 }
 
-export type FormField = 'title' | 'text' | 'duration' | 'tags' | 'visibility'
+export type FormField = 'video' | 'title' | 'text' | 'duration' | 'tags' | 'visibility'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ title: '', text: '', duration: '1', tags: [], inStudio: true, visibility: 'friends' })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', duration: '1', tags: [], inStudio: true, visibility: 'friends' })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -39,6 +42,7 @@ export const minutesText = (sec: number) => String(Math.round((sec / 60) * 100) 
 /** The form for editing a drill (/library/add?edit=<id>). */
 export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
   return {
+    video: item.url ?? '',
     title: item.title,
     text: item.text ?? '',
     duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
@@ -69,21 +73,29 @@ export function toItemInput(form: AddContentForm): ItemInput {
   const text = form.text.trim()
   const dur = form.duration.trim()
   const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, inStudio: form.inStudio, visibility: form.visibility }
+  // Saved as the tidy link (no tracking bits), with where it's from.
+  const video = parseVideo(form.video)
+  if (video) {
+    input.url = video.url
+    input.provider = video.provider
+  }
   if (text) input.text = text
   if (dur && MINUTES.test(dur)) input.durationSec = Math.round(Number(dur) * 60)
   return input
 }
 
-const FIELD_OF: Record<string, FormField> = { title: 'title', text: 'text', durationSec: 'duration', tags: 'tags', visibility: 'visibility' }
+const FIELD_OF: Record<string, FormField> = { url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags', visibility: 'visibility' }
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's
- * rules enforce), plus what a drill needs: a name and a length.
+ * rules enforce), plus what a drill needs: a video, a name and a length.
  */
 export function validateForm(form: AddContentForm): { ok: true; input: ItemInput } | { ok: false; errors: FormErrors } {
   const errors: FormErrors = {}
   const input = toItemInput(form)
 
+  if (!form.video.trim()) errors.video = 'Paste a link to the video: YouTube or Instagram.'
+  else if (!input.url) errors.video = 'That link isn’t a YouTube or Instagram video.'
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`

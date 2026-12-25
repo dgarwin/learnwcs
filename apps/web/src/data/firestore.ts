@@ -9,6 +9,7 @@ import {
   collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where,
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
+import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring } from '@8bit/shared'
 import type {
@@ -154,11 +155,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
 
   async function ownerItems(owner: OwnerRef, extra: QueryConstraint[] = []): Promise<WithId<ItemDoc>[]> {
     const base = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id), ...extra]
-    // Drills only: a video, song or note saved before they were removed is never shown.
+    // Drills only (an old video with a link we can show counts: data/drill.ts); songs and notes are never shown.
     const run = async (cs: QueryConstraint[]) =>
       (await getDocs(query(collection(db, 'items'), ...cs))).docs
-        .map((d) => ({ ...(d.data() as ItemDoc), id: d.id }))
-        .filter((it) => it.type === 'drill')
+        .flatMap((d) => asDrill({ ...(d.data() as ItemDoc), id: d.id }) ?? [])
     try {
       return await run(base)
     } catch (e) {
@@ -168,8 +168,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     }
   }
 
-  /** A drill, or null: older videos, songs and notes read as gone. */
-  const drillOnly = (it: WithId<ItemDoc> | null) => (it?.type === 'drill' ? it : null)
+  /** A drill, or null: older songs and notes read as gone (videos read as drills: data/drill.ts). */
+  const drillOnly = (it: WithId<ItemDoc> | null) => asDrill(it)
 
   async function libraryEntry(id: string, l: LibraryDoc): Promise<LibraryEntry> {
     const target = l.kind === 'item'

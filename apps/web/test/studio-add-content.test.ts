@@ -12,7 +12,9 @@ import { shareLink } from '../src/features/content/share.ts'
 import { studioFill } from '../src/features/studio/slots.ts'
 import { swatches } from '../src/features/studio/look.ts'
 
-const form = (over: Partial<AddContentForm> = {}): AddContentForm => ({ ...emptyForm(), ...over })
+/** A made-up video id: tests never point at a real video. */
+const VIDEO = 'https://youtu.be/TESTVIDEO01'
+const form = (over: Partial<AddContentForm> = {}): AddContentForm => ({ ...emptyForm(), video: VIDEO, ...over })
 
 /** The input a valid form gives must parse as a full ItemDoc once owner and createdAt are added. */
 function expectValidDoc(f: AddContentForm) {
@@ -27,7 +29,7 @@ describe('validateForm', () => {
   it('always makes a drill, and gives a valid ItemDoc', () => {
     const input = expectValidDoc(form({ title: '  Anchor  ', text: ' Breathe on 5. ', tags: ['anchor'] }))
     expect(input).toEqual({
-      type: 'drill', title: 'Anchor', text: 'Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends',
+      type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'Anchor', text: 'Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends',
     })
   })
 
@@ -56,8 +58,16 @@ describe('validateForm', () => {
     expect(r).toMatchObject({ ok: false, errors: { tags: expect.any(String) } })
   })
 
+  it('needs a video: a YouTube or Instagram link, saved tidy', () => {
+    expect(validateForm(form({ title: 'T', video: '' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('Paste a link') } })
+    expect(validateForm(form({ title: 'T', video: 'https://vimeo.com/123' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('isn’t a YouTube or Instagram') } })
+    expect(expectValidDoc(form({ title: 'T', video: ' youtu.be/TESTVIDEO01?si=track ' }))).toMatchObject({ url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube' })
+    expect(expectValidDoc(form({ title: 'T', video: 'https://www.instagram.com/someone/reel/Cabc123/?igsh=x' }))).toMatchObject({ url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' })
+  })
+
   it('round-trips an existing drill through the edit form', () => {
-    for (const [id, it] of Object.entries(SEED.items).filter(([, i]) => i.owner.kind === 'user' && i.type === 'drill')) {
+    for (const [id, seeded] of Object.entries(SEED.items).filter(([, i]) => i.owner.kind === 'user' && i.type === 'drill')) {
+      const it = { ...seeded, url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube' as const }
       const input = expectValidDoc(formFromItem({ ...it, id } as WithId<ItemDoc>))
       const { owner: _o, createdAt: _c, ...expected } = it
       expect(input).toEqual(expected)

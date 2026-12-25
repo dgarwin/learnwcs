@@ -83,7 +83,6 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: 'dev/pixel', lazy: () => import('../features/dev/DevPixel.tsx').then((m) => ({ Component: m.DevPixel })) },
-      { path: 'dev/media', lazy: () => import('../features/dev/media/DevMedia.tsx').then((m) => ({ Component: m.DevMedia })) },
       { path: '*', element: <NotFound /> },
     ],
   },

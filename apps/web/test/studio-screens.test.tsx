@@ -165,6 +165,7 @@ describe('add content (S20)', () => {
     // Drills only: no link, no type to pick.
     expect(screen.queryByLabelText('Link')).toBeNull()
     expect(screen.queryByRole('radio', { name: /Video|Note|Song/ })).toBeNull()
+    await user.type(screen.getByLabelText('Video link'), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Anchor study')
     await user.type(screen.getByLabelText('How to do it'), 'Triple, triple, settle.')
     const len = screen.getByLabelText(/^Length in minutes/)
@@ -192,6 +193,7 @@ describe('add content (S20)', () => {
     expect(await screen.findByRole('heading', { name: 'Add a drill' })).toBeTruthy()
     expect(screen.queryByRole('switch', { name: /studio/i })).toBeNull()
     expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
+    await user.type(screen.getByLabelText('Video link'), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Kitchen anchors')
     await user.clear(screen.getByLabelText(/^Length in minutes/))
     await user.type(screen.getByLabelText(/^Length in minutes/), '1.5')
@@ -219,6 +221,10 @@ describe('add content (S20)', () => {
     expect((title as HTMLInputElement).value).toBe('Keep my frame')
     await user.clear(title)
     await user.type(title, 'Goals for winter')
+    // It was made before drills were videos: saving it asks for one.
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Paste a link to the video: YouTube or Instagram.')).toBeTruthy()
+    await user.type(screen.getByLabelText('Video link'), 'https://youtu.be/TESTVIDEO01')
     await user.click(screen.getByRole('switch', { name: /Show it in my studio/ }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/it_me_frame'))

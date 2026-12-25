@@ -54,7 +54,7 @@ function backOf(raw: string | null): string {
 
 /** The fields that make a thing what it is: changing any of these on someone else's makes a copy. */
 function sameContent(a: ItemInput, b: ItemInput): boolean {
-  return a.title === b.title && (a.text ?? '') === (b.text ?? '') && a.durationSec === b.durationSec
+  return a.title === b.title && (a.url ?? '') === (b.url ?? '') && (a.text ?? '') === (b.text ?? '') && a.durationSec === b.durationSec
 }
 
 function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTrain = false }: {
@@ -77,7 +77,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const toLibrary = useSaveToLibrary()
   const unLibrary = useRemoveFromLibrary()
   const library = useLibrary()
-  const ids = { title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
+  const ids = { video: useId(), title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
   const trainOnly = forTrain || !!copyOf
@@ -99,6 +99,17 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
     const f = { ...form, tags }
     setForm(f)
     setTagDraft('')
+    // Someone else's drill with only my tags changed: nothing of theirs changes, so no video is asked for.
+    const tagsOnly = copyOf && sameContent(toItemInput(f), toItemInput(formFromItem(copyOf))) ? entryTagsFor(copyOf.tags, f.tags) : null
+    if (copyOf && tagsOnly) {
+      setErrors({})
+      try {
+        await toLibrary.mutateAsync({ kind: 'item', id: copyOf.id, tags: tagsOnly })
+        return void navigate(backOf(backTo), { replace: true })
+      } catch {
+        return setErrors({ title: 'That didn’t save. Please try again.' })
+      }
+    }
     const v = validateForm(f)
     if (!v.ok) {
       setErrors(v.errors)
@@ -153,6 +164,26 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           void submit()
         }}
       >
+        <div className="field">
+          <label htmlFor={ids.video} className="label">Video link</label>
+          <input
+            id={ids.video}
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={form.video}
+            placeholder="https://youtu.be/…"
+            aria-invalid={!!errors.video}
+            aria-describedby={errors.video ? `${ids.video}-err` : `${ids.video}-hint`}
+            onChange={(e) => set({ video: e.target.value })}
+            data-testid="drill-video-url"
+          />
+          {errors.video
+            ? <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>
+            : <span id={`${ids.video}-hint`} className="muted content-hint">YouTube (videos and Shorts) or Instagram.</span>}
+        </div>
+
         <div className="field">
           <label htmlFor={ids.title} className="label">Name</label>
           <input
