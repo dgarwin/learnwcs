@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
+import type { AdminBug } from '@8bit/shared'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
@@ -539,6 +540,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     async report(req: ReportReq) {
       await api('POST', '/reports', req)
     },
+    async reportBug(req) {
+      await api('POST', '/bugs', req)
+    },
 
     // ---- WS-LAUNCH ----
     async blocked() {
@@ -567,6 +571,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async resolveReport(reportId, action: ReportAction) {
       await api('POST', `/admin/reports/${encodeURIComponent(reportId)}`, { action })
+    },
+    async adminBugs() {
+      return (await api<{ bugs: AdminBug[] }>('GET', '/admin/bugs')).bugs
+    },
+    async closeBug(bugId) {
+      await api('POST', `/admin/bugs/${encodeURIComponent(bugId)}`, {})
     },
     async account() {
       const u = await currentUser()

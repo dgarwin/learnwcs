@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminEvent, AdminEventReq, AdminPerson, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -230,6 +230,8 @@ export interface DataClient {
   saveSettings(patch: Partial<SettingsDoc>): Promise<SettingsDoc>
   registerPush(token: string): Promise<void>
   report(req: ReportReq): Promise<void>
+  /** A bug report, with what the app attaches (features/bugs/context.ts). */
+  reportBug(req: BugReq): Promise<void>
 
   // ---- WS-LAUNCH ----
   /** Who I blocked. Their content and sprites are hidden from me everywhere (useBlocked). */
@@ -240,6 +242,10 @@ export interface DataClient {
   /** The moderators' list. Throws forbidden without the admin claim. */
   adminReports(): Promise<AdminReport[]>
   resolveReport(reportId: string, action: ReportAction): Promise<void>
+  /** The moderators' list of bug reports, newest first. */
+  adminBugs(): Promise<AdminBug[]>
+  /** Closes (deletes) a bug report. */
+  closeBug(bugId: string): Promise<void>
   /** Admin portal: every dance (event). */
   adminEvents(): Promise<AdminEvent[]>
   /** Admin portal: a new dance, or a change to one. */

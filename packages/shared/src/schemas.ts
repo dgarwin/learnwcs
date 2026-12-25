@@ -296,6 +296,34 @@ export const ReportDoc = z.strictObject({
   createdAt: IsoTime,
 })
 
+/** What the app adds to a bug report, so it can be found again. Shown to the person before it's sent. */
+export const BugContext = z.strictObject({
+  /** The app build (VITE_BUILD_ID). */
+  version: z.string().min(1).max(60),
+  /** The last screens, oldest first: paths only, no query or hash. */
+  screens: z.array(z.string().max(120)).max(10),
+  /** Errors the app hit this visit, newest last. */
+  errors: z.array(z.string().max(300)).max(5),
+  /** The browser and phone. */
+  device: z.string().max(300),
+  /** Screen size, as "390x844". */
+  viewport: z.string().regex(/^\d{1,5}x\d{1,5}$/),
+})
+
+/** POST /bugs */
+export const BugReq = z.strictObject({
+  text: z.string().trim().min(1).max(2000),
+  context: BugContext,
+})
+
+/** bugReports/{id} (api only; moderators read it) */
+export const BugDoc = z.strictObject({
+  from: Id,
+  text: z.string().min(1).max(2000),
+  context: BugContext,
+  createdAt: IsoTime,
+})
+
 /** users/{uid}/blocks/{otherUid} (api only) */
 export const BlockDoc = z.strictObject({ createdAt: IsoTime })
 
@@ -322,6 +350,7 @@ export const COLLECTIONS = {
   pokes: { path: 'pokes/{id}', schema: PokeDoc },
   leaderboards: { path: 'leaderboards/{scope}', schema: LeaderboardDoc },
   reports: { path: 'reports/{id}', schema: ReportDoc },
+  bugReports: { path: 'bugReports/{id}', schema: BugDoc },
   blocks: { path: 'users/{uid}/blocks/{otherUid}', schema: BlockDoc },
 } as const
 
@@ -453,6 +482,7 @@ export const API_ROUTES = [
   { method: 'GET', path: '/nearby', auth: true, res: NearbyRes },
   { method: 'POST', path: '/push/register', auth: true, req: PushRegisterReq, res: OkRes },
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
+  { method: 'POST', path: '/bugs', auth: true, req: BugReq, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
   { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },
@@ -500,6 +530,9 @@ export type PokeDoc = z.infer<typeof PokeDoc>
 export type BoardRow = z.infer<typeof BoardRow>
 export type LeaderboardDoc = z.infer<typeof LeaderboardDoc>
 export type ReportDoc = z.infer<typeof ReportDoc>
+export type BugContext = z.infer<typeof BugContext>
+export type BugReq = z.infer<typeof BugReq>
+export type BugDoc = z.infer<typeof BugDoc>
 export type BlockDoc = z.infer<typeof BlockDoc>
 export type ApiError = z.infer<typeof ApiError>
 export type PublicProfile = z.infer<typeof PublicProfile>

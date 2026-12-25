@@ -17,6 +17,7 @@ import { placeRoutes } from './routes/places.ts'
 import { profileRoutes } from './routes/profile.ts'
 import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
+import { bugRoutes } from './routes/bugs.ts'
 import { checkinRoutes } from './routes/checkins.ts'
 import { nearbyRoutes } from './routes/nearby.ts'
 import { worldRoutes } from './routes/world.ts'
@@ -33,7 +34,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -94,6 +95,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', friendRoutes)
   app.route('/', placeRoutes)
   app.route('/', reportRoutes)
+  app.route('/', bugRoutes)
   app.route('/', pushRoutes)
   app.route('/', checkinRoutes)
   app.route('/', nearbyRoutes)

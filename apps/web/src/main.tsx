@@ -12,6 +12,7 @@ import { provideState } from './analytics/analytics.ts'
 import { startAnalytics } from './analytics/setup.ts'
 import { trackScreen } from './analytics/activity.ts'
 import { AppErrorBoundary } from './app/AppErrorBoundary.tsx'
+import { recordScreen, startBugContext } from './features/bugs/context.ts'
 import { startOpenedSignal } from './app/opened.ts'
 import { Providers } from './app/Providers.tsx'
 import { PwaMount } from './app/PwaMount.tsx'
@@ -22,6 +23,10 @@ provideState('route', () => router.state.location.pathname)
 // Which screen you're on, by name (activity.ts): never the path, which can hold ids.
 trackScreen(router.state.location.pathname)
 router.subscribe((s) => trackScreen(s.location.pathname))
+// The last screens and errors, for a bug report (features/bugs).
+startBugContext()
+recordScreen(router.state.location.pathname)
+router.subscribe((s) => recordScreen(s.location.pathname))
 startAnalytics()
 startOpenedSignal()
 

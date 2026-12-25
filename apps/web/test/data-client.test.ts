@@ -201,6 +201,18 @@ describe('fake DataClient against the schemas', async () => {
     expect(await mod.item('it_maya_bop')).toBeNull()
     expect(await mod.adminReports()).toEqual([])
 
+    // Bug reports: anyone signed in sends one; moderators read and close them.
+    const context = { version: 'b1', screens: ['/train'], errors: [], device: 'test', viewport: '390x844' }
+    await expect(c.reportBug({ text: '  ', context })).rejects.toMatchObject({ code: 'bad_request' })
+    await c.reportBug({ text: 'Hard turns grey', context })
+    await expect(c.adminBugs()).rejects.toMatchObject({ code: 'forbidden' })
+    await mod.reportBug({ text: 'Mine too', context })
+    const [bug] = await mod.adminBugs()
+    expect(bug).toMatchObject({ text: 'Mine too', context, from: 'u_me', handle: 'dani' })
+    await expect(c.closeBug(bug.id)).rejects.toMatchObject({ code: 'forbidden' })
+    await mod.closeBug(bug.id)
+    expect(await mod.adminBugs()).toEqual([])
+
     // The admin portal: dances and coaches.
     await expect(c.adminEvents()).rejects.toMatchObject({ code: 'forbidden' })
     const events = await mod.adminEvents()

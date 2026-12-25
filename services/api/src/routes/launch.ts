@@ -9,7 +9,7 @@ import { blockRoutes } from './blocks.ts'
 import { shareRoutes } from './share.ts'
 
 /** Paths this module serves (the app's BUILT set lists the shared contract's routes). */
-export const LAUNCH_PATHS = ['/blocks', '/blocks/:uid', '/admin/reports', '/admin/reports/:id', '/account', '/share/ids'] as const
+export const LAUNCH_PATHS = ['/blocks', '/blocks/:uid', '/admin/reports', '/admin/reports/:id', '/admin/bugs', '/admin/bugs/:id', '/account', '/share/ids'] as const
 
 export function mountLaunch(app: Hono<Env>, limited: MiddlewareHandler<Env>, strict: MiddlewareHandler<Env>) {
   // '/x/*' also matches '/x' itself in Hono, so each prefix is used once.
@@ -18,7 +18,7 @@ export function mountLaunch(app: Hono<Env>, limited: MiddlewareHandler<Env>, str
   app.use('/share/ids', requireAuth, limited)
   app.use('/admin/*', requireAdmin, limited)
   // Writes: one bucket per caller across all of these.
-  for (const p of ['/reports', '/blocks/*', '/admin/*']) {
+  for (const p of ['/reports', '/bugs', '/blocks/*', '/admin/*']) {
     app.use(p, async (c, next) => (c.req.method === 'GET' ? next() : strict(c, next)))
   }
   app.route('/', blockRoutes)

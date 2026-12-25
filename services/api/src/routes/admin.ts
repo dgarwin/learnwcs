@@ -12,7 +12,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 import { AdminCoachReq, AdminEventReq, Id, geohash } from '@8bit/shared'
-import type { AdminEvent, AdminPerson } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminPerson, BugDoc } from '@8bit/shared'
 import { FieldValue } from 'firebase-admin/firestore'
 import type { CircuitDoc, EventDoc, ItemDoc, ReportDoc, UserDoc } from '@8bit/shared'
 import type { Firestore } from 'firebase-admin/firestore'
@@ -184,5 +184,22 @@ export const adminRoutes = new Hono<Env>()
     const ref = c.var.deps.db.doc(`users/${uid}`)
     if (!(await ref.get()).exists) throw new HttpError('not_found', 'no dancer with that id')
     await ref.update({ coach: coach ? true : FieldValue.delete() })
+    return c.json({ ok: true as const })
+  })
+  // Bug reports from the app: read them, then close them (they're deleted).
+  .get('/admin/bugs', async (c) => {
+    const { db } = c.var.deps
+    const snap = await db.collection('bugReports').orderBy('createdAt', 'desc').limit(100).get()
+    const bugs = await Promise.all(snap.docs.map(async (d): Promise<AdminBug> => {
+      const b = d.data() as BugDoc
+      const handle = await handleOf(db, b.from)
+      return { id: d.id, ...b, ...(handle ? { handle } : {}) }
+    }))
+    return c.json({ bugs })
+  })
+  .post('/admin/bugs/:id', async (c) => {
+    const id = c.req.param('id')
+    if (!Id.safeParse(id).success) throw new HttpError('bad_request', 'that is not a bug report id')
+    await c.var.deps.db.doc(`bugReports/${id}`).delete()
     return c.json({ ok: true as const })
   })

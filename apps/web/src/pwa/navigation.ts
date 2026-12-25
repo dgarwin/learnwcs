@@ -20,12 +20,12 @@ const APP_ROUTES: RegExp[] = [
   /^\/library(\/add)?$/,
   /^\/circuits\/new$/,
   /^\/ranks(\/me|\/log)?$/,
-  /^\/leaderboards(\/(friends|scene|global))?$/,
+  /^\/leaderboards(\/(friends|local|scene|global))?$/,
   /^\/share\/[^/]+$/,
   /^\/settings\/reminders$/,
-  /^\/settings(\/(blocked|delete|email|location))?$/, // WS-LAUNCH
+  /^\/settings(\/(blocked|delete|email|location|bug))?$/, // WS-LAUNCH
   /^\/(privacy|terms)$/, // WS-LAUNCH
-  /^\/admin(\/reports|\/events|\/people)?$/, // WS-LAUNCH, admin portal
+  /^\/admin(\/reports|\/bugs|\/events|\/people)?$/, // WS-LAUNCH, admin portal
   /^\/dev\/pixel$/,
 ]
 

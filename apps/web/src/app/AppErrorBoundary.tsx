@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { recordError } from '../features/bugs/context.ts'
 
 /** Last-resort boundary around the providers and router, for errors outside any route. */
 export class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -9,6 +10,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    recordError(error)
     console.error('App error', error, info.componentStack)
   }
 

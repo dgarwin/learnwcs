@@ -1,7 +1,7 @@
 // The admin portal's shapes (/admin in the app, /admin/* on the api; only for
 // the custom claim admin: true). Dances are events; people can be made coaches.
 import { z } from 'zod'
-import { EventDoc, Id } from './schemas.ts'
+import { BugDoc, EventDoc, Id } from './schemas.ts'
 
 /** POST /admin/events: a new dance (no id) or a change to one. The api works out the geohash. */
 export const AdminEventReq = z.strictObject({
@@ -31,3 +31,8 @@ export const AdminPeopleRes = z.strictObject({ people: z.array(AdminPerson) })
 
 /** POST /admin/people/:uid */
 export const AdminCoachReq = z.strictObject({ coach: z.boolean() })
+
+/** GET /admin/bugs: open bug reports, newest first. */
+export const AdminBug = BugDoc.extend({ id: Id, handle: z.string().optional() })
+export type AdminBug = z.infer<typeof AdminBug>
+export const AdminBugsRes = z.strictObject({ bugs: z.array(AdminBug) })

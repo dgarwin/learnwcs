@@ -567,6 +567,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait(undefined)
     },
 
+    async reportBug(req) {
+      requireMe()
+      const text = req.text.trim()
+      if (!text) throw new DataError('bad_request', 'say what happened')
+      db.bugReports[newId('bug')] = { from: uid, text, context: req.context, createdAt: iso() }
+      return wait(undefined)
+    },
+
     // ---- WS-LAUNCH: as the api does (routes/blocks.ts, admin.ts, account.ts, share.ts) ----
     async blocked() {
       requireMe()
@@ -659,6 +667,16 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       delete (db.reports as Record<string, unknown>)[reportId]
       return wait(undefined)
     },
+    async adminBugs() {
+      requireAdmin()
+      const out = Object.entries(db.bugReports).map(([id, b]) => ({ id, ...b, ...(db.users[b.from] ? { handle: db.users[b.from].handle } : {}) }))
+      return wait(out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)))
+    },
+    async closeBug(bugId) {
+      requireAdmin()
+      delete (db.bugReports as Record<string, unknown>)[bugId]
+      return wait(undefined)
+    },
     async account() {
       return wait({ email: fakeSession.email, via: fakeSession.email ? 'email' : 'guest' } as const)
     },
@@ -681,6 +699,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       drop(db.circuits as Record<string, unknown>, (_k, c: CircuitDoc) => !(c.owner.kind === 'user' && c.owner.id === uid))
       drop(db.friendships as Record<string, unknown>, (_k, f: { a: string; b: string }) => f.a !== uid && f.b !== uid)
       drop(db.pokes as Record<string, unknown>, (_k, p: { from: string; to: string }) => p.from !== uid && p.to !== uid)
+      drop(db.bugReports as Record<string, unknown>, (_k, b: { from: string }) => b.from !== uid)
       for (const rec of [db.library, db.sessions, db.days, db.places, db.blocks] as Record<string, unknown>[]) {
         drop(rec, (k) => !k.startsWith(`${uid}/`))
       }

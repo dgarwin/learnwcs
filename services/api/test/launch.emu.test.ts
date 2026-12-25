@@ -77,6 +77,32 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
     })
   })
 
+  describe('bug reports', () => {
+    const context = { version: 'b1', screens: ['/train', '/settings/bug'], errors: ['TypeError: x is undefined'], device: 'test phone', viewport: '390x844' }
+    it('a dancer sends one; admins list and close it; it goes with the account', async () => {
+      const mod = await dancer(h)
+      const a = await dancer(h)
+      await getAuth(h.admin).setCustomUserClaims(mod.uid, { admin: true })
+      const modToken = await signIn(mod.email, mod.password)
+
+      await expectError(await call(h, 'POST', '/bugs', { token: a.idToken, body: { text: '   ', context } }), 400, 'bad_request')
+      await expectError(await call(h, 'POST', '/bugs', { body: { text: 'no token', context } }), 401, 'unauthenticated')
+      expect((await call(h, 'POST', '/bugs', { token: a.idToken, body: { text: 'Hard turns grey', context } })).status).toBe(200)
+
+      await expectError(await call(h, 'GET', '/admin/bugs', { token: a.idToken }), 403, 'forbidden')
+      const { bugs } = (await (await call(h, 'GET', '/admin/bugs', { token: modToken })).json()) as { bugs: { id: string; from: string; handle?: string; text: string; context: unknown }[] }
+      const mine = bugs.find((b) => b.from === a.uid)!
+      expect(mine).toMatchObject({ text: 'Hard turns grey', handle: a.handle, context })
+
+      expect((await call(h, 'POST', `/admin/bugs/${mine.id}`, { token: modToken, body: {} })).status).toBe(200)
+      expect((await h.db.doc(`bugReports/${mine.id}`).get()).exists).toBe(false)
+
+      await call(h, 'POST', '/bugs', { token: a.idToken, body: { text: 'Another', context } })
+      expect((await call(h, 'DELETE', '/account', { token: a.idToken })).status).toBe(200)
+      expect((await h.db.collection('bugReports').where('from', '==', a.uid).get()).size).toBe(0)
+    })
+  })
+
   describe('admin review list', () => {
     it('shows reports to admins only, and dismiss or hide closes them', async () => {
       const mod = await dancer(h)

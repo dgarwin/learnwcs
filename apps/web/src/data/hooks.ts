@@ -3,7 +3,7 @@
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
-import type { Assessment, AssessmentDoc, DancerLevel } from '@8bit/shared'
+import type { Assessment, AssessmentDoc, BugReq, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
@@ -125,6 +125,12 @@ export function useAssessments() {
   const me = useMe()
   return useQuery({ queryKey: keys.assessments(), queryFn: () => c.assessments(), enabled: !!me.data })
 }
+/** Sends a bug report. */
+export function useReportBug() {
+  const c = useDataClient()
+  return useMutation({ mutationFn: (req: BugReq) => c.reportBug(req) })
+}
+
 export function useAssess() {
   const c = useDataClient()
   const qc = useQueryClient()

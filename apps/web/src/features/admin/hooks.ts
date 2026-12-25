@@ -9,6 +9,7 @@ export const isForbidden = (e: unknown) => e instanceof DataError && (e.code ===
 export const adminKeys = {
   events: () => ['adminEvents'] as const,
   people: (q: string) => ['adminPeople', q] as const,
+  bugs: () => ['adminBugs'] as const,
 }
 
 export function useAdminEvents() {
@@ -36,5 +37,19 @@ export function useSetCoach() {
   return useMutation({
     mutationFn: ({ uid, coach }: { uid: string; coach: boolean }) => c.setCoach(uid, coach),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['adminPeople'] }),
+  })
+}
+
+export function useAdminBugs() {
+  const c = useDataClient()
+  return useQuery({ queryKey: adminKeys.bugs(), queryFn: () => c.adminBugs(), retry: false })
+}
+
+export function useCloseBug() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => c.closeBug(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: adminKeys.bugs() }),
   })
 }

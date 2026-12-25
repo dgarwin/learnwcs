@@ -5,6 +5,7 @@ import '../block/block.css'
 
 const SECTIONS = [
   { to: '/admin/reports', title: 'Reports', text: 'What people flagged: dismiss it or hide it' },
+  { to: '/admin/bugs', title: 'Bugs', text: 'Bug reports from the app, with the screens and errors' },
   { to: '/admin/events', title: 'Dances', text: 'Add a dance or change its night, time and place' },
   { to: '/admin/people', title: 'People', text: 'Find a dancer and make them a coach' },
 ] as const

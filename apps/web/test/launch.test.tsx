@@ -110,11 +110,11 @@ describe('privacy, terms and the account', () => {
     expect(within(nav).getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy')
     expect(within(nav).getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
   })
-  it('settings links reminders, blocked, privacy, terms and delete', async () => {
+  it('settings links reminders, blocked, report a bug, privacy, terms and delete', async () => {
     renderAt('/settings')
     const nav = await screen.findByRole('navigation', { name: 'Settings' })
     const hrefs = within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/settings/reminders', '/settings/blocked', '/privacy', '/terms'])
+    expect(hrefs).toEqual(['/settings/reminders', '/settings/blocked', '/settings/bug', '/privacy', '/terms'])
     // Delete my account is last, below Log out.
     const del = await screen.findByRole('link', { name: /^Delete my account/ })
     expect(del.getAttribute('href')).toBe('/settings/delete')

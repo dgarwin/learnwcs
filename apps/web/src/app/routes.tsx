@@ -75,6 +75,7 @@ export const routes: RouteObject[] = [
           // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
           { path: 'settings/location', lazy: () => import('../features/settings/Location.tsx').then((m) => ({ Component: m.Location })) },
+          { path: 'settings/bug', lazy: () => import('../features/bugs/ReportBug.tsx').then((m) => ({ Component: m.ReportBug })) },
           { path: 'settings/email', lazy: () => import('../features/settings/ChangeEmail.tsx').then((m) => ({ Component: m.ChangeEmail })) },
           { path: 'settings/delete', lazy: () => import('../features/settings/DeleteAccount.tsx').then((m) => ({ Component: m.DeleteAccount })) },
           { path: 'privacy', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Privacy })) },
@@ -83,6 +84,7 @@ export const routes: RouteObject[] = [
           { path: 'admin/events', lazy: () => import('../features/admin/AdminEvents.tsx').then((m) => ({ Component: m.AdminEvents })) },
           { path: 'admin/people', lazy: () => import('../features/admin/AdminPeople.tsx').then((m) => ({ Component: m.AdminPeople })) },
           { path: 'admin/reports', lazy: () => import('../features/admin/AdminReports.tsx').then((m) => ({ Component: m.AdminReports })) },
+          { path: 'admin/bugs', lazy: () => import('../features/admin/AdminBugs.tsx').then((m) => ({ Component: m.AdminBugs })) },
         ],
       },
       { path: 'dev/pixel', lazy: () => import('../features/dev/DevPixel.tsx').then((m) => ({ Component: m.DevPixel })) },

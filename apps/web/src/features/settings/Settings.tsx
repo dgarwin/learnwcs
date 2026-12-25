@@ -12,6 +12,7 @@ import '../social/social.css'
 const ROWS = [
   { to: '/settings/reminders', label: 'Reminders', hint: 'Gentle nudges, only if you want them' },
   { to: '/settings/blocked', label: 'Blocked', hint: 'People you blocked, and unblocking' },
+  { to: '/settings/bug', label: 'Report a bug', hint: 'Something broken? Tell us what happened' },
   { to: '/privacy', label: 'Privacy', hint: 'What we keep, and what others can see' },
   { to: '/terms', label: 'Terms', hint: 'The few house rules' },
 ] as const
