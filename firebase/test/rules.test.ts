@@ -236,10 +236,10 @@ describe.skipIf(!host)('firestore.rules', () => {
     })
     it('every rating saves, first time or after a history, and re-rating the same session', async () => {
       const path = 'users/u_me/assessments/it_rio_anchor'
-      let prev: ReturnType<typeof srs.withRating> | null = null
+      let prev: srs.Rated & { history?: srs.Rated[] } | null = null
       const at = (d: number) => new Date(Date.UTC(2026, 11, d, 18)).toISOString()
       for (const [i, rating] of (['hard', 'right', 'easy', 'right', 'hard', 'hard', 'right'] as const).entries()) {
-        const next = srs.withRating(prev, { rating, at: at(i + 1) })
+        const next: ReturnType<typeof srs.withRating> = srs.withRating(prev, { rating, at: at(i + 1) })
         await assertSucceeds(setDoc(doc(as('u_me'), path), next))
         prev = next
       }
