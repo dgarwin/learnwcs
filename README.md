@@ -342,15 +342,12 @@ build and replays never send.
 - Streaming inserts cost $0.01 per 200 MB, each row billed as at least 1 KB: about 5 cents per million events.
 - The table is partitioned by day and clustered by name and uid, with `require_partition_filter`, so a query must name
   the days it reads. Days older than 400 expire (`activity_expiration_days`), which keeps storage inside the free 10 GB.
-- The dashboard views in `infra/analytics/activity.sql` (daily dancers, practice minutes, drill ratings, making and
-  sharing, screens, weekly retention) read only the last 90 days: a few MB a refresh against 1 TB of free queries a month.
-  Create them with:
+- The dashboard views read only the last 90 days: a few MB a refresh against 1 TB of free queries a month. They are
+  Terraform (`google_bigquery_table.views` in `infra/modules/analytics`), one query per file in
+  `infra/modules/analytics/views/`: `v_daily_active`, `v_practice`, `v_drill_ratings`, `v_making`, `v_screens`,
+  `v_retention`. Add a file there and the next deploy creates the view.
 
-```bash
-bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytics/activity.sql
-```
-
-Then in Looker Studio (free) add each `v_*` view as a BigQuery data source, with data freshness at 12 hours.
+In Looker Studio (free), add each `v_*` view as a BigQuery data source, with data freshness at 12 hours.
 
 The replay log (Analytics and replays, above) stays on the phone: it holds the whole app state, which is too much to send and too personal.
 

@@ -85,7 +85,7 @@ variable "activity_expiration_days" {
 # - require_partition_filter: a query must say which days it wants, so a
 #   dashboard can never scan the whole table by mistake;
 # - old days expire (activity_expiration_days).
-# Queries for the dashboard are in infra/analytics/activity.sql.
+# The dashboard views over it are below (google_bigquery_table.views).
 resource "google_bigquery_table" "activity" {
   project     = var.project_id
   dataset_id  = google_bigquery_dataset.this.dataset_id
@@ -111,6 +111,30 @@ resource "google_bigquery_table" "activity" {
     { name = "received_at", type = "TIMESTAMP", mode = "REQUIRED", description = "When the api took it. Partition column." },
     { name = "props", type = "JSON", mode = "NULLABLE", description = "The event's allowlisted props." },
   ])
+}
+
+# Dashboard views over analytics.activity, one per file in ./views (daily
+# dancers, practice, drill ratings, making and sharing, screens, retention).
+# Each reads only the last 90 days, so a Looker Studio refresh stays a few MB.
+resource "google_bigquery_table" "views" {
+  for_each = fileset("${path.module}/views", "*.sql")
+
+  project     = var.project_id
+  dataset_id  = google_bigquery_dataset.this.dataset_id
+  table_id    = trimsuffix(each.value, ".sql")
+  description = trimprefix(split("\n", file("${path.module}/views/${each.value}"))[0], "-- ")
+
+  deletion_protection = false
+
+  view {
+    query = templatefile("${path.module}/views/${each.value}", {
+      project = var.project_id
+      dataset = google_bigquery_dataset.this.dataset_id
+    })
+    use_legacy_sql = false
+  }
+
+  depends_on = [google_bigquery_table.activity]
 }
 
 resource "google_bigquery_dataset_iam_member" "writer" {
