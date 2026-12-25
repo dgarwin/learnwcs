@@ -7,7 +7,7 @@
 import * as scoring from './scoring.ts'
 import { starterCircuits, starterItems } from './starter.ts'
 import type {
-  BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
+  AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
 } from './types.ts'
@@ -192,6 +192,11 @@ const nearby: Record<string, NearbyDoc> = {
 // Pokes are gone; the collection stays empty (old ones are only deleted with an account).
 const pokes: Record<string, PokeDoc> = {}
 
+// How my saved drills felt the last time I did them.
+const assessments: Record<string, AssessmentDoc> = {
+  'u_me/it_rio_anchor': { rating: 'hard', at: '2026-12-13T19:00:00.000Z' },
+  'u_me/it_wren_walk': { rating: 'easy', at: '2026-12-06T19:00:00.000Z' },
+}
 const reports: Record<string, ReportDoc> = {}
 const blocks: Record<string, BlockDoc> = {}
 
@@ -199,6 +204,5 @@ export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
   users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
-  sessions, days, checkins, nearby, pokes, leaderboards, reports, blocks,
-  unfurlCache: {} as Record<string, never>,
+  sessions, assessments, days, checkins, nearby, pokes, leaderboards, reports, blocks,
 }

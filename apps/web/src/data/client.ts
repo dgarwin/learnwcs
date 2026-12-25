@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminEvent, AdminEventReq, AdminPerson, LocalRes, DancerLevel } from '@8bit/shared'
+import type { AdminEvent, AdminEventReq, AdminPerson, Assessment, AssessmentDoc, LocalRes, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -167,6 +167,10 @@ export interface DataClient {
   myStats(): Promise<MyProgress>
   /** Your logged and played sessions, newest first (the most recent 200). */
   mySessions(): Promise<WithId<SessionDoc>[]>
+  /** How each drill felt the last time you rated it, by item id. */
+  assessments(): Promise<Record<string, AssessmentDoc>>
+  /** Rates a drill you did (`at` is when you did it); a new rating replaces the old. */
+  assess(itemId: string, rating: Assessment, at: string): Promise<AssessmentDoc>
   leaderboard(scope: BoardScope): Promise<LeaderboardDoc>
 
   // ---- social ----

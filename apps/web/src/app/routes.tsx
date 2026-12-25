@@ -1,7 +1,8 @@
 // Every route in TECH_DESIGN.md section 5. Routes in a tabbed area sit under
 // TabLayout and name their tab in `handle`; the rest are full-screen.
-import { createBrowserRouter, createMemoryRouter, Navigate, useLocation, type RouteObject } from 'react-router'
+import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router'
 import { Home } from '../features/home/Home.tsx'
+import { KeepQuery } from './KeepQuery.tsx'
 import { Library } from '../features/library/Library.tsx'
 import { RanksIndex } from '../features/ranks/Ranks.tsx'
 import { Reminders } from '../features/reminders/Reminders.tsx'
@@ -20,12 +21,6 @@ const members = (t: RouteHandle['tab']): RouteHandle => ({ tab: t, members: true
 // WS-ONBOARD: the landing and onboarding screens, one lazy chunk.
 const onboarding = (name: 'Landing' | 'Start' | 'LogIn') => () =>
   import('../features/onboarding/index.ts').then((m) => ({ Component: m[name] }))
-
-/** A redirect that keeps the query string (e.g. /map?focus=u_maya → /friends?focus=u_maya). */
-function KeepQuery({ to }: { to: string }) {
-  const { search } = useLocation()
-  return <Navigate to={`${to}${search}`} replace />
-}
 
 export const routes: RouteObject[] = [
   {

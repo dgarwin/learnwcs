@@ -7,7 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import type {
-  AddFriendReq, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
@@ -376,6 +376,18 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         .map(([k, s]) => ({ id: k.slice(uid.length + 1), ...structuredClone(s) }))
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
       return wait(out.slice(0, 200))
+    },
+    async assessments() {
+      requireMe()
+      const out: Record<string, AssessmentDoc> = {}
+      for (const [k, a] of Object.entries(db.assessments)) if (k.startsWith(`${uid}/`)) out[k.slice(uid.length + 1)] = { ...a }
+      return wait(out)
+    },
+    async assess(itemId, rating, at) {
+      requireMe()
+      const doc: AssessmentDoc = { rating, at }
+      db.assessments[`${uid}/${itemId}`] = doc
+      return wait({ ...doc })
     },
     async myStats() {
       requireMe()

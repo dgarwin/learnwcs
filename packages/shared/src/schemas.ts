@@ -199,6 +199,18 @@ export const SessionDoc = z.strictObject({
   note: z.string().max(140).optional(),
 })
 
+/** How a drill felt, said after doing it. */
+export const Assessment = z.enum(['easy', 'right', 'hard'])
+
+/**
+ * users/{uid}/assessments/{itemId}: your latest rating of a drill, and when
+ * you did it (the session's start). Owner only; a new rating replaces the old.
+ */
+export const AssessmentDoc = z.strictObject({
+  rating: Assessment,
+  at: IsoTime,
+})
+
 /** users/{uid}/days/{yyyy-mm-dd} (jobs only) */
 export const DayDoc = z.strictObject({
   /** Credited seconds, capped at 20 minutes. minutes28 is summed from these (scoring.stats28). */
@@ -272,6 +284,7 @@ export const COLLECTIONS = {
   circuits: { path: 'circuits/{circuitId}', schema: CircuitDoc },
   library: { path: 'users/{uid}/library/{refId}', schema: LibraryDoc },
   sessions: { path: 'users/{uid}/sessions/{id}', schema: SessionDoc },
+  assessments: { path: 'users/{uid}/assessments/{itemId}', schema: AssessmentDoc },
   days: { path: 'users/{uid}/days/{day}', schema: DayDoc },
   checkins: { path: 'checkins/{eventDay}/people/{uid}', schema: CheckinDoc },
   nearby: { path: 'nearby/{uid}', schema: NearbyDoc },
@@ -444,6 +457,8 @@ export type CircuitStep = z.infer<typeof CircuitStep>
 export type CircuitDoc = z.infer<typeof CircuitDoc>
 export type LibraryDoc = z.infer<typeof LibraryDoc>
 export type SessionDoc = z.infer<typeof SessionDoc>
+export type Assessment = z.infer<typeof Assessment>
+export type AssessmentDoc = z.infer<typeof AssessmentDoc>
 export type DayDoc = z.infer<typeof DayDoc>
 export type CheckinDoc = z.infer<typeof CheckinDoc>
 export type NearbyDoc = z.infer<typeof NearbyDoc>

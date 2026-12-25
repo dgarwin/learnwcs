@@ -1,7 +1,8 @@
 import type { DayDoc, SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
-import { useMe, useMyStats } from '../../data/hooks.ts'
+import { useAssess, useAssessments, useItem, useMe, useMyStats } from '../../data/hooks.ts'
+import { RateButtons } from '../library/AssessParts.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { SHARE_OUTCOME_TEXT, prefetchStudio, sharePicture, studioRequest } from '../../share/index.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -28,7 +29,9 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /**
  * S18. Session done: it counts, and here is your week in days and minutes.
- * Nothing about streaks, nothing about moves: just that you showed up.
+ * Nothing about streaks, nothing about moves: just that you showed up. Then
+ * "How did it feel?": Easy, Just right or Hard for each drill you did, saved
+ * as that drill's latest rating (shown on Practice and in the library).
  * The player saves the session (users/{uid}/sessions/{id}) as it shows this;
  * the jobs turn it into the day's credit, and `result` is that same sum, shown
  * straight away.
@@ -97,6 +100,7 @@ export function SessionDone({ session, result, failed, onRetry }: {
           </div>
         </div>
       )}
+      {!failed && <RateDrills ids={session.items} at={session.startedAt} />}
       {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}
       {fbStore && <FeedbackPrompt store={fbStore} sessionKey={session.startedAt} saved={!!result} />}
 
@@ -105,5 +109,36 @@ export function SessionDone({ session, result, failed, onRetry }: {
         <Link to="/train" className="btn btn-primary grow">Done</Link>
       </div>
     </main>
+  )
+}
+
+/** "How did it feel?" for each drill in the session, once each, in the order you did them. */
+function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
+  const unique = [...new Set(ids)]
+  if (unique.length === 0) return null
+  return (
+    <section className="card stack rate-card" aria-labelledby="rate-head" data-testid="rate-drills">
+      <h2 id="rate-head" className="rate-head">How did it feel?</h2>
+      <ul className="stack" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
+        {unique.map((id) => <RateOne key={id} id={id} at={at} />)}
+      </ul>
+    </section>
+  )
+}
+
+function RateOne({ id, at }: { id: string; at: string }) {
+  const item = useItem(id)
+  const rated = useAssessments()
+  const assess = useAssess()
+  if (!item.data || item.data.type !== 'drill') return null
+  const mine = rated.data?.[id]
+  // Only this session's rating shows as chosen: an older one is last time's.
+  const value = assess.variables?.itemId === id && assess.isPending ? assess.variables.rating : mine?.at === at ? mine.rating : undefined
+  return (
+    <li className="stack" style={{ gap: 6 }} data-testid={`rate-${id}`}>
+      <b className="rate-title">{item.data.title}</b>
+      <RateButtons title={item.data.title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
+      {assess.isError && <span className="muted" role="status">That didn’t save. Tap again.</span>}
+    </li>
   )
 }

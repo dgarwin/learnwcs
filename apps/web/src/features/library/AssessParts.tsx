@@ -1,0 +1,71 @@
+// The small pieces for drill ratings: the badge on a row, the sort and filter
+// selects for Practice and Library, and the three buttons you rate with.
+import type { Assessment, AssessmentDoc } from '@8bit/shared'
+import { useId } from 'react'
+import {
+  assessLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS, WHEN_LABEL, WHENS,
+  type AssessQuery, type FeelFilter, type SortBy, type WhenFilter,
+} from './assess.ts'
+
+/** "Hard · Dec 13", coloured by how it felt; "Not rated yet" when you haven't said. */
+export function FeelBadge({ a, testid }: { a: AssessmentDoc | undefined; testid?: string }) {
+  if (!a) return <span className="feel feel-none" data-testid={testid}>Not rated yet</span>
+  return <span className={`feel feel-${a.rating}`} data-testid={testid}>{assessLine(a)}</span>
+}
+
+/** Sort by, how it felt, and when: three selects in a row. */
+export function AssessFilters({ sort, onSort, query, onQuery }: {
+  sort: SortBy
+  onSort: (s: SortBy) => void
+  query: AssessQuery
+  onQuery: (q: AssessQuery) => void
+}) {
+  const id = useId()
+  return (
+    <div className="assess-filters" data-testid="assess-filters">
+      <label className="assess-field" htmlFor={`${id}-sort`}>
+        <span>Sort</span>
+        <select id={`${id}-sort`} className="input" value={sort} onChange={(e) => onSort(e.target.value as SortBy)} data-testid="sort-by">
+          {SORTS.map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}
+        </select>
+      </label>
+      <label className="assess-field" htmlFor={`${id}-feel`}>
+        <span>Felt</span>
+        <select id={`${id}-feel`} className="input" value={query.feel} onChange={(e) => onQuery({ ...query, feel: e.target.value as FeelFilter })} data-testid="filter-feel">
+          {FEELS.map((f) => <option key={f} value={f}>{FEEL_LABEL[f]}</option>)}
+        </select>
+      </label>
+      <label className="assess-field" htmlFor={`${id}-when`}>
+        <span>Done</span>
+        <select id={`${id}-when`} className="input" value={query.when} onChange={(e) => onQuery({ ...query, when: e.target.value as WhenFilter })} data-testid="filter-when">
+          {WHENS.map((w) => <option key={w} value={w}>{WHEN_LABEL[w]}</option>)}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+/** Easy, Just right, Hard: one tap rates the drill. */
+export function RateButtons({ title, value, disabled, onRate }: {
+  title: string
+  value: Assessment | undefined
+  disabled?: boolean
+  onRate: (r: Assessment) => void
+}) {
+  return (
+    <div className="rate-row" role="group" aria-label={`How did ${title} feel?`}>
+      {RATINGS.map((r) => (
+        <button
+          key={r}
+          type="button"
+          className={`chip rate-${r}`}
+          aria-pressed={value === r}
+          disabled={disabled}
+          onClick={() => onRate(r)}
+        >
+          {RATING_LABEL[r]}
+        </button>
+      ))}
+    </div>
+  )
+}

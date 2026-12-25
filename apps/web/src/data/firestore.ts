@@ -12,6 +12,7 @@ import {
 import type { Auth, User } from 'firebase/auth'
 import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring } from '@8bit/shared'
 import type {
+  AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UserDoc, WithId,
@@ -402,6 +403,17 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const uid = await myUid()
       const snap = await fs(() => getDocs(query(collection(db, 'users', uid, 'sessions'), orderBy('startedAt', 'desc'), limit(200))))
       return snap.docs.map((d) => ({ id: d.id, ...(d.data() as SessionDoc) }))
+    },
+    async assessments() {
+      const uid = await myUid()
+      const snap = await fs(() => getDocs(collection(db, 'users', uid, 'assessments')))
+      return Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as AssessmentDoc]))
+    },
+    async assess(itemId, rating, at) {
+      const uid = await myUid()
+      const doc: AssessmentDoc = { rating, at }
+      await fs(() => setDoc(mine(uid, 'assessments', itemId), doc))
+      return doc
     },
     async myStats() {
       const uid = await myUid()

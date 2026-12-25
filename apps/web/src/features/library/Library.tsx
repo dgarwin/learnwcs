@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useAssessments, useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { roughMinutes } from '../training/plan.ts'
 import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
+import { ANY, filterByAssessment, sortEntries, type Assessments, type AssessQuery, type SortBy } from './assess.ts'
+import { AssessFilters, FeelBadge } from './AssessParts.tsx'
 import '../training/training.css'
 
 const MAX_TAG_CHIPS = 8
@@ -14,7 +16,8 @@ const MAX_TAG_CHIPS = 8
  * S19. Library: your drills and your circuits in one list, circuits marked in
  * gold, and nothing else. A circuit is a collection of your drills, so
  * its drills are always here too (useCircuitDrillsInLibrary). Search by name or
- * tag, filter by kind or tag, add a drill or a circuit, and edit any of them.
+ * tag, filter by kind or tag or by how a drill felt and when you last did it,
+ * sort, add a drill or a circuit, and edit any of them.
  * A circuit opens its own page, with its drills in order and a Start button.
  * Editing something someone else made changes your own copy (edit.ts).
  */
@@ -26,6 +29,9 @@ export function Library() {
   const [kind, setKind] = useState<KindFilter>('all')
   const [tag, setTag] = useState<string | null>(null)
   const [q, setQ] = useState('')
+  const [sort, setSort] = useState<SortBy>('saved')
+  const [feel, setFeel] = useState<AssessQuery>(ANY)
+  const rated: Assessments = useAssessments().data ?? {}
 
   const names = new Map<string, string>((friends.data ?? []).map((f) => [f.id, f.displayName]))
   if (me.data) names.set(me.data.id, 'Yours')
@@ -34,7 +40,7 @@ export function Library() {
   const entries = practiceOnly(library.data ?? [])
   const counts = kindCounts(entries)
   const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
-  const shown = filterLibrary(entries, { kind, tag, q }, ownerName)
+  const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag, q }, ownerName), feel, rated), sort, rated)
 
   return (
     <Screen name="library" title="Library" back="/train">
@@ -69,10 +75,12 @@ export function Library() {
         </div>
       )}
 
+      <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
+
       <Status loading={library.isPending} error={library.error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and circuits">
         {shown.map((l) => (
-          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} />
+          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} />
         ))}
       </ul>
       {library.data && shown.length === 0 && (
@@ -84,7 +92,7 @@ export function Library() {
   )
 }
 
-function Row({ entry, owner, mine }: { entry: LibraryEntry; owner: string; mine: boolean }) {
+function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Assessments }) {
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
@@ -105,6 +113,7 @@ function Row({ entry, owner, mine }: { entry: LibraryEntry; owner: string; mine:
             <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
               <b className="lib-title">{title}</b>
               {meta && <span className="muted lib-meta">{meta}</span>}
+              {!c && <FeelBadge a={rated[entry.id]} testid={`feel-${entry.id}`} />}
             </span>
           </Link>
         ) : (

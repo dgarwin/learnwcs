@@ -657,3 +657,50 @@
   font-size: 26px;
   line-height: 1;
 }
+
+/* ---- Drill ratings: easy, just right, hard ---- */
+.feel {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid currentColor;
+  font-size: 13px;
+  font-weight: 700;
+}
+.feel-easy { color: var(--teal); }
+.feel-right { color: var(--gold); }
+.feel-hard { color: var(--coral); }
+.feel-none { color: var(--dim); border-style: dashed; font-weight: 400; }
+.assess-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.assess-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.assess-field select {
+  min-height: var(--tap);
+  padding: 0 8px;
+  font-size: 14px;
+  width: 100%;
+}
+.rate-card { gap: 12px; }
+.rate-head { margin: 0; font-size: 18px; }
+.rate-title { font-size: 15px; }
+.rate-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rate-row .chip { min-height: var(--tap); justify-content: center; }
+.rate-easy[aria-pressed='true'] { background: var(--teal); border-color: var(--teal); color: var(--ink); }
+.rate-right[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.rate-hard[aria-pressed='true'] { background: var(--coral); border-color: var(--coral); color: var(--ink); }

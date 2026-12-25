@@ -73,6 +73,7 @@ All types live in `packages/shared/types.ts`, with a zod schema each. Times are 
 | `users/{uid}/library/{refId}` | owner | `kind` (item/circuit), `id`, `tags[]`, `savedAt` |
 | `users/{uid}/private/starter` | api only | `addedAt`, `items`, `circuits`: marks the starter content as added (WS-TIDY) |
 | `users/{uid}/sessions/{id}` | owner | `startedAt`, `seconds`, `kind` (circuit/item/log; `smart` only in sessions saved before smart drills were removed, kept so they parse and count, never written now), `items[]` |
+| `users/{uid}/assessments/{itemId}` | owner | `rating` (easy/right/hard), `at` (the session's start): how a drill felt the last time; a new rating replaces it. Shown on Practice, the library and the circuit drill picker, which sort and filter by it |
 | `users/{uid}/days/{yyyy-mm-dd}` | jobs (trigger on sessions) | `seconds` (credited up to 20 min per day) |
 | `checkins/{eventId}_{date}/people/{uid}` | api | `status` (here/home), `expiresAt` (TTL; a Timestamp at rest) |
 | `nearby/{uid}` | api | `geohash6`, `eventId?`, `expiresAt` (TTL, 3 h; stored as a Timestamp at rest so the TTL policy fires) |

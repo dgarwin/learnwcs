@@ -325,10 +325,21 @@ test.describe('training against the emulators', () => {
     expect(s.seconds).toBeGreaterThanOrEqual(60)
     expect(s.items).toEqual(['it_rio_anchor'])
     expect(Object.keys(s).sort()).toEqual(['items', 'kind', 'seconds', 'startedAt', 'tz'])
-    // Nothing is rated or scheduled any more.
+    // No spaced-repetition schedule any more.
     expect((await db.collection(`users/${ana.uid}/drills`).get()).size).toBe(0)
     // The client wrote no day credit or stats: that's the jobs' work.
     expect((await db.collection(`users/${ana.uid}/days`).get()).size).toBe(0)
+
+    // How did it feel? Hard: saved as the drill's latest rating, with the session's time.
+    const rate = page.getByRole('group', { name: 'How did Anchor triple, 8 counts feel?' })
+    await rate.getByRole('button', { name: 'Hard' }).click()
+    await expect(rate.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => (await db.doc(`users/${ana.uid}/assessments/it_rio_anchor`).get()).data()).toEqual({ rating: 'hard', at: s.startedAt })
+    // Practice shows it on the drill, and filters by it.
+    await page.goto('/train/practice')
+    await expect(page.getByTestId('feel-it_rio_anchor')).toHaveText(/^Hard · [A-Z][a-z]{2} \d{1,2}$/)
+    await page.getByTestId('filter-feel').selectOption('hard')
+    await expect(page.getByTestId('practice-list').getByRole('listitem')).toHaveCount(1)
     expect(errors).toEqual([])
   })
 

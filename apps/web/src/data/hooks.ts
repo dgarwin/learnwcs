@@ -3,7 +3,7 @@
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import type { DancerLevel } from '@8bit/shared'
+import type { Assessment, AssessmentDoc, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
@@ -26,6 +26,7 @@ export const keys = {
   circuit: (circuitId: string) => ['circuit', circuitId] as const,
   myStats: () => ['myStats'] as const,
   mySessions: () => ['mySessions'] as const,
+  assessments: () => ['assessments'] as const,
   leaderboard: (scope: BoardScope) => ['leaderboard', scope] as const,
   nearby: () => ['nearby'] as const,
   settings: () => ['settings'] as const,
@@ -102,6 +103,20 @@ export function useCircuitsById(ids: readonly string[]) {
 export function useMySessions() {
   const c = useDataClient()
   return useQuery({ queryKey: keys.mySessions(), queryFn: () => c.mySessions() })
+}
+/** How each drill felt the last time (by item id); empty while signed out. */
+export function useAssessments() {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: keys.assessments(), queryFn: () => c.assessments(), enabled: !!me.data })
+}
+export function useAssess() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ itemId, rating, at }: { itemId: string; rating: Assessment; at: string }) => c.assess(itemId, rating, at),
+    onSuccess: (doc, { itemId }) => qc.setQueryData(keys.assessments(), (prev: Record<string, AssessmentDoc> | undefined) => ({ ...prev, [itemId]: doc })),
+  })
 }
 
 export function useMyStats() {

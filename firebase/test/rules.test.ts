@@ -210,6 +210,20 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_smart'), { ...session, kind: 'smart' }))
       await assertSucceeds(getDoc(doc(as('u_me'), 'users/u_me/sessions/s1')))
     })
+    it('drill ratings: yours alone, easy, right or hard, and replaceable', async () => {
+      const path = 'users/u_me/assessments/it_rio_anchor'
+      const rating = { rating: 'right', at: NOW }
+      await assertSucceeds(setDoc(doc(as('u_me'), path), rating))
+      await assertSucceeds(setDoc(doc(as('u_me'), path), { ...rating, rating: 'easy' }))
+      await assertSucceeds(getDoc(doc(as('u_me'), path)))
+      await assertSucceeds(getDocs(collection(as('u_me'), 'users/u_me/assessments')))
+      await assertFails(getDoc(doc(as('u_maya'), path)))
+      await assertFails(setDoc(doc(as('u_maya'), path), rating))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...rating, rating: 'meh' }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...rating, at: 'yesterday' }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...rating, note: 'extra' }))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), path)))
+    })
   })
 
   // ---------- items and circuits ----------

@@ -212,6 +212,17 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // How a drill felt (easy, just right, hard) the last time you did it. Owner only.
+      match /assessments/{itemId} {
+        function validAssessment(d) {
+          return exactKeys(d, ['rating', 'at'], [])
+            && d.rating in ['easy', 'right', 'hard']
+            && isIso(d.at);
+        }
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid) && isId(itemId) && validAssessment(request.resource.data);
+      }
+
       // Written by the api (places, blocks) and jobs (days); the owner reads them.
       match /places/{eventId} {
         allow read: if isMe(uid);
