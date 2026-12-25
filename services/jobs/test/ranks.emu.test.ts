@@ -134,11 +134,24 @@ describe.skipIf(!hasEmulator)('ranks jobs (emulator)', () => {
     })))
     expect(stats).toEqual({ ana: [3, 22], dee: [2, 20], ben: [2, 20], cal: [1, 20], zed: [1, 20], eve: [0, 0] })
 
+    // Local: Ana in DC, Dee in Baltimore, Zed in New York; the others set no location.
+    const at = (k: string, geohash4: string) => h.db.doc(`locations/${uid(k)}`).set({ geohash4, label: 'Your area', setAt: now.toISOString() })
+    await Promise.all([at('ana', 'dqcj'), at('dee', 'dqcx'), at('zed', 'dr5r')])
+
     await runLeaderboards(h.db, now)
     const mine = (b: LeaderboardDoc) => b.rows.filter((r) => r.uid.endsWith(`_${id}`)).map((r) => r.uid)
     expect(mine(await getBoard('global'))).toEqual(['ana', 'ben', 'dee', 'cal', 'zed'].map(uid))
     expect(mine(await getBoard('scene:dc'))).toEqual(['ana', 'ben', 'dee', 'cal'].map(uid))
     expect(mine(await getBoard(`scene:nyc-${id}`))).toEqual([uid('zed')])
+    expect(mine(await getBoard(`local-${uid('ana')}`))).toEqual(['ana', 'dee'].map(uid))
+    expect(mine(await getBoard(`local-${uid('zed')}`))).toEqual([uid('zed')])
+    expect((await h.db.doc(`leaderboards/local-${uid('ben')}`).get()).exists).toBe(false)
+
+    // Taking your location away takes your Local board away, and you off Ana's.
+    await h.db.doc(`locations/${uid('dee')}`).delete()
+    await runLeaderboards(h.db, now)
+    expect((await h.db.doc(`leaderboards/local-${uid('dee')}`).get()).exists).toBe(false)
+    expect(mine(await getBoard(`local-${uid('ana')}`))).toEqual([uid('ana')])
   })
 
   it('boards update within one scheduled run of a session being logged; scene boards hold only that scene', async () => {

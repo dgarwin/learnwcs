@@ -33,9 +33,9 @@ export const eventImageUrl = (eventId: string, size: ShareSize = 'link') => png(
  * The option keeps its old name, `uid`, for the callers.
  */
 export function boardImageId(scope: BoardScope, uid?: string): string {
-  if (scope !== 'friends') return scope
-  if (!uid) throw new Error('the friends board needs its share id')
-  return `friends-${uid}`
+  if (scope !== 'friends' && scope !== 'local') return scope
+  if (!uid) throw new Error(`the ${scope} board needs its share id`)
+  return `${scope}-${uid}`
 }
 export const boardImageUrl = (scope: BoardScope, opts: { uid?: string; size?: ShareSize } = {}) =>
   png('board', boardImageId(scope, opts.uid), opts.size ?? 'story')

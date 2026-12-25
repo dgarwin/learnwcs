@@ -202,6 +202,17 @@ export const SessionDoc = z.strictObject({
 /** How a drill felt, said after doing it. */
 export const Assessment = z.enum(['easy', 'right', 'hard'])
 
+/**
+ * locations/{uid}: where you are for the Local board, opt in, only ever a
+ * 4-character geohash (a cell about 20 by 40 km), never coordinates; label is
+ * what Settings shows ("Near Bop Night", "Your area"). Yours alone to read.
+ */
+export const LocationDoc = z.strictObject({
+  geohash4: z.string().regex(/^[0-9b-hjkmnp-z]{4}$/),
+  label: z.string().min(1).max(60),
+  setAt: IsoTime,
+})
+
 /** One rating in a drill's history. */
 export const RatedEntry = z.strictObject({ rating: Assessment, at: IsoTime })
 
@@ -265,9 +276,13 @@ export const BoardRow = z.strictObject({
   minutes28: z.number().int().min(0),
 })
 
-/** leaderboards/{scope}: scope is "global" or "scene:<id>" (jobs only) */
+/**
+ * leaderboards/{scope} (jobs only): "global", "scene:<id>", or "local-<uid>",
+ * the people within 100 miles of that person (only they can read it).
+ * "friends" is computed by the client.
+ */
 export const LeaderboardDoc = z.strictObject({
-  scope: z.string().regex(/^(global|scene:[a-z0-9-]{2,20}|friends)$/),
+  scope: z.string().regex(/^(global|scene:[a-z0-9-]{2,20}|friends|local|local-[A-Za-z0-9_:-]{1,128})$/),
   rows: z.array(BoardRow).max(100),
   updatedAt: IsoTime,
 })
@@ -291,6 +306,7 @@ export const COLLECTIONS = {
   reminderState: { path: 'users/{uid}/private/reminderState', schema: ReminderStateDoc },
   stats: { path: 'users/{uid}/public/stats', schema: StatsDoc },
   historyShare: { path: 'users/{uid}/public/history', schema: HistoryShareDoc },
+  locations: { path: 'locations/{uid}', schema: LocationDoc },
   handles: { path: 'handles/{handle}', schema: HandleDoc },
   friendships: { path: 'friendships/{pairId}', schema: FriendshipDoc },
   events: { path: 'events/{eventId}', schema: EventDoc },
@@ -475,6 +491,7 @@ export type SessionDoc = z.infer<typeof SessionDoc>
 export type Assessment = z.infer<typeof Assessment>
 export type AssessmentDoc = z.infer<typeof AssessmentDoc>
 export type RatedEntry = z.infer<typeof RatedEntry>
+export type LocationDoc = z.infer<typeof LocationDoc>
 export type HistoryShareDoc = z.infer<typeof HistoryShareDoc>
 export type DayDoc = z.infer<typeof DayDoc>
 export type CheckinDoc = z.infer<typeof CheckinDoc>

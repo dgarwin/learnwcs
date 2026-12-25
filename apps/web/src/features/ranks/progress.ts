@@ -4,9 +4,12 @@
 import { scoring, type BoardRow, type DayDoc, type SessionDoc } from '@8bit/shared'
 import type { BoardScope } from '../../data/client.ts'
 
-export type BoardTab = 'friends' | 'scene' | 'global'
+/** Friends, Local (everyone within 100 miles of you) and Global. */
+export type BoardTab = 'friends' | 'local' | 'global'
 
-export const BOARD_TABS: BoardTab[] = ['friends', 'scene', 'global']
+export const BOARD_TABS: BoardTab[] = ['friends', 'local', 'global']
+
+export const BOARD_TITLE: Record<BoardTab, string> = { friends: 'Friends', local: 'Local', global: 'Global' }
 
 /** "dc" → "DC", "bay-area" → "Bay Area". */
 export function sceneLabel(scene: string | undefined): string {
@@ -15,14 +18,14 @@ export function sceneLabel(scene: string | undefined): string {
   return scene.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
+/** A board from a link; the old city board ("scene") is Local now. */
 export function tabOf(param: string | null): BoardTab {
-  return param === 'scene' || param === 'global' ? param : 'friends'
+  if (param === 'local' || param === 'scene') return 'local'
+  return param === 'global' ? 'global' : 'friends'
 }
 
-export function scopeOf(tab: BoardTab, homeScene: string | undefined): BoardScope {
-  if (tab === 'global') return 'global'
-  if (tab === 'scene') return `scene:${homeScene ?? 'dc'}`
-  return 'friends'
+export function scopeOf(tab: BoardTab): BoardScope {
+  return tab
 }
 
 export interface SplitBoard {

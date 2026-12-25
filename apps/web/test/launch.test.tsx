@@ -131,23 +131,43 @@ describe('privacy, terms and the account', () => {
 })
 
 describe('Settings › Location', () => {
-  it('lists the scenes we know a dance in, marks yours, and saves a new one', async () => {
+  it('shows where you are for Local, and sets it near a dance', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
-    client.db.events.ev_bop = { ...client.db.events.ev_bop, scene: 'nyc' }
     renderAt('/settings/location', { client })
-    const list = await screen.findByRole('radiogroup', { name: 'Home scene' })
-    const dc = await within(list).findByRole('radio', { name: /DC/ })
-    expect(dc.getAttribute('aria-checked')).toBe('true')
-    await user.click(within(list).getByRole('radio', { name: /NYC/ }))
-    await waitFor(() => expect(client.db.users.u_me.homeScene).toBe('nyc'))
-    expect((await screen.findByTestId('location-note')).textContent).toContain('NYC')
+    await waitFor(async () => expect((await screen.findByTestId('location-current')).textContent).toContain('Near Bop Night'))
+    const list = await screen.findByRole('radiogroup', { name: 'Or near a dance' })
+    await user.click(within(list).getByRole('radio', { name: /Sunday/ }))
+    await waitFor(() => expect(client.db.locations.u_me?.label).toMatch(/^Near Sunday/))
+    expect(client.db.locations.u_me.geohash4).toMatch(/^[0-9b-hjkmnp-z]{4}$/)
+    expect(Object.keys(client.db.locations.u_me).sort()).toEqual(['geohash4', 'label', 'setAt'])
   })
 
-  it('Settings shows your scene and links to Location', async () => {
+  it('use my location keeps only a 4-character cell, never coordinates', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: { latitude: 40.7128, longitude: -74.006, accuracy: 10 } } as GeolocationPosition) },
+    })
+    renderAt('/settings/location', { client })
+    await user.click(await screen.findByTestId('location-near-me'))
+    await waitFor(() => expect(client.db.locations.u_me).toMatchObject({ geohash4: 'dr5r', label: 'Your area' }))
+    expect(JSON.stringify(client.db.locations.u_me)).not.toMatch(/40\.71|74\.00/)
+  })
+
+  it('remove takes you off Local; the board then asks you to set a location', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderAt('/settings/location', { client })
+    await user.click(await screen.findByTestId('location-clear'))
+    await waitFor(() => expect(client.db.locations.u_me).toBeUndefined())
+  })
+
+  it('Settings shows your location and links to Location', async () => {
     renderAt('/settings')
     const row = await screen.findByTestId('settings-location')
     expect(row.getAttribute('href')).toBe('/settings/location')
-    expect(row.textContent).toContain('DC')
+    await waitFor(() => expect(row.textContent).toContain('Near Bop Night'))
   })
 })

@@ -9,7 +9,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
 const KEY = '8bit:cache:v1'
 /** What is kept: the roots of keys in data/hooks.ts. */
-const KEPT = new Set(['me', 'library', 'myStats', 'assessments', 'mySessions', 'settings', 'friends', 'world', 'worldExtras', 'blocked', 'item', 'circuit', 'circuits'])
+const KEPT = new Set(['me', 'library', 'myStats', 'assessments', 'mySessions', 'settings', 'friends', 'world', 'worldExtras', 'blocked', 'myLocation', 'item', 'circuit', 'circuits'])
 /** Old data is still better than a spinner, but not after this long. */
 const MAX_AGE_MS = 14 * 86_400_000
 const MAX_ENTRIES = 300

@@ -123,7 +123,11 @@ export function boardView(b: Board, origin: string): BoardView {
   let who: string
   let join: string
   let url: string
-  if (b.owner) {
+  if (b.owner && b.scope.startsWith('local-')) {
+    who = 'Dancers near me'
+    join = 'Come dance with us'
+    url = profileUrl(origin, b.owner.user.handle)
+  } else if (b.owner) {
     who = 'Our crew'
     join = 'Join our crew'
     url = profileUrl(origin, b.owner.user.handle)

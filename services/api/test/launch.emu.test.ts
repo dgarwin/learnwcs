@@ -183,6 +183,8 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       await h.db.doc(`users/${a.uid}/library/${keep.id}`).set({ kind: 'item', id: keep.id, tags: [], savedAt: SEED.now })
       await h.db.doc(`users/${a.uid}/private/settings`).set({ pushTokens: [], locationConsent: false, reminders: { push: false, days: [], time: '18:30', tz: 'UTC' } })
       await h.db.doc(`nearby/${a.uid}`).set({ geohash6: 'dqcjqc' })
+      await h.db.doc(`locations/${a.uid}`).set({ geohash4: 'dqcj', label: 'Your area', setAt: '2026-12-14T18:00:00.000Z' })
+      await h.db.doc(`leaderboards/local-${a.uid}`).set({ scope: `local-${a.uid}`, rows: [], updatedAt: '2026-12-14T18:00:00.000Z' })
 
       expect((await call(h, 'DELETE', '/account', { token: a.idToken })).status).toBe(200)
 
@@ -195,6 +197,8 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       expect((await h.db.doc(`friendships/${friendshipId(a.uid, b.uid)}`).get()).exists).toBe(false)
       expect((await h.db.collection('pokes').where('to', '==', a.uid).get()).empty).toBe(true)
       expect((await h.db.doc(`nearby/${a.uid}`).get()).exists).toBe(false)
+      expect((await h.db.doc(`locations/${a.uid}`).get()).exists).toBe(false)
+      expect((await h.db.doc(`leaderboards/local-${a.uid}`).get()).exists).toBe(false)
       expect((await h.db.collection('shareIds').where('uid', '==', a.uid).get()).empty).toBe(true)
       await expect(getAuth(h.admin).getUser(a.uid)).rejects.toThrow()
       // B is untouched.

@@ -1,9 +1,9 @@
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
-import { useLeaderboard, useMe, useMyStats } from '../../data/hooks.ts'
+import { useLeaderboard, useMe, useMyLocation, useMyStats } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Podium } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
-import { BOARD_TABS, plural, sceneLabel, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
+import { BOARD_TABS, BOARD_TITLE, plural, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
 import './ranks.css'
 import { RanksMe } from './RanksMe.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -28,7 +28,7 @@ export function Leaderboards() {
   return (
     <Screen name="ranks" title="Leaderboards" back="/ranks" action={<ShareAction to="/share/board" label="Share my board" />}>
       <p className="muted rk-note">Days practiced in the last 4 weeks.</p>
-      {BOARD_TABS.map((tab) => <Board key={tab} tab={tab} scene={me.data?.homeScene} meId={me.data?.id} />)}
+      {BOARD_TABS.map((tab) => <Board key={tab} tab={tab} meId={me.data?.id} />)}
     </Screen>
   )
 }
@@ -40,9 +40,9 @@ export function LeaderboardFull() {
   const me = useMe()
   const share = `/share/board${tab === 'friends' ? '' : `?board=${tab}`}`
   return (
-    <Screen name="ranks-board" title={titleOf(tab, me.data?.homeScene)} back="/leaderboards" action={<ShareAction to={share} label="Share my board" />}>
+    <Screen name="ranks-board" title={titleOf(tab)} back="/leaderboards" action={<ShareAction to={share} label="Share my board" />}>
       <p className="muted rk-note">Days practiced in the last 4 weeks.</p>
-      <Board tab={tab} scene={me.data?.homeScene} meId={me.data?.id} full />
+      <Board tab={tab} meId={me.data?.id} full />
     </Screen>
   )
 }
@@ -53,25 +53,34 @@ const ordinal = (n: number) => {
   return `${n}${s}`
 }
 
-const titleOf = (tab: BoardTab, scene: string | undefined) => (tab === 'friends' ? 'Friends' : tab === 'scene' ? sceneLabel(scene) : 'Global')
+const titleOf = (tab: BoardTab) => BOARD_TITLE[tab]
 
-function Board({ tab, scene, meId, full = false }: { tab: BoardTab; scene: string | undefined; meId: string | undefined; full?: boolean }) {
-  const board = useLeaderboard(scopeOf(tab, scene))
+function Board({ tab, meId, full = false }: { tab: BoardTab; meId: string | undefined; full?: boolean }) {
+  const board = useLeaderboard(scopeOf(tab))
+  // Local needs your location (Settings › Location); without one the board is a way to set it.
+  const loc = useMyLocation()
+  const noLocation = tab === 'local' && loc.isSuccess && loc.data === null
   const mine = useMyStats()
   const blocked = useBlocked() // WS-LAUNCH: blocked people are left off every board
   const split = board.data ? splitBoard(blocked.visible(board.data.rows, (r) => r.uid)) : null
   const onBoard = !!split && [...split.ranked, ...split.warming].some((r) => r.uid === meId)
-  const title = titleOf(tab, scene)
+  const title = titleOf(tab)
   const headId = `board-${tab}-h`
 
   return (
     <section id={`board-${tab}`} aria-labelledby={headId} className={full ? 'stack rk-board' : 'stack rk-board rk-compact'} data-testid={`board-${tab}`} data-scope={board.data?.scope}>
       {full ? <h2 id={headId} className="sr-only">{title}</h2> : <h2 id={headId} className="rk-board-h">{title}</h2>}
       <Status loading={board.isPending} error={board.error} />
-      {split && (
+      {noLocation && (
+        <Link to="/settings/location" className="card rk-empty rk-set-location" data-testid="board-local-set">
+          <b>Set your location</b>
+          <span className="muted">See dancers within 100 miles of you. Off until you set it.</span>
+        </Link>
+      )}
+      {split && !noLocation && (
         <>
           {split.ranked.length === 0 ? (
-            <p className="card rk-empty">The board fills up as people train. Every day counts!</p>
+            <p className="card rk-empty">{tab === 'local' ? 'Nobody within 100 miles has trained yet. Your board updates every hour.' : 'The board fills up as people train. Every day counts!'}</p>
           ) : (
             <Podium rows={split.ranked} meId={meId} {...(full ? {} : { size: 30, scale: 0.8 })} />
           )}

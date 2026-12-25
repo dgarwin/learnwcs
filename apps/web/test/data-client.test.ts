@@ -107,7 +107,14 @@ describe('fake DataClient against the schemas', async () => {
 
   it('training', async () => {
     ok(S.StarterRes, await c.addStarter())
-    expect(await c.scenes()).toEqual(['dc'])
+    expect((await c.dances()).map((d) => d.id).sort()).toEqual(Object.keys(SEED.events).sort())
+    expect(await c.myLocation()).toMatchObject({ geohash4: 'dqcj' })
+    expect((await c.leaderboard('local')).rows.map((r) => r.uid)).not.toContain('u_omar')
+    await c.setLocation({ geohash4: 'dr5r', label: 'Your area' })
+    expect((await c.leaderboard('local')).rows.map((r) => r.uid)).toContain('u_omar')
+    await c.clearLocation()
+    expect(await c.myLocation()).toBeNull()
+    expect((await c.leaderboard('local')).rows).toEqual([])
     const far = await c.findLocalDance({ lat: 0, lng: 0 })
     ok(S.LocalRes, far)
     expect(far).toMatchObject({ found: null, scene: null })

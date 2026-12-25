@@ -4,9 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
-import { useAccount, useHistoryShared, useMe, useSetHistoryShared } from '../../data/hooks.ts'
+import { useAccount, useHistoryShared, useMe, useMyLocation, useSetHistoryShared } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
-import { sceneLabel } from '../ranks/progress.ts'
 import '../block/block.css'
 import '../social/social.css'
 
@@ -20,6 +19,7 @@ const ROWS = [
 export function Settings() {
   const me = useMe()
   const account = useAccount()
+  const location = useMyLocation()
   return (
     <Screen name="settings" title="Settings" action={me.data ? <LogOut /> : undefined}>
       <nav aria-label="Settings">
@@ -40,7 +40,7 @@ export function Settings() {
               <Link to="/settings/location" className="list-row" data-testid="settings-location">
                 <span className="grow stack" style={{ gap: 2 }}>
                   <b>Location</b>
-                  <small className="muted">{sceneLabel(me.data.homeScene)}: your city leaderboard</small>
+                  <small className="muted">{location.data ? `${location.data.label}: your Local board` : 'Not set: for your Local board'}</small>
                 </span>
                 <span aria-hidden="true">›</span>
               </Link>

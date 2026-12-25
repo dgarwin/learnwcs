@@ -7,9 +7,10 @@
 //  - runLeaderboards: the hourly run. It first heals any day a trigger
 //    missed (recent sessions against their day documents), refreshes stats
 //    whose 28-day window has moved on since they were written, then writes
-//    leaderboards/global and leaderboards/scene:<id>.
+//    leaderboards/global, leaderboards/scene:<id> and leaderboards/local-<uid>
+//    (everyone within 100 miles of each person who set a location).
 import { FieldPath, type DocumentReference, type DocumentSnapshot, type Firestore, type Query } from 'firebase-admin/firestore'
-import { DayDoc, SessionDoc, SettingsDoc, StatsDoc, UserDoc, scoring } from '@8bit/shared'
+import { DayDoc, LocationDoc, SessionDoc, SettingsDoc, StatsDoc, UserDoc, scoring } from '@8bit/shared'
 import { pool } from '../reminders/job.ts'
 import {
   buildBoards, dayFromSessions, onBoard, pickTz, sessionDay, startedAtRange, statsFrom, validTz, windowKeys,
@@ -239,20 +240,39 @@ export async function runLeaderboards(
     if (user.success) people.push({ uid: active[i][0], user: user.data, stats: active[i][1] })
   })
 
-  const boards = buildBoards(people, now)
-  // Scene boards nobody is on any more are emptied, not left stale.
+  // Everyone who set a location for the Local board, trained lately or not.
+  const cells = new Map<string, string>()
+  for await (const docs of pages(db.collection('locations').orderBy(FieldPath.documentId()))) {
+    for (const d of docs) {
+      const l = parse<LocationDoc>(LocationDoc, d.data())
+      if (l) cells.set(d.id, l.geohash4)
+    }
+  }
+
+  const boards = buildBoards(people, now, cells)
+  // Scene boards nobody is on any more are emptied, not left stale; the Local
+  // board of someone who took their location away is deleted.
   const existing = await db.collection('leaderboards').select().get()
   const made = new Set(boards.map((b) => b.scope))
+  const gone: string[] = []
   for (const d of existing.docs) {
-    if (!made.has(d.id) && /^scene:[a-z0-9-]{2,20}$/.test(d.id)) boards.push({ scope: d.id, rows: [], updatedAt: now.toISOString() })
+    if (made.has(d.id)) continue
+    if (/^scene:[a-z0-9-]{2,20}$/.test(d.id)) boards.push({ scope: d.id, rows: [], updatedAt: now.toISOString() })
+    else if (d.id.startsWith('local-')) gone.push(d.id)
   }
   for (let i = 0; i < boards.length; i += 400) {
     const batch = db.batch()
     for (const b of boards.slice(i, i + 400)) batch.set(db.doc(`leaderboards/${b.scope}`), b)
     await batch.commit()
   }
+  for (let i = 0; i < gone.length; i += 400) {
+    const batch = db.batch()
+    for (const id of gone.slice(i, i + 400)) batch.delete(db.doc(`leaderboards/${id}`))
+    await batch.commit()
+  }
 
-  const out = { healed: healed.size, refreshed, people: people.length, boards: boards.map((b) => b.scope), ms: Date.now() - started }
+  // Local boards are one per located person: count them rather than list them.
+  const out = { healed: healed.size, refreshed, people: people.length, boards: boards.map((b) => b.scope).filter((s) => !s.startsWith('local-')), local: boards.filter((b) => b.scope.startsWith('local-')).length, ms: Date.now() - started }
   log({ severity: 'INFO', message: 'ranks: boards written', ...out })
   return out
 }

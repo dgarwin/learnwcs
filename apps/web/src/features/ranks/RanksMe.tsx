@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
 import { scoring } from '@8bit/shared'
-import { useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
+import { useMyStats, useMySessions } from '../../data/hooks.ts'
 import { useDrillCounts, useSessionTitle } from './useSessions.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { useToday } from './useToday.ts'
-import { calendar, dayLabel, monthStats, sceneLabel } from './progress.ts'
+import { calendar, dayLabel, monthStats } from './progress.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -17,7 +17,6 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
  * streaks, nothing that runs out: rest days are just rest.
  */
 export function RanksMe() {
-  const me = useMe()
   const progress = useMyStats()
   const s = progress.data?.stats
   const day = useToday()
@@ -33,7 +32,7 @@ export function RanksMe() {
         <Icon name="ranks" size={20} />
         <span className="grow stack" style={{ gap: 2 }}>
           <b>Leaderboards</b>
-          <small className="muted">Friends, {sceneLabel(me.data?.homeScene)} and Global</small>
+          <small className="muted">Friends, Local and Global</small>
         </span>
         <span aria-hidden="true">›</span>
       </Link>

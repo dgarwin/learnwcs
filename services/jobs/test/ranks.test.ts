@@ -96,6 +96,21 @@ describe('boards', () => {
     expect(boards.every((b) => b.updatedAt === NOW.toISOString())).toBe(true)
   })
 
+  it('a Local board for everyone who set a location: who trained within 100 miles, them too', () => {
+    // Ana and Ben in DC, Dee in Baltimore (about 60 km), Zed in New York (about 330 km); Eve never trained.
+    const cells = new Map([['u_ana', 'dqcj'], ['u_ben', 'dqcj'], ['u_dee', 'dqcx'], ['u_zed', 'dr5r'], ['u_eve', 'dqcj']])
+    const boards = buildBoards(people(), NOW, cells)
+    const names = (scope: string) => boards.find((b) => b.scope === scope)!.rows.map((r) => r.displayName)
+    expect(names('local-u_ana')).toEqual(['Ana', 'Ben', 'Dee'])
+    expect(names('local-u_dee')).toEqual(['Ana', 'Ben', 'Dee'])
+    expect(names('local-u_zed')).toEqual(['Zed'])
+    // Eve hasn't trained: she sees who's near her, and isn't on anyone's board.
+    expect(names('local-u_eve')).toEqual(['Ana', 'Ben', 'Dee'])
+    // Cal set no location: no Local board, and on no one else's.
+    expect(boards.some((b) => b.scope === 'local-u_cal')).toBe(false)
+    expect(names('local-u_ana')).not.toContain('Cal')
+  })
+
   it('keeps the top 100 and skips people whose profile is unreadable', () => {
     const many: BoardPerson[] = Array.from({ length: 130 }, (_, i) => ({
       uid: `u_${i}`, user: { handle: `p_${String(i).padStart(3, '0')}`, displayName: `P${String(i).padStart(3, '0')}`, sprite, homeScene: 'dc' },

@@ -1,7 +1,8 @@
 // WS-LAUNCH: DELETE /account. Deletes everything that is yours: your profile
 // and everything under it (settings, library, drills, sessions, days, places,
 // blocks, stats), your handle, your items and circuits, your friendships,
-// pokes to and from you, your nearby entry, your share ids, and finally your
+// pokes to and from you, your nearby entry, your Local board location and
+// board, your share ids, and finally your
 // sign-in. Reports you sent stay with the moderators, without your profile.
 // Check-ins expire on their own within hours (TTL).
 import { Hono } from 'hono'
@@ -34,6 +35,8 @@ export async function deleteAccount(db: Firestore, uid: string): Promise<void> {
     deleteQuery(db, db.collection('pokes').where('from', '==', uid)),
     deleteQuery(db, db.collection('pokes').where('to', '==', uid)),
     db.doc(`nearby/${uid}`).delete(),
+    db.doc(`locations/${uid}`).delete(),
+    db.doc(`leaderboards/local-${uid}`).delete(),
     typeof board === 'string' ? db.doc(`shareIds/${board}`).delete() : null,
   ])
   // Only release the handle if it is still mine.

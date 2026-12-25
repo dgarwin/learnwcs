@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminEvent, AdminEventReq, AdminPerson, Assessment, AssessmentDoc, LocalRes, DancerLevel } from '@8bit/shared'
+import type { AdminEvent, AdminEventReq, AdminPerson, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -109,7 +109,16 @@ export interface EventNight {
   friends: NightCheckin[]
 }
 
-export type BoardScope = 'friends' | 'global' | `scene:${string}`
+export type BoardScope = 'friends' | 'local' | 'global' | `scene:${string}`
+
+/** A dance we know, as Settings › Location lists them. */
+export interface Dance {
+  id: string
+  name: string
+  venue: string
+  scene: string
+  geohash4: string
+}
 
 /** Fields the client may set when creating or editing its own profile. */
 export type ProfilePatch = Partial<Omit<UserDoc, 'handle' | 'createdAt'>>
@@ -161,8 +170,12 @@ export interface DataClient {
   addFirstFriend(): Promise<AddFriendRes>
   /** Your local dance from where the phone is, once: the nearest event goes in your places and sets your home scene. The position is not kept. */
   findLocalDance(at: { lat: number; lng: number }): Promise<LocalRes>
-  /** The scenes we know a dance in (each event's scene), A to Z: where your home scene can be. */
-  scenes(): Promise<string[]>
+  /** The dances we know (for Settings › Location: "near a dance"), A to Z. */
+  dances(): Promise<Dance[]>
+  /** Where you are for the Local board (opt in): a 4-character geohash, or null. */
+  myLocation(): Promise<LocationDoc | null>
+  setLocation(loc: Pick<LocationDoc, 'geohash4' | 'label'>): Promise<LocationDoc>
+  clearLocation(): Promise<void>
   profile(handle: string): Promise<PublicProfile | null>
   user(uid: string): Promise<WithId<UserDoc> | null>
   friends(): Promise<WithId<UserDoc>[]>

@@ -15,7 +15,7 @@ import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, ty
 import type {
   AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
-  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, ReminderStateDoc, ReportReq, SessionDoc, SettingsDoc, StarterRes, StatsDoc, UserDoc, WithId,
   WorldEdgesRes,
 } from '@8bit/shared'
@@ -217,9 +217,27 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     findLocalDance(at) {
       return api<LocalRes>('POST', '/me/local', at)
     },
-    async scenes() {
+    async dances() {
       const snap = await fs(() => getDocs(collection(db, 'events')))
-      return [...new Set(snap.docs.map((d) => String(d.get('scene') ?? '')).filter(Boolean))].sort()
+      return snap.docs.map((d) => {
+        const e = d.data() as EventDoc
+        return { id: d.id, name: e.name, venue: e.venue, scene: e.scene, geohash4: e.geo.geohash.slice(0, 4) }
+      }).sort((a, b) => a.name.localeCompare(b.name))
+    },
+    async myLocation() {
+      const uid = await myUid()
+      const l = await readOrNull<LocationDoc>(doc(db, 'locations', uid))
+      return l ? { geohash4: l.geohash4, label: l.label, setAt: l.setAt } : null
+    },
+    async setLocation(loc) {
+      const uid = await myUid()
+      const d: LocationDoc = { geohash4: loc.geohash4, label: loc.label.slice(0, 60), setAt: iso() }
+      await fs(() => setDoc(doc(db, 'locations', uid), d))
+      return d
+    },
+    async clearLocation() {
+      const uid = await myUid()
+      await fs(() => deleteDoc(doc(db, 'locations', uid)))
     },
     addFirstFriend() {
       return api<AddFriendRes>('POST', '/me/first-friend', {})
@@ -450,7 +468,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     async leaderboard(scope: BoardScope): Promise<LeaderboardDoc> {
       if (scope !== 'friends') {
         await requireUser()
-        const b = await readOrNull<LeaderboardDoc>(doc(db, 'leaderboards', scope))
+        // Your Local board is leaderboards/local-<your uid>, written by the hourly job.
+        const id = scope === 'local' ? `local-${await myUid()}` : scope
+        const b = await readOrNull<LeaderboardDoc>(doc(db, 'leaderboards', id))
         return b ? { scope: b.scope, rows: b.rows, updatedAt: b.updatedAt } : { scope, rows: [], updatedAt: iso() }
       }
       const uid = await myUid()

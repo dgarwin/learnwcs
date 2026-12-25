@@ -214,10 +214,27 @@ export function useAddPlace() {
     onSuccess: () => invalidate(qc, 'world', 'feed'),
   })
 }
-/** The scenes you can pick as home (Settings › Location). */
-export function useScenes() {
+/** The dances we know, for Settings › Location. */
+export function useDances() {
   const c = useDataClient()
-  return useQuery({ queryKey: ['scenes'], queryFn: () => c.scenes(), staleTime: 3_600_000 })
+  return useQuery({ queryKey: ['dances'], queryFn: () => c.dances(), staleTime: 3_600_000 })
+}
+/** Where you are for the Local board, or null when you haven't said. */
+export function useMyLocation() {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: ['myLocation'], queryFn: () => c.myLocation(), enabled: !!me.data })
+}
+export function useSetLocation() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (loc: { geohash4: string; label: string } | null) => (loc ? c.setLocation(loc) : c.clearLocation().then(() => null)),
+    onSuccess: (doc) => {
+      qc.setQueryData(['myLocation'], doc)
+      return qc.invalidateQueries({ queryKey: ['leaderboard', 'local'] })
+    },
+  })
 }
 export function useFindLocalDance() {
   const c = useDataClient()

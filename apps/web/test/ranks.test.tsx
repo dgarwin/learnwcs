@@ -56,8 +56,11 @@ describe('progress helpers', () => {
     expect(sceneLabel('bay-area')).toBe('Bay Area')
     expect(tabOf('global')).toBe('global')
     expect(tabOf('nope')).toBe('friends')
-    expect(scopeOf('scene', 'nyc')).toBe('scene:nyc')
-    expect(scopeOf('friends', 'dc')).toBe('friends')
+    // The old city board's links open Local.
+    expect(tabOf('scene')).toBe('local')
+    expect(tabOf('local')).toBe('local')
+    expect(scopeOf('local')).toBe('local')
+    expect(scopeOf('friends')).toBe('friends')
   })
 
   it('lays out four Monday-to-Sunday weeks ending this week, shaded by drills done', () => {
@@ -100,17 +103,28 @@ describe('screens', () => {
     const podium = await within(board).findByTestId('podium')
     expect(within(podium).getAllByRole('listitem')).toHaveLength(3)
     // All three boards on one screen, each with its heading; no tabs.
-    for (const name of ['Friends', 'DC', 'Global']) expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
+    for (const name of ['Friends', 'Local', 'Global']) expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
     expect(screen.queryByRole('navigation', { name: 'Boards' })).toBeNull()
     expect(board.textContent).toContain('You')
     expect(document.body.textContent).not.toMatch(/you’?'?re last|streak|missed/i)
   })
 
-  it('S22 DC tab lists only dc people', async () => {
-    renderApp('/leaderboards')
-    const board = await screen.findByTestId('board-scene')
-    await waitFor(() => expect(board.getAttribute('data-scope')).toBe('scene:dc'))
+  it('S22 Local: everyone within 100 miles who trained (Baltimore yes; Philadelphia and New York no)', async () => {
+    renderApp('/leaderboards/local')
+    const board = await screen.findByTestId('board-local')
+    await waitFor(() => expect(board.getAttribute('data-scope')).toBe('local-u_me'))
+    await waitFor(() => expect(board.textContent).toContain('Jun'))
     expect(board.textContent).not.toContain('Omar')
+    expect(board.textContent).not.toContain('Lena')
+    expect(board.textContent).not.toContain('Theo')
+  })
+
+  it('S22 Local without a location asks you to set one', async () => {
+    const client = createFakeClient()
+    delete client.db.locations.u_me
+    renderApp('/leaderboards', client)
+    const set = await screen.findByTestId('board-local-set')
+    expect(set.getAttribute('href')).toBe('/settings/location')
   })
 
   it('History has one Leaderboards button; old board links land on the leaderboards', async () => {

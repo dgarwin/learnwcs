@@ -73,6 +73,11 @@ export function Privacy() {
           When you turn on <i>Share my studio nearby</i>, we keep an area about 1 km wide (never the spot), and only for{' '}
           <b>3 hours</b>. Then it’s deleted automatically and sharing turns off.
         </li>
+        <li>
+          When you set a location for the <i>Local</i> leaderboard (Settings › Location), we keep an area about 40 km wide
+          (never the spot) until you remove it. Only you can see it; it puts you on the Local board of people within 100 miles
+          who also set one.
+        </li>
         <li>We only ask for your location when you tap one of those, never in the background.</li>
       </ul>
 

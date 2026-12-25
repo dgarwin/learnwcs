@@ -8,7 +8,7 @@ import {
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type {
-  AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef,
+  AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
@@ -263,9 +263,26 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait(db.events[id] ? withId(id, db.events[id]) : null)
     },
     // As the api: the nearest event within LOCAL_RADIUS_M joins your places and sets your home scene.
-    async scenes() {
+    async dances() {
       requireMe()
-      return wait([...new Set(Object.values(db.events).map((e) => e.scene))].sort())
+      return wait(Object.entries(db.events)
+        .map(([id, e]) => ({ id, name: e.name, venue: e.venue, scene: e.scene, geohash4: e.geo.geohash.slice(0, 4) }))
+        .sort((a, b) => a.name.localeCompare(b.name)))
+    },
+    async myLocation() {
+      requireMe()
+      return wait(db.locations[uid] ? { ...db.locations[uid] } : null)
+    },
+    async setLocation(loc) {
+      requireMe()
+      const doc: LocationDoc = { geohash4: loc.geohash4, label: loc.label.slice(0, 60), setAt: iso() }
+      db.locations[uid] = doc
+      return wait({ ...doc })
+    },
+    async clearLocation() {
+      requireMe()
+      delete db.locations[uid]
+      return wait(undefined)
     },
     async findLocalDance(at) {
       const me = requireMe()
@@ -422,6 +439,17 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait({ stats: { ...stats }, days: structuredClone(myDays()) })
     },
     async leaderboard(scope: BoardScope): Promise<LeaderboardDoc> {
+      if (scope === 'local') {
+        // As the hourly job builds it, but live: everyone within 100 miles of you.
+        requireMe()
+        const cells = new Map(Object.entries(db.locations).map(([u, l]) => [u, l.geohash4]))
+        if (!cells.has(uid)) return wait({ scope: `local-${uid}`, rows: [], updatedAt: iso() })
+        const rows = Object.keys(db.users).filter((id) => db.stats[id] && (db.stats[id].days28 > 0 || db.stats[id].minutes28 > 0)).map((id) => {
+          const u = db.users[id]
+          return { uid: id, handle: u.handle, displayName: u.displayName, sprite: u.sprite, ...(u.move ? { move: u.move } : {}), days28: db.stats[id].days28, minutes28: db.stats[id].minutes28 }
+        })
+        return wait({ scope: `local-${uid}`, rows: geo.localBoards(cells, rows, scoring.sortBoard).get(uid) ?? [], updatedAt: iso() })
+      }
       if (scope !== 'friends') {
         const b = db.leaderboards[scope]
         return wait(b ? structuredClone(b) : { scope, rows: [], updatedAt: iso() })

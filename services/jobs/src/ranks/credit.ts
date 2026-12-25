@@ -5,7 +5,7 @@
 // Everything is recomputed from the source documents, never added to a
 // running total, so a retried trigger, an edited session or a deleted one
 // all end in the same day document.
-import { BoardRow, scoring } from '@8bit/shared'
+import { BoardRow, geo, scoring } from '@8bit/shared'
 import type { DayDoc, LeaderboardDoc, SessionDoc, StatsDoc, UserDoc } from '@8bit/shared'
 
 /** Boards keep the top 100 (LeaderboardDoc.rows.max). */
@@ -91,7 +91,7 @@ export const onBoard = (s: Pick<StatsDoc, 'days28' | 'minutes28'>) => s.days28 >
  * The global board and one board per home scene: days practiced, then
  * name A to Z (scoring.sortBoard), top 100 each.
  */
-export function buildBoards(people: BoardPerson[], now: Date): LeaderboardDoc[] {
+export function buildBoards(people: BoardPerson[], now: Date, cells: ReadonlyMap<string, string> = new Map()): LeaderboardDoc[] {
   const updatedAt = now.toISOString()
   const scenes = new Map<string, BoardRow[]>()
   const all: BoardRow[] = []
@@ -110,5 +110,9 @@ export function buildBoards(people: BoardPerson[], now: Date): LeaderboardDoc[] 
   }
   const board = (scope: string, rows: BoardRow[]): LeaderboardDoc =>
     ({ scope, rows: scoring.sortBoard(rows).slice(0, BOARD_SIZE), updatedAt })
-  return [board('global', all), ...[...scenes].sort(([a], [b]) => a.localeCompare(b)).map(([s, rows]) => board(`scene:${s}`, rows))]
+  // Everyone who set a location gets their Local board (the people within 100 miles), even when it's empty.
+  const local = [...geo.localBoards(cells, all, scoring.sortBoard, BOARD_SIZE)]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([uid, rows]) => board(`local-${uid}`, rows))
+  return [board('global', all), ...[...scenes].sort(([a], [b]) => a.localeCompare(b)).map(([s, rows]) => board(`scene:${s}`, rows)), ...local]
 }

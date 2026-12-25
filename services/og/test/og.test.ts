@@ -157,6 +157,7 @@ describe('share pictures', () => {
     ['board global', '/img/board/global.png'],
     ['board scene:dc', `/img/board/${encodeURIComponent('scene:dc')}.png`],
     ['board friends', '/img/board/friends-sbdemo00000000000000000000000000me.png'],
+    ['board local', '/img/board/local-sbdemo00000000000000000000000000me.png'],
     ['event', '/img/event/ev_bop.png'],
   ]
   for (const [name, path] of cases) {
@@ -254,6 +255,14 @@ describe('share pictures', () => {
 })
 
 describe('board data', () => {
+  it('the Local board by share id: the people near you, never addressed by uid', async () => {
+    const b = (await memoryStore().board('local-sbdemo00000000000000000000000000me'))!
+    expect(b.owner?.user.handle).toBe('dani')
+    expect(b.rows.map((r) => r.uid)).toContain('u_jun')
+    expect(b.rows.map((r) => r.uid)).not.toContain('u_omar')
+    expect(await memoryStore().board('local-u_me')).toBeUndefined()
+  })
+
   it('the friends board is you and your friends, ordered by days, top 10', async () => {
     expect(await memoryStore().board('friends-u_me')).toBeUndefined() // WS-LAUNCH: never by uid
     const b = (await memoryStore().board('friends-sbdemo00000000000000000000000000me'))!

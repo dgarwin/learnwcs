@@ -77,14 +77,14 @@ function meMonth(): { days: number; minutes: number } {
   }
 }
 
-test('S22 Leaderboards: friends, DC and global boards on one screen, from History', async ({ page }) => {
+test('S22 Leaderboards: friends, local and global boards on one screen, from History', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/ranks')
   await page.getByTestId('open-leaderboards').click()
   await expect(page).toHaveURL(/\/leaderboards$/)
   const screen = page.getByTestId('screen-ranks')
   await expect(screen.getByRole('heading', { level: 1, name: 'Leaderboards' })).toBeVisible()
-  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['Friends', 'DC', 'Global'])
+  await expect(screen.getByRole('heading', { level: 2 })).toHaveText(['Friends', 'Local', 'Global'])
   await expect(page.getByRole('navigation', { name: 'Boards' })).toHaveCount(0)
 
   // Friends: me and my friends, in board order (days, minutes, name).
@@ -116,11 +116,15 @@ test('S22 Leaderboards: friends, DC and global boards on one screen, from Histor
   expect(await axe(page), 'axe serious/critical (all)').toEqual([])
   await page.goBack()
 
-  // DC: only homeScene dc people (Omar's home is nyc).
-  const dc = page.getByTestId('board-scene')
-  await expect(dc).toHaveAttribute('data-scope', 'scene:dc')
-  await expect(dc).toBeVisible()
-  await expect(dc).not.toContainText('Omar')
+  // Local: everyone within 100 miles who set a location (Omar is in New York, Lena in Philadelphia).
+  await page.getByTestId('board-more-local').click()
+  const local = page.getByTestId('board-local')
+  await expect(local).toHaveAttribute('data-scope', 'local-u_me')
+  await expect(local).toContainText('Jun')
+  await expect(local).not.toContainText('Omar')
+  await expect(local).not.toContainText('Lena')
+  await shot(page, 'S22-ranks-local.png')
+  await page.goBack()
 
   // Global: everyone, Omar too.
   const global = page.getByTestId('board-global')
@@ -201,16 +205,16 @@ test('S24 Share board: the og picture, the share sheet with the file, else the l
   expect(shared[0].files[0][1]).toBe('image/png')
   expect(shared[0].files[0][2]).toBeGreaterThan(1000)
 
-  // The DC board, and a browser that can't share files: the link is copied.
-  await page.getByRole('group', { name: 'Which board' }).getByRole('button', { name: 'DC' }).click()
-  await expect(img).toHaveAttribute('src', '/img/board/scene%3Adc.png?size=story')
+  // The Local board (by the share id, never the uid), and a browser that can't share files: the link is copied.
+  await page.getByRole('group', { name: 'Which board' }).getByRole('button', { name: 'Local' }).click()
+  await expect(img).toHaveAttribute('src', '/img/board/local-sbdemo00000000000000000000000000me.png?size=story')
   await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }))
   await page.getByTestId('share-sheet').click()
   await expect(page.getByTestId('share-outcome')).toHaveText('Link copied. Paste it anywhere.')
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(['https://8bitwcs.com/u/dani'])
   const saved = page.waitForEvent('download')
   await page.getByTestId('share-save').click()
-  expect((await saved).suggestedFilename()).toBe('8bitwcs-board-scene-dc.png')
+  expect((await saved).suggestedFilename()).toBe('8bitwcs-board-local-sbdemo00000000000000000000000000me.png')
   await expect(page.getByTestId('share-outcome')).toHaveText('Saved. Look in your photos or downloads.')
   expect(errors).toEqual([])
 })

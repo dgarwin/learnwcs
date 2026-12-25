@@ -254,6 +254,28 @@ describe.skipIf(!host)('firestore.rules', () => {
     })
   })
 
+  describe('the Local board', () => {
+    it('your location: a 4-character cell, yours alone to read and write', async () => {
+      const path = 'locations/u_me'
+      const loc = { geohash4: 'dqcj', label: 'Your area', setAt: NOW }
+      await assertSucceeds(setDoc(doc(as('u_me'), path), loc))
+      await assertSucceeds(getDoc(doc(as('u_me'), path)))
+      await assertFails(getDoc(doc(as('u_maya'), path)))
+      await assertFails(setDoc(doc(as('u_maya'), path), loc))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...loc, geohash4: 'dqcjv8' }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...loc, lat: 38.9 }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...loc, label: '' }))
+      await assertSucceeds(deleteDoc(doc(as('u_me'), path)))
+    })
+    it('a local board is read only by the person it is for', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'leaderboards/local-u_me')))
+      await assertFails(getDoc(doc(as('u_maya'), 'leaderboards/local-u_me')))
+      await assertFails(getDoc(doc(anon(), 'leaderboards/local-u_me')))
+      await assertSucceeds(getDoc(doc(as('u_maya'), 'leaderboards/global')))
+      await assertFails(setDoc(doc(as('u_me'), 'leaderboards/local-u_me'), { scope: 'local-u_me', rows: [], updatedAt: NOW }))
+    })
+  })
+
   // ---------- items and circuits ----------
 
   describe('items', () => {

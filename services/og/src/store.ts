@@ -30,7 +30,8 @@ export interface Store {
   /** Which studio slots have something in them (items with inStudio). */
   studioSlots(uid: string): Promise<Slots>
   /**
-   * `global`, `scene:<id>` (the jobs' leaderboards) or `friends-<shareId>`
+   * `global`, `scene:<id>` (the jobs' leaderboards), `friends-<shareId>`
+   * or `local-<shareId>` (that person's Local board: the people within 100 miles)
    * (computed). WS-LAUNCH: the friends board is addressed by an opaque share
    * id (shareIds/{id}, made by the api's POST /share/ids), never by uid, so
    * nobody can walk uids to read someone's friends.
@@ -59,7 +60,7 @@ export const SHARE_ID_RE = /^[A-Za-z0-9_:-]{1,128}$/
 export const DEMO_SHARE_IDS: Record<string, string> = { sbdemo00000000000000000000000000me: 'u_me' }
 
 /** Board scopes the og service draws. */
-export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1,128})$/
+export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1,128}|local-[A-Za-z0-9_:-]{1,128})$/
 
 export const validHandle = (h: string) => Handle.safeParse(h).success
 export const validId = (id: string) => Id.safeParse(id).success
@@ -114,6 +115,17 @@ export function firestoreStore(db: Firestore): Store {
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined
+      if (scope.startsWith('local-')) {
+        // The Local board, by the same opaque share id: never by uid, so nobody can ask who's near someone.
+        const share = await db.doc(`shareIds/${scope.slice('local-'.length)}`).get()
+        const uid = share.exists && share.get('kind') === 'board' ? (share.get('uid') as unknown) : undefined
+        if (typeof uid !== 'string' || !validId(uid)) return undefined
+        const owner = await dancer(uid)
+        if (!owner) return undefined
+        const snap = await db.doc(`leaderboards/local-${uid}`).get()
+        const b = snap.exists ? (snap.data() as LeaderboardDoc) : null
+        return { scope, rows: b ? scoring.sortBoard(b.rows) : [], updatedAt: b?.updatedAt ?? new Date().toISOString(), owner }
+      }
       if (!scope.startsWith('friends-')) {
         // Not computed yet (the hourly ranks job hasn't run): an empty board, like the friends one.
         const snap = await db.doc(`leaderboards/${scope}`).get()
@@ -185,6 +197,13 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined
+      if (scope.startsWith('local-')) {
+        const uid = shareIds[scope.slice('local-'.length)]
+        const owner = uid ? await dancer(uid) : undefined
+        if (!uid || !owner) return undefined
+        const b = seed.leaderboards[`local-${uid}`]
+        return { scope, rows: b ? scoring.sortBoard(b.rows) : [], updatedAt: b?.updatedAt ?? seed.now, owner }
+      }
       if (!scope.startsWith('friends-')) {
         const b = seed.leaderboards[scope]
         return b ? { scope, rows: scoring.sortBoard(b.rows), updatedAt: b.updatedAt } : { scope, rows: [], updatedAt: new Date().toISOString() }

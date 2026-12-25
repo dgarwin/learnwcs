@@ -65,3 +65,36 @@ export function neighbours(hash: string): string[] {
   }
   return out
 }
+
+/** The Local board: everyone within 100 miles. */
+export const LOCAL_M = 160_934
+
+/** A cell's centre. */
+export function centre(hash: string): { lat: number; lng: number } {
+  const b = bounds(hash)
+  return { lat: (b.lat[0] + b.lat[1]) / 2, lng: (b.lng[0] + b.lng[1]) / 2 }
+}
+
+/** Whether two people's cells are within the Local radius (cell centre to cell centre). */
+export function isLocal(a: string, b: string): boolean {
+  return distanceM(centre(a), centre(b)) <= LOCAL_M
+}
+
+/**
+ * Everyone's Local board: for each person with a cell, the rows of everyone
+ * (them too) whose cell is within 100 miles, by the board's order. Rows only
+ * for people on a board; a person with no rows nearby still gets an empty board.
+ */
+export function localBoards<R extends { uid: string; days28: number; displayName: string }>(
+  cells: ReadonlyMap<string, string>,
+  rows: readonly R[],
+  sort: (rs: R[]) => R[],
+  size = 100,
+): Map<string, R[]> {
+  const out = new Map<string, R[]>()
+  const placed = rows.filter((r) => cells.has(r.uid))
+  for (const [uid, cell] of cells) {
+    out.set(uid, sort(placed.filter((r) => isLocal(cell, cells.get(r.uid)!))).slice(0, size))
+  }
+  return out
+}

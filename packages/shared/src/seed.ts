@@ -6,12 +6,14 @@
 // key is "<parentId>/<docId>", e.g. library["u_me/it_rio_anchor"].
 import * as scoring from './scoring.ts'
 import * as srs from './srs.ts'
+import * as geo from './geo.ts'
 import { starterCircuits, starterItems } from './starter.ts'
 import type {
   AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
   HistoryShareDoc,
+  LocationDoc,
 } from './types.ts'
 
 /** "Now" for the seed world. Tests and the fake client use it as their clock start. */
@@ -162,8 +164,25 @@ const row = (uid: string) => {
   const u = users[uid]
   return { uid, handle: u.handle, displayName: u.displayName, sprite: u.sprite, ...(u.move ? { move: u.move } : {}), days28: stats[uid].days28, minutes28: stats[uid].minutes28 }
 }
+// Where people are for the Local board (a 4-character geohash, opt in): DC
+// and Baltimore are within 100 miles of each other; Philadelphia and New York
+// aren't. Theo hasn't set one.
+const locations: Record<string, LocationDoc> = {
+  u_me: { geohash4: 'dqcj', label: 'Near Bop Night', setAt: T0 },
+  u_maya: { geohash4: 'dqcj', label: 'Your area', setAt: T0 },
+  u_rio: { geohash4: 'dqcj', label: 'Your area', setAt: T0 },
+  u_wren: { geohash4: 'dqcj', label: 'Your area', setAt: T0 },
+  u_priya: { geohash4: 'dqcj', label: 'Your area', setAt: T0 },
+  u_sam: { geohash4: 'dqcj', label: 'Your area', setAt: T0 },
+  u_jun: { geohash4: 'dqcx', label: 'Your area', setAt: T0 },
+  u_lena: { geohash4: 'dr4e', label: 'Your area', setAt: T0 },
+  u_omar: { geohash4: 'dr5r', label: 'Your area', setAt: T0 },
+}
+const local = geo.localBoards(new Map(Object.entries(locations).map(([u, l]) => [u, l.geohash4])), Object.keys(users).map(row), scoring.sortBoard)
+
 const leaderboards: Record<string, LeaderboardDoc> = {
   global: { scope: 'global', rows: scoring.sortBoard(Object.keys(users).map(row)), updatedAt: SEED_NOW },
+  ...Object.fromEntries([...local].map(([u, rows]) => [`local-${u}`, { scope: `local-${u}`, rows, updatedAt: SEED_NOW }])),
   'scene:dc': {
     scope: 'scene:dc',
     rows: scoring.sortBoard(Object.keys(users).filter((u) => users[u].homeScene === 'dc').map(row)),
@@ -210,5 +229,5 @@ export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
   users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
-  sessions, assessments, historyShare, days, checkins, nearby, pokes, leaderboards, reports, blocks,
+  sessions, assessments, historyShare, locations, days, checkins, nearby, pokes, leaderboards, reports, blocks,
 }

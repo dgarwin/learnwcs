@@ -5,7 +5,7 @@ import { ME_FILENAME, boardImageUrl, meRequest, prefetchImage } from '../../shar
 import { Screen } from '../../ui/Screen.tsx'
 import { useShareBoardKey } from '../block/hooks.ts' // WS-LAUNCH
 import { useToday } from './useToday.ts'
-import { BOARD_TABS, ME_HEADLINE, monthStats, sceneLabel, scopeOf, tabOf, type BoardTab } from './progress.ts'
+import { BOARD_TABS, BOARD_TITLE, ME_HEADLINE, monthStats, scopeOf, tabOf, type BoardTab } from './progress.ts'
 import { boardShare, prepareBoard, type BoardShareTarget } from './share.ts'
 import { ShareButtons } from '../../ui/ShareButtons.tsx'
 import { SharePicture } from '../../ui/SharePicture.tsx'
@@ -22,11 +22,11 @@ export function ShareBoard() {
   const isMe = params.get('board') === 'me'
   const tab = tabOf(params.get('board'))
   const me = useMe()
-  const scene = me.data?.homeScene
-  const scope = scopeOf(tab, scene)
+  const scope = scopeOf(tab)
   // WS-LAUNCH: the friends board picture is addressed by an opaque share id, never the uid.
-  const shareKey = useShareBoardKey(!!me.data && scope === 'friends')
-  const boardId = scope === 'friends' ? shareKey.data : me.data?.id
+  const shareKey = useShareBoardKey(!!me.data && (scope === 'friends' || scope === 'local'))
+  // WS-LAUNCH: Friends and Local pictures are addressed by your opaque share id, never your uid.
+  const boardId = scope === 'friends' || scope === 'local' ? shareKey.data : me.data?.id
   const target: BoardShareTarget | null = me.data && boardId ? { scope, uid: boardId, handle: me.data.handle } : null
   const image = target ? boardImageUrl(scope, { uid: target.uid, size: 'story' }) : null
 
@@ -56,10 +56,10 @@ export function ShareBoard() {
     )
   }
   function label(t: BoardTab) {
-    return t === 'friends' ? 'Friends' : t === 'scene' ? sceneLabel(scene) : 'Global'
+    return BOARD_TITLE[t]
   }
   return (
-    <Screen name="share" title="Share your board" back={`/ranks?board=${tab}`}>
+    <Screen name="share" title="Share your board" back={`/leaderboards/${tab}`}>
       {tabs}
       <SharePicture image={image} alt={`The ${label(tab)} board as a story picture: training days in the last 4 weeks`} />
       <ShareButtons key={`${scope}:${boardId ?? ''}`} request={target ? boardShare(target) : null} />

@@ -59,7 +59,7 @@ describe('screens show seed data from the fake client', () => {
 
   it('Leaderboards shows each board’s top three; See all lists the friends board', async () => {
     renderApp('/leaderboards')
-    for (const tab of ['friends', 'scene', 'global']) {
+    for (const tab of ['friends', 'local', 'global']) {
       const top = await screen.findByTestId(`board-${tab}`)
       await waitFor(() => expect(within(top).getAllByRole('listitem')).toHaveLength(3))
       expect(within(top).queryByTestId('board-rest')).toBeNull()
