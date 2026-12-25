@@ -33,3 +33,4 @@ playwright-report/
 
 # WS-LAUNCH: load run output
 services/jobs/load/results.json
+*.tsbuildinfo
