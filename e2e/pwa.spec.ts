@@ -276,6 +276,8 @@ test.describe('install card', () => {
 })
 
 test('notification permission is never requested on page load', async ({ page }) => {
+  // Every route, each to network quiet (the map's warm-up fetches once the page settles): more than the default 30 s on a busy runner.
+  test.setTimeout(120_000)
   await page.addInitScript(() => {
     const w = window as unknown as { __asked: number }
     w.__asked = 0
