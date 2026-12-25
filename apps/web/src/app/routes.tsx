@@ -1,6 +1,6 @@
 // Every route in TECH_DESIGN.md section 5. Routes in a tabbed area sit under
 // TabLayout and name their tab in `handle`; the rest are full-screen.
-import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router'
+import { createBrowserRouter, createMemoryRouter, Navigate, useLocation, type RouteObject } from 'react-router'
 import { Home } from '../features/home/Home.tsx'
 import { Library } from '../features/library/Library.tsx'
 import { RanksIndex } from '../features/ranks/Ranks.tsx'
@@ -21,6 +21,12 @@ const members = (t: RouteHandle['tab']): RouteHandle => ({ tab: t, members: true
 const onboarding = (name: 'Landing' | 'Start' | 'LogIn') => () =>
   import('../features/onboarding/index.ts').then((m) => ({ Component: m[name] }))
 
+/** A redirect that keeps the query string (e.g. /map?focus=u_maya → /friends?focus=u_maya). */
+function KeepQuery({ to }: { to: string }) {
+  const { search } = useLocation()
+  return <Navigate to={`${to}${search}`} replace />
+}
+
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -30,10 +36,12 @@ export const routes: RouteObject[] = [
         element: <TabLayout />,
         children: [
           { index: true, element: <Home /> },
-          { path: 'map', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: members('map') },
-          { path: 'find', element: <FindOthers />, handle: members('map') },
-          { path: 's/:uid', element: <StudioScreen />, handle: tab('map') },
-          { path: 'e/:eventId', element: <EventScreen />, handle: tab('map') },
+          { path: 'friends', lazy: () => import('../features/map/MapScreen.tsx').then((m) => ({ Component: m.MapScreen })), handle: members('friends') },
+          // The map was renamed Friends: old links (and notifications) still land there.
+          { path: 'map', element: <KeepQuery to="/friends" /> },
+          { path: 'find', element: <FindOthers />, handle: members('friends') },
+          { path: 's/:uid', element: <StudioScreen />, handle: tab('friends') },
+          { path: 'e/:eventId', element: <EventScreen />, handle: tab('friends') },
           { path: 'train', element: <Train />, handle: members('train') },
           { path: 'library', element: <Library />, handle: members('train') },
           { path: 'ranks', element: <RanksIndex />, handle: members('train') },
@@ -56,7 +64,8 @@ export const routes: RouteObject[] = [
           // WS-TRAIN: choosing what to practice, the drill player (S16–S18) and the circuit editor (S21), loaded on demand.
           { path: 'train/practice', lazy: () => import('../features/training/Practice.tsx').then((m) => ({ Component: m.Practice })) },
           { path: 'train/play', lazy: () => import('../features/training/DrillPlay.tsx').then((m) => ({ Component: m.DrillPlay })) },
-          { path: 'map/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
+          { path: 'friends/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
+          { path: 'map/search', element: <KeepQuery to="/friends/search" /> },
           // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.
           { path: 'library/add', lazy: () => import('../features/library/AddContent.tsx').then((m) => ({ Component: m.AddContent })) },
           { path: 'c/:itemId', lazy: () => import('../features/content/ContentView.tsx').then((m) => ({ Component: m.ContentView })) },

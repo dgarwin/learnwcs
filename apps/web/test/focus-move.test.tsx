@@ -1,4 +1,4 @@
-// What you're here for decides where "/" opens, and Settings changes it; your
+// "/" opens on Train for everyone, whatever they're here for; your
 // dance move is a few frames on the sprite grid, the same everywhere.
 import { DanceMove } from '@8bit/shared'
 import { screen, waitFor } from '@testing-library/react'
@@ -9,24 +9,19 @@ import { DANCE_MOVES, MOVES, moveFrame } from '../src/pixel/moves.ts'
 import { spriteRects } from '../src/pixel/sprite.ts'
 import { renderApp } from './render.tsx'
 
-describe('open the app on', () => {
-  it('opens on the map by default, and on Train once Settings says so', async () => {
-    const user = userEvent.setup()
-    const client = createFakeClient()
-    const first = renderApp('/', client)
-    await screen.findByTestId('screen-map')
-    expect(first.router.state.location.pathname).toBe('/map')
-    first.unmount()
-
-    const settings = renderApp('/settings', client)
-    await user.click(await screen.findByTestId('opens-on-train'))
-    await waitFor(() => expect(screen.getByTestId('opens-on-train').getAttribute('aria-pressed')).toBe('true'))
-    await waitFor(async () => expect((await client.me())?.focus).toBe('train'))
-    settings.unmount()
-
-    const again = renderApp('/', client)
-    await screen.findByTestId('screen-train')
-    expect(again.router.state.location.pathname).toBe('/train')
+describe('the app opens on Train', () => {
+  it('for everyone, here for friends or for dancing; Settings has no choice of page', async () => {
+    for (const focus of ['friends', 'train'] as const) {
+      const client = createFakeClient()
+      await client.saveMe({ focus })
+      const view = renderApp('/', client)
+      await screen.findByTestId('screen-train')
+      expect(view.router.state.location.pathname).toBe('/train')
+      view.unmount()
+    }
+    renderApp('/settings')
+    await screen.findByTestId('log-out')
+    expect(screen.queryByText('Open the app on')).toBeNull()
   })
 })
 

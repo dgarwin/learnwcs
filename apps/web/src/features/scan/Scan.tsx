@@ -146,7 +146,7 @@ export function Scan() {
   return (
     <main className="screen scan" data-testid="screen-scan">
       <div className="scan-top">
-        <BackLink fallback="/map"><Icon name="back" size={20} /></BackLink>
+        <BackLink fallback="/friends"><Icon name="back" size={20} /></BackLink>
         <div className="scan-tabs" role="group" aria-label="Scan or show my code">
           <button type="button" className="scan-tab" aria-pressed={!myCode} onClick={() => setMyCode(false)}>Scan</button>
           {me.data ? (

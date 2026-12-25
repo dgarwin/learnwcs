@@ -1,4 +1,4 @@
-// The bottom tab bar: three tabs (no Home: the map is home), the right one lit, and moving between them.
+// The bottom tab bar: three tabs (no Home: Train is home), the right one lit, and moving between them.
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -8,28 +8,28 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Map, Train and Settings, in order, pointing at their areas (Ranks opens from Train)', async () => {
+  it('has Train, Friends and Settings, in order, pointing at their areas (Ranks opens from Train)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Map', '/map'],
       ['Train', '/train'],
+      ['Friends', '/friends'],
       ['Settings', '/settings'],
     ])
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
 
-  it('opens on the map, moves between the areas and lights the current tab', async () => {
+  it('opens on Train, moves between the areas and lights the current tab', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/')
-    await screen.findByTestId('screen-map')
-    expect(router.state.location.pathname).toBe('/map')
-    expect(current()).toBe('Map')
+    await screen.findByTestId('screen-train')
+    expect(router.state.location.pathname).toBe('/train')
+    expect(current()).toBe('Train')
 
     for (const [label, path, testid] of [
-      ['Train', '/train', 'screen-train'],
+      ['Friends', '/friends', 'screen-map'],
       ['Settings', '/settings', 'screen-settings'],
-      ['Map', '/map', 'screen-map'],
+      ['Train', '/train', 'screen-train'],
     ] as const) {
       await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: label }))
       expect(await screen.findByTestId(testid)).toBeTruthy()
@@ -39,7 +39,7 @@ describe('tab bar', () => {
   })
 
   it('lights the area’s tab on its inner screens', async () => {
-    for (const [path, tab] of [['/find', 'Map'], ['/s/u_maya', 'Map'], ['/library', 'Train'], ['/ranks', 'Train'], ['/ranks/me', 'Train']] as const) {
+    for (const [path, tab] of [['/find', 'Friends'], ['/s/u_maya', 'Friends'], ['/library', 'Train'], ['/ranks', 'Train'], ['/ranks/me', 'Train']] as const) {
       const view = renderApp(path)
       await screen.findByTestId('tabbar')
       expect(current()).toBe(tab)
@@ -47,11 +47,18 @@ describe('tab bar', () => {
     }
   })
 
+  it('the old /map links land on Friends, keeping the query', async () => {
+    const { router } = renderApp('/map?focus=u_maya')
+    await screen.findByTestId('screen-map')
+    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/friends?focus=u_maya')
+    expect(current()).toBe('Friends')
+  })
+
   it('back navigation returns to the previous tab', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
     await screen.findByTestId('tabbar')
-    await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Map' }))
+    await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Friends' }))
     await screen.findByTestId('screen-map')
     await act(() => router.navigate(-1))
     expect(await screen.findByTestId('screen-train')).toBeTruthy()

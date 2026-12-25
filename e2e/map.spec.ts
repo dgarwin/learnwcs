@@ -27,7 +27,7 @@ function watchErrors(page: Page) {
   return errors
 }
 
-async function openMap(page: Page, path = '/map') {
+async function openMap(page: Page, path = '/friends') {
   await page.goto(path)
   await expect(page.getByTestId('screen-map')).toBeVisible()
   await expect(page.getByTestId('map-canvas')).toHaveAttribute('data-ready', '1')
@@ -101,13 +101,15 @@ test.describe('S10 world map', () => {
     await expect(page.getByTestId('map-since')).toHaveCount(0)
   })
 
-  test('"Walk there" walks your sprite along the roads, then opens the studio', async ({ page }) => {
+  test('"Teleport" opens the studio straight away: no walking', async ({ page }) => {
     const errors = watchErrors(page)
     await openMap(page)
     await pick(page, /^Maya, Friend/)
-    await page.getByRole('button', { name: 'Walk there' }).click()
-    await expect(page.getByRole('button', { name: 'Walking…' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Walk there' })).toHaveCount(0)
+    const t0 = Date.now()
+    await page.getByRole('button', { name: 'Teleport' }).click()
     await expect(page).toHaveURL('/s/u_maya')
+    expect(Date.now() - t0).toBeLessThan(1000)
     await expect(page.getByTestId('screen-studio')).toBeVisible()
     expect(errors).toEqual([])
   })
@@ -150,7 +152,7 @@ test.describe('S10 world map', () => {
 test.describe('S11 map search', () => {
   test('two letters list matches; tapping one centres the map on it', async ({ page }) => {
     const errors = watchErrors(page)
-    await page.goto('/map/search')
+    await page.goto('/friends/search')
     await expect(page.getByTestId('screen-map-search')).toBeVisible()
     const q = page.getByRole('searchbox', { name: 'Search the map' })
     await q.fill('b')
@@ -166,7 +168,7 @@ test.describe('S11 map search', () => {
 
     await q.fill('ma')
     await results.getByRole('link', { name: /Maya/ }).click() // the one tap
-    await expect(page).toHaveURL('/map?focus=u_maya')
+    await expect(page).toHaveURL('/friends?focus=u_maya')
     await expect(page.getByTestId('map-card').getByRole('heading', { name: 'Maya’s studio' })).toBeVisible()
     const btn = page.locator('button[data-node-id="u_maya"]')
     await expect(btn).toHaveAttribute('data-x', /\d/)
@@ -177,7 +179,7 @@ test.describe('S11 map search', () => {
   })
 
   test('an exact handle finds someone not in your world; their page is where you add them', async ({ page }) => {
-    await page.goto('/map/search')
+    await page.goto('/friends/search')
     await page.getByRole('searchbox', { name: 'Search the map' }).fill('@omar')
     const hit = page.getByTestId('map-search-person')
     await expect(hit).toContainText('@omar · not in your world yet')
@@ -186,13 +188,13 @@ test.describe('S11 map search', () => {
   })
 
   test('every node of a 300-node world is one tap away from its first letters', async ({ page }) => {
-    await page.goto('/map/search?synthetic=300')
+    await page.goto('/friends/search?synthetic=300')
     const q = page.getByRole('searchbox', { name: 'Search the map' })
     await q.fill('Social night 2')
     const first = page.getByTestId('map-search-results').getByRole('link').first()
     const id = await first.getAttribute('data-node-id')
     await first.click()
-    await expect(page).toHaveURL(`/map?synthetic=300&focus=${id}`)
+    await expect(page).toHaveURL(`/friends?synthetic=300&focus=${id}`)
     const btn = page.locator(`button[data-node-id="${id}"]`)
     await expect(btn).toHaveAttribute('data-x', /\d/)
     const want = { x: Number(await btn.getAttribute('data-x')), y: Number(await btn.getAttribute('data-y')) }
@@ -203,7 +205,7 @@ test.describe('S11 map search', () => {
 test.describe('performance (Gate 2)', () => {
   test('300 nodes, 30 wanderers, 4× CPU throttling: p95 frame < 20 ms; wanderers pause when hidden', async ({ page }) => {
     const errors = watchErrors(page)
-    await openMap(page, '/map?synthetic=300')
+    await openMap(page, '/friends?synthetic=300')
     await expect(page.getByTestId('map-nodes').getByRole('button')).toHaveCount(300)
     expect(await page.evaluate(() => window.__map8bit!.walkers().length)).toBe(30)
 

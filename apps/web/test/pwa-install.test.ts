@@ -47,7 +47,7 @@ describe('installMode', () => {
   })
 
   it('stays off focused screens like the drill player, scanner and map', () => {
-    for (const pathname of ['/train/play', '/scan', '/map', '/settings/reminders', '/share/card']) {
+    for (const pathname of ['/train/play', '/scan', '/friends', '/settings/reminders', '/share/card']) {
       expect(installMode({ ...base, pathname })).toBeNull()
     }
   })

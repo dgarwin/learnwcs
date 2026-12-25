@@ -1,9 +1,8 @@
 import { ShareAction } from '../../ui/ShareAction.tsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Status } from '../../ui/Screen.tsx'
 import { MapRenderer, type MapCameraTarget, type MapHandle, type MapWalker } from '../../pixel/MapRenderer.tsx'
-import { routePoints, shortestPath } from './layout.ts'
 import { NodeCard } from './NodeCard.tsx'
 import { SinceStrip } from './SinceStrip.tsx'
 import { LocalDance } from './LocalDance.tsx'
@@ -11,7 +10,7 @@ import { describeNode, nodeHref } from './nodeHref.ts'
 import { mapLink, useMapWorld } from './useMapWorld.ts'
 import './map.css'
 
-/** S10. The world map: your home in the middle, friends, coaches and events around it, roads between. */
+/** S10, Friends: the world map, your home in the middle, friends, coaches and events around it, roads between. */
 export function MapScreen() {
   const { world, layout, isPending, error, keep } = useMapWorld()
   const [params] = useSearchParams()
@@ -20,16 +19,7 @@ export function MapScreen() {
   const map = useRef<MapHandle>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [camera, setCamera] = useState<MapCameraTarget | null>(null)
-  const [walking, setWalking] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
-  const alive = useRef(true)
-
-  useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
-    }
-  }, [])
 
   // From search (?focus=id): select the node and fly there, once per focus.
   const target = focus ? layout?.pos.get(focus) : undefined
@@ -46,17 +36,15 @@ export function MapScreen() {
   )
   const node = selected ? byId.get(selected) : undefined
 
-  const walkThere = async () => {
+  // No walking: you teleport straight in. The metro has nowhere to go yet, so the map just looks there.
+  const teleport = () => {
     if (!layout || !node) return
-    // Your own home: you're already there, so straight inside.
-    if (node.kind === 'me') return void navigate(nodeHref(node))
-    const me = layout.meId
-    const route = (me && shortestPath(layout.roads, layout.pos, me, node.id)) || [node.id]
-    setWalking(true)
-    await map.current?.walkAlong(routePoints(route, layout.pos))
-    if (!alive.current) return
-    setWalking(false)
-    if (node.kind !== 'metro') navigate(nodeHref(node))
+    if (node.kind === 'metro') {
+      const at = layout.pos.get(node.id)
+      if (at) setCamera({ x: at.x, y: at.y, key: `metro-${Date.now()}` })
+      return
+    }
+    navigate(nodeHref(node))
   }
 
   return (
@@ -80,10 +68,10 @@ export function MapScreen() {
       )}
       <div className="map-top">
         <div className="screen-head map-head">
-          <h1 className="grow">Map</h1>
+          <h1 className="grow">Friends</h1>
           <ShareAction to="/share/card" label="Share my dance card" testid="map-share" />
         </div>
-        <Link to={mapLink('/map/search', keep)} className="map-search-link">
+        <Link to={mapLink('/friends/search', keep)} className="map-search-link">
           <SearchIcon />
           Search people and places
         </Link>
@@ -95,7 +83,7 @@ export function MapScreen() {
         <button type="button" className="map-tool map-me" aria-label="Back to me" onClick={() => map.current?.recenter()}>Me</button>
       </div>
       <div className="map-bottom">
-        {node ? <NodeCard key={node.id} node={node} walking={walking} onWalk={walkThere} onClose={() => setSelected(null)} /> : (<>{world && !world.nodes.some((n) => n.kind === 'event') && <LocalDance />}<SinceStrip /></>)}
+        {node ? <NodeCard key={node.id} node={node} onGo={teleport} onClose={() => setSelected(null)} /> : (<>{world && !world.nodes.some((n) => n.kind === 'event') && <LocalDance />}<SinceStrip /></>)}
       </div>
     </main>
   )

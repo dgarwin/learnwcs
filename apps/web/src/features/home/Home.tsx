@@ -5,20 +5,20 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { DEFAULT_LOOK } from '../../pixel/sprite.ts'
 
 /**
- * "/": there is no Home screen. A signed-in dancer goes straight to the map
- * (or to Train, if they said they're here to train); a visitor with no dancer gets the front door.
+ * "/": there is no Home screen. A signed-in dancer goes straight to Train,
+ * whatever they said they're here for; a visitor with no dancer gets the front door.
  */
 export function Home() {
   const me = useMe()
   if (me.isPending) return <Screen name="home" title="8 Bit WCS"><Status loading /></Screen>
   if (!me.data) return <Welcome />
-  return <Navigate to={me.data.focus === 'train' ? '/train' : '/map'} replace />
+  return <Navigate to="/train" replace />
 }
 
 const POINTS: [string, string][] = [
   ['Meet dancers for real', 'Scan a friend’s QR card at a social and they join your world.'],
   ['Practice a little', 'Short drills that come back when you’re ready for them. Never forced.'],
-  ['Express yourself', 'Share videos, songs and notes, and decorate your digital avatar.'],
+  ['Express yourself', 'Share your drills and circuits, and decorate your digital avatar.'],
 ]
 
 /** The front door for visitors with no dancer: what this is, then make a dancer or log in. */

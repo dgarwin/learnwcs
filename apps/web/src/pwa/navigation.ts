@@ -9,7 +9,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/u\/[^/]+$/,
   /^\/start(\/[^/]+)?$/,
   /^\/login$/,
-  /^\/map(\/search)?$/,
+  /^\/(friends|map)(\/search)?$/,
   /^\/s\/[^/]+$/,
   /^\/e\/[^/]+$/,
   /^\/c\/[^/]+$/,

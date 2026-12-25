@@ -47,14 +47,14 @@ export function MapSearch() {
             id="map-q" className="input grow map-q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Name or @handle" autoComplete="off" autoFocus
           />
-          <Link to={mapLink('/map', keep)} className="map-cancel">Cancel</Link>
+          <Link to={mapLink('/friends', keep)} className="map-cancel">Cancel</Link>
         </div>
         <Status loading={isPending} error={error} />
         {(hits.length > 0 || regions.length > 0 || stranger) && (
           <ul className="map-results" data-testid="map-search-results">
             {hits.map((n) => (
               <li key={n.id}>
-                <Link to={mapLink('/map', keep, { focus: n.id })} className="map-result" data-node-id={n.id}>
+                <Link to={mapLink('/friends', keep, { focus: n.id })} className="map-result" data-node-id={n.id}>
                   <span className="map-swatch" style={{ background: KIND_COLOR[n.kind] }} />
                   <span className="stack grow" style={{ gap: 0 }}>
                     <b>{n.name}</b>

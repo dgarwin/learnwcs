@@ -495,12 +495,12 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await expect(pageA.getByRole('heading', { level: 1, name: 'Bop Night is in your world' })).toBeVisible({ timeout: 20_000 })
     expect((await db.doc(`users/${aUid}/places/ev_bop`).get()).exists).toBe(true)
 
-    await pageA.goto('/map')
+    await pageA.goto('/friends')
     await expect(pageA.getByTestId('map-canvas')).toHaveAttribute('data-ready', '1', { timeout: 20_000 })
     await expect(pageA.getByTestId('map-nodes').getByRole('button', { name: 'Bop Night, Event' })).toHaveCount(1)
     await expect(pageA.getByTestId('map-nodes').getByRole('button', { name: /^Bea, Friend/ })).toHaveCount(1)
 
-    await pageA.goto('/map/search')
+    await pageA.goto('/friends/search')
     await pageA.getByRole('searchbox', { name: 'Search the map' }).fill('bo')
     await expect(pageA.getByTestId('map-search-results').getByRole('link', { name: /Bop Night/ })).toBeVisible()
     expect(errorsA).toEqual([])

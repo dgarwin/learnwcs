@@ -25,7 +25,7 @@ export function StudioScreen() {
   // ---- WS-LAUNCH: a blocked dancer's studio, sprite and items are hidden ----
   if (!mine && blocked.isBlocked(uid)) {
     return (
-      <Screen name="studio" title="Studio hidden" back="/map">
+      <Screen name="studio" title="Studio hidden" back="/friends">
         <p className="card" data-testid="studio-blocked">You blocked this dancer, so their studio is hidden.</p>
         <Link to="/settings/blocked" className="btn btn-block">Manage blocked people</Link>
       </Screen>
@@ -36,7 +36,7 @@ export function StudioScreen() {
   if (user.isPending) return <Screen name="studio" title="Studio"><Status loading /></Screen>
   if (!u) {
     return (
-      <Screen name="studio" title="No studio here" back="/map">
+      <Screen name="studio" title="No studio here" back="/friends">
         <Status error={user.error} />
         <p className="muted">This studio isn’t in your world yet. Swap codes with them to visit.</p>
       </Screen>
@@ -60,7 +60,7 @@ export function StudioScreen() {
     <Screen
       name="studio"
       title={title}
-      back="/map"
+      back="/friends"
       action={mine ? <ShareAction to="/share/studio" label="Share my studio" /> : undefined}
     >
       <p className="muted studio-sub">{sub}</p>

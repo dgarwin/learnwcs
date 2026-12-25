@@ -15,7 +15,7 @@ describe('welcome (signed out)', () => {
   })
 
   it('sends signed-out visitors from member-only tabs to the landing page', async () => {
-    for (const path of ['/train', '/map', '/ranks', '/library']) {
+    for (const path of ['/train', '/friends', '/ranks', '/library']) {
       const { router, unmount } = renderApp(path, createFakeClient({ newUser: true }))
       await screen.findByTestId('screen-welcome')
       expect(router.state.location.pathname).toBe('/')
@@ -40,12 +40,12 @@ describe('welcome (signed out)', () => {
     await screen.findByTestId('login-no-dancer')
   })
 
-  it('sends a returning dancer to their map after logging in', async () => {
+  it('sends a returning dancer to Train after logging in', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/login')
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
-    await screen.findByTestId('screen-map')
-    expect(router.state.location.pathname).toBe('/map')
+    await screen.findByTestId('screen-train')
+    expect(router.state.location.pathname).toBe('/train')
     expect(screen.getByTestId('tabbar')).toBeTruthy()
   })
 })
@@ -62,7 +62,7 @@ describe('log out', () => {
     await user.click(screen.getByRole('link', { name: 'Log in' }))
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
     await screen.findByTestId('tabbar')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/map'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
   })
 })
 
@@ -97,10 +97,10 @@ describe('your studio', () => {
 })
 
 describe('first visit', () => {
-  it('with nobody to visit (an unknown inviter), goes straight to your world', async () => {
+  it('with nobody to visit (an unknown inviter), goes straight to Train', async () => {
     const { router } = renderApp('/start/visit?from=nobody_here')
-    await screen.findByTestId('screen-map')
-    expect(router.state.location.pathname).toBe('/map')
+    await screen.findByTestId('screen-train')
+    expect(router.state.location.pathname).toBe('/train')
   })
   it("on a friend's link, Log in goes to log in, not the last step of making a dancer", async () => {
     renderApp('/u/maya', createFakeClient({ newUser: true }))

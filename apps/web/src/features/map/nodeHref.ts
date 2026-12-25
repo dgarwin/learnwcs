@@ -3,7 +3,7 @@ import type { MapNode } from '../../pixel/MapRendererScene.ts'
 
 /** Where tapping a map node goes. */
 export function nodeHref(n: WorldNode): string {
-  if (n.kind === 'metro') return '/map'
+  if (n.kind === 'metro') return '/friends'
   if (n.ref?.kind === 'event') return `/e/${n.ref.id}`
   return `/s/${n.ref?.id ?? n.id}`
 }

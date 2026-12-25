@@ -45,10 +45,10 @@ export function EventScreen() {
   const event = useEvent(eventId)
   const e = event.data
 
-  if (event.isPending) return <Screen name="event" title="Event" back="/map"><Status loading /></Screen>
+  if (event.isPending) return <Screen name="event" title="Event" back="/friends"><Status loading /></Screen>
   if (!e) {
     return (
-      <Screen name="event" title="No event here" back="/map">
+      <Screen name="event" title="No event here" back="/friends">
         <Status error={event.error} />
         <p className="muted">Scan the event’s code to add it to your world.</p>
       </Screen>
@@ -74,7 +74,7 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
   const next = nextDay(e.schedule, eventTime.weekday(now.toLocaleDateString('en-CA', { timeZone: e.tz })))
 
   return (
-    <Screen name="event" title={e.name} back="/map">
+    <Screen name="event" title={e.name} back="/friends">
       <div className="stack" style={{ gap: 4 }}>
         <span className="kicker kicker-coral">{occ ? (occ.start.getTime() <= now.getTime() ? 'On now' : `Tonight at ${clock(e.startTime)}`) : next ? `Next: ${next}` : 'Event'}</span>
         <p className="muted" data-testid="event-when">{when(e)} · {e.venue}</p>
@@ -118,7 +118,7 @@ function EventBody({ e }: { e: WithId<EventDoc> }) {
           {add.isError && <p role="alert" className="notice" data-tone="warn">{errorText(add.error)}</p>}
         </>
       )}
-      <Link to="/map" className="btn btn-block">See it on the map</Link>
+      <Link to="/friends" className="btn btn-block">See it in Friends</Link>
     </Screen>
   )
 }

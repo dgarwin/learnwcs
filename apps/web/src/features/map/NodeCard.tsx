@@ -4,8 +4,8 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { eventTime } from '@8bit/shared'
 import { cardTitle, KIND_COLOR, KIND_LABEL } from './nodeHref.ts'
 
-/** The bottom card for the selected pin: who or what it is, and "Walk there" (your own home: "Go inside"). */
-export function NodeCard({ node, walking, onWalk, onClose }: { node: WorldNode; walking: boolean; onWalk: () => void; onClose: () => void }) {
+/** The bottom card for the selected pin: who or what it is, and "Teleport" there (your own home: "Go inside"). */
+export function NodeCard({ node, onGo, onClose }: { node: WorldNode; onGo: () => void; onClose: () => void }) {
   const person = node.ref?.kind === 'user' && node.kind !== 'me' ? node.ref.id : ''
   const user = useUser(person)
   const event = useEvent(node.ref?.kind === 'event' ? node.ref.id : '')
@@ -31,8 +31,8 @@ export function NodeCard({ node, walking, onWalk, onClose }: { node: WorldNode; 
         <button type="button" className="btn map-card-close" aria-label="Close" onClick={onClose}>×</button>
       </div>
       <div className="row" style={{ gap: 10 }}>
-        <button type="button" className="btn btn-primary grow" onClick={onWalk} disabled={walking}>
-          {node.kind === 'me' ? 'Go inside' : walking ? 'Walking…' : 'Walk there'}
+        <button type="button" className="btn btn-primary grow" onClick={onGo} data-testid="map-go">
+          {node.kind === 'me' ? 'Go inside' : node.kind === 'metro' ? 'Look there' : 'Teleport'}
         </button>
       </div>
     </section>

@@ -178,10 +178,10 @@ test('edit my studio room and catchphrase; it stays after navigating away', asyn
   await expect(page.getByTestId('studio-room')).toHaveAttribute('data-room', 'garage')
   await expect(page.getByTestId('studio-bubble')).toContainText('One more triple?')
 
-  // Away (tab bar) and back (Map → your home → Go inside).
+  // Away (tab bar) and back (Friends → your home → Go inside).
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Train' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Map' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Friends' }).click()
   await page.getByTestId('map-nodes').getByRole('button', { name: /^You, your home/ }).focus()
   await page.keyboard.press('Enter')
   await page.getByTestId('map-card').getByRole('button', { name: 'Go inside' }).click()

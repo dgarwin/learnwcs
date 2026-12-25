@@ -96,7 +96,7 @@ describe('screens', () => {
     const board = await screen.findByTestId('board')
     const podium = within(board).getByTestId('podium')
     expect(within(podium).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByRole('link', { name: 'Friends' }).getAttribute('aria-current')).toBe('page')
+    expect(within(screen.getByRole('navigation', { name: 'Boards' })).getByRole('link', { name: 'Friends' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'DC' })).toBeTruthy()
     expect(board.textContent).toContain('You')
     expect(document.body.textContent).not.toMatch(/you’?'?re last|streak|missed/i)

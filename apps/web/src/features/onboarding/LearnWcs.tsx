@@ -7,8 +7,7 @@ import { journey } from './journey.ts'
 import { StepHead } from './parts.tsx'
 
 /**
- * Step 3: what are they here for? It sets the page the app opens on (the map
- * for friends, Train for dancing), changeable later in Settings. Training,
+ * Step 3: what are they here for? (The app opens on Train for everyone.) Training,
  * they say whether they dance socially or compete (and at which WSDC level),
  * which picks the circuit they start with. "Teach me" adds the Learn WCS
  * circuits at the save step.

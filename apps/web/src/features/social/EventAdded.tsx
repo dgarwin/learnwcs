@@ -25,7 +25,7 @@ export function EventAdded() {
       <Screen name="event-added" title={signedOut ? 'Make your dancer first' : 'That code didn’t work'}>
         <p className="muted">{signedOut ? 'Make a dancer, then scan the poster again and the event joins your world.' : errorText(add.error)}</p>
         <Link to={signedOut ? '/start' : '/scan'} className="btn btn-primary btn-block">{signedOut ? 'Make my dancer' : 'Scan again'}</Link>
-        <Link to="/map" className="btn btn-block">Go to my map</Link>
+        <Link to="/friends" className="btn btn-block">Go to Friends</Link>
       </Screen>
     )
   }
@@ -35,13 +35,13 @@ export function EventAdded() {
   return (
     <Screen name="event-added" title={`${e.name} is in your world`}>
       <div className="stack" style={{ gap: 6 }}>
-        <span className="kicker kicker-coral">{res.created ? 'New place on your map' : 'Already on your map'}</span>
+        <span className="kicker kicker-coral">{res.created ? 'New place in your world' : 'Already in your world'}</span>
         <p className="muted">{when(e)} · {e.venue}</p>
       </div>
       <EventStage event={e} />
       <div style={{ flexGrow: 1 }} />
       <Link to={`/e/${e.id}`} className="btn btn-primary btn-block">Open {e.name}</Link>
-      <Link to="/map" className="btn btn-block">See it on the map</Link>
+      <Link to="/friends" className="btn btn-block">See it in Friends</Link>
     </Screen>
   )
 }

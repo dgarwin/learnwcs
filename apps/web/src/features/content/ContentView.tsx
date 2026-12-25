@@ -25,7 +25,7 @@ export function ContentView() {
   // WS-LAUNCH: a blocked dancer's things are hidden like anything else not in your world.
   if (!item.data || (item.data.owner.kind === 'user' && blocked.isBlocked(item.data.owner.id))) {
     return (
-      <Screen name="content" title="Nothing here" back="/map">
+      <Screen name="content" title="Nothing here" back="/friends">
         <Status error={item.error} />
         <p className="muted">This isn’t in your world, or its owner took it down.</p>
       </Screen>

@@ -348,7 +348,7 @@ test.describe('two phones against the api and the emulators', () => {
   test('S14: a poster code adds the place', async () => {
     await pageB.goto('/e/code/BOPNIGHT')
     await expect(pageB.getByRole('heading', { level: 1, name: 'Bop Night is in your world' })).toBeVisible()
-    await expect(pageB.getByText('New place on your map')).toBeVisible()
+    await expect(pageB.getByText('New place in your world')).toBeVisible()
     await expect(pageB.getByText(/Thursdays/).first()).toBeVisible()
     expect(await seriousAxe(pageB)).toEqual([])
     await pageB.screenshot({ path: join(SHOTS, 'S14-event-added.png'), fullPage: true })
@@ -356,8 +356,8 @@ test.describe('two phones against the api and the emulators', () => {
     await pageB.getByRole('link', { name: 'Open Bop Night' }).click()
     await expect(pageB.getByRole('heading', { level: 1, name: 'Bop Night' })).toBeVisible()
     await expect(pageB.getByRole('button', { name: 'Add to my world' })).toHaveCount(0)
-    await pageB.getByRole('link', { name: 'See it on the map' }).click()
-    await expect(pageB).toHaveURL(/\/map$/)
+    await pageB.getByRole('link', { name: 'See it in Friends' }).click()
+    await expect(pageB).toHaveURL(/\/friends$/)
   })
 
   test('S12: friends tonight, each a tap from their studio; no pokes', async () => {

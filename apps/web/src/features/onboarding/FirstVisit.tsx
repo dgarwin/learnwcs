@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useCircuits, useItems, useMe, useProfile } from '../../data/hooks.ts'
+import { useCircuits, useItems, useProfile } from '../../data/hooks.ts'
 import type { StudioSlot } from '../../pixel/studio.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { itemHref, possessive } from '../content/format.ts'
@@ -29,17 +29,16 @@ export function FirstVisit() {
   const circuits = useCircuits({ kind: 'user', id: p?.uid ?? '' })
   const target = tourTarget(items.data ?? [], circuits.data ?? [])
   const isFriend = handle === d.from
-  // Where the app opens for you: Train if you came to dance, else the map.
-  const me = useMe()
-  const home = me.data?.focus === 'train' ? '/train' : '/map'
+  // The app opens on Train for everyone.
+  const home = '/train'
 
   useEffect(() => {
     if (p) journeyOnce('first_visit', { owner: p.handle, friend: isFriend })
   }, [p, isFriend])
-  // Nobody to visit (an old link, or no house coach yet): straight to your world.
+  // Nobody to visit (an old link, or no house coach yet): straight to Train.
   const missing = profile.isSuccess && !p
   useEffect(() => {
-    if (missing) void navigate('/map', { replace: true })
+    if (missing) void navigate(home, { replace: true })
   }, [missing, navigate])
 
   const name = p?.displayName ?? 'Your friend'

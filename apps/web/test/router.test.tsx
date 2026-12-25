@@ -39,10 +39,10 @@ describe('router', () => {
 })
 
 describe('screens show seed data from the fake client', () => {
-  it('there is no Home screen: a signed-in dancer opens on the map', async () => {
+  it('there is no Home screen: a signed-in dancer opens on Train', async () => {
     const { router } = renderApp('/')
-    await screen.findByTestId('screen-map')
-    expect(router.state.location.pathname).toBe('/map')
+    await screen.findByTestId('screen-train')
+    expect(router.state.location.pathname).toBe('/train')
   })
 
   it('a landing page shows that profile’s name and catchphrase', async () => {
@@ -80,6 +80,6 @@ describe('screens show seed data from the fake client', () => {
   it('a poster code adds the event (S14)', async () => {
     renderApp('/e/code/SUNSOC')
     expect(await screen.findByRole('heading', { level: 1, name: 'Sunday Social is in your world' })).toBeTruthy()
-    expect(screen.getByText('New place on your map')).toBeTruthy()
+    expect(screen.getByText('New place in your world')).toBeTruthy()
   })
 })

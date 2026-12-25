@@ -92,12 +92,12 @@ test.describe('service worker and offline', () => {
 
   test('offline: the app shell loads from cache, and unknown pages show the offline page', async ({ page, context }) => {
     await page.goto('/')
-    await expect(page.getByTestId('screen-map')).toBeVisible()
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await controlled(page)
     await context.setOffline(true)
 
     await page.reload()
-    await expect(page.getByTestId('screen-map')).toBeVisible()
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-build', /.+/)
 
     await page.goto('/ranks')
@@ -186,7 +186,7 @@ test.describe('update flow', () => {
     await toast.getByRole('button').click()
     await expect(page.locator('html')).toHaveAttribute('data-build', 'build-B', { timeout: 30_000 })
     await expect(page.locator('meta[name="build-id"]')).toHaveAttribute('content', 'build-B')
-    await expect(page.getByTestId('screen-map')).toBeVisible()
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await expect(page.getByTestId('update-toast')).toHaveCount(0)
   })
 })
@@ -206,7 +206,7 @@ test.describe('install card', () => {
 
   test('not on a first visit', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByTestId('screen-map')).toBeVisible()
+    await expect(page.getByTestId('screen-train')).toBeVisible()
     await offerInstall(page)
     await expect(page.getByTestId('install-card')).toHaveCount(0)
   })

@@ -4,8 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
-import type { Focus } from '@8bit/shared'
-import { useAccount, useMe, useSaveMe } from '../../data/hooks.ts'
+import { useAccount, useMe } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import '../block/block.css'
 
@@ -21,7 +20,6 @@ export function Settings() {
   const account = useAccount()
   return (
     <Screen name="settings" title="Settings" action={me.data ? <LogOut /> : undefined}>
-      {me.data && <OpensOn focus={me.data.focus ?? 'friends'} />}
       <nav aria-label="Settings">
         <ul className="list lx-menu">
           {me.data && (
@@ -62,43 +60,6 @@ export function Settings() {
         </ul>
       )}
     </Screen>
-  )
-}
-
-const FOCI: { value: Focus; label: string }[] = [
-  { value: 'friends', label: 'Map' },
-  { value: 'train', label: 'Train' },
-]
-
-/** Which page the app opens on: the map (friends) or Train (dancing). */
-function OpensOn({ focus }: { focus: Focus }) {
-  const save = useSaveMe()
-  const [picked, setPicked] = useState<Focus>(focus)
-  return (
-    <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', marginBottom: 16 }} data-testid="opens-on">
-      <span className="grow stack" style={{ gap: 2 }}>
-        <b>Open the app on</b>
-        <small className="muted">Map for friends, Train for dancing</small>
-      </span>
-      <span role="group" aria-label="Open the app on" style={{ display: 'inline-flex', gap: 4 }}>
-        {FOCI.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            className="chip"
-            aria-pressed={picked === f.value}
-            data-testid={`opens-on-${f.value}`}
-            disabled={save.isPending}
-            onClick={() => {
-              setPicked(f.value)
-              save.mutate({ focus: f.value }, { onError: () => setPicked(focus) })
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
-      </span>
-    </div>
   )
 }
 

@@ -58,16 +58,19 @@ test('unknown paths show the 404 page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('the tab bar has Map, Train and Settings, Ranks opens from Train, and back works', async ({ page }) => {
+test('the tab bar has Train, Friends and Settings, Ranks opens from Train, and back works', async ({ page }) => {
   const errors = watchErrors(page)
-  // No Home screen: "/" opens the map.
+  // No Home screen: "/" opens Train, for everyone.
   await page.goto('/')
-  await expect(page).toHaveURL('/map')
-  await expect(page.getByTestId('screen-map')).toBeVisible()
-  const tabbar = page.getByRole('navigation', { name: 'Main' })
-  await expect(tabbar.getByRole('link')).toHaveText(['Map', 'Train', 'Settings'])
-  await tabbar.getByRole('link', { name: 'Train' }).click()
   await expect(page).toHaveURL('/train')
+  await expect(page.getByTestId('screen-train')).toBeVisible()
+  const tabbar = page.getByRole('navigation', { name: 'Main' })
+  await expect(tabbar.getByRole('link')).toHaveText(['Train', 'Friends', 'Settings'])
+  await tabbar.getByRole('link', { name: 'Friends' }).click()
+  await expect(page).toHaveURL('/friends')
+  await expect(page.getByTestId('screen-map')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Friends' })).toBeAttached()
+  await tabbar.getByRole('link', { name: 'Train' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()
   // The boards open from Train and go back to it.
   await page.getByTestId('train-board').click()
@@ -76,7 +79,7 @@ test('the tab bar has Map, Train and Settings, Ranks opens from Train, and back 
   await expect(tabbar.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('link', { name: 'Back' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()
-  await tabbar.getByRole('link', { name: 'Map' }).click()
+  await tabbar.getByRole('link', { name: 'Friends' }).click()
   await expect(page.getByTestId('screen-map')).toBeVisible()
   await page.goBack()
   await expect(page.getByTestId('screen-train')).toBeVisible()
@@ -85,7 +88,7 @@ test('the tab bar has Map, Train and Settings, Ranks opens from Train, and back 
 })
 
 test('your home on the map takes you inside your studio', async ({ page }) => {
-  await page.goto('/map')
+  await page.goto('/friends')
   await page.getByTestId('map-nodes').getByRole('button', { name: /^You, your home/ }).focus()
   await page.keyboard.press('Enter')
   await page.getByTestId('map-card').getByRole('button', { name: 'Go inside' }).click()
@@ -95,7 +98,7 @@ test('your home on the map takes you inside your studio', async ({ page }) => {
 
 test('landscape on a phone: the tab bar is a rail on the left and covers nothing', async ({ page }) => {
   await page.setViewportSize({ width: 860, height: 390 })
-  for (const path of ['/train', '/map', '/settings']) {
+  for (const path of ['/train', '/friends', '/settings']) {
     await page.goto(path)
     const bar = await page.getByTestId('tabbar').boundingBox()
     const main = await page.locator('main').first().boundingBox()
