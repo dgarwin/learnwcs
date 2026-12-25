@@ -323,7 +323,7 @@ Checks marked **[device]** need a real phone. I'll ask you to do those and recor
 **Training**
 - [ ] Practice plays any mix of drills and circuits in the order chosen, each drill at the length set, as one session.
 - [ ] Day credit: a 1-minute session counts that day. A day caps at 20 minutes. A session at 23:59 local time counts on that local day (tested in three timezones).
-- [x] ~~The drill player's beat badge stays in time~~ (the beat badge was removed; drills are videos).
+- [x] ~~The drill player's beat badge stays in time~~ (the beat badge was removed; drills can have a video).
 
 **Ranks**
 - [ ] The scoring job on fixture data gives exactly the expected `days28` and `minutes28` and board order, with ties sorted by name.

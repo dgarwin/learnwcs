@@ -99,7 +99,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
     const f = { ...form, tags }
     setForm(f)
     setTagDraft('')
-    // Someone else's drill with only my tags changed: nothing of theirs changes, so no video is asked for.
+    // Someone else's drill with only my tags changed: nothing of theirs changes, so only the tags are saved.
     const tagsOnly = copyOf && sameContent(toItemInput(f), toItemInput(formFromItem(copyOf))) ? entryTagsFor(copyOf.tags, f.tags) : null
     if (copyOf && tagsOnly) {
       setErrors({})
@@ -165,7 +165,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         }}
       >
         <div className="field">
-          <label htmlFor={ids.video} className="label">Video link</label>
+          <label htmlFor={ids.video} className="label">Video link (optional)</label>
           <input
             id={ids.video}
             className="input"
@@ -181,7 +181,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           />
           {errors.video
             ? <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>
-            : <span id={`${ids.video}-hint`} className="muted content-hint">YouTube (videos and Shorts) or Instagram.</span>}
+            : <span id={`${ids.video}-hint`} className="muted content-hint">YouTube (videos and Shorts) or Instagram. Leave it blank if there’s no video.</span>}
         </div>
 
         <div className="field">

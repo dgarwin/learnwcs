@@ -316,7 +316,7 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
   )
 }
 
-/** A quick new drill, made without leaving the circuit: its video, a name, how to do it, and how long. */
+/** A quick new drill, made without leaving the circuit: a name, how to do it, how long, and a video if there is one. */
 function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; onCancel: () => void }) {
   const saveItem = useSaveItem()
   const toLibrary = useSaveToLibrary()
@@ -332,7 +332,7 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
     try {
       // Training stays out of your studio until you put it there.
       const d = await saveItem.mutateAsync({
-        input: { type: 'drill', url: video!.url, provider: video!.provider, title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), durationSec: Math.round(minutes * 60), tags: [], inStudio: false, visibility: 'friends' },
+        input: { type: 'drill', ...(video ? { url: video.url, provider: video.provider } : {}), title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), durationSec: Math.round(minutes * 60), tags: [], inStudio: false, visibility: 'friends' },
       })
       await toLibrary.mutateAsync({ kind: 'item', id: d.id, tags: [] })
       onMade(d)
@@ -343,7 +343,7 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
   return (
     <div className="stack" style={{ gap: 8 }} data-testid="new-drill">
       <label className="field">
-        <span className="label" style={{ color: 'var(--chalk)' }}>Video link</span>
+        <span className="label" style={{ color: 'var(--chalk)' }}>Video link (optional)</span>
         <input className="input" type="url" inputMode="url" autoComplete="off" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} data-testid="new-drill-video" />
         <span className={link.trim() && !video ? 'field-error' : 'muted content-hint'}>
           {link.trim() && !video ? 'That link isn’t a YouTube or Instagram video.' : 'YouTube (videos and Shorts) or Instagram.'}
@@ -366,7 +366,7 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className="btn grow" onClick={onCancel}>Back</button>
-        <button type="button" className="btn btn-primary grow" disabled={busy || !title.trim() || !video} onClick={() => void make()} data-testid="new-drill-save">
+        <button type="button" className="btn btn-primary grow" disabled={busy || !title.trim() || (!!link.trim() && !video)} onClick={() => void make()} data-testid="new-drill-save">
           {busy ? 'Saving…' : 'Make and add'}
         </button>
       </div>

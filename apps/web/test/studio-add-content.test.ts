@@ -58,8 +58,10 @@ describe('validateForm', () => {
     expect(r).toMatchObject({ ok: false, errors: { tags: expect.any(String) } })
   })
 
-  it('needs a video: a YouTube or Instagram link, saved tidy', () => {
-    expect(validateForm(form({ title: 'T', video: '' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('Paste a link') } })
+  it('a video is optional; a link must be YouTube or Instagram, saved tidy', () => {
+    const none = expectValidDoc(form({ title: 'T', video: '  ' }))
+    expect(none).not.toHaveProperty('url')
+    expect(none).not.toHaveProperty('provider')
     expect(validateForm(form({ title: 'T', video: 'https://vimeo.com/123' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('isn’t a YouTube or Instagram') } })
     expect(expectValidDoc(form({ title: 'T', video: ' youtu.be/TESTVIDEO01?si=track ' }))).toMatchObject({ url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube' })
     expect(expectValidDoc(form({ title: 'T', video: 'https://www.instagram.com/someone/reel/Cabc123/?igsh=x' }))).toMatchObject({ url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' })

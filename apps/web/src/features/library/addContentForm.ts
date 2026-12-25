@@ -1,7 +1,7 @@
 // The add-a-drill form (S20) as pure data: its state, tag chips and
 // validation against the shared ItemDoc schema. AddContent.tsx is the view
 // over it; test/studio-add-content.test.ts covers it. Every item is a drill,
-// and every drill is a video: a YouTube or Instagram link (media/video.ts).
+// and a drill can have a video: a YouTube or Instagram link (media/video.ts), or none.
 import { ItemDoc } from '@8bit/shared'
 import type { Visibility, WithId } from '@8bit/shared'
 import type { ItemInput } from '../../data/client.ts'
@@ -88,14 +88,13 @@ const FIELD_OF: Record<string, FormField> = { url: 'video', provider: 'video', t
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's
- * rules enforce), plus what a drill needs: a video, a name and a length.
+ * rules enforce), plus what a drill needs: a name and a length. The video is optional, but a link must be one we can play.
  */
 export function validateForm(form: AddContentForm): { ok: true; input: ItemInput } | { ok: false; errors: FormErrors } {
   const errors: FormErrors = {}
   const input = toItemInput(form)
 
-  if (!form.video.trim()) errors.video = 'Paste a link to the video: YouTube or Instagram.'
-  else if (!input.url) errors.video = 'That link isn’t a YouTube or Instagram video.'
+  if (form.video.trim() && !input.url) errors.video = 'That link isn’t a YouTube or Instagram video.'
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`
