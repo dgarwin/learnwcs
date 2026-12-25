@@ -1,9 +1,12 @@
 // The small pieces for drill ratings: the badge on a row, the sort and filter
 // selects for Practice and Library, and the three buttons you rate with.
 import type { Assessment, AssessmentDoc } from '@8bit/shared'
+import type { SessionDoc } from '@8bit/shared'
 import { useId } from 'react'
+import { useAssessments } from '../../data/hooks.ts'
+import '../training/training.css'
 import {
-  assessLine, recentLine, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS,
+  assessLine, recentLine, sessionFeel, FEEL_LABEL, FEELS, RATING_LABEL, RATINGS, SORT_LABEL, SORTS,
   type AssessQuery, type FeelFilter, type Recent, type SortBy,
 } from './assess.ts'
 
@@ -11,6 +14,21 @@ import {
 export function FeelBadge({ a, testid }: { a: AssessmentDoc | undefined; testid?: string }) {
   if (!a) return <span className="feel feel-none" data-testid={testid}>Not rated yet</span>
   return <span className={`feel feel-${a.rating}`} data-testid={testid}>{assessLine(a)}</span>
+}
+
+/** How a session felt, from the ratings you gave its drills then: "Easy", or "2 Easy" "1 Hard" for a circuit. */
+export function SessionFeel({ s, testid }: { s: Pick<SessionDoc, 'startedAt' | 'items'>; testid?: string }) {
+  const rated = useAssessments()
+  const feel = sessionFeel(s, rated.data ?? {})
+  if (!feel.length) return null
+  const one = feel.length === 1 && feel[0].n === 1
+  return (
+    <span className="row session-feel" style={{ gap: 4, flexWrap: 'wrap' }} data-testid={testid}>
+      {feel.map((f) => (
+        <span key={f.rating} className={`feel feel-${f.rating}`}>{one ? RATING_LABEL[f.rating] : `${f.n} ${RATING_LABEL[f.rating]}`}</span>
+      ))}
+    </span>
+  )
 }
 
 /** The mark on the three suggested rows: a pixel star and "Suggested". */

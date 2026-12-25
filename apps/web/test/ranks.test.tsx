@@ -157,4 +157,19 @@ describe('screens', () => {
     expect(within(stats).queryByText(/min/)).toBeNull()
     expect(document.body.textContent).not.toMatch(/moves|streak|learned/i)
   })
+
+  it('each practice row shows how it felt, from the ratings given in that session', async () => {
+    const client = createFakeClient()
+    const startedAt = new Date(Date.now() - 600_000).toISOString()
+    await client.logSession({ startedAt, seconds: 600, kind: 'log', items: ['it_rio_anchor', 'it_maya_stretch'], tz: 'UTC' })
+    const s = (await client.mySessions()).find((x) => x.startedAt === startedAt)!
+    const [a, b] = [...new Set(s.items)]
+    await client.assess(a, 'easy', s.startedAt)
+    if (b) await client.assess(b, 'hard', s.startedAt)
+    // A rating from another session doesn't count for this one.
+    await client.assess(a, 'hard', new Date(Date.parse(s.startedAt) + 3_600_000).toISOString())
+    renderApp('/ranks', client)
+    const feel = await screen.findByTestId(`recent-feel-${s.id}`)
+    expect(feel.textContent).toBe(b ? '1 Easy1 Hard' : 'Easy')
+  })
 })

@@ -60,6 +60,21 @@ export function recentsOf(ratings: Assessments, sessions: readonly Pick<SessionD
   return out
 }
 
+/**
+ * How a session felt: the ratings given to its drills at that session (each
+ * rating carries the session's startedAt), counted, easiest first. Empty when
+ * nothing was rated then.
+ */
+export function sessionFeel(s: Pick<SessionDoc, 'startedAt' | 'items'>, ratings: Assessments): { rating: Assessment; n: number }[] {
+  const count: Partial<Record<Assessment, number>> = {}
+  for (const id of new Set(s.items)) {
+    const a = ratings[id]
+    const r = a?.history?.find((h) => h.at === s.startedAt)?.rating ?? (a?.at === s.startedAt ? a.rating : undefined)
+    if (r) count[r] = (count[r] ?? 0) + 1
+  }
+  return RATINGS.flatMap((rating) => (count[rating] ? [{ rating, n: count[rating]! }] : []))
+}
+
 /** A drill's own; a circuit's from its drills: the latest rating (the harder on a tie) and the last time any was done. */
 export function recentOf(e: LibraryEntry, map: Recents): Recent | undefined {
   if (e.item) return map[e.id]

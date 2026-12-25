@@ -7,6 +7,7 @@ import { useToday } from './useToday.ts'
 import { calendar, dayLabel, monthStats } from './progress.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
+import { SessionFeel } from '../library/AssessParts.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -93,6 +94,7 @@ function RecentPractice() {
                 <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
                   <span className="rk-log-title">{titleOf(x)}</span>
                   <span className="muted">{WHEN.format(new Date(`${scoring.localDay(x.startedAt, x.tz)}T12:00:00Z`))}</span>
+                  <SessionFeel s={x} testid={`recent-feel-${x.id}`} />
                 </span>
                 {n > 0 && <span className="muted">{n} {n === 1 ? 'drill' : 'drills'}</span>}
               </li>

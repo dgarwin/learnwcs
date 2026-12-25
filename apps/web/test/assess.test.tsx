@@ -323,3 +323,18 @@ describe('practice history, yours and, if they share it, a friend’s', () => {
     await waitFor(() => expect(client.db.historyShare.u_me).toEqual({ shared: true }))
   })
 })
+
+describe('sessionFeel', () => {
+  it('counts the ratings given at that session, easiest first', async () => {
+    const { sessionFeel } = await import('../src/features/library/assess.ts')
+    const { srs } = await import('@8bit/shared')
+    const at = '2026-12-20T18:00:00.000Z'
+    const later = '2026-12-22T18:00:00.000Z'
+    const a = srs.withRating(srs.withRating(null, { rating: 'hard', at }), { rating: 'easy', at: later })
+    const b = srs.withRating(null, { rating: 'hard', at })
+    const c = srs.withRating(null, { rating: 'easy', at })
+    expect(sessionFeel({ startedAt: at, items: ['a', 'b', 'c', 'a'] }, { a, b, c })).toEqual([{ rating: 'easy', n: 1 }, { rating: 'hard', n: 2 }])
+    expect(sessionFeel({ startedAt: later, items: ['a', 'b'] }, { a, b })).toEqual([{ rating: 'easy', n: 1 }])
+    expect(sessionFeel({ startedAt: '2026-01-01T00:00:00.000Z', items: ['a'] }, { a })).toEqual([])
+  })
+})
