@@ -72,12 +72,12 @@ test.describe('training screens on the fake client', () => {
     await page.clock.install({ time: new Date(SEED.now) })
   })
 
-  test('Train in two parts; Practice: pick a drill and a circuit, set the length, play them; session done shows days and minutes', async ({ page }) => {
+  test('Train in two parts; Practice: pick a drill and a collection, set the length, play them; session done shows days and minutes', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Practice', 'Library'])
-    await expect(page.getByTestId('library-summary')).toHaveText('3 drills · 1 circuit')
+    await expect(page.getByTestId('library-summary')).toHaveText('3 drills · 1 collection')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await page.getByTestId('start-practice').click()
@@ -131,7 +131,7 @@ test.describe('training screens on the fake client', () => {
     await page.getByTestId('way-log').click()
     await expect(page.getByTestId('log-minutes')).toHaveText('1 min')
     await expect(page.getByRole('img')).toHaveCount(0)
-    await page.getByRole('radiogroup', { name: 'Your circuits' }).getByRole('radio').first().click()
+    await page.getByRole('radiogroup', { name: 'Your collections' }).getByRole('radio').first().click()
     await page.getByRole('button', { name: '+5' }).click()
     await checkScreen(page, 'S15-log-practice.png')
     await page.getByRole('button', { name: 'Other' }).click()
@@ -142,14 +142,14 @@ test.describe('training screens on the fake client', () => {
     expect(errors).toEqual([])
   })
 
-  test('library: drills and circuits in one list, type, tag and name-or-tag search, and editing', async ({ page }) => {
+  test('library: drills and collections in one list, type, tag and name-or-tag search, and editing', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/library')
     const list = page.getByTestId('library-list')
     await expect(list.getByRole('listitem')).toHaveCount(4)
     await expect(page.getByTestId('lib-ci_rio_warmup')).toHaveAttribute('data-kind', 'circuit')
     await expect(page.getByRole('link', { name: '+ Add drill' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '+ Add circuit' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '+ Add collection' })).toBeVisible()
     await checkScreen(page, 'S19-library.png')
     await page.getByRole('button', { name: 'Drills' }).click()
     await expect(list.getByRole('listitem')).toHaveCount(3)
@@ -182,13 +182,13 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('circuit-drills').getByRole('listitem')).toHaveCount(3)
     await checkScreen(page, 'S21-circuit.png')
     await page.getByTestId('circuit-edit').click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Edit circuit' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Edit collection' })).toBeVisible()
     await expect(page.getByTestId('step-3')).toContainText('Sugar push stretch')
     await checkScreen(page, 'S21-edit-circuit.png')
     expect(errors).toEqual([])
   })
 
-  test('circuit builder: drills only, tick several, a new one made here, reorder, durations; the total is the sum', async ({ page }) => {
+  test('collection builder: drills only, tick several, a new one made here, reorder, durations; the total is the sum', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/circuits/new')
     await page.getByRole('textbox', { name: 'Name' }).fill('Morning triples')
@@ -213,7 +213,7 @@ test.describe('training screens on the fake client', () => {
     expect(sum).toBe(60 + 75 + 90 + 60)
     await expect(page.getByTestId('circuit-total')).toHaveText(`${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')} total`)
     await checkScreen(page, 'S21-circuit-builder.png')
-    await page.getByRole('button', { name: 'Save circuit' }).click()
+    await page.getByRole('button', { name: 'Save collection' }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(page.getByTestId('library-list')).toContainText('Morning triples')
     expect(errors).toEqual([])
@@ -344,7 +344,7 @@ test.describe('training against the emulators', () => {
     expect(errors).toEqual([])
   })
 
-  test('J6: Ana builds and publishes a 4-step circuit; Ben finds it in her studio and saves it; the total is the sum', async ({ browser }) => {
+  test('J6: Ana builds and publishes a 4-step collection; Ben finds it in her studio and saves it; the total is the sum', async ({ browser }) => {
     const a = await phone(browser, ana)
     await a.page.goto('/circuits/new')
     await a.page.getByRole('textbox', { name: 'Name' }).fill('Ana’s warm-up')
@@ -366,7 +366,7 @@ test.describe('training against the emulators', () => {
     await a.page.getByRole('button', { name: 'Move Sugar push stretch up' }).click()
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
     await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
-    await a.page.getByRole('button', { name: 'Save circuit' }).click()
+    await a.page.getByRole('button', { name: 'Save collection' }).click()
     await expect(a.page).toHaveURL(/\/library$/)
 
     const circuits = await db.collection('circuits').where('owner.id', '==', ana.uid).get()
@@ -391,7 +391,7 @@ test.describe('training against the emulators', () => {
     // Ben sees it on Practice with the same total.
     await b.page.goto('/train/practice')
     await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Ana’s warm-up')
-    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Circuit · 4 drills · 5 min')
+    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Collection · 4 drills · 5 min')
     // Saving the circuit brought its drills into Ben's library.
     await expect.poll(async () => (await db.doc(`users/${ben.uid}/library/${breathe}`).get()).exists).toBe(true)
 

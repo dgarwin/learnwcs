@@ -5,7 +5,7 @@ import type { LibraryEntry } from '../../data/client.ts'
 export const KINDS = ['all', 'drill', 'circuit'] as const
 export type KindFilter = (typeof KINDS)[number]
 
-export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Drills', circuit: 'Circuits' }
+export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Drills', circuit: 'Collections' }
 
 /**
  * The library is drills and circuits, nothing else: no videos, notes or

@@ -97,7 +97,7 @@ export const SLOT_BOUNDS: Record<StudioSlot, [x: number, y: number, w: number, h
   drill: [150, 118, 68, 24],
 }
 
-export const SLOT_LABEL: Record<StudioSlot, string> = { circuit: 'Circuit', drill: 'Drill' }
+export const SLOT_LABEL: Record<StudioSlot, string> = { circuit: 'Collection', drill: 'Drill' }
 
 /** Where the owner stands: sprite scale 2 in studio units, feet on the boards between the TV and the mat. */
 export const OWNER_SPOT = { x: 98, y: 80, scale: 2 } as const

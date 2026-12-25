@@ -70,8 +70,9 @@ service cloud.firestore {
     }
 
     function validSprite(s) {
-      return s is map && exactKeys(s, ['skin', 'hair', 'hairLong', 'top', 'bottom', 'shoes'], ['chains'])
+      return s is map && exactKeys(s, ['skin', 'hair', 'hairLong', 'top', 'bottom', 'shoes'], ['chains', 'crop'])
         && isHex(s.skin) && isHex(s.hair) && s.hairLong is bool
+        && s.get('crop', false) is bool
         && isHex(s.top) && isHex(s.bottom) && isHex(s.shoes)
         && validChains(s.get('chains', []));
     }

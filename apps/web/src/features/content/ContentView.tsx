@@ -123,7 +123,7 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
       <p id={hint} className="muted content-hint" aria-live="polite">
         {saved
           ? 'Find it in your library and on Practice. Tap again to take it out.'
-          : 'Save it to practice it on Train, or put it in a circuit.'}
+          : 'Save it to practice it on Train, or put it in a collection.'}
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
       </p>
     </div>

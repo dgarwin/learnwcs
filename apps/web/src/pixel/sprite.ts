@@ -157,6 +157,11 @@ export function spritePixels(art: SpriteArt = {}): SpritePixel[] {
   const look = resolveLook(art.look)
   const facing = art.facing ?? 'front'
   const P = spriteRects({ ...art, long: look.hairLong })
+  // A crop top: the bottom two rows of the shirt's body show skin (the midriff).
+  if (look.crop) {
+    const body = P.filter((q) => q[4] === 'top' && q[3] >= 5).sort((a, b) => b[2] * b[3] - a[2] * a[3])[0]
+    if (body) P.push([body[0], body[1] + body[3] - 2, body[2], 2, 'skin'])
+  }
   const mirror = (x: number, w: number) => (art.flip ? SPRITE_W - x - w : x)
   const out: SpritePixel[] = [{ x: mirror(4, 12), y: 27, w: 12, h: 1, color: SHADOW, opacity: SHADOW_OPACITY, layer: 'shadow' }]
   for (const [x, y, w, h] of P) out.push({ x: mirror(x - 1, w + 2), y: y - 1, w: w + 2, h: h + 2, color: OUTLINE, layer: 'outline' })

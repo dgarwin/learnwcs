@@ -122,8 +122,8 @@ test.describe('onboarding on the fake client', () => {
 
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
-    // Your look has more groups than other steps: shoes, pants and chains were asked for.
-    expect(await expectAtMostSixChoices(page, 8)).toEqual([['I dance', 3], ['Hair length', 2], ['Hair', 6], ['Skin', 6], ['Shoes', 2], ['Outfit', 6], ['Pants', 6], ['Chains', 2]])
+    // Your look has more groups than other steps: shoes, pants, shirt and chains were asked for.
+    expect(await expectAtMostSixChoices(page, 9)).toEqual([['I dance', 3], ['Hair length', 2], ['Hair', 6], ['Skin', 6], ['Shoes', 2], ['Outfit', 6], ['Shirt', 2], ['Pants', 6], ['Chains', 2]])
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('link', { name: 'Next' }).click()

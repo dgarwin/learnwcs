@@ -111,7 +111,7 @@ function CircuitList({ circuits }: { circuits: readonly WithId<CircuitDoc>[] }) 
   const saved = new Set(library.data?.map((l) => l.id))
   return (
     <>
-      <h2>Circuits</h2>
+      <h2>Collections</h2>
       <ul className="list" data-testid="studio-circuits">
         {[...circuits].sort(byNewest).map((c) => {
           const isSaved = saved.has(c.id)

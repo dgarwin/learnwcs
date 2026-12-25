@@ -130,3 +130,23 @@ describe('chains', () => {
     }
   })
 })
+
+describe('crop top', () => {
+  it('shows two rows of skin at the waist, in every pose and move', async () => {
+    const { spritePixels } = await import('../src/pixel/sprite.ts')
+    const { MOVES } = await import('../src/pixel/moves.ts')
+    const look = { skin: '#111111', top: '#222222' }
+    const skinAt = (px: ReturnType<typeof spritePixels>, y: number) => px.some((p) => p.layer === 'body' && p.color === '#111111' && p.y <= y && p.y + p.h > y && p.w >= 4)
+    // A tee: the waist (row 14 of the shirt) is shirt.
+    expect(skinAt(spritePixels({ look }), 14)).toBe(false)
+    expect(skinAt(spritePixels({ look: { ...look, crop: true } }), 14)).toBe(true)
+    expect(skinAt(spritePixels({ look: { ...look, crop: true }, pose: 'dance' }), 14)).toBe(true)
+    for (const m of Object.values(MOVES)) {
+      for (const f of m.frames) {
+        const tee = spritePixels({ ...f, look }).filter((p) => p.color === '#111111').length
+        const crop = spritePixels({ ...f, look: { ...look, crop: true } }).filter((p) => p.color === '#111111').length
+        expect(crop).toBeGreaterThan(tee)
+      }
+    }
+  })
+})

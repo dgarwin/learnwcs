@@ -42,7 +42,7 @@ describe('schemas reject bad documents', () => {
   it('a wrong type', () => {
     expect(UserDoc.safeParse({ ...good, role: 'captain' }).success).toBe(false)
   })
-  it('a circuit whose total is not the sum of its steps', () => {
+  it('a collection whose total is not the sum of its steps', () => {
     expect(CircuitDoc.safeParse({ ...SEED.circuits.ci_rio_warmup, totalSec: 1 }).success).toBe(false)
   })
 })

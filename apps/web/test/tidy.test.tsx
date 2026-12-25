@@ -18,7 +18,7 @@ describe('starter content at sign-up (fake client)', () => {
     const lib = await c.library()
     for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)).toBeUndefined()
   })
-  it('yes to learning WCS adds the four starter circuits and their drills once', async () => {
+  it('yes to learning WCS adds the four starter collections and their drills once', async () => {
     const c = createFakeClient({ newUser: true })
     // A player who knows no coach still sees the starter circuits.
     for (const id of Object.keys(c.db.friendships)) delete c.db.friendships[id]

@@ -61,7 +61,7 @@ describe('the line on each row: latest difficulty and days since you did it', ()
     expect(r.d).toEqual({ at: '2026-12-14T10:10:00.000Z' })
     expect(r.a.at).toBe('2026-12-13T19:00:00.000Z')
   })
-  it('a circuit shows its drills’ latest rating and the last time any was done', () => {
+  it('a collection shows its drills’ latest rating and the last time any was done', () => {
     const [x, y] = SEED.circuits.ci_rio_warmup.steps.map((st) => st.itemId)
     const r = recentsOf(
       { [x]: { rating: 'easy', at: '2026-12-01T19:00:00.000Z' }, [y]: { rating: 'hard', at: '2026-12-05T19:00:00.000Z' } },
@@ -74,10 +74,10 @@ describe('the line on each row: latest difficulty and days since you did it', ()
 })
 
 describe('filterByAssessment', () => {
-  it('any keeps everything, circuits too', () => {
+  it('any keeps everything, collections too', () => {
     expect(ids(filterByAssessment(ALL, { feel: 'any' }, RECENTS))).toEqual(['a', 'b', 'c', 'd', 'ci'])
   })
-  it('by difficulty, or not rated yet; a circuit by its drills', () => {
+  it('by difficulty, or not rated yet; a collection by its drills', () => {
     expect(ids(filterByAssessment(ALL, { feel: 'hard' }, RECENTS))).toEqual(['a'])
     expect(ids(filterByAssessment(ALL, { feel: 'easy' }, RECENTS))).toEqual(['b'])
     expect(ids(filterByAssessment(ALL, { feel: 'right' }, RECENTS))).toEqual(['c'])
@@ -101,11 +101,11 @@ describe('sortEntries', () => {
 })
 
 describe('rating on session done', () => {
-  it('rates each drill of a logged circuit once; the rating is saved with the session’s time', async () => {
+  it('rates each drill of a logged collection once; the rating is saved with the session’s time', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     renderApp('/train/play?mode=log&min=5', client)
-    const circuits = await screen.findByRole('radiogroup', { name: 'Your circuits' })
+    const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
     await user.click(within(circuits).getAllByRole('radio')[0])
     await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
     const card = await screen.findByTestId('rate-drills')
@@ -132,7 +132,7 @@ describe('rating on session done', () => {
     // A circuit whose only step is gone.
     client.db.circuits.ci_rio_warmup = { ...client.db.circuits.ci_rio_warmup, steps: [{ itemId: 'it_gone', seconds: 60 }] }
     renderApp('/train/play?mode=log&min=5', client)
-    const circuits = await screen.findByRole('radiogroup', { name: 'Your circuits' })
+    const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
     await user.click(within(circuits).getAllByRole('radio')[0])
     await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
     await screen.findByTestId('done-stats')
@@ -173,7 +173,7 @@ describe('rating on session done', () => {
     expect(hard.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('stopping a circuit early still asks how all its drills felt', async () => {
+  it('stopping a collection early still asks how all its drills felt', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     renderApp('/train/play?circuit=ci_rio_warmup', client)
@@ -251,7 +251,7 @@ describe('Practice and the library show the last rating; sort by it or by when, 
 
 describe('suggested: spaced practice picks three to do now', () => {
   const recents = recentsOf(MAP, [])
-  it('the most overdue first, then new ones; no drill next to a circuit that has it', () => {
+  it('the most overdue first, then new ones; no drill next to a collection that has it', () => {
     // a: Hard yesterday, due today. b: Easy weeks ago, overdue. c: Just right 4 days ago, overdue. d: never done.
     const top = suggestions(ALL, recents, NOW)
     expect(top).toHaveLength(3)

@@ -55,7 +55,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     await h?.close()
   })
 
-  it('adds every starter drill and circuit to a new library', async () => {
+  it('adds every starter drill and collection to a new library', async () => {
     const d = await dancer(h)
     expect(await starter(d.idToken)).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length })
     expect(await ids(d.uid, 'library')).toEqual([...STARTER.items, ...STARTER.circuits].sort())
@@ -90,7 +90,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect((await h.db.doc('users/u_wren').get()).exists).toBe(true)
   })
 
-  it('a competitor starts with their WSDC level’s circuit (placeholder), written where missing', async () => {
+  it('a competitor starts with their WSDC level’s collection (placeholder), written where missing', async () => {
     const d = await dancer(h)
     expect(await starter(d.idToken, { level: 'advanced' })).toEqual({ added: true, items: STARTER.items.length, circuits: 1 })
     expect(await ids(d.uid, 'library')).toEqual([...STARTER.items, 'ci_starter_advanced'].sort())
@@ -109,7 +109,7 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect(await ids(d.uid, 'library')).toEqual([])
   })
 
-  it('through the web client: the starter circuits resolve under the rules', async () => {
+  it('through the web client: the starter collections resolve under the rules', async () => {
     const a = await webDancer('Ada')
     expect((await a.client.addStarter()).added).toBe(true)
     expect((await a.client.addStarter()).added).toBe(false)

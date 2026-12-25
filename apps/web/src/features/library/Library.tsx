@@ -48,7 +48,7 @@ export function Library() {
     <Screen name="library" title="Library" back="/train">
       <div className="row lib-adds">
         <Link to="/library/add?for=train" className="btn grow" data-testid="library-add-drill">+ Add drill</Link>
-        <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Add circuit</Link>
+        <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Add collection</Link>
       </div>
       <label className="sr-only" htmlFor="library-q">Search by name or tag</label>
       <input
@@ -80,14 +80,14 @@ export function Library() {
       <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
 
       <Status loading={library.isPending} error={library.error} />
-      <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and circuits">
+      <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and collections">
         {shown.map((l) => (
           <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} suggested={suggested.has(l.id)} />
         ))}
       </ul>
       {library.data && shown.length === 0 && (
         <p className="muted" data-testid="library-empty">
-          {entries.length === 0 ? 'Nothing here yet. Add a drill, then put drills together into a circuit.' : 'Nothing matches. Try another word or tag.'}
+          {entries.length === 0 ? 'Nothing here yet. Add a drill, then put drills together into a collection.' : 'Nothing matches. Try another word or tag.'}
         </p>
       )}
     </Screen>
@@ -98,7 +98,7 @@ function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; ow
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
-  const badge = c ? 'Circuit' : 'Drill'
+  const badge = c ? 'Collection' : 'Drill'
   const what = c
     ? `${c.steps.length} ${c.steps.length === 1 ? 'drill' : 'drills'} · ${roughMinutes(c.totalSec)}`
     : ''

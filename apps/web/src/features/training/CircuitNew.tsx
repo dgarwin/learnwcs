@@ -42,14 +42,14 @@ export function CircuitNew() {
   const library = useLibrary()
   const me = useMe()
   if (!editId) return <CircuitEditor />
-  if (circuit.isPending || library.isPending || me.isPending) return <Screen name="circuit-new" title="Edit circuit" back="/library"><Status loading /></Screen>
+  if (circuit.isPending || library.isPending || me.isPending) return <Screen name="circuit-new" title="Edit collection" back="/library"><Status loading /></Screen>
   const c = circuit.data
   const entry = library.data?.find((l) => l.kind === 'circuit' && l.id === editId)
   const mine = !!c && c.owner.kind === 'user' && c.owner.id === me.data?.id
   if (!c || (!mine && !entry)) {
     return (
       <Screen name="circuit-new" title="Can’t edit this" back="/library">
-        <p className="muted">This circuit isn’t in your library any more.</p>
+        <p className="muted">This collection isn’t in your library any more.</p>
       </Screen>
     )
   }
@@ -134,7 +134,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
   const busy = saveCircuit.isPending || saveToLibrary.isPending || removeFromLibrary.isPending
 
   return (
-    <Screen name="circuit-new" title={circuit ? 'Edit circuit' : 'New circuit'} back="/library">
+    <Screen name="circuit-new" title={circuit ? 'Edit collection' : 'New collection'} back="/library">
       {circuit && !mine && (
         <p className="muted content-hint" data-testid="copy-note">
           Someone else made this. Your tags are just for you; any other change saves your own copy in your library, and theirs stays as it is.
@@ -219,7 +219,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="grow" />
       <button type="button" className="btn btn-primary btn-block" onClick={save} disabled={busy || !name.trim() || steps.length === 0}>
-        {busy ? 'Saving…' : circuit ? 'Save changes' : 'Save circuit'}
+        {busy ? 'Saving…' : circuit ? 'Save changes' : 'Save collection'}
       </button>
     </Screen>
   )

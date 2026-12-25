@@ -124,7 +124,7 @@ test('Studio hotspots: Tab reaches each, Enter opens it, each has a name and a f
   await openKit(page)
   const studio = page.getByTestId('studio-den-on')
   const expected = [
-    ['circuit', 'Circuit: Morning warm-up'],
+    ['circuit', 'Collection: Morning warm-up'],
     ['drill', 'Drill: Triple-step ladder'],
   ]
   await expect(studio.getByRole('button')).toHaveCount(2)

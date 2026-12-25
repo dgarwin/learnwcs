@@ -61,7 +61,7 @@ export function StarterStudio() {
         {half ? (
           <p className="onb-note" role="status">Give your drill a name first.</p>
         ) : (
-          <p className="onb-note">Friends who visit can try it. You can add more drills and circuits later.</p>
+          <p className="onb-note">Friends who visit can try it. You can add more drills and collections later.</p>
         )}
       </div>
       <div className="onb-spacer" />

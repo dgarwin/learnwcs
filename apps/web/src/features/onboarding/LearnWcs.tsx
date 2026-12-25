@@ -37,7 +37,7 @@ export function LearnWcs() {
     stage === 'focus'
       ? 'We’ll open the app where you’ll want it. You can change this in Settings.'
       : stage === 'kind'
-        ? 'We’ll start you off with a circuit that fits.'
+        ? 'We’ll start you off with a collection that fits.'
         : 'Your current level. We’ll start you off with drills for it.'
   const back = stage === 'focus' ? '/start/move' : () => setStage(stage === 'level' ? 'kind' : 'focus')
 

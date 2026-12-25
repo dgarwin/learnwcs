@@ -107,6 +107,9 @@ describe.skipIf(!host)('firestore.rules', () => {
       // Chains: up to five, each gold or silver.
       await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'silver', 'gold', 'gold', 'silver'] } }))
       await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: [] } }))
+      // A crop top is a yes or no; nothing else.
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, crop: true } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, crop: 'yes' } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'gold', 'gold', 'gold', 'gold', 'gold'] } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'bronze'] } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: 'gold' } }))
@@ -360,18 +363,18 @@ describe.skipIf(!host)('firestore.rules', () => {
   })
 
   describe('circuits', () => {
-    it('allows the owner to create, update and delete a circuit', async () => {
+    it('allows the owner to create, update and delete a collection', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me')))
       await assertSucceeds(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { published: true }))
       await assertSucceeds(deleteDoc(doc(as('u_me'), 'circuits/ci_new')))
     })
-    it('denies a circuit owned by someone else, or invalid', async () => {
+    it('denies a collection owned by someone else, or invalid', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_maya')))
       await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), { ...newCircuit('u_me'), extra: 1 }))
       await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me', { steps: [] })))
       await assertFails(updateDoc(doc(as('u_maya'), 'circuits/ci_rio_warmup'), { name: 'Mine' }))
     })
-    it('lets friends read published circuits, and not drafts', async () => {
+    it('lets friends read published collections, and not drafts', async () => {
       await assertSucceeds(getDoc(doc(as('u_me'), 'circuits/ci_rio_warmup')))
       await env.withSecurityRulesDisabled(async (ctx) => {
         await setDoc(doc(ctx.firestore() as unknown as Firestore, 'circuits/ci_maya_draft'), newCircuit('u_maya'))

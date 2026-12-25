@@ -34,7 +34,7 @@ describe('Studio', () => {
     const user = userEvent.setup()
     const onItemTap = vi.fn()
     render(<Studio room="loft" items={ITEMS} onItemTap={onItemTap} />)
-    for (const [slot, name] of [['circuit', 'Circuit: Warm-up'], ['drill', 'Drill: Ladder']]) {
+    for (const [slot, name] of [['circuit', 'Collection: Warm-up'], ['drill', 'Drill: Ladder']]) {
       await user.tab()
       expect(document.activeElement).toBe(screen.getByRole('button', { name }))
       await user.keyboard('{Enter}')

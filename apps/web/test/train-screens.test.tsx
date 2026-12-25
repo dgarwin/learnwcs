@@ -29,10 +29,10 @@ describe('Train (S15)', () => {
     expect(screen.getByRole('link', { name: 'Log it' }).getAttribute('href')).toBe('/train/play?mode=log')
     expect(screen.getByTestId('open-library').getAttribute('href')).toBe('/library')
     expect(screen.getByRole('link', { name: '+ Add drill' }).getAttribute('href')).toBe('/library/add?for=train')
-    expect(screen.getByRole('link', { name: '+ Add circuit' }).getAttribute('href')).toBe('/circuits/new')
+    expect(screen.getByRole('link', { name: '+ Add collection' }).getAttribute('href')).toBe('/circuits/new')
     expect(screen.getByRole('link', { name: 'Share my practice' })).toBeTruthy()
     // The fake has three drills, a video and a circuit in the library: the video doesn't count.
-    await waitFor(() => expect(screen.getByTestId('library-summary').textContent).toBe('3 drills · 1 circuit'))
+    await waitFor(() => expect(screen.getByTestId('library-summary').textContent).toBe('3 drills · 1 collection'))
     expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
     for (const id of ['part-practice', 'part-library']) expect(screen.getByTestId(id).textContent).not.toMatch(/studio|smart/i)
     // Nothing guilt-tripping on Train.
@@ -40,8 +40,8 @@ describe('Train (S15)', () => {
   })
 })
 
-describe('Practice: choose drills and circuits, set how long, play them all', () => {
-  it('picks a drill and a circuit in order, sets the drill’s length, and plays them as one session', async () => {
+describe('Practice: choose drills and collections, set how long, play them all', () => {
+  it('picks a drill and a collection in order, sets the drill’s length, and plays them as one session', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/train/practice')
     expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
@@ -97,7 +97,7 @@ describe('Practice: choose drills and circuits, set how long, play them all', ()
     await user.type(screen.getByLabelText('Search by name or tag'), '#footwork')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(expect.arrayContaining(['pick-it_wren_walk'])))
     for (const li of within(list).getAllByRole('listitem')) expect(li.dataset.testid).not.toBe('pick-it_old_video')
-    await user.click(screen.getByRole('button', { name: 'Circuits' }))
+    await user.click(screen.getByRole('button', { name: 'Collections' }))
     await user.clear(screen.getByLabelText('Search by name or tag'))
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(['pick-ci_rio_warmup']))
     const toggle = within(list).getByRole('button', { name: /Ten-minute warm-up/ })
@@ -145,7 +145,7 @@ describe('drill player and session done (S16–S18)', () => {
     await waitFor(() => expect(Object.values(client.db.sessions).some((s) => s.kind === 'log' && s.seconds === 360 && s.items.length === 1 && !!s.note)).toBe(true))
   })
 
-  it('a circuit plays every drill in order: where you are, what’s next, back and forward', async () => {
+  it('a collection plays every drill in order: where you are, what’s next, back and forward', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?circuit=ci_rio_warmup')
     expect(await screen.findByText('1 of 3')).toBeTruthy()
@@ -165,9 +165,9 @@ describe('drill player and session done (S16–S18)', () => {
 })
 
 describe('library (S19)', () => {
-  it('lists drills and circuits together, marked apart, with Add drill and Add circuit', async () => {
+  it('lists drills and collections together, marked apart, with Add drill and Add collection', async () => {
     renderApp('/library', withOldVideo())
-    const list = await screen.findByRole('list', { name: 'Drills and circuits' })
+    const list = await screen.findByRole('list', { name: 'Drills and collections' })
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
     // Just drills and circuits: a video saved before videos were removed doesn't show.
     expect(screen.queryByTestId('lib-it_old_video')).toBeNull()
@@ -176,10 +176,10 @@ describe('library (S19)', () => {
     expect(screen.getByTestId('lib-ci_rio_warmup').dataset.kind).toBe('circuit')
     expect(screen.getByTestId('lib-ci_rio_warmup').className).toContain('lib-row-circuit')
     expect(screen.getByTestId('lib-it_rio_anchor').dataset.kind).toBe('item')
-    expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Circuit')).toBeTruthy()
+    expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Collection')).toBeTruthy()
     expect(within(screen.getByTestId('lib-it_rio_anchor')).getByText('Drill')).toBeTruthy()
     expect(screen.getByRole('link', { name: '+ Add drill' }).getAttribute('href')).toBe('/library/add?for=train')
-    expect(screen.getByRole('link', { name: '+ Add circuit' }).getAttribute('href')).toBe('/circuits/new')
+    expect(screen.getByRole('link', { name: '+ Add collection' }).getAttribute('href')).toBe('/circuits/new')
     // Every one of them can be edited.
     for (const li of within(list).getAllByRole('listitem')) expect(within(li).getByRole('link', { name: /^Edit / })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/smart/i)
@@ -254,8 +254,8 @@ describe('library (S19)', () => {
   })
 })
 
-describe('circuit editor (S21)', () => {
-  it('builds a circuit of drills: tick several at once, reorder, time; the total is the sum; tags go on your entry', async () => {
+describe('collection editor (S21)', () => {
+  it('builds a collection of drills: tick several at once, reorder, time; the total is the sum; tags go on your entry', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/circuits/new')
     await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Morning triples')
@@ -276,7 +276,7 @@ describe('circuit editor (S21)', () => {
     expect(screen.getByTestId('circuit-total').textContent).toBe('3:30 total')
     expect(screen.queryByRole('switch')).toBeNull()
     await user.type(screen.getByLabelText(/^Tags/), 'warmup{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Save circuit' }))
+    await user.click(screen.getByRole('button', { name: 'Save collection' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
 
     const [id, c] = Object.entries(client.db.circuits).find(([, x]) => x.name === 'Morning triples')!
@@ -290,24 +290,24 @@ describe('circuit editor (S21)', () => {
   it('greys out Save until it has a name and a step', async () => {
     const user = userEvent.setup()
     renderApp('/circuits/new')
-    const save = await screen.findByRole('button', { name: 'Save circuit' })
+    const save = await screen.findByRole('button', { name: 'Save collection' })
     expect((save as HTMLButtonElement).disabled).toBe(true)
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'X')
     expect((save as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByRole('button', { name: '+ Add drills' }))
     await user.click(within(await screen.findByTestId('circuit-candidates')).getByRole('button', { name: /Sugar push stretch/ }))
     await user.click(screen.getByRole('button', { name: 'Add 1 drill' }))
-    expect((screen.getByRole('button', { name: 'Save circuit' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Save collection' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('edits your own circuit in place: name, steps, order and lengths', async () => {
+  it('edits your own collection in place: name, steps, order and lengths', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     const mine = await client.saveCircuit({ name: 'Mine', published: false, steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 60 }] })
     await client.saveToLibrary('circuit', mine.id)
     const { router } = renderApp('/library', client)
     await user.click(await screen.findByRole('link', { name: 'Edit Mine' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Edit circuit' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Edit collection' })).toBeTruthy()
     await waitFor(() => expect(screen.getByTestId('step-1').textContent).toContain('Anchor triple'))
     const name = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(name)
@@ -326,7 +326,7 @@ describe('circuit editor (S21)', () => {
     })
   })
 
-  it('someone else’s circuit: a change saves your own copy in its place; theirs stays', async () => {
+  it('someone else’s collection: a change saves your own copy in its place; theirs stays', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/circuits/new?edit=ci_rio_warmup')
     expect(await screen.findByTestId('copy-note')).toBeTruthy()
@@ -362,8 +362,8 @@ describe('My practice cheer', () => {
   })
 })
 
-describe('circuits are collections of drills', () => {
-  it('a circuit’s page lists its drills in order, with how to do each, Start and Edit', async () => {
+describe('collections are collections of drills', () => {
+  it('a collection’s page lists its drills in order, with how to do each, Start and Edit', async () => {
     const user = userEvent.setup()
     renderApp('/library')
     await user.click(await screen.findByRole('link', { name: /^Ten-minute warm-up/ }))
@@ -377,7 +377,7 @@ describe('circuits are collections of drills', () => {
     expect(screen.getByTestId('circuit-edit').getAttribute('href')).toBe('/circuits/new?edit=ci_rio_warmup')
   })
 
-  it('a circuit in your library brings its drills: one alone gets them added', async () => {
+  it('a collection in your library brings its drills: one alone gets them added', async () => {
     const client = createFakeClient()
     for (const k of Object.keys(client.db.library)) if (k.startsWith('u_me/')) delete client.db.library[k]
     await client.saveToLibrary('circuit', 'ci_rio_warmup')
@@ -388,7 +388,7 @@ describe('circuits are collections of drills', () => {
     }
   })
 
-  it('a new drill can be made right in the circuit, and goes into your library too', async () => {
+  it('a new drill can be made right in the collection, and goes into your library too', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/circuits/new')
     await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'Fresh')

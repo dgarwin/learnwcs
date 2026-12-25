@@ -108,10 +108,10 @@ test('a friend’s studio: tap the mat, see the drill, save it to the library', 
   expect(errors).toEqual([])
 })
 
-test('a friend’s circuit on the board, a report, and an event’s studio', async ({ page }) => {
+test('a friend’s collection on the board, a report, and an event’s studio', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')
-  await page.getByRole('button', { name: 'Circuit: Anchor practice' }).click()
+  await page.getByRole('button', { name: 'Collection: Anchor practice' }).click()
   await expect(page).toHaveURL('/circuits/ci_maya_anchors')
   await expect(page.getByTestId('circuit-drills')).toContainText('Small anchors from Bop Night')
 

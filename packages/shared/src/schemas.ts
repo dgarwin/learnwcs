@@ -43,6 +43,8 @@ export const SpriteLook = z.strictObject({
   skin: Hex,
   hair: Hex,
   hairLong: z.boolean(),
+  /** A crop top: the shirt stops above the waist. Missing means a regular tee. */
+  crop: z.boolean().optional(),
   top: Hex,
   bottom: Hex,
   shoes: Hex,

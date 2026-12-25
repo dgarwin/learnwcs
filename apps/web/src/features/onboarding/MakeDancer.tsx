@@ -75,7 +75,21 @@ export function MakeDancer({ back }: { back?: string }) {
           />
         }
       />
-      <ChoiceGroup label="Pants" kind="swatch" choices={swatches('bottom')} value={look.bottom} onChange={(bottom) => pick({ bottom })} />
+      <ChoiceGroup
+        label="Pants"
+        kind="swatch"
+        choices={swatches('bottom')}
+        value={look.bottom}
+        onChange={(bottom) => pick({ bottom })}
+        aside={
+          <ChoiceInline
+            label="Shirt"
+            choices={[{ value: false, label: 'Tee' }, { value: true, label: 'Crop top' }]}
+            value={look.crop ?? false}
+            onChange={(crop) => set({ sprite: crop ? { ...look, crop: true } : (({ crop: _drop, ...rest }) => rest)(look) })}
+          />
+        }
+      />
       <ChainPicker chains={look.chains ?? []} onChange={(chains) => pick({ chains })} />
       <div className="onb-spacer" />
       <div className="onb-actions">

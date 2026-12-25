@@ -134,7 +134,7 @@ describe('something new, or nothing', () => {
     expect(s.sends).toHaveLength(1)
   })
 
-  it('priority: a friend’s item or circuit, then an event tonight', async () => {
+  it('priority: a friend’s item or collection, then an event tonight', async () => {
     const s = sim()
     await s.open(START)
     const thu = zonedInstant(2027, 1, 7, 18, 30, TZ) // a Thursday: Bop Night is on
@@ -157,7 +157,7 @@ describe('something new, or nothing', () => {
 
   })
 
-  it('ignores news from people they blocked, and unpublished circuits', async () => {
+  it('ignores news from people they blocked, and unpublished collections', async () => {
     const s = sim()
     await s.open(START)
     s.w.blocks.u_me = ['u_maya']

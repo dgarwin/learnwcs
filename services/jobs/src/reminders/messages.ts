@@ -48,7 +48,7 @@ export const TEMPLATES: { [K in News['kind']]: (n: Extract<News, { kind: K }>) =
     url: `/s/${n.from.uid}`,
   }),
   circuit: (n) => ({
-    body: `${n.from.name} shared a new circuit, ${q(n.title)}. Want to give it a spin?`,
+    body: `${n.from.name} shared a new collection, ${q(n.title)}. Want to give it a spin?`,
     url: `/s/${n.from.uid}`,
   }),
   event: (n) => ({

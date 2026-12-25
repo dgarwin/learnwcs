@@ -47,7 +47,7 @@ export function Privacy() {
       <h3>Your dancer, studio and what you share</h3>
       <p>
         We store what you make and add: your pixel dancer, catchphrase, studio, and the videos, songs, playlists, notes, drills and
-        circuits you share or save to your library, with their tags. Links to videos and songs are stored as links. We keep this
+        collections you share or save to your library, with their tags. Links to videos and songs are stored as links. We keep this
         while your account exists.
       </p>
 
@@ -59,7 +59,7 @@ export function Privacy() {
 
       <h3>Training</h3>
       <p>
-        We keep your training sessions (when, how long, what you practised) and the drills and circuits in your library. From those we work out your training days and minutes for your calendar and the leaderboards.
+        We keep your training sessions (when, how long, what you practised) and the drills and collections in your library. From those we work out your training days and minutes for your calendar and the leaderboards.
       </p>
 
       <h3>Location</h3>
@@ -93,7 +93,7 @@ export function Privacy() {
         To learn what helps people get started, we record a few steps in the app (for example, “made a dancer”, “first visit to a
         studio”, “came back a week later”) and which kind of link brought you in. To learn how the app is used, we also record
         when you open it, which screen you’re on (by name, like “Practice”), when you start and finish practice (how long, how many
-        drills), how you rate a drill, and when you save a drill or circuit, add a friend or share a link. These records are
+        drills), how you rate a drill, and when you save a drill or collection, add a friend or share a link. These records are
         pseudonymous: they’re tied to your random account id, not your name or email, and never include your location or anything
         you type. We keep them for about 13 months. If you answer the one-question feedback prompt, we keep your answer and any
         note you add.
@@ -301,7 +301,7 @@ export function Terms() {
 
       <h2>Dance safely</h2>
       <p>
-        Dancing is physical. Warm up, listen to your body, and stop if something hurts. Drills and circuits are suggestions, not
+        Dancing is physical. Warm up, listen to your body, and stop if something hurts. Drills and collections are suggestions, not
         instruction or medical advice, and you practise them at your own risk. Events listed in the app are run by their organisers,
         not by us.
       </p>

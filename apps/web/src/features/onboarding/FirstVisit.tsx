@@ -14,7 +14,7 @@ import { STARTER_HANDLE } from './steps.ts'
 // One thing to do on the first visit: open what they left out for you.
 const TOUR: Record<StudioSlot, { open: string; tell: (name: string) => string }> = {
   drill: { open: 'Try the drill', tell: (n) => `${n} left a one-minute drill on the mat for you.` },
-  circuit: { open: 'Look at the circuit', tell: (n) => `${n} put a circuit on the board for you.` },
+  circuit: { open: 'Look at the collection', tell: (n) => `${n} put a collection on the board for you.` },
 }
 
 /** S6. A short tour of the studio of whoever brought you in, ending on their drill (or circuit). */

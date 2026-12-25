@@ -34,7 +34,7 @@ describe('Back', () => {
 })
 
 describe('Practice', () => {
-  it('shows drills, videos and circuits, never notes or songs', async () => {
+  it('shows drills, videos and collections, never notes or songs', async () => {
     renderApp('/train/practice')
     const list = await screen.findByTestId('practice-list')
     await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))

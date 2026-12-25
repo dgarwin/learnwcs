@@ -18,14 +18,14 @@ describe('studio (S6)', () => {
     // Her published circuit is on the board and in the list.
     expect(within(await screen.findByTestId('studio-circuits')).getByRole('link', { name: /Anchor practice/ }).getAttribute('href')).toBe('/circuits/ci_maya_anchors')
     expect(screen.queryByRole('button', { name: 'Edit my studio' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Circuit: Anchor practice' }))
+    await user.click(screen.getByRole('button', { name: 'Collection: Anchor practice' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/circuits/ci_maya_anchors'))
     await act(() => router.navigate('/s/u_maya'))
     await user.click(await screen.findByRole('button', { name: 'Drill: Stretch and anchor' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/it_maya_stretch'))
   })
 
-  it('lists a coach’s published circuits with a save toggle', async () => {
+  it('lists a coach’s published collections with a save toggle', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/s/u_rio')
     const circuits = await screen.findByTestId('studio-circuits')
@@ -58,6 +58,7 @@ describe('studio (S6)', () => {
     await user.click(screen.getByRole('button', { name: 'Outfit colour 6' })) // black
     await user.click(screen.getByRole('button', { name: 'Shoes 2' })) // black
     await user.click(screen.getByRole('button', { name: 'Pants 4' })) // khaki
+    await user.click(within(screen.getByRole('group', { name: 'Shirt' })).getByRole('button', { name: 'Crop top' }))
     // Chains: a slot opens once the one before has a chain; each tap goes gold, silver, off.
     expect((screen.getByTestId('chain-2') as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByTestId('chain-1'))
@@ -75,6 +76,7 @@ describe('studio (S6)', () => {
     expect(me.catchphrase).toBe('Triples all day')
     expect(me.sprite.hair).toBe('#d8b25a')
     expect(me.sprite.bottom).toBe('#b59a6a')
+    expect(me.sprite.crop).toBe(true)
     expect(me.sprite.hairLong).toBe(true)
     expect(me.sprite.top).toBe('#2a2a31')
     expect(me.sprite.shoes).toBe('#2a2a31')
@@ -241,13 +243,13 @@ describe('add content (S20)', () => {
 })
 
 describe('your own studio', () => {
-  it('has no +: adding is in Edit; Share my studio is the big button, and no Build a circuit', async () => {
+  it('has no +: adding is in Edit; Share my studio is the big button, and no Build a collection', async () => {
     const user = userEvent.setup()
     renderApp('/s/u_me')
     const share = await screen.findByRole('link', { name: 'Share my studio' })
     expect(screen.queryByTestId('studio-add')).toBeNull()
     expect(share.className).toContain('btn-primary')
-    expect(screen.queryByRole('link', { name: 'Build a circuit' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Build a collection' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Edit my studio' }))
     expect((await screen.findByTestId('studio-add')).getAttribute('href')).toBe('/library/add?back=%2Fs%2Fu_me')
     await user.click(screen.getByTestId('studio-add'))

@@ -26,7 +26,7 @@ export function Train() {
   const counts = kindCounts(library.data ?? [])
   const drills = counts.drill
   const summary = library.data
-    ? drills + counts.circuit > 0 ? `${plural(drills, 'drill')} · ${plural(counts.circuit, 'circuit')}` : 'Nothing yet: add a drill to start'
+    ? drills + counts.circuit > 0 ? `${plural(drills, 'drill')} · ${plural(counts.circuit, 'collection')}` : 'Nothing yet: add a drill to start'
     : '…'
   return (
     <Screen name="train" title="Train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
@@ -35,7 +35,7 @@ export function Train() {
           <Icon name="play" size={20} />
           <h2 id="part-practice" className="grow">Practice</h2>
         </span>
-        <span className="muted train-part-meta">Pick drills and circuits, set how long, and go.</span>
+        <span className="muted train-part-meta">Pick drills and collections, set how long, and go.</span>
         <span className="row train-part-actions">
           <Link to="/train/practice" className="btn btn-primary grow" data-testid="start-practice">Start practice</Link>
           <Link to="/train/play?mode=log" className="btn" data-testid="way-log">Log it</Link>
@@ -50,7 +50,7 @@ export function Train() {
         <span className="muted train-part-meta" data-testid="library-summary">{summary}</span>
         <span className="row train-part-actions">
           <Link to="/library/add?for=train" className="btn grow" data-testid="add-drill">+ Add drill</Link>
-          <Link to="/circuits/new" className="btn grow" data-testid="add-circuit">+ Add circuit</Link>
+          <Link to="/circuits/new" className="btn grow" data-testid="add-circuit">+ Add collection</Link>
         </span>
       </section>
       <BoardCard />

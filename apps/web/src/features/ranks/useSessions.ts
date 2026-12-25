@@ -8,7 +8,7 @@ import { drillsByDay, type DrillCounts } from './progress.ts'
 const KIND: Record<SessionDoc['kind'], string> = {
   // Only in sessions saved before smart drills were removed; they still show and count.
   smart: 'Smart drills',
-  circuit: 'Circuit',
+  circuit: 'Collection',
   item: 'Drill',
   log: 'Logged practice',
 }

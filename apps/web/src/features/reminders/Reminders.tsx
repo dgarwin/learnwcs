@@ -190,7 +190,7 @@ export function Reminders() {
       <section className="rm-backoff" aria-labelledby="rm-backoff-h">
         <h2 id="rm-backoff-h" className="rm-h">We back off if you’re busy</h2>
         <p>
-          We only nudge you when something new is waiting: a friend’s new video or circuit, or one of your
+          We only nudge you when something new is waiting: a friend’s new video or collection, or one of your
           places dancing tonight. Nothing new, no nudge. If you don’t open the app, each reminder waits twice as long
           as the last, then they stop. Opening the app starts it over.
         </p>

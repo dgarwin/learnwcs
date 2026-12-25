@@ -37,7 +37,7 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   const saveMe = useSaveMe()
   const saveItem = useSaveItem()
   const busy = saveMe.isPending || saveItem.isPending
-  const ids = { name: useId(), phrase: useId(), count: useId(), long: useId() }
+  const ids = { name: useId(), phrase: useId(), count: useId(), long: useId(), crop: useId() }
 
   const preview = items.map((i) => ({ ...i, inStudio: shown[i.id] ?? i.inStudio }))
   const tooLong = catchphrase.length > MAX_CATCHPHRASE
@@ -152,13 +152,24 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
             ))}
           </span>
         </div>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span id={ids.crop}>Shirt</span>
+          <span role="group" aria-labelledby={ids.crop} className="row" style={{ gap: 4 }}>
+            {([[false, 'Tee'], [true, 'Crop top']] as const).map(([v, label]) => (
+              <button key={label} type="button" className="chip" aria-pressed={(look.crop ?? false) === v}
+                onClick={() => setLook(v ? { ...look, crop: true } : (({ crop: _drop, ...rest }) => rest)(look))}>
+                {label}
+              </button>
+            ))}
+          </span>
+        </div>
         <ChainPicker chains={look.chains ?? []} onChange={(chains) => setLook({ ...look, chains })} />
       </fieldset>
 
       {items.length > 0 && (
         <fieldset className="studio-fieldset">
           <legend className="label">In the room</legend>
-          <p className="muted studio-help">Your newest drill ticked here goes on the mat, and your newest circuit on the board. Every drill still shows in your list.</p>
+          <p className="muted studio-help">Your newest drill ticked here goes on the mat, and your newest collection on the board. Every drill still shows in your list.</p>
           <ul className="list">
             {[...items].sort(byNewest).map((it) => (
               <li key={it.id}>

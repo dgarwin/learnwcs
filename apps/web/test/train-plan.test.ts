@@ -34,7 +34,7 @@ describe('plans', () => {
     ])
     expect(decodeMix(null)).toEqual([])
   })
-  it('a mix plays drills at the lengths set and circuits at their own, in order', () => {
+  it('a mix plays drills at the lengths set and collections at their own, in order', () => {
     const c = { ...SEED.circuits.ci_rio_warmup, id: 'ci_rio_warmup' }
     const circuits = new Map([[c.id, c]])
     const p = mixPlan([{ kind: 'item', id: 'it_me_drill', seconds: 45 }, { kind: 'circuit', id: c.id }, { kind: 'circuit', id: 'ci_gone' }], circuits)
@@ -48,14 +48,14 @@ describe('plans', () => {
     expect(SessionDoc.safeParse({ startedAt: SEED.now, seconds: 60, kind: 'smart', items: [], tz: 'UTC' }).success).toBe(true)
     expect(Object.values(SEED.sessions).some((x) => x.kind === 'smart')).toBe(true)
   })
-  it('a circuit plays its steps in order at their lengths', () => {
+  it('a collection plays its steps in order at their lengths', () => {
     const c = { ...SEED.circuits.ci_rio_warmup, id: 'ci_rio_warmup' }
     const p = circuitPlan(c)
     expect(p.steps.map((s) => s.itemId)).toEqual(['it_wren_walk', 'it_rio_anchor', 'it_rio_sugar'])
     expect(totalSeconds(p.steps)).toBe(c.totalSec)
     expect(p.kind).toBe('circuit')
   })
-  it('step lengths default to a minute and stay within what a circuit step allows', () => {
+  it('step lengths default to a minute and stay within what a collection step allows', () => {
     expect(stepSeconds(undefined)).toBe(60)
     expect(stepSeconds({ durationSec: 3 })).toBe(10)
     expect(stepSeconds({ durationSec: 99999 })).toBe(3600)
@@ -88,7 +88,7 @@ describe('library filters (S19)', () => {
     id, kind, tags, savedAt: SEED.now,
     ...(kind === 'item'
       ? { item: item(id, it) }
-      : { circuit: { ...SEED.circuits.ci_rio_warmup, id, name: `Circuit ${id}` } }),
+      : { circuit: { ...SEED.circuits.ci_rio_warmup, id, name: `Collection ${id}` } }),
   })
   const lib = [
     entry('triples', 'item', ['triples'], { title: 'Triple steps in place', tags: ['footwork'] }),
@@ -100,7 +100,7 @@ describe('library filters (S19)', () => {
   const names = (id: string) => ({ u_maya: 'Maya', u_rio: 'Coach Rio' })[id] ?? ''
   const ids = (q: Parameters<typeof filterLibrary>[1]) => filterLibrary(lib, q, names).map((e) => e.id)
 
-  it('is drills and circuits only: notes, songs and videos never show', () => {
+  it('is drills and collections only: notes, songs and videos never show', () => {
     expect(ids({ kind: 'all', tag: null, q: '' })).toEqual(['triples', 'video', 'morning'])
     expect(ids({ kind: 'drill', tag: null, q: '' })).toEqual(['triples', 'video'])
     expect(ids({ kind: 'circuit', tag: null, q: '' })).toEqual(['morning'])
@@ -122,7 +122,7 @@ describe('library filters (S19)', () => {
     expect(ids({ kind: 'all', tag: null, q: '#musicality' })).toEqual([])
     expect(ids({ kind: 'all', tag: null, q: 'slow nothing' })).toEqual([])
   })
-  it('a circuit’s drills belong in the library with it', () => {
+  it('a collection’s drills belong in the library with it', () => {
     const steps = SEED.circuits.ci_rio_warmup.steps.map((x) => x.itemId)
     const only = [entry('morning', 'circuit', [])]
     expect(missingDrills(only)).toEqual([...new Set(steps)])
@@ -139,7 +139,7 @@ describe('editing in the library', () => {
     expect(isMine(lib({ item: item('x', { owner: { kind: 'event', id: 'u_me' } }) }), 'u_me')).toBe(false)
     expect(isMine(lib({ item: item('x', { owner: { kind: 'user', id: 'u_me' } }) }), undefined)).toBe(false)
   })
-  it('Edit opens the item form back to the library, or the circuit editor; nothing for what is gone', () => {
+  it('Edit opens the item form back to the library, or the collection editor; nothing for what is gone', () => {
     expect(editHref(lib({ item: item('it_a') }))).toBe('/library/add?edit=it_a&back=%2Flibrary')
     expect(editHref(lib({ kind: 'circuit', circuit: { ...SEED.circuits.ci_rio_warmup, id: 'ci_b' } }))).toBe('/circuits/new?edit=ci_b')
     expect(editHref(lib({}))).toBeNull()

@@ -378,7 +378,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       requireMe()
       const id = circuitId ?? newId('ci')
       const prev = db.circuits[id]
-      if (prev && prev.owner.id !== uid) throw new DataError('forbidden', 'not your circuit')
+      if (prev && prev.owner.id !== uid) throw new DataError('forbidden', 'not your collection')
       const doc: CircuitDoc = {
         ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
         totalSec: input.steps.reduce((s, x) => s + x.seconds, 0),
@@ -644,7 +644,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
           return { label: `${it.type}: ${it.title}`, owner: owner ? `@${owner}` : undefined, url: it.url, text: it.text }
         }
         const ci = db.circuits[id]
-        return ci ? { label: `circuit: ${ci.name}`, owner: ci.owner.kind === 'user' ? `@${db.users[ci.owner.id]?.handle}` : ci.owner.id } : undefined
+        return ci ? { label: `collection: ${ci.name}`, owner: ci.owner.kind === 'user' ? `@${db.users[ci.owner.id]?.handle}` : ci.owner.id } : undefined
       }
       const out = Object.entries(db.reports).map(([id, r]) => {
         const target = label(r.targetKind, r.targetId)
@@ -662,7 +662,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       if (action === 'hide') {
         if (r.targetKind === 'item') delete (db.items as Record<string, unknown>)[r.targetId]
         else if (r.targetKind === 'circuit') delete (db.circuits as Record<string, unknown>)[r.targetId]
-        else throw new DataError('bad_request', 'hide works on items and circuits')
+        else throw new DataError('bad_request', 'hide works on items and collections')
       }
       delete (db.reports as Record<string, unknown>)[reportId]
       return wait(undefined)

@@ -99,7 +99,7 @@ async function describe(db: Firestore, kind: ReportDoc['targetKind'], id: string
   if (!s.exists) return undefined
   const ci = s.data() as CircuitDoc
   const owner = ci.owner.kind === 'user' ? await handleOf(db, ci.owner.id) : ci.owner.id
-  return { label: `circuit: ${ci.name}`, owner: owner ? `@${owner}` : undefined }
+  return { label: `collection: ${ci.name}`, owner: owner ? `@${owner}` : undefined }
 }
 
 export const adminRoutes = new Hono<Env>()
@@ -131,7 +131,7 @@ export const adminRoutes = new Hono<Env>()
       const at = now().toISOString()
       if (action === 'hide') {
         if (r.targetKind !== 'item' && r.targetKind !== 'circuit') {
-          throw new HttpError('bad_request', 'hide works on items and circuits; dismiss this one and act in the console')
+          throw new HttpError('bad_request', 'hide works on items and collections; dismiss this one and act in the console')
         }
         const target = db.doc(`${r.targetKind === 'item' ? 'items' : 'circuits'}/${r.targetId}`)
         const t = await tx.get(target)

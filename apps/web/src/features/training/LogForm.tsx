@@ -6,7 +6,7 @@ import { Screen } from '../../ui/Screen.tsx'
 type Source = 'circuit' | 'library' | 'other'
 
 const SOURCES: { id: Source; label: string }[] = [
-  { id: 'circuit', label: 'Circuit' },
+  { id: 'circuit', label: 'Collection' },
   { id: 'library', label: 'Library' },
   { id: 'other', label: 'Other' },
 ]
@@ -57,10 +57,10 @@ export function LogForm({ initialMinutes, back, onLog }: { initialMinutes: numbe
         </label>
       ) : list.length === 0 ? (
         <p className="muted" data-testid="log-empty">
-          {source === 'circuit' ? 'No circuits yet. Pick “Other”, or save a circuit first.' : 'Nothing in your library to practice yet. Pick “Other”.'}
+          {source === 'circuit' ? 'No collections yet. Pick “Other”, or save a collection first.' : 'Nothing in your library to practice yet. Pick “Other”.'}
         </p>
       ) : (
-        <div className="list log-pick" role="radiogroup" aria-label={source === 'circuit' ? 'Your circuits' : 'Your library'} data-testid="log-list">
+        <div className="list log-pick" role="radiogroup" aria-label={source === 'circuit' ? 'Your collections' : 'Your library'} data-testid="log-list">
           {list.map((e) => (
             <button key={e.id} type="button" role="radio" aria-checked={picked === e.id} className="list-row log-option" onClick={() => setPicked(e.id)}>
               <span className="grow">{titleOf(e)}</span>

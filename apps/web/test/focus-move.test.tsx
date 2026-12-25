@@ -50,7 +50,7 @@ describe('dance moves', () => {
 })
 
 describe('social or competitor', () => {
-  it('a competitor picks a WSDC level, and starts with that level’s circuit', async () => {
+  it('a competitor picks a WSDC level, and starts with that level’s collection', async () => {
     const { createFakeClient: make } = await import('../src/data/fake.ts')
     const client = make({ newUser: true })
     const user = userEvent.setup()
@@ -66,7 +66,7 @@ describe('social or competitor', () => {
     expect(readDraft()).toMatchObject({ focus: 'train', learn: false, level: 'novice' })
   })
 
-  it('the starter circuit follows the level (placeholder content)', async () => {
+  it('the starter collection follows the level (placeholder content)', async () => {
     const { starterCircuitIds, levelCircuits, STARTER } = await import('@8bit/shared')
     expect(starterCircuitIds('novice')).toEqual(['ci_starter_novice'])
     expect(starterCircuitIds('social')).toEqual([...STARTER.circuits])

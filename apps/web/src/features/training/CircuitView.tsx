@@ -23,9 +23,9 @@ export function CircuitView() {
 
   if (!c) {
     return (
-      <Screen name="circuit" title="Circuit" back="/library">
+      <Screen name="circuit" title="Collection" back="/library">
         <Status loading={circuit.isPending} error={circuit.error} />
-        {c === null && <p className="muted">This circuit isn’t here any more.</p>}
+        {c === null && <p className="muted">This collection isn’t here any more.</p>}
       </Screen>
     )
   }

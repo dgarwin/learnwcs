@@ -51,9 +51,9 @@ function CircuitSource({ id }: { id: string }) {
   const c = useCircuit(id)
   if (!c.data) {
     return (
-      <Frame title="Circuit">
+      <Frame title="Collection">
         <Status loading={c.isPending} error={c.error} />
-        {c.data === null && <p className="muted">This circuit isn’t here any more.</p>}
+        {c.data === null && <p className="muted">This collection isn’t here any more.</p>}
       </Frame>
     )
   }

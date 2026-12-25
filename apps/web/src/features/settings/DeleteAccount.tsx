@@ -30,7 +30,7 @@ export function DeleteAccount() {
           <p>This removes, for good:</p>
           <ul className="lx-prose stack" style={{ gap: 4 }}>
             <li>your dancer, @{me.data.handle}, and your studio</li>
-            <li>everything you shared, your library, circuits and training days</li>
+            <li>everything you shared, your library, collections and training days</li>
             <li>your friendships, pokes and settings</li>
             <li>your sign-in</li>
           </ul>

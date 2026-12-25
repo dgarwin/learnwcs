@@ -43,7 +43,7 @@ describe.skipIf(!host)('firestore.rules: WS-TIDY', () => {
     })
   })
 
-  it('anyone signed in reads a starter circuit and keeps it in their library', async () => {
+  it('anyone signed in reads a starter collection and keeps it in their library', async () => {
     await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_starter_p1')))
     await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_starter_p3')))
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), lib('ci_starter_p1')))
@@ -56,11 +56,11 @@ describe.skipIf(!host)('firestore.rules: WS-TIDY', () => {
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), { ...lib('ci_starter_p1'), extra: 1 }))
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), { ...lib('ci_starter_p2') }))
   })
-  it('other coach circuits keep the friends rule', async () => {
+  it('other coach collections keep the friends rule', async () => {
     await assertFails(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_rio_warmup'), lib('ci_rio_warmup')))
   })
-  it('a player’s circuit named like a starter one stays private to friends', async () => {
+  it('a player’s collection named like a starter one stays private to friends', async () => {
     await assertFails(getDoc(doc(as('u_jun'), 'circuits/ci_starter_omar')))
     await assertFails(setDoc(doc(as('u_jun'), 'users/u_jun/library/ci_starter_omar'), lib('ci_starter_omar')))
   })

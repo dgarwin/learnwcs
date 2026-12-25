@@ -15,7 +15,7 @@ import './training.css'
 const KIND_CHIPS: { id: KindFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'drill', label: 'Drills' },
-  { id: 'circuit', label: 'Circuits' },
+  { id: 'circuit', label: 'Collections' },
 ]
 /** Drill lengths move in half minutes: fine enough, and quick to tap. */
 const NUDGE = 30
@@ -75,7 +75,7 @@ export function Practice() {
       <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
 
       <Status loading={library.isPending} error={library.error} />
-      <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and circuits">
+      <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and collections">
         {shown.map((e) => {
           const at = picks.findIndex((p) => p.id === e.id)
           return <PickRow key={e.id} entry={e} order={at + 1} pick={picks[at]} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} onToggle={() => toggle(e)} onNudge={(by) => nudge(e.id, by)} />
@@ -106,7 +106,7 @@ function PickRow({ entry, order, pick, rated, suggested, onToggle, onNudge }: {
   const c = entry.circuit
   const tags = tagsOf(entry).slice(0, 2).map((t) => `#${t}`)
   const meta = c
-    ? [`Circuit · ${plural(c.steps.length, 'drill')} · ${roughMinutes(c.totalSec)}`, ...tags].join(' · ')
+    ? [`Collection · ${plural(c.steps.length, 'drill')} · ${roughMinutes(c.totalSec)}`, ...tags].join(' · ')
     : ['Drill', ...tags].join(' · ')
   const on = order > 0
   return (

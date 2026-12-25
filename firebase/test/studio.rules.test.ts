@@ -48,7 +48,7 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_rio_anchor'), lib('item', 'it_rio_anchor')))
     await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_missing'), lib('item', 'it_missing')))
   })
-  it('saves published circuits of friends and my own drafts, not others’ drafts', async () => {
+  it('saves published collections of friends and my own drafts, not others’ drafts', async () => {
     await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/ci_rio_warmup'), lib('circuit', 'ci_rio_warmup')))
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_rio_warmup'), lib('circuit', 'ci_rio_warmup')))
     await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/ci_maya_draft'), lib('circuit', 'ci_maya_draft')))

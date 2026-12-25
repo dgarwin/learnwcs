@@ -35,6 +35,7 @@ export async function publicProfile(db: Firestore, uid: string): Promise<PublicP
     sprite: {
       skin: u.sprite.skin, hair: u.sprite.hair, hairLong: u.sprite.hairLong,
       top: u.sprite.top, bottom: u.sprite.bottom, shoes: u.sprite.shoes,
+      ...(u.sprite.crop ? { crop: true } : {}),
     },
     catchphrase: u.catchphrase,
     studio: { room: u.studio.room },

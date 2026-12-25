@@ -89,7 +89,7 @@ describe('tags', () => {
 })
 
 describe('studio helpers', () => {
-  it('puts the newest studio drill on the mat and the newest published circuit on the board', () => {
+  it('puts the newest studio drill on the mat and the newest published collection on the board', () => {
     const items = Object.entries(SEED.items).map(([id, it]) => ({ ...it, id }))
     const circuits = Object.entries(SEED.circuits).map(([id, c]) => ({ ...c, id }))
     const maya = items.filter((i) => i.owner.id === 'u_maya')
