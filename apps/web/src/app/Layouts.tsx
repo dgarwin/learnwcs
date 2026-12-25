@@ -1,6 +1,7 @@
 import { Navigate, Outlet, ScrollRestoration, useMatches } from 'react-router'
 import { useMe } from '../data/hooks.ts'
 import { TabBar } from './TabBar.tsx'
+import { WarmUp } from './WarmUp.tsx'
 import type { TabId } from './tabs.ts'
 
 /** Route `handle` data. `tab` puts a route in a tab's area: that tab lights up. */
@@ -22,6 +23,7 @@ export function TabLayout() {
     <div className={signedIn ? 'app has-tabs' : 'app'}>
       <Outlet />
       {signedIn && <TabBar active={active} />}
+      {signedIn && <WarmUp />}
       <ScrollRestoration />
     </div>
   )

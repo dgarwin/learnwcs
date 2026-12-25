@@ -139,6 +139,19 @@ describe('rating on session done', () => {
     expect((await screen.findByTestId('rate-none')).textContent).toContain('can’t be rated')
   })
 
+  it('asks about a logged drill from your library even when it can’t be fetched on its own', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    client.item = async () => null
+    renderApp('/train/play?mode=log&min=5', client)
+    await user.click(await screen.findByRole('button', { name: 'Library' }))
+    const library = await screen.findByRole('radiogroup', { name: 'Your library' })
+    await user.click(within(library).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    const card = await screen.findByTestId('rate-drills')
+    expect(within(card).getAllByRole('group')).toHaveLength(1)
+  })
+
   it('stopping a circuit early still asks how all its drills felt', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()

@@ -1,7 +1,7 @@
 import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
-import { useAssess, useAssessments, useItemsById, useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
+import { useAssess, useAssessments, useItemsById, useLibrary, useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
 import { drillsByDay } from '../ranks/progress.ts'
 import { RateButtons } from '../library/AssessParts.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
@@ -123,16 +123,26 @@ export function SessionDone({ session, result, failed, onRetry }: {
 /**
  * "How did it feel?" for each drill in the session, once each, in the order
  * you did them (for a circuit or practice, every drill in it, even if you
- * stopped early). Only drills that load are listed (one deleted since, or an
- * old note, has nothing to rate); if none do, a line says so.
+ * stopped early). Names come from your library, which is already loaded;
+ * only drills that aren't in it are fetched. Anything that isn't a drill (one
+ * deleted since, or an old note) has nothing to rate; if none are, a line says so.
  */
 function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
   const unique = [...new Set(ids)]
-  const items = useItemsById(unique)
-  const drills = items.flatMap((q) => (q.data && q.data.type === 'drill' ? [q.data] : []))
+  const library = useLibrary()
+  const known = new Map<string, string>()
+  for (const e of library.data ?? []) if (e.item?.type === 'drill') known.set(e.item.id, e.item.title)
+  // Until the library is in, wait for it rather than fetching each drill on its own.
+  const missing = library.data ? unique.filter((id) => !known.has(id)) : []
+  const items = useItemsById(missing)
+  const fetched = new Map(items.flatMap((q) => (q.data && q.data.type === 'drill' ? [[q.data.id, q.data.title] as const] : [])))
+  const drills = unique.flatMap((id) => {
+    const title = known.get(id) ?? fetched.get(id)
+    return title ? [{ id, title }] : []
+  })
   if (drills.length === 0) {
     // Nothing to ask about yet (still loading), or ever (logged practice).
-    if (unique.length === 0 || items.some((q) => q.isPending)) return null
+    if (unique.length === 0 || library.isPending || items.some((q) => q.isPending)) return null
     return (
       <p className="card muted" data-testid="rate-none">
         {unique.length === 1 ? 'This drill can’t be rated: it was deleted or isn’t a drill any more.' : 'These drills can’t be rated: they were deleted or aren’t drills any more.'}

@@ -48,6 +48,13 @@ test.describe('opening the app', () => {
       handle, displayName: 'Ana', role: 'both', sprite: SEED.users.u_priya.sprite,
       catchphrase: 'Anchor’s away!', studio: { room: 'den' }, homeScene: 'dc', createdAt: SEED.now,
     })
+    // Three friends, so the Friends map has people on it.
+    for (const f of ['u_maya', 'u_rio', 'u_wren'] as const) {
+      const u = SEED.users[f]
+      await db.doc(`users/${f}-${b.localId}`).set({ ...u, handle: `${u.handle}_${b.localId.slice(0, 6).toLowerCase().replace(/[^a-z0-9]/g, 'x')}` })
+      const [x, y] = [b.localId, `${f}-${b.localId}`].sort()
+      await db.doc(`friendships/${x}_${y}`).set({ a: x, b: y, via: 'link', createdAt: SEED.now })
+    }
     for (const id of ['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk']) {
       await db.doc(`items/${id}`).set(SEED.items[id as keyof typeof SEED.items])
       await db.doc(`users/${b.localId}/library/${id}`).set({ kind: 'item', id, tags: [], savedAt: SEED.now })
@@ -96,6 +103,42 @@ test.describe('opening the app', () => {
     }
     console.log(`load: new visitor sees the welcome at ${times.map((t) => t.toFixed(0)).join('/')} ms`)
     expect(Math.min(...times)).toBeLessThan(WARM_BUDGET_MS)
+  })
+
+  /** Milliseconds from `start` to the Friends map listing you and your three friends. */
+  async function mapReady(page: Page, start: () => Promise<number>): Promise<number> {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    const t0 = await start()
+    await expect(page.getByTestId('map-nodes').getByRole('button')).toHaveCount(4, { timeout: 30_000 })
+    const t = await page.evaluate(() => performance.now())
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    return t - t0
+  }
+
+  test('Friends: the map is up in under a second, from the tab and when reopened there', async ({ browser }) => {
+    const page = await signedIn(browser)
+    await open(page)
+    // Give the app a moment after opening, as a person reading Train would.
+    await page.waitForTimeout(1500)
+    const tap = await mapReady(page, async () => {
+      const t = await page.evaluate(() => performance.now())
+      await page.getByRole('link', { name: 'Friends' }).first().click()
+      return t
+    })
+    await page.evaluate(() => navigator.serviceWorker?.ready)
+    await page.waitForTimeout(1500)
+    const reopen = await mapReady(page, async () => {
+      await page.goto('/friends', { waitUntil: 'commit' })
+      return 0
+    })
+    const reopen2 = await mapReady(page, async () => {
+      await page.goto('/friends', { waitUntil: 'commit' })
+      return 0
+    })
+    console.log(`load: friends from the tab ${tap.toFixed(0)} ms; reopened on /friends ${reopen.toFixed(0)}/${reopen2.toFixed(0)} ms`)
+    expect(tap).toBeLessThan(WARM_BUDGET_MS)
+    expect(Math.min(reopen, reopen2)).toBeLessThan(WARM_BUDGET_MS)
   })
 
   test('cold, then warm (reopened): usable in under a second when reopened', async ({ browser }) => {
