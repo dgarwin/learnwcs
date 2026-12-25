@@ -704,3 +704,31 @@
 .rate-easy[aria-pressed='true'] { background: var(--teal); border-color: var(--teal); color: var(--ink); }
 .rate-right[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .rate-hard[aria-pressed='true'] { background: var(--coral); border-color: var(--coral); color: var(--ink); }
+
+/* Spaced practice: the three suggested rows. */
+.badge-row {
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.suggest-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+/* A drill's practice history. */
+.history-card { gap: 8px; }
+.history-head { margin: 0; font-size: 16px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.history-row { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+.history-row b { min-width: 76px; }
+.history-row.rating-easy b { color: var(--teal); }
+.history-row.rating-hard b { color: var(--coral); }

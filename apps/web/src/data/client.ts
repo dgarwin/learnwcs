@@ -171,6 +171,11 @@ export interface DataClient {
   assessments(): Promise<Record<string, AssessmentDoc>>
   /** Rates a drill you did (`at` is when you did it); a new rating replaces the old. */
   assess(itemId: string, rating: Assessment, at: string): Promise<AssessmentDoc>
+  /** Whether friends may see your drill history (off unless you turn it on). */
+  historyShared(): Promise<boolean>
+  setHistoryShared(shared: boolean): Promise<void>
+  /** A friend's drill history, if they share it with you; null otherwise. */
+  friendHistory(uid: string): Promise<Record<string, AssessmentDoc> | null>
   leaderboard(scope: BoardScope): Promise<LeaderboardDoc>
 
   // ---- social ----

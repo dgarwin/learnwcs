@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore'
 import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
-import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring } from '@8bit/shared'
+import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
@@ -411,9 +411,29 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async assess(itemId, rating, at) {
       const uid = await myUid()
-      const doc: AssessmentDoc = { rating, at }
-      await fs(() => setDoc(mine(uid, 'assessments', itemId), doc))
+      const ref = mine(uid, 'assessments', itemId)
+      const doc: AssessmentDoc = srs.withRating(await readOrNull<AssessmentDoc>(ref), { rating, at })
+      await fs(() => setDoc(ref, doc))
       return doc
+    },
+    async historyShared() {
+      const uid = await myUid()
+      return (await readOrNull<HistoryShareDoc>(doc(db, 'users', uid, 'public', 'history')))?.shared ?? false
+    },
+    async setHistoryShared(shared) {
+      const uid = await myUid()
+      await fs(() => setDoc(doc(db, 'users', uid, 'public', 'history'), { shared } satisfies HistoryShareDoc))
+    },
+    async friendHistory(friendUid) {
+      await myUid()
+      const share = await readOrNull<HistoryShareDoc>(doc(db, 'users', friendUid, 'public', 'history')).catch(() => null)
+      if (!share?.shared) return null
+      try {
+        const snap = await getDocs(collection(db, 'users', friendUid, 'assessments'))
+        return Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as AssessmentDoc]))
+      } catch {
+        return null // not friends (any more)
+      }
     },
     async myStats() {
       const uid = await myUid()

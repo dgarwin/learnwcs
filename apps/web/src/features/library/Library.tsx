@@ -6,8 +6,8 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { roughMinutes } from '../training/plan.ts'
 import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
-import { ANY, filterByAssessment, recentOf, sortEntries, type AssessQuery, type Recents, type SortBy } from './assess.ts'
-import { AssessFilters, RecentBadge } from './AssessParts.tsx'
+import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
+import { AssessFilters, RecentBadge, SuggestedMark } from './AssessParts.tsx'
 import { useRecents } from './useRecents.ts'
 import '../training/training.css'
 
@@ -42,6 +42,7 @@ export function Library() {
   const counts = kindCounts(entries)
   const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
   const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag, q }, ownerName), feel, rated), sort, rated)
+  const suggested = new Set(suggestions(entries, rated))
 
   return (
     <Screen name="library" title="Library" back="/train">
@@ -81,7 +82,7 @@ export function Library() {
       <Status loading={library.isPending} error={library.error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and circuits">
         {shown.map((l) => (
-          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} />
+          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} suggested={suggested.has(l.id)} />
         ))}
       </ul>
       {library.data && shown.length === 0 && (
@@ -93,7 +94,7 @@ export function Library() {
   )
 }
 
-function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents }) {
+function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents; suggested: boolean }) {
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
@@ -114,7 +115,10 @@ function Row({ entry, owner, mine, rated }: { entry: LibraryEntry; owner: string
             <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
               <b className="lib-title">{title}</b>
               {meta && <span className="muted lib-meta">{meta}</span>}
-              <RecentBadge r={recentOf(entry, rated)} testid={`feel-${entry.id}`} />
+              <span className="row badge-row">
+                {suggested && <SuggestedMark testid={`suggested-${entry.id}`} />}
+                <RecentBadge r={recentOf(entry, rated)} testid={`feel-${entry.id}`} />
+              </span>
             </span>
           </Link>
         ) : (

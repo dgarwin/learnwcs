@@ -8,6 +8,8 @@ import { StudioContents, StudioRoom } from './StudioRoom.tsx'
 import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import { ShareAction } from '../../ui/ShareAction.tsx'
+import { FriendPractice } from '../library/History.tsx'
+import '../training/training.css'
 
 /** /s/:uid (S6). Anyone's studio, or yours, with an editor for your own. */
 export function StudioScreen() {
@@ -78,6 +80,7 @@ export function StudioScreen() {
           Edit my studio
         </button>
       )}
+      {!mine && isFriend && <FriendPractice uid={uid} name={u.displayName} titles={new Map((items.data ?? []).map((i) => [i.id, i.title]))} />}
       <Status loading={items.isPending} error={items.error} />
       {items.data && (
         <StudioContents

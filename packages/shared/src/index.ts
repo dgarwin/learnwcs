@@ -3,6 +3,7 @@ export * from './admin.ts'
 export type { ApiErrorCode, WithId } from "./types.ts"
 export * as scoring from './scoring.ts'
 export * as backoff from './backoff.ts'
+export * as srs from './srs.ts'
 export * from './ids.ts'
 export { SEED } from './seed.ts'
 export { STARTER, STARTER_AT, STARTER_OWNER, WSDC_LEVELS, levelCircuits, starterCircuitIds, starterCircuits, starterItems } from './starter.ts'

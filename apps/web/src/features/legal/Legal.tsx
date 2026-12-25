@@ -125,8 +125,8 @@ export function Privacy() {
           things are in your studio.
         </li>
         <li><b>Anyone signed in:</b> things you share as <i>Public</i>, and your name, dancer and training days on the leaderboards.</li>
-        <li><b>Your friends:</b> things you share as <i>Friends</i>, your studio, and whether you checked in tonight.</li>
-        <li><b>Only you:</b> your email, your reminder settings, your library, and who you blocked.</li>
+        <li><b>Your friends:</b> things you share as <i>Friends</i>, your studio, whether you checked in tonight, and, only if you turn on <i>Share my practice history</i> in Settings, how your drills felt and when.</li>
+        <li><b>Only you:</b> your email, your reminder settings, your library, who you blocked, and your practice history unless you share it.</li>
       </ul>
 
       <h2>When we access or disclose your information</h2>

@@ -13,7 +13,7 @@ import {
   collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { SEED } from '@8bit/shared'
+import { SEED, srs } from '@8bit/shared'
 import type { CircuitDoc, ItemDoc, UserDoc } from '@8bit/shared'
 import { seedDocs } from '../../scripts/seed/paths.ts'
 
@@ -223,6 +223,34 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), path), { ...rating, at: 'yesterday' }))
       await assertFails(setDoc(doc(as('u_me'), path), { ...rating, note: 'extra' }))
       await assertSucceeds(deleteDoc(doc(as('u_me'), path)))
+    })
+    it('drill ratings carry their schedule and history; the newest entry is the rating given', async () => {
+      const path = 'users/u_me/assessments/it_rio_anchor'
+      const full = srs.withRating({ rating: 'hard', at: '2026-12-10T18:00:00.000Z' }, { rating: 'right', at: NOW })
+      await assertSucceeds(setDoc(doc(as('u_me'), path), full))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...full, rating: 'easy' }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...full, ease: 9 }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...full, history: [] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...full, history: [{ rating: 'meh', at: NOW }] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { ...full, history: Array.from({ length: 51 }, () => ({ rating: 'right', at: NOW })) }))
+    })
+    it('friends read your ratings only when you share your history; others never', async () => {
+      // Maya shares hers (seed) and we're friends; Sam isn't her friend.
+      const mine = 'users/u_me/assessments/it_rio_anchor'
+      const hers = 'users/u_maya/assessments/it_maya_stretch'
+      await assertSucceeds(getDoc(doc(as('u_me'), hers)))
+      await assertSucceeds(getDocs(collection(as('u_me'), 'users/u_maya/assessments')))
+      await assertFails(getDoc(doc(as('u_sam'), hers)))
+      await assertFails(setDoc(doc(as('u_me'), hers), { rating: 'easy', at: NOW }))
+      // Mine isn't shared until I turn it on, and I alone can.
+      await assertFails(getDoc(doc(as('u_maya'), mine)))
+      await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/public/history'), { shared: true }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/public/history'), { shared: 'yes' }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/public/stats'), { days28: 99 }))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/public/history'), { shared: true }))
+      await assertSucceeds(getDoc(doc(as('u_maya'), mine)))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/public/history'), { shared: false }))
+      await assertFails(getDoc(doc(as('u_maya'), mine)))
     })
   })
 

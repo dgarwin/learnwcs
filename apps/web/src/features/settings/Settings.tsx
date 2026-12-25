@@ -4,9 +4,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
-import { useAccount, useMe } from '../../data/hooks.ts'
+import { useAccount, useHistoryShared, useMe, useSetHistoryShared } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import '../block/block.css'
+import '../social/social.css'
 
 const ROWS = [
   { to: '/settings/reminders', label: 'Reminders', hint: 'Gentle nudges, only if you want them' },
@@ -33,6 +34,7 @@ export function Settings() {
               </Link>
             </li>
           )}
+          {me.data && <li><ShareHistory /></li>}
           {ROWS.map((r) => (
             <li key={r.to}>
               <Link to={r.to} className="list-row">
@@ -60,6 +62,32 @@ export function Settings() {
         </ul>
       )}
     </Screen>
+  )
+}
+
+/** Off unless you turn it on: friends see how your drills felt and when, on your drills and studio. */
+function ShareHistory() {
+  const shared = useHistoryShared()
+  const set = useSetHistoryShared()
+  const on = set.isPending ? set.variables : shared.data ?? false
+  return (
+    <div className="list-row" data-testid="settings-share-history">
+      <span className="grow stack" style={{ gap: 2 }}>
+        <b id="share-history-label">Share my practice history</b>
+        <small className="muted">Friends see how your drills felt, and when</small>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        className="switch"
+        aria-checked={!!on}
+        aria-label="Share my practice history with friends"
+        disabled={shared.isPending}
+        onClick={() => set.mutate(!on)}
+      >
+        <span className="switch-track"><span className="switch-knob" /></span>
+      </button>
+    </div>
   )
 }
 

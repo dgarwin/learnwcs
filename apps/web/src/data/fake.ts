@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type {
@@ -386,9 +386,26 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async assess(itemId, rating, at) {
       requireMe()
-      const doc: AssessmentDoc = { rating, at }
+      const doc: AssessmentDoc = srs.withRating(db.assessments[`${uid}/${itemId}`], { rating, at })
       db.assessments[`${uid}/${itemId}`] = doc
-      return wait({ ...doc })
+      return wait(structuredClone(doc))
+    },
+    async historyShared() {
+      requireMe()
+      return wait(db.historyShare?.[uid]?.shared ?? false)
+    },
+    async setHistoryShared(shared) {
+      requireMe()
+      db.historyShare = { ...db.historyShare, [uid]: { shared } }
+      return wait(undefined)
+    },
+    async friendHistory(friendUid) {
+      requireMe()
+      const friends = Object.values(db.friendships).some((f) => (f.a === uid && f.b === friendUid) || (f.b === uid && f.a === friendUid))
+      if (!friends || !db.historyShare?.[friendUid]?.shared) return wait(null)
+      const out: Record<string, AssessmentDoc> = {}
+      for (const [k, a] of Object.entries(db.assessments)) if (k.startsWith(`${friendUid}/`)) out[k.slice(friendUid.length + 1)] = structuredClone(a)
+      return wait(out)
     },
     async myStats() {
       requireMe()

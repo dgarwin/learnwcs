@@ -5,11 +5,13 @@
 // Each collection maps a document key to a document. For subcollections the
 // key is "<parentId>/<docId>", e.g. library["u_me/it_rio_anchor"].
 import * as scoring from './scoring.ts'
+import * as srs from './srs.ts'
 import { starterCircuits, starterItems } from './starter.ts'
 import type {
   AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, ReportDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
+  HistoryShareDoc,
 } from './types.ts'
 
 /** "Now" for the seed world. Tests and the fake client use it as their clock start. */
@@ -192,11 +194,15 @@ const nearby: Record<string, NearbyDoc> = {
 // Pokes are gone; the collection stays empty (old ones are only deleted with an account).
 const pokes: Record<string, PokeDoc> = {}
 
-// How my saved drills felt the last time I did them.
+// How my saved drills felt the last time I did them (saved before the
+// schedule and history existed, as older ratings are), and Maya's, with her
+// history, which she shares with friends.
 const assessments: Record<string, AssessmentDoc> = {
   'u_me/it_rio_anchor': { rating: 'hard', at: '2026-12-13T19:00:00.000Z' },
   'u_me/it_wren_walk': { rating: 'easy', at: '2026-12-06T19:00:00.000Z' },
+  'u_maya/it_maya_stretch': srs.withRating(srs.withRating(null, { rating: 'hard', at: '2026-12-08T19:00:00.000Z' }), { rating: 'right', at: '2026-12-12T19:00:00.000Z' }),
 }
+const historyShare: Record<string, HistoryShareDoc> = { u_maya: { shared: true } }
 const reports: Record<string, ReportDoc> = {}
 const blocks: Record<string, BlockDoc> = {}
 
@@ -204,5 +210,5 @@ export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
   users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
-  sessions, assessments, days, checkins, nearby, pokes, leaderboards, reports, blocks,
+  sessions, assessments, historyShare, days, checkins, nearby, pokes, leaderboards, reports, blocks,
 }

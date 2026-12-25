@@ -10,6 +10,8 @@ import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
+import '../training/training.css'
+import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
 import { humanDuration, ownerHref, possessive } from './format.ts'
 import { shareLink, type ShareOutcome } from './share.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -84,6 +86,8 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
         </ul>
       )}
+      <MyDrillHistory itemId={item.id} />
+      {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name} itemId={item.id} />}
       <div className="grow" />
       {!owner.mine && <SaveButton item={item} quiet={!!next} />}
       {next ? (

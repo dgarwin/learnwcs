@@ -28,6 +28,8 @@ export const keys = {
   myStats: () => ['myStats'] as const,
   mySessions: () => ['mySessions'] as const,
   assessments: () => ['assessments'] as const,
+  historyShared: () => ['historyShared'] as const,
+  friendHistory: (uid: string) => ['friendHistory', uid] as const,
   leaderboard: (scope: BoardScope) => ['leaderboard', scope] as const,
   nearby: () => ['nearby'] as const,
   settings: () => ['settings'] as const,
@@ -128,6 +130,26 @@ export function useAssess() {
   })
 }
 
+/** Whether friends may see your drill history. */
+export function useHistoryShared() {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: keys.historyShared(), queryFn: () => c.historyShared(), enabled: !!me.data })
+}
+export function useSetHistoryShared() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (shared: boolean) => c.setHistoryShared(shared),
+    onSuccess: (_, shared) => qc.setQueryData(keys.historyShared(), shared),
+  })
+}
+/** A friend's drill history, if they share it; null when they don't. */
+export function useFriendHistory(uid: string | undefined) {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: keys.friendHistory(uid ?? ''), queryFn: () => c.friendHistory(uid!), enabled: !!me.data && !!uid && uid !== me.data?.id })
+}
 export function useMyStats() {
   const c = useDataClient()
   return useQuery({ queryKey: keys.myStats(), queryFn: () => c.myStats() })

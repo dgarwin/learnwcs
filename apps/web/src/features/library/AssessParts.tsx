@@ -13,6 +13,18 @@ export function FeelBadge({ a, testid }: { a: AssessmentDoc | undefined; testid?
   return <span className={`feel feel-${a.rating}`} data-testid={testid}>{assessLine(a)}</span>
 }
 
+/** The mark on the three suggested rows: a pixel star and "Suggested". */
+export function SuggestedMark({ testid }: { testid?: string }) {
+  return (
+    <span className="suggest-mark" data-testid={testid} title="Suggested: due for practice">
+      <svg width="12" height="12" viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true">
+        <path d="M3 0h1v2h3v1H5v1h1v3H5V6H2v1H1V4h1V3H0V2h3z" fill="currentColor" />
+      </svg>
+      Suggested
+    </span>
+  )
+}
+
 /** A row's line: "Hard · 3 days ago" coloured by how it felt, "Done yesterday", or "Not done yet". */
 export function RecentBadge({ r, testid }: { r: Recent | undefined; testid?: string }) {
   if (!r) return <span className="feel feel-none" data-testid={testid}>Not done yet</span>

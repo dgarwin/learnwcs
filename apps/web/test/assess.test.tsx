@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
-import { assessLine, daysAgo, filterByAssessment, recentLine, recentOf, recentsOf, shortDate, sortEntries, type Assessments } from '../src/features/library/assess.ts'
+import { assessLine, daysAgo, drillUrgency, dueLine, filterByAssessment, recentLine, recentOf, recentsOf, shortDate, sortEntries, suggestions, type Assessments } from '../src/features/library/assess.ts'
 import { renderApp } from './render.tsx'
 
 const NOW = new Date('2026-12-14T18:00:00.000Z')
@@ -57,7 +57,7 @@ describe('the line on each row: latest difficulty and days since you did it', ()
       { startedAt: '2026-12-14T10:00:00.000Z', seconds: 600, items: ['b', 'd'] },
       { startedAt: '2026-11-01T10:00:00.000Z', seconds: 600, items: ['a'] },
     ])
-    expect(r.b).toEqual({ rating: 'easy', ratedAt: '2026-11-20T19:00:00.000Z', at: '2026-12-14T10:10:00.000Z' })
+    expect(r.b).toMatchObject({ rating: 'easy', ratedAt: '2026-11-20T19:00:00.000Z', at: '2026-12-14T10:10:00.000Z' })
     expect(r.d).toEqual({ at: '2026-12-14T10:10:00.000Z' })
     expect(r.a.at).toBe('2026-12-13T19:00:00.000Z')
   })
@@ -118,7 +118,9 @@ describe('rating on session done', () => {
     await user.click(within(anchor).getByRole('button', { name: 'Just right' }))
     await waitFor(() => expect(within(anchor).getByRole('button', { name: 'Just right' }).getAttribute('aria-pressed')).toBe('true'))
     const session = Object.values(client.db.sessions).at(-1)!
-    expect(client.db.assessments['u_me/it_rio_anchor']).toEqual({ rating: 'right', at: session.startedAt })
+    expect(client.db.assessments['u_me/it_rio_anchor']).toMatchObject({ rating: 'right', at: session.startedAt })
+    // The history keeps the rating from before (saved before histories existed) too.
+    expect(client.db.assessments['u_me/it_rio_anchor'].history).toEqual([{ rating: 'hard', at: '2026-12-13T19:00:00.000Z' }, { rating: 'right', at: session.startedAt }])
     // Changing your mind replaces it.
     await user.click(within(anchor).getByRole('button', { name: 'Easy' }))
     await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].rating).toBe('easy'))
@@ -209,7 +211,7 @@ describe('Practice and the library show the last rating; sort by it or by when, 
     expect(screen.queryByLabelText('Felt')).toBeNull()
     expect(screen.queryByLabelText('Done')).toBeNull()
     expect(screen.queryByTestId('filter-when')).toBeNull()
-    expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Newest added', 'Done recently', 'Done longest ago', 'Hardest', 'Easiest', 'A to Z'])
+    expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Suggested', 'Newest added', 'Done recently', 'Done longest ago', 'Hardest', 'Easiest', 'A to Z'])
   })
 
   it('library: the same badges, filters and sort', async () => {
@@ -225,5 +227,80 @@ describe('Practice and the library show the last rating; sort by it or by when, 
     await user.selectOptions(screen.getByTestId('filter-feel'), 'any')
     await user.selectOptions(screen.getByTestId('sort-by'), 'recent')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).slice(0, 4)).toEqual(['lib-ci_rio_warmup', 'lib-it_rio_anchor', 'lib-it_rio_sugar', 'lib-it_wren_walk']))
+  })
+})
+
+describe('suggested: spaced practice picks three to do now', () => {
+  const recents = recentsOf(MAP, [])
+  it('the most overdue first, then new ones; no drill next to a circuit that has it', () => {
+    // a: Hard yesterday, due today. b: Easy weeks ago, overdue. c: Just right 4 days ago, overdue. d: never done.
+    const top = suggestions(ALL, recents, NOW)
+    expect(top).toHaveLength(3)
+    expect(top[0]).toBe('b')
+    expect(new Set(top).size).toBe(3)
+    const circuitDrills = new Set(circuit.circuit!.steps.map((s) => s.itemId))
+    if (top.includes('ci')) expect(top.some((id) => circuitDrills.has(id))).toBe(false)
+  })
+
+  it('the Suggested sort puts the three first', () => {
+    const top = suggestions(ALL, recents, NOW)
+    expect(sortEntries(ALL, 'suggested', recents, NOW).slice(0, 3).map((e) => e.id)).toEqual(top)
+  })
+
+  it('urgency: overdue beats due beats not yet; never done is due now', () => {
+    expect(drillUrgency(recents.b, NOW)).toBeGreaterThan(drillUrgency(recents.a, NOW))
+    expect(drillUrgency(undefined, NOW)).toBe(0)
+    expect(drillUrgency({ at: NOW.toISOString(), rating: 'easy', due: '2026-12-20T18:00:00.000Z', interval: 6 }, NOW)).toBeLessThan(0)
+  })
+
+  it('“Due” lines', () => {
+    expect(dueLine('2026-12-14T10:00:00.000Z', NOW)).toBe('Due now')
+    expect(dueLine('2026-12-15T10:00:00.000Z', NOW)).toBe('Due tomorrow')
+    expect(dueLine('2026-12-19T10:00:00.000Z', NOW)).toBe('Due in 5 days')
+  })
+
+  it('Practice starts sorted by Suggested and marks three rows with a star', async () => {
+    renderApp('/train/practice')
+    await screen.findAllByTestId(/^pick-/)
+    expect((screen.getByLabelText('Sort') as HTMLSelectElement).value).toBe('suggested')
+    await waitFor(() => expect(screen.getAllByTestId(/^suggested-/)).toHaveLength(3))
+  })
+})
+
+describe('practice history, yours and, if they share it, a friend’s', () => {
+  it('your drill page lists every rating and when it’s next due', async () => {
+    const client = createFakeClient()
+    await client.assess('it_rio_anchor', 'right', '2026-12-14T17:00:00.000Z')
+    renderApp('/c/it_rio_anchor', client)
+    const card = await screen.findByTestId('history-mine')
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(card).getByTestId('history-mine-due').textContent).toMatch(/^Due /)
+  })
+
+  it('a friend who shares shows their history on their drill and studio', async () => {
+    renderApp('/c/it_maya_stretch')
+    const card = await screen.findByTestId('history-friend')
+    expect(within(card).getByRole('heading').textContent).toMatch(/history/)
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('a friend who doesn’t share shows nothing', async () => {
+    const client = createFakeClient()
+    client.db.historyShare = {}
+    renderApp('/c/it_maya_stretch', client)
+    await screen.findByTestId('content-title')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByTestId('history-friend')).toBeNull()
+  })
+
+  it('sharing is off until you turn it on in Settings', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/settings', client)
+    const sw = await screen.findByRole('switch', { name: 'Share my practice history with friends' })
+    await waitFor(() => expect((sw as HTMLButtonElement).disabled).toBe(false))
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    await user.click(sw)
+    await waitFor(() => expect(client.db.historyShare.u_me).toEqual({ shared: true }))
   })
 })

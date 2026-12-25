@@ -4,7 +4,7 @@
 // A circuit has no rating of its own: it takes its drills' latest rating and
 // the last time you did any of them. Pure, so it is unit tested without the
 // screens.
-import type { Assessment, AssessmentDoc, SessionDoc } from '@8bit/shared'
+import { srs, type Assessment, type AssessmentDoc, type SessionDoc } from '@8bit/shared'
 import type { LibraryEntry } from '../../data/client.ts'
 import { titleOf } from './filter.ts'
 
@@ -15,9 +15,10 @@ export const FEELS = ['any', 'easy', 'right', 'hard', 'unrated'] as const
 export type FeelFilter = (typeof FEELS)[number]
 export const FEEL_LABEL: Record<FeelFilter, string> = { any: 'Any', easy: 'Easy', right: 'Just right', hard: 'Hard', unrated: 'Not rated' }
 
-export const SORTS = ['saved', 'recent', 'oldest', 'hardest', 'easiest', 'name'] as const
+export const SORTS = ['suggested', 'saved', 'recent', 'oldest', 'hardest', 'easiest', 'name'] as const
 export type SortBy = (typeof SORTS)[number]
 export const SORT_LABEL: Record<SortBy, string> = {
+  suggested: 'Suggested',
   saved: 'Newest added',
   recent: 'Done recently',
   oldest: 'Done longest ago',
@@ -36,6 +37,9 @@ export interface Recent {
   ratedAt?: string
   /** When you last finished it. */
   at: string
+  /** Spaced practice (srs.ts): when it's next worth doing, and the gap in days that got it there. */
+  due?: string
+  interval?: number
 }
 export type Recents = Readonly<Record<string, Recent>>
 
@@ -48,7 +52,11 @@ export function recentsOf(ratings: Assessments, sessions: readonly Pick<SessionD
     const end = new Date(new Date(s.startedAt).getTime() + s.seconds * 1000).toISOString()
     for (const id of s.items) out[id] = { ...out[id], at: later(out[id]?.at, end) }
   }
-  for (const [id, a] of Object.entries(ratings)) out[id] = { ...out[id], rating: a.rating, ratedAt: a.at, at: later(out[id]?.at, a.at) }
+  for (const [id, a] of Object.entries(ratings)) {
+    // Ratings saved before the schedule existed: schedule them from that one rating.
+    const s = a.due && a.interval !== undefined ? { due: a.due, interval: a.interval } : srs.replay(a.history ?? [{ rating: a.rating, at: a.at }])
+    out[id] = { ...out[id], rating: a.rating, ratedAt: a.at, at: later(out[id]?.at, a.at), ...(s ? { due: s.due, interval: s.interval } : {}) }
+  }
   return out
 }
 
@@ -111,8 +119,53 @@ export function filterByAssessment(entries: readonly LibraryEntry[], q: AssessQu
   })
 }
 
+const DAY_MS = 86_400_000
+
+/**
+ * How much a drill wants doing now (srs.urgency): overdue by how many of its
+ * own intervals. Done but never rated: due a day after. Never done: due now
+ * (0), so overdue drills come first and new ones fill in.
+ */
+export function drillUrgency(r: Recent | undefined, now: Date): number {
+  if (!r) return 0
+  if (r.due && r.interval !== undefined) return srs.urgency({ due: r.due, interval: r.interval }, now)
+  return srs.urgency({ due: new Date(Date.parse(r.at) + DAY_MS).toISOString(), interval: 1 }, now)
+}
+
+/** A drill's urgency, or a circuit's: the average of its drills', so a circuit comes up when most of it is due. */
+export function urgencyOf(e: LibraryEntry, map: Recents, now: Date): number {
+  if (e.item) return drillUrgency(map[e.id], now)
+  const ids = [...new Set(e.circuit?.steps.map((s) => s.itemId) ?? [])]
+  if (ids.length === 0) return -Infinity
+  return ids.reduce((n, id) => n + drillUrgency(map[id], now), 0) / ids.length
+}
+
+export const SUGGEST_COUNT = 3
+
+/**
+ * The three to do now: the most urgent drills and circuits, with no overlap
+ * (a drill isn't suggested next to a circuit that has it, nor a circuit next
+ * to one of its drills). Ties: newest saved first.
+ */
+export function suggestions(entries: readonly LibraryEntry[], map: Recents, now: Date = new Date(), n = SUGGEST_COUNT): string[] {
+  const ranked = [...entries]
+    .map((e) => ({ e, u: urgencyOf(e, map, now) }))
+    .filter((x) => x.u > -Infinity)
+    .sort((a, b) => b.u - a.u || b.e.savedAt.localeCompare(a.e.savedAt))
+  const picked: LibraryEntry[] = []
+  const covered = new Set<string>()
+  for (const { e } of ranked) {
+    if (picked.length >= n) break
+    const drills = e.item ? [e.id] : [...new Set(e.circuit!.steps.map((s) => s.itemId))]
+    if (e.item ? covered.has(e.id) : drills.some((d) => covered.has(d))) continue
+    picked.push(e)
+    for (const d of drills) covered.add(d)
+  }
+  return picked.map((e) => e.id)
+}
+
 /** Sorted copy. Ties, and entries with no rating, keep a stable order: newest saved first. */
-export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map: Recents): LibraryEntry[] {
+export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, now: Date = new Date()): LibraryEntry[] {
   const saved = (a: LibraryEntry, b: LibraryEntry) => b.savedAt.localeCompare(a.savedAt)
   const at = (e: LibraryEntry) => recentOf(e, map)?.at
   const hard = (e: LibraryEntry) => {
@@ -122,6 +175,12 @@ export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map:
   const rated = (x: unknown, y: unknown) => (x === undefined || x === null ? 1 : 0) - (y === undefined || y === null ? 1 : 0)
   const out = [...entries]
   switch (sort) {
+    case 'suggested': {
+      // The three suggestions first, in order, then everything else by how much it wants doing.
+      const top = suggestions(entries, map, now)
+      const place = (e: LibraryEntry) => { const i = top.indexOf(e.id); return i < 0 ? top.length : i }
+      return out.sort((a, b) => place(a) - place(b) || urgencyOf(b, map, now) - urgencyOf(a, map, now) || saved(a, b))
+    }
     case 'saved':
       return out.sort(saved)
     case 'name':
@@ -136,4 +195,12 @@ export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map:
     case 'easiest':
       return out.sort((a, b) => rated(hard(a), hard(b)) || (hard(a) ?? 0) - (hard(b) ?? 0) || saved(a, b))
   }
+}
+
+/** "Due now", "Due tomorrow", "Due in 5 days". */
+export function dueLine(due: string, now: Date = new Date()): string {
+  const days = Math.ceil((Date.parse(due) - now.getTime()) / DAY_MS)
+  if (days <= 0) return 'Due now'
+  if (days === 1) return 'Due tomorrow'
+  return `Due in ${days} days`
 }

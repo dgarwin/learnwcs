@@ -202,14 +202,28 @@ export const SessionDoc = z.strictObject({
 /** How a drill felt, said after doing it. */
 export const Assessment = z.enum(['easy', 'right', 'hard'])
 
+/** One rating in a drill's history. */
+export const RatedEntry = z.strictObject({ rating: Assessment, at: IsoTime })
+
 /**
- * users/{uid}/assessments/{itemId}: your latest rating of a drill, and when
- * you did it (the session's start). Owner only; a new rating replaces the old.
+ * users/{uid}/assessments/{itemId}: your latest rating of a drill and when you
+ * did it (the session's start), its spaced-practice schedule (srs.ts: ease,
+ * interval in days, ratings so far, when it's next due) and your last 50
+ * ratings. The schedule fields are absent on ratings saved before they
+ * existed. Owner only, and friends when you share your history.
  */
 export const AssessmentDoc = z.strictObject({
   rating: Assessment,
   at: IsoTime,
+  ease: z.number().min(1.3).max(3.5).optional(),
+  interval: z.number().min(0).max(3650).optional(),
+  reps: z.number().int().min(0).max(100_000).optional(),
+  due: IsoTime.optional(),
+  history: z.array(RatedEntry).max(50).optional(),
 })
+
+/** users/{uid}/public/history: whether friends may see your drill history (off unless you turn it on). */
+export const HistoryShareDoc = z.strictObject({ shared: z.boolean() })
 
 /** users/{uid}/days/{yyyy-mm-dd} (jobs only) */
 export const DayDoc = z.strictObject({
@@ -276,6 +290,7 @@ export const COLLECTIONS = {
   settings: { path: 'users/{uid}/private/settings', schema: SettingsDoc },
   reminderState: { path: 'users/{uid}/private/reminderState', schema: ReminderStateDoc },
   stats: { path: 'users/{uid}/public/stats', schema: StatsDoc },
+  historyShare: { path: 'users/{uid}/public/history', schema: HistoryShareDoc },
   handles: { path: 'handles/{handle}', schema: HandleDoc },
   friendships: { path: 'friendships/{pairId}', schema: FriendshipDoc },
   events: { path: 'events/{eventId}', schema: EventDoc },
@@ -459,6 +474,8 @@ export type LibraryDoc = z.infer<typeof LibraryDoc>
 export type SessionDoc = z.infer<typeof SessionDoc>
 export type Assessment = z.infer<typeof Assessment>
 export type AssessmentDoc = z.infer<typeof AssessmentDoc>
+export type RatedEntry = z.infer<typeof RatedEntry>
+export type HistoryShareDoc = z.infer<typeof HistoryShareDoc>
 export type DayDoc = z.infer<typeof DayDoc>
 export type CheckinDoc = z.infer<typeof CheckinDoc>
 export type NearbyDoc = z.infer<typeof NearbyDoc>

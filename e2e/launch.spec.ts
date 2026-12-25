@@ -84,6 +84,7 @@ test('Settings lists reminders, blocked, privacy, terms and delete', async ({ pa
   for (const name of ['Reminders', 'Blocked', 'Privacy', 'Terms', 'Delete my account']) {
     await expect(screen.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible()
   }
+  await expect(screen.getByRole('switch', { name: 'Share my practice history with friends' })).toHaveAttribute('aria-checked', 'false')
   await check(page, errors, 'settings.png')
 })
 

@@ -335,7 +335,7 @@ test.describe('training against the emulators', () => {
     const rate = page.getByRole('group', { name: 'How did Anchor triple, 8 counts feel?' })
     await rate.getByRole('button', { name: 'Hard' }).click()
     await expect(rate.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(async () => (await db.doc(`users/${ana.uid}/assessments/it_rio_anchor`).get()).data()).toEqual({ rating: 'hard', at: s.startedAt })
+    await expect.poll(async () => (await db.doc(`users/${ana.uid}/assessments/it_rio_anchor`).get()).data()).toMatchObject({ rating: 'hard', at: s.startedAt, reps: 1, history: [{ rating: 'hard', at: s.startedAt }] })
     // Practice shows it on the drill, and filters by it.
     await page.goto('/train/practice')
     await expect(page.getByTestId('feel-it_rio_anchor')).toHaveText('Hard · today')
