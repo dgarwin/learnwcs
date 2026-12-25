@@ -76,7 +76,8 @@ export function Privacy() {
         <li>
           When you set a location for the <i>Local</i> leaderboard (Settings › Location), we keep an area about 40 km wide
           (never the spot) until you remove it. Only you can see it; it puts you on the Local board of people within 100 miles
-          who also set one.
+          who also set one. The app names the area (“Newark, NJ”) itself, from place names by
+          GeoNames (geonames.org, CC BY 4.0): it isn’t sent anywhere to be looked up.
         </li>
         <li>We only ask for your location when you tap one of those, never in the background.</li>
       </ul>

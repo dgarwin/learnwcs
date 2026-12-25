@@ -2,9 +2,9 @@
 // miles). Opt in: use the phone's location once, or pick a dance near you.
 // Only a 4-character geohash is kept (a cell about 20 by 40 km), never where
 // you are exactly, and only you can see it.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { geohash } from '@8bit/shared'
-import { areaLabel } from './area.ts'
+import { areaLabel, shownLabel, UNNAMED } from './area.ts'
 import { useDances, useMe, useMyLocation, useSaveMe, useSetLocation } from '../../data/hooks.ts'
 import type { Dance } from '../../data/client.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -60,13 +60,19 @@ export function Location() {
   }
 
   const current = loc.data
+  // Saved before places had names: keep the name we can now give it.
+  const upgrade = current && current.label === UNNAMED && shownLabel(current) !== UNNAMED ? shownLabel(current) : undefined
+  const mutateSet = set.mutate
+  useEffect(() => {
+    if (current && upgrade) mutateSet({ geohash4: current.geohash4, label: upgrade })
+  }, [current, upgrade, mutateSet])
   return (
     <Screen name="settings-location" title="Location" back="/settings">
       <p className="muted">For your Local board: dancers within 100 miles of you. Off until you set it.</p>
       <Status loading={me.isPending || loc.isPending} error={me.error ?? loc.error} />
       {me.data && !loc.isPending && (
         <div className="card stack" style={{ gap: 2 }} data-testid="location-current">
-          <b>{current ? current.label : 'Not set'}</b>
+          <b>{current ? shownLabel(current) : 'Not set'}</b>
           <small className="muted">{current ? 'Kept only as an area about 40 km wide. Only you see it.' : 'Your Local board stays empty until you set a location.'}</small>
         </div>
       )}

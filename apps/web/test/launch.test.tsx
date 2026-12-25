@@ -152,7 +152,7 @@ describe('Settings › Location', () => {
     })
     renderAt('/settings/location', { client })
     await user.click(await screen.findByTestId('location-near-me'))
-    await waitFor(() => expect(client.db.locations.u_me).toMatchObject({ geohash4: 'dr5r', label: 'Your area' }))
+    await waitFor(() => expect(client.db.locations.u_me).toMatchObject({ geohash4: 'dr5r', label: 'New York City, NY' }))
     expect(JSON.stringify(client.db.locations.u_me)).not.toMatch(/40\.71|74\.00/)
   })
 
