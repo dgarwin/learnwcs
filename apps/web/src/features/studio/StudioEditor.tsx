@@ -123,7 +123,9 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
           <div className="studio-look-preview"><Sprite look={look} pose="dance" size={3} /></div>
           <div className="stack grow">
             {(Object.keys(PALETTES) as Part[]).map((part) => (
-              <div key={part} role="group" aria-label={PALETTES[part].label} className="studio-swatches">
+              <div key={part} className="stack" style={{ gap: 4 }}>
+              <small className="muted" aria-hidden="true">{PALETTES[part].label}</small>
+              <div role="group" aria-label={PALETTES[part].label} className="studio-swatches">
                 {swatches(part, look[part]).map((c, i) => (
                   <button
                     key={c}
@@ -135,6 +137,7 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
                     onClick={() => setLook({ ...look, [part]: c })}
                   />
                 ))}
+              </div>
               </div>
             ))}
           </div>

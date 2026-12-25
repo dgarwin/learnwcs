@@ -57,6 +57,7 @@ describe('studio (S6)', () => {
     await user.click(within(screen.getByRole('group', { name: 'Hair length' })).getByRole('button', { name: 'Long' }))
     await user.click(screen.getByRole('button', { name: 'Outfit colour 6' })) // black
     await user.click(screen.getByRole('button', { name: 'Shoes 2' })) // black
+    await user.click(screen.getByRole('button', { name: 'Pants 4' })) // khaki
     // Chains: a slot opens once the one before has a chain; each tap goes gold, silver, off.
     expect((screen.getByTestId('chain-2') as HTMLButtonElement).disabled).toBe(true)
     await user.click(screen.getByTestId('chain-1'))
@@ -73,6 +74,7 @@ describe('studio (S6)', () => {
     expect(me.studio.room).toBe('rooftop')
     expect(me.catchphrase).toBe('Triples all day')
     expect(me.sprite.hair).toBe('#d8b25a')
+    expect(me.sprite.bottom).toBe('#b59a6a')
     expect(me.sprite.hairLong).toBe(true)
     expect(me.sprite.top).toBe('#2a2a31')
     expect(me.sprite.shoes).toBe('#2a2a31')

@@ -19,7 +19,7 @@ const SHOES = PALETTES.shoes.colors.map((c, i) => ({ value: c as string, label: 
 const swatches = (part: keyof typeof PALETTES) =>
   PALETTES[part].colors.map((c, i) => ({ value: c as string, label: `${PALETTES[part].label} ${i + 1}`, color: c }))
 
-/** S2. The character maker: role, hair, skin, outfit. Not skippable. */
+/** S2. The character maker: role, hair, skin, outfit, pants. Not skippable. */
 export function MakeDancer({ back }: { back?: string }) {
   const [d, set] = useDraft()
   const look = d.sprite
@@ -75,6 +75,7 @@ export function MakeDancer({ back }: { back?: string }) {
           />
         }
       />
+      <ChoiceGroup label="Pants" kind="swatch" choices={swatches('bottom')} value={look.bottom} onChange={(bottom) => pick({ bottom })} />
       <ChainPicker chains={look.chains ?? []} onChange={(chains) => pick({ chains })} />
       <div className="onb-spacer" />
       <div className="onb-actions">

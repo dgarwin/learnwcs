@@ -10,6 +10,7 @@ export const PALETTES = {
   hair: { label: 'Hair colour', colors: ['#1d130e', '#4a2a17', '#8a5a2b', '#d8b25a', '#b5452b', '#8b8fa3'] },
   skin: { label: 'Skin tone', colors: ['#f1c9a5', '#e0a878', '#c98b62', '#9a6440', '#6e4428', '#4a2c1a'] },
   top: { label: 'Outfit colour', colors: ['#ff7a66', '#ffc94a', '#3fd6c4', '#8a7bff', '#f5f0e6', '#2a2a31'] },
+  bottom: { label: 'Pants', colors: ['#26324f', '#3f6aa8', '#1b1b22', '#b59a6a', '#6b6f7d', '#a8323a'] },
   shoes: { label: 'Shoes', colors: ['#f5f0e6', '#2a2a31'] },
 } as const
 
