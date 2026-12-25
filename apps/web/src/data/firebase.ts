@@ -7,7 +7,7 @@
 // in firebase.json unless VITE_AUTH_EMULATOR_URL or
 // VITE_FIRESTORE_EMULATOR_HOST say otherwise.
 import { getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
-import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, connectAuthEmulator, getAuth, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
 import type { AppCheck } from 'firebase/app-check'
 import { startAppCheck } from './appCheck.ts'
@@ -48,7 +48,14 @@ export function getFirebase(env: Env = import.meta.env): FirebaseHandles {
   const app = getApps()[0] ?? initializeApp(firebaseConfig(env))
   // WS-LAUNCH: App Check first, so Firestore and the api calls carry its token.
   const appCheck = emulatorsOn(env) ? undefined : startAppCheck(app, env)
-  const auth = getAuth(app)
+  // Opens fast: no popup resolver here, so starting the app doesn't load Google's
+  // sign-in iframe and script; Google sign-in passes it (onboarding/authFirebase.ts).
+  let auth: Auth
+  try {
+    auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+  } catch {
+    auth = getAuth(app)
+  }
   // ignoreUndefinedProperties: optional fields left undefined are simply not written.
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
   if (emulatorsOn(env)) {

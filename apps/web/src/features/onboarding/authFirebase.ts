@@ -1,7 +1,7 @@
 // Firebase Auth for onboarding (VITE_DATA=firestore). Loaded on demand by
 // auth.ts, so the first page load never pays for Firebase.
 import {
-  EmailAuthProvider, GoogleAuthProvider, isSignInWithEmailLink, linkWithCredential, linkWithPopup,
+  browserPopupRedirectResolver, EmailAuthProvider, GoogleAuthProvider, isSignInWithEmailLink, linkWithCredential, linkWithPopup,
   sendSignInLinkToEmail, signInAnonymously, signInWithCredential, signInWithEmailLink, signInWithPopup,
   type Auth, type User,
 } from 'firebase/auth'
@@ -47,7 +47,7 @@ export function firebaseAuth(auth: Auth = getFirebase().auth): OnboardAuth {
       const u = await ready()
       if (u?.isAnonymous) {
         try {
-          return stateOf((await linkWithPopup(u, provider)).user)
+          return stateOf((await linkWithPopup(u, provider, browserPopupRedirectResolver)).user)
         } catch (e) {
           // A returning player: their Google account already has a dancer. Sign in to it.
           if (!ALREADY.has(code(e))) throw e
@@ -56,7 +56,7 @@ export function firebaseAuth(auth: Auth = getFirebase().auth): OnboardAuth {
           return stateOf((await signInWithCredential(auth, cred)).user)
         }
       }
-      return stateOf((await signInWithPopup(auth, provider)).user)
+      return stateOf((await signInWithPopup(auth, provider, browserPopupRedirectResolver)).user)
     },
     async sendEmailLink(email, continueUrl) {
       await sendSignInLinkToEmail(auth, email, { url: continueUrl, handleCodeInApp: true })
