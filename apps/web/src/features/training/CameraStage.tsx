@@ -1,6 +1,7 @@
-// The drill player's parts: the screen (your camera: recording, or a delayed
-// replay of you), the Start / Pause / Resume button that runs it, and the
-// panel under it with the drill's instructions, its video and your takes.
+// The drill player's parts: the drill's instructions or video and your takes;
+// Record or Delay and the button that starts it; and, once started, the
+// screen (your camera: recording, or a delayed replay of you) with Pause /
+// Resume.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
@@ -51,16 +52,14 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
                 <path d="M1 2h2l1-1h4l1 1h2v6H1z" fill="currentColor" opacity=".35" />
                 <path d="M5 3h2v1h1v2H7v1H5V6H4V4h1z" fill="currentColor" />
               </svg>
-              {cam.access === 'denied' && <p role="alert">The camera is blocked. Allow it for this site in your browser’s settings, then press Start.</p>}
-              {cam.access === 'unsupported' && <p>This browser can’t use the camera. Try Chrome or Safari.</p>}
-              {cam.access === 'ok' && <p>{cam.mode === 'record' ? 'Press Start to film your run.' : `Press Start to see yourself ${delayLabel(cam.delay)} behind.`}</p>}
+              <p>Starting the camera…</p>
             </div>
           )}
         </>
       )}
       <span className="cam-corner tl" /><span className="cam-corner tr" /><span className="cam-corner bl" /><span className="cam-corner br" />
 
-      {watching && <button type="button" className="chip cam-back" onClick={onBack}>Back to camera</button>}
+      {watching && <button type="button" className="chip cam-back" onClick={onBack}>{running ? 'Back to camera' : 'Close'}</button>}
       {!watching && running && (
         <div className="cam-top">
           <span className="cam-rec" role="status" data-testid="camera-rec">
@@ -73,15 +72,16 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           <button type="button" className="chip cam-stop" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
         </div>
       )}
-      {!watching && !running && cam.access !== 'unsupported' && <ScreenSettings cam={cam} />}
     </div>
   )
 }
 
 /** Record, or a delayed replay (10 s to 3 min, in 10 s steps). Set before you start. */
-function ScreenSettings({ cam }: { cam: RunCamera }) {
+export function ScreenSettings({ cam }: { cam: RunCamera }) {
+  if (cam.access === 'unsupported') return <p className="muted cam-note">This browser can’t use the camera. Try Chrome or Safari.</p>
   return (
-    <div className="cam-settings" data-testid="screen-settings">
+    <div className="cam-settings" data-testid="camera-settings">
+      {cam.access === 'denied' && <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>}
       <div className="row cam-modes" role="radiogroup" aria-label="Screen">
         {(['record', 'delay'] as const).map((m) => (
           <button key={m} type="button" role="radio" className="chip" aria-checked={cam.mode === m} onClick={() => cam.setMode(m)} data-testid={`mode-${m}`}>
@@ -100,18 +100,27 @@ function ScreenSettings({ cam }: { cam: RunCamera }) {
   )
 }
 
-/** Start, then Pause and Resume, in one place. */
-export function ScreenButton({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
-  const label = cam.phase === 'starting' ? 'Starting…' : cam.phase === 'on' ? '❚❚ Pause' : cam.phase === 'paused' ? '▶ Resume' : '● Start'
+/** Turns the camera on: recording your run, or the delayed replay. */
+export function StartButton({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
   return (
     <button
       type="button"
-      className="btn grow player-run"
+      className="btn player-start"
       disabled={cam.phase === 'starting' || cam.access === 'unsupported'}
-      onClick={() => (cam.phase === 'on' ? cam.pause() : cam.phase === 'paused' ? cam.resume() : void cam.start(step, title))}
-      data-testid="screen-run"
+      onClick={() => void cam.start(step, title)}
+      data-testid="screen-start"
     >
-      {label}
+      <span className="cam-dot" aria-hidden="true" />
+      {cam.phase === 'starting' ? 'Starting…' : cam.mode === 'record' ? 'Start recording' : `Start replay · ${delayLabel(cam.delay)} behind`}
+    </button>
+  )
+}
+
+/** Once it's running: Pause and Resume. */
+export function ScreenButton({ cam }: { cam: RunCamera }) {
+  return (
+    <button type="button" className="btn grow player-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} data-testid="screen-run">
+      {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
     </button>
   )
 }
@@ -119,21 +128,21 @@ export function ScreenButton({ cam, step, title }: { cam: RunCamera; step: numbe
 type Tab = 'video' | 'instructions' | 'takes'
 
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
-export function InfoPanel({ title, owner, where, text, video, takes, onWatch, onSkip, skipLabel = 'Skip' }: {
+export function InfoPanel({ title, owner, where, text, video, takes, onWatch, compact }: {
   title: string; owner?: string; where: ReactNode; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
-  onSkip?: () => void; skipLabel?: string
+  /** Squeezed under the screen while the camera runs; otherwise it has the room. */
+  compact?: boolean
 }) {
   const [tab, setTab] = useState<Tab>(video ? 'video' : 'instructions')
   const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
   const tabs: Tab[] = [...(video ? ['video' as const] : []), 'instructions', ...(takes.length ? ['takes' as const] : [])]
   return (
-    <section className="card stack player-info" data-testid="current-drill">
+    <section className={`card stack player-info${compact ? ' is-compact' : ''}`} data-testid="current-drill">
       <div className="row player-info-head">
         <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
           <h2 className="drill-title">{title}</h2>
           <span className="muted"><span className="player-where" data-testid="player-where">{where}</span>{owner ? <> · <span className="owner-name">{owner}</span></> : null}</span>
         </span>
-        {onSkip && <button type="button" className="chip player-skip" onClick={onSkip} data-testid="player-skip">{skipLabel} ›</button>}
       </div>
         {tabs.length > 1 && (
           <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>

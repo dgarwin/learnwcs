@@ -130,6 +130,12 @@
   font-weight: 700;
   color: var(--purple);
 }
+.content-text,
+.media-body {
+  /* Instructions keep the lines they were written in. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .content-text {
   margin: 0;
   font-size: 15px;
@@ -798,10 +804,6 @@
   gap: 8px;
 }
 .cam-settings {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 12px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -822,10 +824,43 @@
   font: 700 16px/1 var(--font-head);
 }
 .player-info {
-  flex: 0 0 auto;
+  /* Before the camera starts, the drill has the room: all of its instructions, or its video. */
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 8px;
-  max-height: 38dvh;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.player-info.is-compact {
+  flex: 0 0 auto;
+  max-height: 30dvh;
+}
+.player-info-body {
+  flex: 1 1 auto;
+}
+.player-controls {
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.player-start {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  font-size: 17px;
+}
+.player-start .cam-dot {
+  margin: 0;
+}
+.player-actions .player-skip {
+  flex-grow: 1;
+}
+.cam-note {
+  margin: 0;
+  width: 100%;
+  text-align: center;
 }
 .player-info-head {
   gap: 8px;
@@ -897,6 +932,12 @@
   align-items: center;
 }
 .player-skip {
-  flex-shrink: 0;
   white-space: nowrap;
+}
+
+.player-actions .btn {
+  white-space: nowrap;
+}
+.player-actions .player-done {
+  font-size: 17px;
 }

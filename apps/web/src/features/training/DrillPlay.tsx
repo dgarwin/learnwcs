@@ -7,7 +7,7 @@ import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, u
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { InfoPanel, PlayerScreen, ScreenButton, TakeList } from './CameraStage.tsx'
+import { InfoPanel, PlayerScreen, ScreenButton, ScreenSettings, StartButton, TakeList } from './CameraStage.tsx'
 import { useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
@@ -256,11 +256,14 @@ function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }
   const { endDrill } = cam
   useEffect(() => () => endDrill(), [endDrill])
 
+  // The drill first; the screen only once you start the camera (or watch a take).
+  const live = cam.phase !== 'off' || !!watching
+  const last = !next
+  const running = cam.phase === 'on' || cam.phase === 'paused'
   return (
     <PlayerFrame steps={steps} at={at} label="Practice progress" onStop={onStop}>
       <h1 className="sr-only">Drill in progress: {item?.title ?? 'loading'}</h1>
-      {/* The screen first, as big as it can be; then what to do; then the buttons. */}
-      <PlayerScreen cam={cam} watching={watching} onBack={() => setWatching(null)} />
+      {live && <PlayerScreen cam={cam} watching={watching} onBack={() => setWatching(null)} />}
       <InfoPanel
         key={step.itemId}
         title={title}
@@ -270,14 +273,19 @@ function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }
         video={video}
         takes={cam.takes.filter((t) => t.step === at)}
         onWatch={setWatching}
-        onSkip={onSkip}
-        skipLabel={next ? 'Skip' : 'Skip and finish'}
+        compact={live}
       />
-      {next && <UpNext step={next} />}
-      <div className="row player-actions">
-        <button type="button" className="btn player-prev" onClick={onPrev} disabled={!onPrev} aria-label="Previous drill">‹</button>
-        <ScreenButton cam={cam} step={at} title={title} />
-        <button type="button" className="btn btn-primary grow" onClick={onDone} data-testid="player-next">{next ? 'Next drill ›' : 'Finish'}</button>
+      {!live && next && <UpNext step={next} />}
+      <div className="stack player-controls">
+        {!live && <ScreenSettings cam={cam} />}
+        {!running && <StartButton cam={cam} step={at} title={title} />}
+        <div className="row player-actions">
+          {running
+            ? <ScreenButton cam={cam} />
+            : <button type="button" className="btn player-prev" onClick={onPrev} disabled={!onPrev} aria-label="Previous drill">‹</button>}
+          <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>
+          <button type="button" className="btn btn-primary grow-2 player-done" onClick={onDone} data-testid="player-next" aria-label={last ? 'Mark completed, and finish' : 'Mark completed'}>✓ Mark completed</button>
+        </div>
       </div>
     </PlayerFrame>
   )

@@ -43,13 +43,13 @@ describe('drill videos', () => {
     expect(within(video).queryByRole('link')).toBeNull()
   })
 
-  it('the player shows the video in place of the instructions (a button switches), with the camera screen above', async () => {
+  it('the player starts with the video in place of the instructions (a button switches); the camera waits for Start recording', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_anchor', withVideo())
     const current = await screen.findByTestId('current-drill')
     expect(current.textContent).toContain('Anchor triple, 8 counts')
     expect((await screen.findByTestId('drill-video')).querySelector('iframe')).toBeTruthy()
-    expect(screen.getByTestId('drill-camera')).toBeTruthy()
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
     await user.click(screen.getByTestId('tab-instructions'))
     expect(screen.queryByTestId('drill-video')).toBeNull()
     expect(current.textContent).toContain('keep your weight back')
@@ -59,13 +59,17 @@ describe('drill videos', () => {
     expect(screen.queryByText(/BPM/)).toBeNull()
   })
 
-  it('without a video, the player shows the camera (off until Start) and the instructions', async () => {
+  it('without a video, the player starts with the instructions, then Start recording, Mark completed and Skip', async () => {
     renderApp('/train/play?item=it_rio_sugar')
-    await screen.findByTestId('current-drill')
-    expect(await screen.findByTestId('drill-camera')).toBeTruthy()
+    const current = await screen.findByTestId('current-drill')
+    expect(current.textContent).toContain('Feel the stretch build')
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(screen.queryByTestId('drill-video')).toBeNull()
     expect(screen.queryByTestId('tab-video')).toBeNull()
-    expect(screen.getByTestId('screen-run').textContent).toContain('Start')
+    // (No MediaRecorder here, so it offers the delayed replay instead.)
+    expect(screen.getByTestId('screen-start').textContent).toMatch(/^Start (recording|replay)/)
+    expect(screen.getByTestId('player-next').textContent).toContain('Mark completed')
+    expect(screen.getByTestId('player-skip').textContent).toBe('Skip')
   })
 
   it('an old video item reads as a drill again', async () => {

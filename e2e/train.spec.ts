@@ -91,15 +91,18 @@ test.describe('training screens on the fake client', () => {
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the screen (camera, off until Start), the drill's instructions, and Start / Next. No timer.
+    // S16: the drill first (its instructions), then Start recording, Mark completed and Skip. No timer.
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
-    await expect(page.getByTestId('drill-camera')).toBeVisible()
-    await expect(page.getByTestId('screen-run')).toHaveText(/Start/)
+    // The drill first: its instructions, then Start recording, Mark completed and Skip.
+    await expect(page.getByTestId('drill-camera')).toHaveCount(0)
+    await expect(page.getByTestId('screen-start')).toHaveText(/Start recording/)
+    await expect(page.getByTestId('player-next')).toHaveText(/Mark completed/)
+    await expect(page.getByTestId('player-skip')).toHaveText('Skip')
     await expect(page.getByTestId('drill-timer')).toHaveCount(0)
     await expect(page.getByTestId('beat-badge')).toHaveCount(0)
-    // The screen takes the room: most of the phone's height.
-    const box = await page.getByTestId('drill-camera').boundingBox()
+    // The drill takes the room until the camera starts.
+    const box = await page.getByTestId('current-drill').boundingBox()
     expect(box!.height).toBeGreaterThan(page.viewportSize()!.height * 0.4)
     await checkScreen(page, 'S16-drill-player.png')
     await page.clock.runFor(2_000)
