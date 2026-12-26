@@ -166,6 +166,21 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         }}
       >
         <div className="field">
+          <label htmlFor={ids.title} className="label">Name</label>
+          <input
+            id={ids.title}
+            className="input"
+            value={form.title}
+            maxLength={100}
+            placeholder="Anchor triples"
+            aria-invalid={!!errors.title}
+            aria-describedby={errors.title ? `${ids.title}-err` : undefined}
+            onChange={(e) => set({ title: e.target.value })}
+          />
+          {errors.title && <span id={`${ids.title}-err`} className="field-error">{errors.title}</span>}
+        </div>
+
+        <div className="field">
           <label htmlFor={ids.video} className="label">Video link (optional)</label>
           <input
             id={ids.video}
@@ -183,21 +198,6 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           {errors.video
             ? <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>
             : <span id={`${ids.video}-hint`} className="muted content-hint">YouTube (videos and Shorts) or Instagram. Leave it blank if there’s no video.</span>}
-        </div>
-
-        <div className="field">
-          <label htmlFor={ids.title} className="label">Name</label>
-          <input
-            id={ids.title}
-            className="input"
-            value={form.title}
-            maxLength={100}
-            placeholder="Anchor triples"
-            aria-invalid={!!errors.title}
-            aria-describedby={errors.title ? `${ids.title}-err` : undefined}
-            onChange={(e) => set({ title: e.target.value })}
-          />
-          {errors.title && <span id={`${ids.title}-err`} className="field-error">{errors.title}</span>}
         </div>
 
         <div className="field">
