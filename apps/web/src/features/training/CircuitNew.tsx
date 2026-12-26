@@ -310,7 +310,7 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
   )
 }
 
-/** A quick new drill, made without leaving the circuit: a name, how to do it, and a video if there is one. */
+/** A quick new drill, made without leaving the circuit: a name, how to do it, and a link (a video, photo or doc) if there is one. */
 function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; onCancel: () => void }) {
   const saveItem = useSaveItem()
   const toLibrary = useSaveToLibrary()
@@ -336,10 +336,10 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
   return (
     <div className="stack" style={{ gap: 8 }} data-testid="new-drill">
       <label className="field">
-        <span className="label" style={{ color: 'var(--chalk)' }}>Video link (optional)</span>
+        <span className="label" style={{ color: 'var(--chalk)' }}>Link (optional)</span>
         <input className="input" type="url" inputMode="url" autoComplete="off" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} data-testid="new-drill-video" />
         <span className={link.trim() && !video ? 'field-error' : 'muted content-hint'}>
-          {link.trim() && !video ? 'That link isn’t a YouTube or Instagram video.' : 'YouTube (videos and Shorts) or Instagram.'}
+          {link.trim() && !video ? 'That isn’t a web link. Paste the whole link, starting with https://' : 'A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page.'}
         </span>
       </label>
       <label className="field">

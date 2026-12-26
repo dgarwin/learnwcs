@@ -1,46 +1,77 @@
-// A drill's video: YouTube plays here, in a sandboxed, lazy-loaded iframe;
-// Instagram (which can't be embedded) is a button that opens it there. A drill
-// with no video yet says so, and its owner gets a link to add one.
+// A drill's link, shown as fully as the site allows (video.ts decides):
+//  - the site's own player or preview, in a sandboxed, lazy-loaded iframe;
+//  - a video, photo or sound file in the app's own player;
+//  - otherwise a card that opens the link.
+// Under a player there's always a way to open it on its site, for when the
+// site won't play here (a private Drive file, say). A drill with no link yet
+// says so, and its owner gets a link to add one.
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { DrillVideo } from './video.ts'
 import './media.css'
 
-// YouTube's own `allow` list, inside a sandbox that keeps the embed off our window.
+// The players' own `allow` list, inside a sandbox that keeps the embed off our window.
 const ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'
 const SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox'
+const ASPECT = { wide: '16 / 9', tall: '9 / 16', page: '3 / 4' } as const
+
+function OpenOn({ video, block }: { video: DrillVideo; block?: boolean }) {
+  return (
+    <a className={block ? 'btn btn-block' : 'media-open'} href={video.url} target="_blank" rel="noopener noreferrer" data-testid="drill-video-open">
+      Open in {video.site} <span aria-hidden="true">↗</span>
+    </a>
+  )
+}
 
 export function DrillVideoView({ video, title, editHref }: { video: DrillVideo | null; title: string; editHref?: string | null }) {
-  if (video?.provider === 'youtube') {
+  const [broken, setBroken] = useState(false)
+  if (video?.embedUrl) {
     return (
-      <figure className="media" data-testid="drill-video" data-provider="youtube">
+      <figure className="media" data-testid="drill-video" data-provider={video.provider}>
         <iframe
-          className={`media-frame${video.kind === 'short' ? ' is-tall' : ''}`}
+          className={`media-frame${video.shape === 'tall' ? ' is-tall' : ''}`}
           src={video.embedUrl}
-          title={`${title} (video)`}
+          title={`${title} (${video.label.toLowerCase()})`}
           loading="lazy"
           allow={ALLOW}
           sandbox={SANDBOX}
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
-          style={{ aspectRatio: video.kind === 'short' ? '9 / 16' : '16 / 9' }}
+          style={{ aspectRatio: ASPECT[video.shape] }}
         />
+        {video.provider !== 'youtube' && <figcaption><OpenOn video={video} /></figcaption>}
       </figure>
     )
   }
-  if (video?.provider === 'instagram') {
+  if (video?.file && !broken) {
+    const fail = () => setBroken(true)
     return (
-      <div className="media media-linkout card" data-testid="drill-video" data-provider="instagram">
-        <p className="muted media-note">Instagram videos play in Instagram.</p>
-        <a className="btn btn-block" href={video.url} target="_blank" rel="noopener noreferrer">
-          Watch on Instagram <span aria-hidden="true">↗</span>
-        </a>
+      <figure className="media" data-testid="drill-video" data-provider={video.provider} data-file={video.file}>
+        {video.file === 'video' && (
+          <video className="media-frame media-file" src={video.url} controls playsInline preload="metadata" onError={fail} aria-label={`${title} (video)`} />
+        )}
+        {video.file === 'image' && (
+          <img className="media-frame media-file" src={video.url} alt={`${title} (photo)`} loading="lazy" referrerPolicy="no-referrer" onError={fail} />
+        )}
+        {video.file === 'audio' && <audio className="media-audio" src={video.url} controls preload="metadata" onError={fail} aria-label={`${title} (sound)`} />}
+        <figcaption><OpenOn video={video} /></figcaption>
+      </figure>
+    )
+  }
+  if (video) {
+    return (
+      <div className="media media-linkout card" data-testid="drill-video" data-provider={video.provider}>
+        <p className="muted media-note">
+          {broken ? `That ${video.label.toLowerCase()} won’t play here.` : video.provider === 'photos' ? 'Google Photos albums open in Google Photos.' : `A link to ${video.site}.`}
+        </p>
+        <OpenOn video={video} block />
       </div>
     )
   }
   return (
     <div className="media media-none card" data-testid="drill-video" data-provider="none">
-      <p className="muted media-note">No video for this drill yet.</p>
-      {editHref && <Link to={editHref} className="btn btn-block">Add a video</Link>}
+      <p className="muted media-note">No video or link for this drill yet.</p>
+      {editHref && <Link to={editHref} className="btn btn-block">Add a link</Link>}
     </div>
   )
 }

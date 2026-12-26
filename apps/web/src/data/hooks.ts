@@ -282,7 +282,7 @@ export function useSaveItem() {
   return useMutation({
     mutationFn: ({ input, itemId }: { input: ItemInput; itemId?: string }) => c.saveItem(input, itemId),
     onSuccess: (_, { input, itemId }) => {
-      track('drill_saved', { provider: input.provider === 'youtube' || input.provider === 'instagram' ? input.provider : 'none', edit: !!itemId })
+      track('drill_saved', { provider: input.provider ?? 'none', edit: !!itemId })
       return invalidate(qc, 'items', 'item', 'library', 'profile')
     },
   })

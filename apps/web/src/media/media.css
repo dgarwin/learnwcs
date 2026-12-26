@@ -30,3 +30,15 @@
   white-space: pre-wrap;
   color: var(--chalk);
 }
+
+.media-file {
+  height: auto;
+  max-height: min(520px, 62vh);
+  object-fit: contain;
+}
+.media-audio { width: 100%; }
+.media figcaption { display: flex; justify-content: flex-end; }
+.media-open {
+  font-size: 13px;
+  color: var(--muted);
+}

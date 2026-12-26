@@ -171,7 +171,7 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('copy-note')).toBeVisible()
     await checkScreen(page, 'S19-edit-drill.png')
     await page.getByLabel('Name').fill('My anchor triple')
-    await page.getByLabel('Video link').fill('https://youtu.be/TESTVIDEO01')
+    await page.getByLabel('Link (optional)').fill('https://youtu.be/TESTVIDEO01')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page).toHaveURL(/\/library$/)
     await expect(list).toContainText('My anchor triple')

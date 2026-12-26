@@ -152,7 +152,7 @@ export function InfoPanel({ title, owner, where, text, video, song, takes, onWat
           <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>
             {tabs.map((t) => (
               <button key={t} type="button" role="tab" className="chip" aria-selected={shown === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
-                {t === 'video' ? 'Video' : t === 'instructions' ? 'Instructions' : `Takes (${takes.length})`}
+                {t === 'video' ? (video?.label ?? 'Video') : t === 'instructions' ? 'Instructions' : `Takes (${takes.length})`}
               </button>
             ))}
           </span>

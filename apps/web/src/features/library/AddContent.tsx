@@ -187,7 +187,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         </div>
 
         <div className="field">
-          <label htmlFor={ids.video} className="label">Video link (optional)</label>
+          <label htmlFor={ids.video} className="label">Link (optional)</label>
           <input
             id={ids.video}
             className="input"
@@ -203,7 +203,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           />
           {errors.video
             ? <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>
-            : <span id={`${ids.video}-hint`} className="muted content-hint">YouTube (videos and Shorts) or Instagram. Leave it blank if there’s no video.</span>}
+            : <span id={`${ids.video}-hint`} className="muted content-hint">A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page. It shows here when the site allows.</span>}
         </div>
 
         <div className="field">

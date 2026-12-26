@@ -9,6 +9,7 @@
 // it is hidden) and caps itself per day; the table is partitioned by day,
 // clustered by name and expires old days (infra/modules/analytics).
 import { z } from 'zod'
+import { Provider } from '@8bit/shared'
 
 export const ACTIVITY_NAMES = [
   'app_open',
@@ -46,7 +47,7 @@ export const ActivityEvent = z.discriminatedUnion('name', [
   z.strictObject({ name: z.literal('practice_start'), ...base, props: props({ drills: Count, circuits: Count, seconds: z.int().min(0).max(21600) }) }),
   z.strictObject({ name: z.literal('session_done'), ...base, props: props({ kind: z.enum(['circuit', 'item', 'log']), seconds: z.int().min(0).max(21600), drills: Count }) }),
   z.strictObject({ name: z.literal('drill_rated'), ...base, props: props({ drill: Id, rating: z.enum(['easy', 'right', 'hard']) }) }),
-  z.strictObject({ name: z.literal('drill_saved'), ...base, props: props({ provider: z.enum(['youtube', 'instagram', 'none']), edit: z.boolean() }) }),
+  z.strictObject({ name: z.literal('drill_saved'), ...base, props: props({ provider: z.union([Provider, z.literal('none')]), edit: z.boolean() }) }),
   z.strictObject({ name: z.literal('circuit_saved'), ...base, props: props({ steps: Count, published: z.boolean(), edit: z.boolean() }) }),
   z.strictObject({ name: z.literal('friend_added'), ...base, props: props({ via: z.enum(['qr', 'link', 'nearby', 'first']) }) }),
   z.strictObject({ name: z.literal('share'), ...base, props: props({ what: z.enum(['studio', 'drill', 'circuit', 'practice', 'board', 'event', 'other']) }) }),

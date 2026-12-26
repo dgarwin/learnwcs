@@ -368,13 +368,13 @@ service cloud.firestore {
 
     match /items/{itemId} {
       function validItem(d) {
-        // Drills only, and drills are video-based: a YouTube or Instagram link (web/src/media/video.ts).
+        // Drills only. A drill's link is any https web link (web/src/media/video.ts shows what it can).
         // Old videos, songs and notes can still be read and deleted; an old video saved again becomes a drill.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
                             ['text', 'durationSec', 'url', 'provider', 'song'])
           && optional(d, 'url', d.url is string && d.url.size() <= 2048
-               && d.url.matches('^https://(www[.]youtube[.]com|www[.]instagram[.]com)/.+'))
-          && optional(d, 'provider', d.provider in ['youtube', 'instagram'])
+               && d.url.matches('^https://([A-Za-z0-9-]+[.])+[A-Za-z]{2,}([/?#][^\\s]*)?$'))
+          && optional(d, 'provider', d.provider in ['youtube', 'instagram', 'tiktok', 'vimeo', 'loom', 'facebook', 'drive', 'photos', 'file', 'web'])
           && optional(d, 'song', d.song is string && d.song.matches('^https://open[.]spotify[.]com/(track|album|playlist)/[A-Za-z0-9]{22}$'))
           && validOwner(d.owner)
           && d.type == 'drill'

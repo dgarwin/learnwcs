@@ -359,18 +359,25 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), 'items/it_s3'), newItem('u_me', { song: 42 as unknown as string })))
       await assertFails(updateDoc(doc(as('u_me'), 'items/it_d1'), { type: 'note' }))
     })
-    it('a drill carries its video: a YouTube or Instagram link, nothing else', async () => {
+    it('a drill carries a link: any https web link, from a site the app knows or any page', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_yt'), newItem('u_me', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube' })))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_sh'), newItem('u_me', { url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ', provider: 'youtube' })))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_ig'), newItem('u_me', { url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' })))
-      await assertFails(setDoc(doc(as('u_me'), 'items/it_x1'), newItem('u_me', { url: 'https://evil.example/watch', provider: 'web' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_dr'), newItem('u_me', { url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view', provider: 'drive' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_ph'), newItem('u_me', { url: 'https://photos.app.goo.gl/AbCdEf123', provider: 'photos' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_fi'), newItem('u_me', { url: 'https://cdn.example.org/a/whip.mp4?x=1', provider: 'file' })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_wb'), newItem('u_me', { url: 'https://wcs.example.com/notes#anchors', provider: 'web' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x1'), newItem('u_me', { url: 'javascript:alert(1)', provider: 'web' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x4'), newItem('u_me', { url: 'https://localhost/a', provider: 'web' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x5'), newItem('u_me', { url: 'https://example.com/a b', provider: 'web' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_x6'), newItem('u_me', { url: 'https://example.com/a', provider: 'myspace' as never })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_x2'), newItem('u_me', { url: 'http://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'youtube' })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_x3'), newItem('u_me', { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'spotify' })))
     })
     it('denies an invalid item', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'items/it_a'), { ...newItem('u_me'), likes: 3 }))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_b'), newItem('u_me', { type: 'podcast' as never })))
-      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'https://youtu.be/x' }))) // not the tidy link
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_c'), newItem('u_me', { url: 'ftp://example.com/x' }))) // not an https web link
       await assertFails(setDoc(doc(as('u_me'), 'items/it_d'), newItem('u_me', { title: 'x'.repeat(101) })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_e'), newItem('u_me', { tags: Array(11).fill('t') })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_f'), newItem('u_me', { visibility: 'everyone' as never })))

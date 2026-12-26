@@ -146,8 +146,10 @@ export function Privacy() {
           processing terms.
         </li>
         <li>
-          <b>When you play shared media.</b> Videos and songs play in the provider’s own player (for example YouTube, Spotify,
-          Apple Music or Instagram). When you press play, that provider receives information under its own privacy policy.
+          <b>When you view shared media.</b> A drill’s link is shown from the site it is on: videos and songs in that site’s own
+          player (for example YouTube, Instagram, TikTok, Vimeo, Google Drive or Spotify), and photos and files straight from
+          where they are stored. When it loads or plays, that site receives information such as your IP address, under its own
+          privacy policy.
         </li>
         <li><b>To share what you choose to share,</b> with the people you chose, as described above.</li>
         <li>

@@ -58,11 +58,14 @@ describe('validateForm', () => {
     expect(r).toMatchObject({ ok: false, errors: { tags: expect.any(String) } })
   })
 
-  it('a video is optional; a link must be YouTube or Instagram, saved tidy', () => {
+  it('a link is optional; any https web link is saved, tidy, with where it is from', () => {
     const none = expectValidDoc(form({ title: 'T', video: '  ' }))
     expect(none).not.toHaveProperty('url')
     expect(none).not.toHaveProperty('provider')
-    expect(validateForm(form({ title: 'T', video: 'https://vimeo.com/123' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('isn’t a YouTube or Instagram') } })
+    expect(validateForm(form({ title: 'T', video: 'not a link' }))).toMatchObject({ ok: false, errors: { video: expect.stringContaining('isn’t a web link') } })
+    expect(expectValidDoc(form({ title: 'T', video: 'https://vimeo.com/123456' }))).toMatchObject({ url: 'https://vimeo.com/123456', provider: 'vimeo' })
+    expect(expectValidDoc(form({ title: 'T', video: 'https://photos.app.goo.gl/AbCdEf123' }))).toMatchObject({ provider: 'photos' })
+    expect(expectValidDoc(form({ title: 'T', video: 'wcs.example.com/notes' }))).toMatchObject({ url: 'https://wcs.example.com/notes', provider: 'web' })
     expect(expectValidDoc(form({ title: 'T', video: ' youtu.be/TESTVIDEO01?si=track ' }))).toMatchObject({ url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube' })
     expect(expectValidDoc(form({ title: 'T', video: 'https://www.instagram.com/someone/reel/Cabc123/?igsh=x' }))).toMatchObject({ url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' })
   })

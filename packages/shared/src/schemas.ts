@@ -27,7 +27,10 @@ export const Room = z.enum(['den', 'loft', 'garage', 'rooftop'])
  * rules let clients write drills only.
  */
 export const ItemType = z.enum(['video', 'song', 'playlist', 'note', 'drill'])
-export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'web'])
+/** Where a drill's link is from (the app works it out from the link). 'file' is a link straight to a video, photo or sound; 'web' any other page. */
+export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'tiktok', 'vimeo', 'loom', 'facebook', 'drive', 'photos', 'file', 'web'])
+/** Any https web link: a host name with a dot, no port or sign-in details. Firestore's rules check the same. */
+export const WebLink = z.string().max(2048).regex(/^https:\/\/([A-Za-z0-9-]+\.)+[A-Za-z]{2,}([/?#][^\s]*)?$/)
 /**
  * Who sees a drill: 'public' is anyone, 'private' only you. 'friends' is from
  * before there were only the two, and now means private too.
@@ -202,7 +205,7 @@ export const isPublicCircuit = (c: { owner: { kind: string }; published: boolean
 export const SharedDrill = z.strictObject({
   title: z.string().trim().min(1).max(100),
   text: z.string().max(2000).optional(),
-  url: z.string().max(2048).regex(/^https:\/\/(www\.youtube\.com|www\.instagram\.com)\/.+/).optional(),
+  url: WebLink.optional(),
   provider: Provider.optional(),
   song: SongUrl.optional(),
   /** In a collection: how long this step runs. */

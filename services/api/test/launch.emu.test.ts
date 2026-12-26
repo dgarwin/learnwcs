@@ -113,7 +113,7 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, drills: drills(31) } }), 400, 'bad_request')
       await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, kind: 'drill' } }), 400, 'bad_request')
       await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, id: '../x' } }), 400, 'bad_request')
-      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, drills: [{ title: 'x', url: 'https://evil.example/v' }] } }), 400, 'bad_request')
+      await expectError(await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, drills: [{ title: 'x', url: 'javascript:alert(1)' }] } }), 400, 'bad_request')
 
       const first = (await (await call(h, 'POST', '/shares', { token: a.idToken, body })).json()) as { id: string }
       expect(first.id).toBe('c-ci_test')

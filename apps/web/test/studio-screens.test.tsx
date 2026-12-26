@@ -215,7 +215,7 @@ describe('add content (S20)', () => {
     // Drills only: no link, no type to pick.
     expect(screen.queryByLabelText('Link')).toBeNull()
     expect(screen.queryByRole('radio', { name: /Video|Note|Song/ })).toBeNull()
-    await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
+    await user.type(screen.getByLabelText(/^Link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Anchor study')
     await user.type(screen.getByLabelText('How to do it'), 'Triple, triple, settle.')
     // No length to set: drills are counted, not timed.
@@ -245,7 +245,7 @@ describe('add content (S20)', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?for=train'))
     expect(await screen.findByRole('heading', { name: 'Add a drill' })).toBeTruthy()
     expect(screen.queryByRole('switch', { name: 'Make public' })).toBeNull()
-    await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
+    await user.type(screen.getByLabelText(/^Link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Kitchen anchors')
     await user.click(screen.getByRole('button', { name: 'Add drill' }))
     await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library'))
@@ -272,11 +272,11 @@ describe('add content (S20)', () => {
     expect((title as HTMLInputElement).value).toBe('Keep my frame')
     await user.clear(title)
     await user.type(title, 'Goals for winter')
-    // A drill doesn't need a video, but a link that isn't one we can play is caught.
-    await user.type(screen.getByLabelText(/Video link/), 'https://vimeo.com/123')
+    // A drill doesn't need a link, but one that isn't a web link is caught.
+    await user.type(screen.getByLabelText(/^Link/), 'not a link')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect(await screen.findByText('That link isn’t a YouTube or Instagram video.')).toBeTruthy()
-    await user.clear(screen.getByLabelText(/Video link/))
+    expect(await screen.findByText(/That isn’t a web link/)).toBeTruthy()
+    await user.clear(screen.getByLabelText(/^Link/))
     const pub = screen.getByRole('switch', { name: 'Make public' })
     expect(pub.getAttribute('aria-checked')).toBe('true')
     await user.click(pub)

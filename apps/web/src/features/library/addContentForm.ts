@@ -94,13 +94,13 @@ const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provid
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's
- * rules enforce), plus what a drill needs: a name and a length. The video is optional, but a link must be one we can play.
+ * rules enforce), plus what a drill needs: a name and a length. The link is optional, but it must be an https web link.
  */
 export function validateForm(form: AddContentForm): { ok: true; input: ItemInput } | { ok: false; errors: FormErrors } {
   const errors: FormErrors = {}
   const input = toItemInput(form)
 
-  if (form.video.trim() && !input.url) errors.video = 'That link isn’t a YouTube or Instagram video.'
+  if (form.video.trim() && !input.url) errors.video = 'That isn’t a web link. Paste the whole link, starting with https://'
   if (form.song.trim() && !input.song) errors.song = 'That isn’t a Spotify song, album or playlist link. In Spotify, tap Share, then Copy link.'
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`

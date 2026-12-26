@@ -22,22 +22,53 @@ describe('drill videos', () => {
     expect(frame.title).toBe('Anchor triple, 8 counts (video)')
   })
 
-  it('an Instagram drill opens in Instagram', async () => {
+  it('an Instagram drill plays in Instagram’s own embed, with a way to open it there', async () => {
     const client = createFakeClient()
     client.db.items.it_rio_anchor = { ...client.db.items.it_rio_anchor, url: 'https://www.instagram.com/reel/Cabc123/', provider: 'instagram' }
     renderApp('/c/it_rio_anchor', client)
     const video = await screen.findByTestId('drill-video')
-    expect(within(video).getByRole('link', { name: /Watch on Instagram/ }).getAttribute('href')).toBe('https://www.instagram.com/reel/Cabc123/')
+    expect(video.querySelector('iframe')?.getAttribute('src')).toBe('https://www.instagram.com/reel/Cabc123/embed/')
+    expect(within(video).getByRole('link', { name: /Open in Instagram/ }).getAttribute('href')).toBe('https://www.instagram.com/reel/Cabc123/')
+  })
+
+  it('a Google Drive file shows its preview; a photo shows in the app; a Photos album and any other page are a card that opens them', async () => {
+    const client = createFakeClient()
+    const at = (url: string) => { client.db.items.it_rio_anchor = { ...client.db.items.it_rio_anchor, url } }
+    at('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view')
+    const { unmount } = renderApp('/c/it_rio_anchor', client)
+    let video = await screen.findByTestId('drill-video')
+    expect(video.dataset.provider).toBe('drive')
+    expect(video.querySelector('iframe')?.getAttribute('src')).toBe('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview')
+    expect(within(video).getByRole('link', { name: /Open in Google Drive/ })).toBeTruthy()
+    unmount()
+
+    at('https://lh3.googleusercontent.com/pw/AP1GczAbc=w1200')
+    const two = renderApp('/c/it_rio_anchor', client)
+    video = await screen.findByTestId('drill-video')
+    expect(within(video).getByRole('img').getAttribute('src')).toBe('https://lh3.googleusercontent.com/pw/AP1GczAbc=w1200')
+    two.unmount()
+
+    at('https://photos.app.goo.gl/AbCdEf123')
+    const three = renderApp('/c/it_rio_anchor', client)
+    video = await screen.findByTestId('drill-video')
+    expect(video.querySelector('iframe, img')).toBeNull()
+    expect(within(video).getByRole('link', { name: /Open in Google Photos/ }).getAttribute('href')).toBe('https://photos.app.goo.gl/AbCdEf123')
+    three.unmount()
+
+    at('https://wcs.example.com/notes')
+    renderApp('/c/it_rio_anchor', client)
+    video = await screen.findByTestId('drill-video')
+    expect(within(video).getByRole('link', { name: /Open in wcs.example.com/ }).getAttribute('href')).toBe('https://wcs.example.com/notes')
   })
 
   it('a drill with no video yet says so; its owner can add one', async () => {
     renderApp('/c/it_me_frame')
     const video = await screen.findByTestId('drill-video')
-    expect(video.textContent).toContain('No video for this drill yet.')
-    expect((await within(video).findByRole('link', { name: 'Add a video' })).getAttribute('href')).toBe('/library/add?edit=it_me_frame')
+    expect(video.textContent).toContain('No video or link for this drill yet.')
+    expect((await within(video).findByRole('link', { name: 'Add a link' })).getAttribute('href')).toBe('/library/add?edit=it_me_frame')
   })
 
-  it('someone else’s drill with no video has no "Add a video" link', async () => {
+  it('someone else’s drill with no video has no "Add a link" link', async () => {
     renderApp('/c/it_rio_sugar')
     const video = await screen.findByTestId('drill-video')
     expect(within(video).queryByRole('link')).toBeNull()

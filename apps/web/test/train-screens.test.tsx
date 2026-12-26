@@ -13,7 +13,7 @@ import { SEED } from '@8bit/shared'
 function withOldVideo() {
   const c = createFakeClient()
   c.db.items.it_old_video = {
-    owner: { kind: 'user', id: 'u_maya' }, type: 'video', title: 'Old video', url: 'https://youtu.be/x', tags: [],
+    owner: { kind: 'user', id: 'u_maya' }, type: 'video', title: 'Old video', tags: [], // no link: an old video with a link reads as a drill
     inStudio: true, visibility: 'friends', createdAt: SEED.now,
   }
   c.db.library['u_me/it_old_video'] = { kind: 'item', id: 'it_old_video', tags: [], savedAt: SEED.now }
@@ -267,7 +267,7 @@ describe('library (S19)', () => {
     const title = await screen.findByLabelText('Name')
     await user.clear(title)
     await user.type(title, 'My anchor triple')
-    await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
+    await user.type(screen.getByLabelText(/^Link/), 'https://youtu.be/TESTVIDEO01')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
     expect(client.db.items.it_rio_anchor.title).toBe('Anchor triple, 8 counts')
@@ -423,9 +423,9 @@ describe('collections are collections of drills', () => {
     const save = () => (screen.getByTestId('new-drill-save') as HTMLButtonElement).disabled
     expect(save()).toBe(true)
     await user.type(screen.getByRole('textbox', { name: 'Drill name' }), 'Sugar tuck prep')
-    // No video is fine; a link we can't play isn't.
+    // No link is fine; one that isn't a web link isn't.
     expect(save()).toBe(false)
-    await user.type(screen.getByTestId('new-drill-video'), 'https://vimeo.com/1')
+    await user.type(screen.getByTestId('new-drill-video'), 'not a link')
     expect(save()).toBe(true)
     await user.clear(screen.getByTestId('new-drill-video'))
     await user.click(screen.getByRole('button', { name: 'Make and add' }))

@@ -136,10 +136,10 @@ test('add a public drill with tags; it appears on my shelf', async ({ page }) =>
   await page.goto('/library/add')
   await expect(page.getByRole('heading', { level: 1, name: 'Add a drill' })).toBeVisible()
   await expect(page.getByLabel('Link', { exact: true })).toHaveCount(0)
-  await expect(page.getByLabel('Video link')).toBeVisible()
+  await expect(page.getByLabel('Link (optional)')).toBeVisible()
   await checkScreen(page, 'S20-add-content-empty.png')
 
-  await page.getByLabel('Video link').fill('https://youtu.be/TESTVIDEO01')
+  await page.getByLabel('Link (optional)').fill('https://youtu.be/TESTVIDEO01')
   await page.getByLabel('Name').fill('Anchor study')
   await page.getByLabel('How to do it').fill('Triple, triple, settle on 5&6.')
   // Only you, until you make it public.
