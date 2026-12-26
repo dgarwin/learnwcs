@@ -65,11 +65,15 @@ export function recentsOf(ratings: Assessments, sessions: readonly Pick<SessionD
  * rating carries the session's startedAt), counted, easiest first. Empty when
  * nothing was rated then.
  */
+/** How a drill felt in the session that started at `at`, if you said. */
+export function feelAt(a: AssessmentDoc | undefined, at: string): Assessment | undefined {
+  return a?.history?.find((h) => h.at === at)?.rating ?? (a?.at === at ? a.rating : undefined)
+}
+
 export function sessionFeel(s: Pick<SessionDoc, 'startedAt' | 'items'>, ratings: Assessments): { rating: Assessment; n: number }[] {
   const count: Partial<Record<Assessment, number>> = {}
   for (const id of new Set(s.items)) {
-    const a = ratings[id]
-    const r = a?.history?.find((h) => h.at === s.startedAt)?.rating ?? (a?.at === s.startedAt ? a.rating : undefined)
+    const r = feelAt(ratings[id], s.startedAt)
     if (r) count[r] = (count[r] ?? 0) + 1
   }
   return RATINGS.flatMap((rating) => (count[rating] ? [{ rating, n: count[rating]! }] : []))

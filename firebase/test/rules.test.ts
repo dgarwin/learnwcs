@@ -207,6 +207,10 @@ describe.skipIf(!host)('firestore.rules', () => {
     it('denies an invalid session, and editing a logged one', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_big'), { ...session, seconds: 99999 }))
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_bad'), { ...session, seconds: 1.5 }))
+      // The collections played go with it, up to 20.
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci'), { ...session, circuits: ['ci_rio_warmup'] }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci2'), { ...session, circuits: 'ci_rio_warmup' }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci3'), { ...session, circuits: Array.from({ length: 21 }, (_, i) => `ci_${i}`) }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me/sessions/s0'), { seconds: 21600 }))
     })
     it('no longer lets a client write a smart session, but old ones still read', async () => {

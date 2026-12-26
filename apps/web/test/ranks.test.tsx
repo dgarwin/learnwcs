@@ -158,7 +158,7 @@ describe('screens', () => {
     expect(document.body.textContent).not.toMatch(/moves|streak|learned/i)
   })
 
-  it('each practice row shows how it felt, from the ratings given in that session', async () => {
+  it('a session of several drills lists each under it, with how it felt in that session', async () => {
     const client = createFakeClient()
     const startedAt = new Date(Date.now() - 600_000).toISOString()
     await client.logSession({ startedAt, seconds: 600, kind: 'log', items: ['it_rio_anchor', 'it_maya_stretch'], tz: 'UTC' })
@@ -169,7 +169,29 @@ describe('screens', () => {
     // A rating from another session doesn't count for this one.
     await client.assess(a, 'hard', new Date(Date.parse(s.startedAt) + 3_600_000).toISOString())
     renderApp('/ranks', client)
-    const feel = await screen.findByTestId(`recent-feel-${s.id}`)
-    expect(feel.textContent).toBe(b ? '1 Easy1 Hard' : 'Easy')
+    const drills = await screen.findByTestId(`recent-${s.id}-drills-0`)
+    await waitFor(() => expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Anchor triple, 8 countsEasy', expect.stringMatching(/Hard$/)]))
+  })
+
+  it('a collection: named, no difficulty of its own, the drills you did of it underneath', async () => {
+    const client = createFakeClient()
+    const startedAt = new Date(Date.now() - 600_000).toISOString()
+    await client.logSession({ startedAt, seconds: 300, kind: 'circuit', items: ['it_wren_walk', 'it_rio_sugar'], circuits: ['ci_rio_warmup'], tz: 'UTC' })
+    // Saved before sessions named their collection: worked out from the drills.
+    const old = new Date(Date.now() - 900_000).toISOString()
+    await client.logSession({ startedAt: old, seconds: 300, kind: 'circuit', items: ['it_wren_walk', 'it_rio_anchor'], tz: 'UTC' })
+    const all = await client.mySessions()
+    const now = all.find((x) => x.startedAt === startedAt)!
+    const before = all.find((x) => x.startedAt === old)!
+    await client.assess('it_rio_sugar', 'hard', startedAt)
+    renderApp('/ranks', client)
+    const row = await screen.findByTestId(`recent-${now.id}`)
+    await waitFor(() => expect(row.querySelector('.rk-log-title')?.textContent).toBe('Ten-minute warm-up'))
+    expect(row.textContent).toContain('2 drills')
+    expect(screen.queryByTestId(`recent-${now.id}-feel`)).toBeNull()
+    const drills = screen.getByTestId(`recent-${now.id}-drills-0`)
+    expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Walk-walk on the line', 'Sugar push stretchHard'])
+    const prev = screen.getByTestId(`recent-${before.id}`)
+    expect(prev.querySelector('.rk-log-title')?.textContent).toBe('Ten-minute warm-up')
   })
 })

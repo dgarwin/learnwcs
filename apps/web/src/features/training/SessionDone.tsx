@@ -26,8 +26,10 @@ export interface FinishedSession {
   note?: string
   /** The local day it finished on, in `tz`. */
   today: string
-  /** The drills to ask "How did it feel?" about: every drill of the circuit or practice, even if you stopped early. Default: `items`. */
+  /** The drills to ask "How did it feel?" about: the ones you did (skipped ones aren't). Default: `items`. */
   toRate?: string[]
+  /** The collections played, saved with the session for the log. */
+  circuits?: string[]
   /** How many drills you went through this session (a shared link's aren't in `items`). */
   done?: number
 }

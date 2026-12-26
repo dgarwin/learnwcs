@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 import { scoring } from '@8bit/shared'
 import { useMyStats, useMySessions } from '../../data/hooks.ts'
-import { useDrillCounts, useSessionTitle } from './useSessions.ts'
+import { useDrillCounts } from './useSessions.ts'
+import { LogEntry } from './LogEntry.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { useToday } from './useToday.ts'
 import { calendar, dayLabel, monthStats } from './progress.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
-import { SessionFeel } from '../library/AssessParts.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -79,7 +79,6 @@ const WHEN = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'shor
 /** Your last few sessions, newest first, and the whole log a tap away. */
 function RecentPractice() {
   const sessions = useMySessions()
-  const titleOf = useSessionTitle()
   const recent = (sessions.data ?? []).slice(0, RECENT)
   return (
     <section className="card stack" aria-labelledby="rk-recent-h" data-testid="recent-practice">
@@ -87,19 +86,9 @@ function RecentPractice() {
       {sessions.data && recent.length === 0 && <p className="muted">Nothing yet. Every day you dance counts.</p>}
       {recent.length > 0 && (
         <ul className="list">
-          {recent.map((x) => {
-            const n = new Set(x.items).size
-            return (
-              <li key={x.id} className="list-row" data-testid={`recent-${x.id}`}>
-                <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
-                  <span className="rk-log-title">{titleOf(x)}</span>
-                  <span className="muted">{WHEN.format(new Date(`${scoring.localDay(x.startedAt, x.tz)}T12:00:00Z`))}</span>
-                  <SessionFeel s={x} testid={`recent-feel-${x.id}`} />
-                </span>
-                {n > 0 && <span className="muted">{n} {n === 1 ? 'drill' : 'drills'}</span>}
-              </li>
-            )
-          })}
+          {recent.map((x) => (
+            <LogEntry key={x.id} s={x} when={WHEN.format(new Date(`${scoring.localDay(x.startedAt, x.tz)}T12:00:00Z`))} testid={`recent-${x.id}`} />
+          ))}
         </ul>
       )}
       {(sessions.data?.length ?? 0) > 0 && (

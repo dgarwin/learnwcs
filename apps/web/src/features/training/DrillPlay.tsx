@@ -1,6 +1,6 @@
 import { BackLink } from '../../ui/BackLink.tsx'
 import { useGoBack } from '../../ui/back.ts'
-import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
+import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useUser } from '../../data/hooks.ts'
@@ -106,6 +106,12 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
 
 type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' }
 
+/** What's saved: the session as the rules take it. */
+const sessionOf = (f: FinishedSession): SessionDoc => ({
+  startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz: f.tz,
+  ...(f.note ? { note: f.note } : {}), ...(f.circuits?.length ? { circuits: f.circuits } : {}),
+})
+
 function Session({ plan: initial }: { plan: Plan }) {
   const goBack = useGoBack('/train')
   const log = useLogSession()
@@ -119,7 +125,8 @@ function Session({ plan: initial }: { plan: Plan }) {
   const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : { name: 'play', index: 0 })
   const [startedAt] = useState(() => new Date().toISOString())
   const [stepStart, setStepStart] = useState(0)
-  const done = useRef<string[]>([])
+  /** The steps you did (not skipped), by their place in the plan. */
+  const done = useRef(new Set<number>())
   const [finished, setFinished] = useState<FinishedSession | null>(null)
   const cam = useRunCamera()
 
@@ -130,16 +137,21 @@ function Session({ plan: initial }: { plan: Plan }) {
     setFinished(f)
     setPhase({ name: 'done' })
     if (guest) return
-    log.mutate({ startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz, ...(f.note ? { note: f.note } : {}) })
+    log.mutate(sessionOf(f))
   }
   const finish = () => {
     cam.close()
     const seconds = Math.min(6 * 3600, Math.max(1, Math.round((Date.now() - began) / 1000)))
-    // Every drill planned can be rated, so stopping a circuit early still asks how its drills felt.
-    // A share's drills aren't yours: the time counts, but they're not listed or rated.
-    const n = done.current.length
+    // Only what you did: a skipped drill isn't logged, counted or rated.
+    const did = [...done.current].sort((a, b) => a - b).map((i) => plan.steps[i])
+    // Skipped everything: there's nothing to log.
+    if (!did.length) return goBack()
+    const n = did.length
+    // A share's drills aren't yours: the day counts, but they're not listed or rated.
     if (plan.fromShare) return submit({ kind: plan.kind, seconds, items: [], startedAt, toRate: [], done: n })
-    submit({ kind: plan.kind, seconds, items: [...new Set(done.current)].slice(0, 100), startedAt, toRate: [...new Set(plan.steps.map((s) => s.itemId))], done: n })
+    const items = [...new Set(did.map((s) => s.itemId))].slice(0, 100)
+    const circuits = [...new Set(did.flatMap((s) => (s.circuitId ? [s.circuitId] : [])))].slice(0, 20)
+    submit({ kind: plan.kind, seconds, items, startedAt, toRate: items, done: n, ...(circuits.length ? { circuits } : {}) })
   }
   const goTo = (index: number) => {
     if (index >= plan.steps.length) return finish()
@@ -147,7 +159,12 @@ function Session({ plan: initial }: { plan: Plan }) {
     setPhase({ name: 'play', index })
   }
   const endStep = (index: number) => {
-    done.current.push(plan.steps[index].itemId)
+    done.current.add(index)
+    goTo(index + 1)
+  }
+  /** Not this one: on to the next, and it isn't logged. */
+  const skipStep = (index: number) => {
+    done.current.delete(index)
     goTo(index + 1)
   }
   /** Back to the drill before, from its start. */
@@ -155,7 +172,7 @@ function Session({ plan: initial }: { plan: Plan }) {
   /** Stopping partway: the drill you were on counts (and can be rated) once you've spent a second on it. */
   const stop = (index?: number) => {
     if (Date.now() - began < 1000) return goBack()
-    if (index !== undefined && Date.now() - began - stepStart >= 1000) done.current.push(plan.steps[index].itemId)
+    if (index !== undefined && Date.now() - began - stepStart >= 1000) done.current.add(index)
     finish()
   }
 
@@ -163,7 +180,7 @@ function Session({ plan: initial }: { plan: Plan }) {
     return <GuestDone drills={finished.done ?? 1} share={plan.fromShare} title={plan.title} takes={cam.takes} />
   }
   if (phase.name === 'done' && finished) {
-    const retry = () => log.mutate({ startedAt: finished.startedAt, seconds: finished.seconds, kind: finished.kind, items: finished.items, tz: finished.tz, ...(finished.note ? { note: finished.note } : {}) })
+    const retry = () => log.mutate(sessionOf(finished))
     return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} takes={cam.takes} fromShare={plan.fromShare?.id} />
   }
 
@@ -188,6 +205,7 @@ function Session({ plan: initial }: { plan: Plan }) {
       at={phase.index}
       cam={cam}
       onDone={() => endStep(phase.index)}
+      onSkip={() => skipStep(phase.index)}
       onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
       onStop={() => stop(phase.index)}
     />
@@ -223,9 +241,9 @@ function useOwnerName(owner: { kind: 'user' | 'event'; id: string } | undefined)
   return owner?.kind === 'user' ? u.data?.displayName : e.data?.name
 }
 
-function PlayStep({ step, next, steps, at, cam, onDone, onPrev, onStop }: {
+function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }: {
   step: PlanStep; next?: PlanStep; steps: number; at: number; cam: RunCamera
-  onDone: () => void; onPrev?: () => void; onStop: () => void
+  onDone: () => void; onSkip: () => void; onPrev?: () => void; onStop: () => void
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
@@ -252,6 +270,8 @@ function PlayStep({ step, next, steps, at, cam, onDone, onPrev, onStop }: {
         video={video}
         takes={cam.takes.filter((t) => t.step === at)}
         onWatch={setWatching}
+        onSkip={onSkip}
+        skipLabel={next ? 'Skip' : 'Skip and finish'}
       />
       {next && <UpNext step={next} />}
       <div className="row player-actions">

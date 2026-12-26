@@ -1,0 +1,89 @@
+// One session in the practice log. A drill done on its own shows how it felt;
+// a collection shows no difficulty of its own, just its drills underneath,
+// each with how it felt.
+import { useMemo } from 'react'
+import type { SessionDoc, WithId } from '@8bit/shared'
+import { useAssessments, useCircuitsById, useItemsById, useLibrary } from '../../data/hooks.ts'
+import { feelAt, RATING_LABEL } from '../library/assess.ts'
+import { logParts, type LogCircuit } from './logParts.ts'
+
+const KIND: Record<SessionDoc['kind'], string> = {
+  smart: 'Smart drills',
+  circuit: 'Collection',
+  item: 'Drill',
+  log: 'Logged practice',
+}
+
+const drillCount = (n: number) => (n ? `${n} ${n === 1 ? 'drill' : 'drills'}` : '')
+
+export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: string; testid?: string }) {
+  const library = useLibrary()
+  const rated = useAssessments().data ?? {}
+  const mine = useMemo(() => {
+    const circuits = new Map<string, LogCircuit>()
+    const titles = new Map<string, string>()
+    for (const e of library.data ?? []) {
+      if (e.circuit) circuits.set(e.circuit.id, e.circuit)
+      if (e.item) titles.set(e.item.id, e.item.title)
+    }
+    return { circuits, titles }
+  }, [library.data])
+  // Collections and drills you no longer have saved are looked up on their own.
+  const missingCircuits = (s.circuits ?? []).filter((id) => !mine.circuits.has(id))
+  const fetchedCircuits = useCircuitsById(missingCircuits)
+  const known = new Map(mine.circuits)
+  fetchedCircuits.data?.forEach((c, i) => c && known.set(missingCircuits[i], { ...c, id: missingCircuits[i] }))
+  const groups = logParts(s, known)
+  const drillIds = [...new Set(s.items)]
+  const missingDrills = drillIds.filter((id) => !mine.titles.has(id))
+  const fetchedDrills = useItemsById(missingDrills)
+  const nameOf = (id: string) => mine.titles.get(id) ?? fetchedDrills[missingDrills.indexOf(id)]?.data?.title ?? 'A drill'
+
+  const circuitGroups = groups.filter((g) => g.circuit)
+  const named = circuitGroups.map((g) => g.circuit!.name ?? 'Collection')
+  const title = s.note
+    ? s.note
+    : named.length
+      ? named.length === 1 ? named[0] : `${named[0]} +${named.length - 1}`
+      : drillIds.length === 1 ? nameOf(drillIds[0]) : drillIds.length ? `${nameOf(drillIds[0])} +${drillIds.length - 1}` : KIND[s.kind]
+  // One drill on its own: its difficulty is the session's. Otherwise each drill says its own, underneath.
+  const alone = !circuitGroups.length && drillIds.length === 1
+  const feel = (id: string) => feelAt(rated[id], s.startedAt)
+  const badge = (id: string, t?: string) => {
+    const r = feel(id)
+    return r ? <span className={`feel feel-${r}`} data-testid={t}>{RATING_LABEL[r]}</span> : null
+  }
+
+  return (
+    <li className="list-row log-entry" data-testid={testid}>
+      <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
+        <span className="row" style={{ gap: 8 }}>
+          <span className="rk-log-title grow">{title}</span>
+          <span className="muted">{drillCount(drillIds.length)}</span>
+        </span>
+        {when && <span className="muted">{when}</span>}
+        {alone && badge(drillIds[0], testid && `${testid}-feel`)}
+        {!alone && drillIds.length > 0 && (
+          <span className="stack log-drills" style={{ gap: 4 }}>
+            {groups.map((g, gi) => (
+              <span key={g.circuit?.id ?? 'loose'} className="stack" style={{ gap: 4 }}>
+                {/* Say which collection only when there's more than one thing here. */}
+                {groups.length > 1 && (
+                  <span className="log-group">{g.circuit ? g.circuit.name ?? 'Collection' : 'On their own'}</span>
+                )}
+                <ul className="stack" style={{ gap: 4 }} aria-label={g.circuit ? `Drills of ${g.circuit.name ?? 'the collection'}` : 'Drills'} data-testid={testid && `${testid}-drills-${gi}`}>
+                  {g.drills.map((id) => (
+                    <li key={id} className="row log-drill">
+                      <span className="grow">{nameOf(id)}</span>
+                      {badge(id)}
+                    </li>
+                  ))}
+                </ul>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </li>
+  )
+}

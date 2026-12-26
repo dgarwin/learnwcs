@@ -224,6 +224,8 @@ export const SessionDoc = z.strictObject({
   tz: z.string().min(1).max(64),
   /** Logged practice: what you worked on, in your words. */
   note: z.string().max(140).optional(),
+  /** The collections played, so the log can name them and list their drills under them. */
+  circuits: z.array(Id).max(20).optional(),
 })
 
 /** How a drill felt, said after doing it. */

@@ -160,6 +160,36 @@ describe('drill player and session done (S16–S18)', () => {
   })
 })
 
+describe('skipping a drill', () => {
+  it('a skipped drill is left out: not logged, not counted, not rated; the collection is saved with the session', async () => {
+    const user = userEvent.setup()
+    const { client } = renderApp('/train/play?circuit=ci_rio_warmup')
+    await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Walk-walk on the line'))
+    await user.click(screen.getByTestId('player-skip'))
+    await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Anchor triple'))
+    await user.click(screen.getByRole('button', { name: 'Next drill ›' }))
+    await waitFor(() => expect(screen.getByTestId('player-skip').textContent).toContain('Skip and finish'))
+    await user.click(screen.getByTestId('player-skip'))
+    expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
+    expect(screen.getByTestId('done-drills').textContent).toBe('1 drill')
+    expect(within(await screen.findByTestId('rate-drills')).getAllByRole('group')).toHaveLength(1)
+    await waitFor(() => {
+      const mine = Object.entries(client.db.sessions).filter(([k]) => k.startsWith('u_me/')).map(([, x]) => x).at(-1)!
+      expect(mine.items).toEqual(['it_rio_anchor'])
+      expect(mine.circuits).toEqual(['ci_rio_warmup'])
+    })
+  })
+
+  it('skipping every drill logs nothing', async () => {
+    const user = userEvent.setup()
+    const { client, router } = renderApp('/train/play?item=it_rio_sugar')
+    const before = Object.keys(client.db.sessions).length
+    await user.click(await screen.findByTestId('player-skip'))
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/train/play'))
+    expect(Object.keys(client.db.sessions)).toHaveLength(before)
+  })
+})
+
 describe('library (S19)', () => {
   it('lists drills and collections together, marked apart, with Add drill and Add collection', async () => {
     renderApp('/library', withOldVideo())

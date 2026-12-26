@@ -119,8 +119,9 @@ export function ScreenButton({ cam, step, title }: { cam: RunCamera; step: numbe
 type Tab = 'video' | 'instructions' | 'takes'
 
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
-export function InfoPanel({ title, owner, where, text, video, takes, onWatch }: {
+export function InfoPanel({ title, owner, where, text, video, takes, onWatch, onSkip, skipLabel = 'Skip' }: {
   title: string; owner?: string; where: ReactNode; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
+  onSkip?: () => void; skipLabel?: string
 }) {
   const [tab, setTab] = useState<Tab>(video ? 'video' : 'instructions')
   const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
@@ -132,6 +133,7 @@ export function InfoPanel({ title, owner, where, text, video, takes, onWatch }: 
           <h2 className="drill-title">{title}</h2>
           <span className="muted"><span className="player-where" data-testid="player-where">{where}</span>{owner ? <> · <span className="owner-name">{owner}</span></> : null}</span>
         </span>
+        {onSkip && <button type="button" className="chip player-skip" onClick={onSkip} data-testid="player-skip">{skipLabel} ›</button>}
       </div>
         {tabs.length > 1 && (
           <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>

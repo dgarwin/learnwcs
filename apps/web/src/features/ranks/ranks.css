@@ -350,3 +350,27 @@
   color: inherit;
   text-decoration: none;
 }
+
+/* A collection in the log: its drills underneath, each with how it felt. */
+.log-entry {
+  align-items: flex-start;
+}
+.log-drills {
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line-soft);
+}
+.log-drills ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.log-drill {
+  gap: 8px;
+  font-size: 15px;
+}
+.log-group {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}

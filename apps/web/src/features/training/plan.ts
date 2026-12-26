@@ -25,6 +25,8 @@ export interface PlanStep {
   item?: WithId<ItemDoc>
   /** The circuit this drill is part of, so the player can say where you are in it. */
   circuit?: string
+  /** That collection's id, for the log. */
+  circuitId?: string
 }
 
 /** What the player runs. Logging practice you already did is the same thing, with no steps to play. */
@@ -48,7 +50,7 @@ export function clampStep(sec: number): number {
 }
 
 export function circuitPlan(c: WithId<CircuitDoc>): Plan {
-  return { kind: 'circuit', title: c.name, steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c.name })) }
+  return { kind: 'circuit', title: c.name, steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c.name, circuitId: c.id })) }
 }
 
 export function itemPlan(item: WithId<ItemDoc>): Plan {
@@ -116,7 +118,7 @@ export function mixPlan(picks: readonly PracticePick[], circuits: ReadonlyMap<st
     if (p.kind === 'item') steps.push({ itemId: p.id, seconds: p.seconds })
     else {
       const c = circuits.get(p.id)
-      steps.push(...(c?.steps ?? []).map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c?.name })))
+      steps.push(...(c?.steps ?? []).map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c?.name, circuitId: c?.id })))
     }
   }
   const one = picks.length === 1 && picks[0].kind === 'item'

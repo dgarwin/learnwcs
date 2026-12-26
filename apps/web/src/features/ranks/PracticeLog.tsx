@@ -6,7 +6,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { useToday } from './useToday.ts'
 import { logDays, shiftMonth } from './logDays.ts'
 import './ranks.css'
-import { SessionFeel } from '../library/AssessParts.tsx'
+import { LogEntry } from './LogEntry.tsx'
 
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -48,15 +48,7 @@ export function PracticeLog() {
               <span>{drillCount(d.drills)}</span>
             </h3>
             <ul className="list">
-              {d.rows.map((r) => (
-                <li key={r.id} className="list-row">
-                  <span className="grow stack" style={{ gap: 0, minWidth: 0 }}>
-                    <span className="rk-log-title">{r.title}</span>
-                    {byId.get(r.id) && <SessionFeel s={byId.get(r.id)!} testid={`log-feel-${r.id}`} />}
-                  </span>
-                  <span className="muted">{drillCount(r.drills)}</span>
-                </li>
-              ))}
+              {d.rows.map((r) => byId.get(r.id) && <LogEntry key={r.id} s={byId.get(r.id)!} testid={`log-${r.id}`} />)}
             </ul>
           </section>
         ))}
