@@ -77,7 +77,7 @@ describe('a dancer kept only on this phone', () => {
     setOnboardAuth(fakeAuth())
     const client = createFakeClient({ newUser: true })
     const { router } = renderApp('/start/save', client)
-    expect((await screen.findByTestId('screen-start-save')).textContent).toMatch(/Or skip it: it all stays on this phone/)
+    expect((await screen.findByTestId('screen-start-save')).textContent).toMatch(/Or skip it: it stays on this phone \(for as long as you open the app at least once a week\)/)
     await user.type(screen.getByRole('textbox', { name: 'Your dancer name' }), 'Gus')
     await user.click(screen.getByTestId('save-later'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/start/visit'))
@@ -94,7 +94,7 @@ describe('a dancer kept only on this phone', () => {
     await user.click(await screen.findByTestId('settings-save'))
     expect(screen.queryByTestId('log-out')).toBeNull()
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/save'))
-    expect((await screen.findByTestId('screen-settings-save')).textContent).toMatch(/only on this phone/)
+    expect((await screen.findByTestId('screen-settings-save')).textContent).toMatch(/only on this phone, and they’re deleted after 7 days/)
     const before = Object.keys(client.db.items).length
     await user.type(screen.getByRole('textbox', { name: /email me a sign-in link/i }), 'gus@example.com')
     await user.click(screen.getByRole('button', { name: 'Send' }))

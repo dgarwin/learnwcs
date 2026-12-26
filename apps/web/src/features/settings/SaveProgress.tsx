@@ -126,8 +126,8 @@ export function SaveProgress() {
       ) : account.data ? (
         <>
           <p className="card" style={{ margin: 0 }}>
-            Right now your dancer, drills and practice are only on this phone. Sign in to keep them if you lose or change
-            phones. Everything stays exactly as it is.
+            Right now your dancer, drills and practice are only on this phone, and they’re deleted after 7 days without
+            opening the app. Sign in to keep them for good, on any phone. Everything stays exactly as it is.
           </p>
           {phase.kind === 'sent' ? (
             <div className="card" role="status" data-testid="email-sent">

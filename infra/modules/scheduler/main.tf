@@ -47,6 +47,18 @@ variable "ranks_uri" {
   default = ""
 }
 
+# The guestsRun Cloud Function (services/jobs, 2nd gen, HTTP, private).
+variable "guests_uri" {
+  type    = string
+  default = ""
+}
+
+# On: guests (no sign-in) idle for 7 days are deleted only by this job.
+variable "guests_paused" {
+  type    = bool
+  default = false
+}
+
 # On: the scene and global boards are only written by this job, so with it
 # paused they stay empty however much people train.
 variable "ranks_paused" {
@@ -56,6 +68,16 @@ variable "ranks_paused" {
 
 locals {
   builtin_jobs = {
+    # ---- guests ----
+    "guests-daily" = {
+      schedule    = "17 9 * * *"
+      uri         = var.guests_uri != "" ? var.guests_uri : "https://${var.region}-${var.project_id}.cloudfunctions.net/guestsRun"
+      description = "Deletes guest dancers (no sign-in) that haven't opened the app for 7 days (services/jobs guestsRun)."
+      http_method = "POST"
+      body        = "{}"
+      time_zone   = "Etc/UTC"
+      paused      = var.guests_paused
+    }
     # ---- WS-REMIND ----
     "reminders-every-15m" = {
       schedule    = "*/15 * * * *"

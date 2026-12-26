@@ -30,6 +30,7 @@ locals {
         "roles/eventarc.eventReceiver",       # Firestore triggers (2nd gen functions)
         "roles/run.invoker",                  # Scheduler calls the jobs with an OIDC token
         "roles/cloudtasks.enqueuer",          # fan-out of reminder sends
+        "roles/firebaseauth.admin",           # guest clean-up: lists and deletes idle anonymous sign-ins
       ]
     }
   }

@@ -4,3 +4,5 @@ export { remindersOnPresence, remindersOnSettings, remindersRun } from './remind
 // ---- WS-RANKS ----
 export { ranksOnSession, ranksRun } from './ranks/functions.ts'
 // ---- end WS-RANKS ----
+// ---- guests: signing in is optional; idle guests are cleaned up ----
+export { guestsRun } from './guests/functions.ts'

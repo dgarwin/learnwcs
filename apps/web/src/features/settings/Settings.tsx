@@ -29,7 +29,7 @@ export function Settings() {
         <Link to="/settings/save" className="card list-row settings-save" data-testid="settings-save">
           <span className="grow stack" style={{ gap: 2 }}>
             <b>Save your progress</b>
-            <small className="muted">It’s only on this phone for now. Sign in to keep it on any phone.</small>
+            <small className="muted">Only on this phone, and gone after a week without opening the app. Sign in to keep it.</small>
           </span>
           <span aria-hidden="true">›</span>
         </Link>

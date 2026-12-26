@@ -26,8 +26,9 @@ resource "google_identity_platform_config" "this" {
   project            = var.project_id
   authorized_domains = var.authorized_domains
 
-  # Kept: signing in is optional. A dancer saved with Not now is an anonymous
-  # account, and deleting it after 30 days would wipe their progress.
+  # Off: this counts 30 days from when the account was made, used or not.
+  # Guests (Not now, no sign-in) are deleted after 7 days of not opening the
+  # app instead, by the guests-daily job (services/jobs/src/guests).
   autodelete_anonymous_users = false
 
   sign_in {
