@@ -66,6 +66,9 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
           ))}
         </ol>
       )}
+      <Link to={`/train/play?shared=${encodeURIComponent(shareId)}`} className="btn btn-primary btn-block" data-testid="shared-practice">
+        Practice now{total ? ` · ${roughMinutes(total)}` : ''}
+      </Link>
       <SaveOrJoin s={s} shareId={shareId} />
     </>
   )
@@ -108,14 +111,14 @@ function SaveOrJoin({ s, shareId }: { s: ShareDoc; shareId: string }) {
       return (
         <div className="card stack" role="status" data-testid="shared-saved">
           <b>Saved to your library.</b>
-          <Link to={state.href} className="btn btn-primary btn-block">Open my copy</Link>
+          <Link to={state.href} className="btn btn-block">Open my copy</Link>
         </div>
       )
     }
     return (
       <div className="stack" style={{ gap: 6 }}>
         {state.kind === 'error' && <p className="muted" role="alert">That didn’t save. Try again in a moment.</p>}
-        <button type="button" className="btn btn-primary btn-block" disabled={state.kind === 'saving'} onClick={() => void save()} data-testid="shared-save">
+        <button type="button" className="btn btn-block" disabled={state.kind === 'saving'} onClick={() => void save()} data-testid="shared-save">
           {state.kind === 'saving' ? 'Saving…' : `Save this ${noun} to my library`}
         </button>
         <small className="muted">You get your own copy to change; theirs stays as it is.</small>
@@ -125,12 +128,12 @@ function SaveOrJoin({ s, shareId }: { s: ShareDoc; shareId: string }) {
   const handle = /^[a-z0-9_]{3,20}$/.test(s.by.handle) ? `&from=${encodeURIComponent(s.by.handle)}` : ''
   return (
     <div className={`card stack${s.kind === 'collection' ? ' shared-join' : ''}`} style={{ gap: 8 }} data-testid="shared-join">
-      <b>{s.kind === 'collection' ? 'Practice this collection with a timer' : 'Keep this drill'}</b>
+      <b>Keep this {s.kind === 'collection' ? 'collection' : 'drill'}</b>
       <span className="muted">
-        Make a free account to save it to your library, rate how each drill feels, and see what to practice next.
+        Make a free account to save it to your library, count your practice days, rate how each drill feels, and see what to practice next.
         {handle && ` You’ll be friends with ${s.by.name} too.`}
       </span>
-      <Link to={`/start?shared=${encodeURIComponent(shareId)}${handle}&via=link`} className="btn btn-primary btn-block" data-testid="shared-signup">
+      <Link to={`/start?shared=${encodeURIComponent(shareId)}${handle}&via=link`} className="btn btn-block" data-testid="shared-signup">
         Make my account
       </Link>
       <button

@@ -198,6 +198,8 @@ export interface DataClient {
   item(itemId: string): Promise<WithId<ItemDoc> | null>
   saveItem(input: ItemInput, itemId?: string): Promise<WithId<ItemDoc>>
   deleteItem(itemId: string): Promise<void>
+  /** Deletes a collection you made, and your library's entry for it. */
+  deleteCircuit(circuitId: string): Promise<void>
   library(): Promise<LibraryEntry[]>
   saveToLibrary(kind: LibraryDoc['kind'], id: string, tags?: string[]): Promise<LibraryEntry>
   removeFromLibrary(refId: string): Promise<void>

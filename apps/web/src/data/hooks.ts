@@ -275,6 +275,14 @@ export function useDeleteItem() {
     onSuccess: () => invalidate(qc, 'items', 'item', 'library', 'profile'),
   })
 }
+export function useDeleteCircuit() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (circuitId: string) => c.deleteCircuit(circuitId),
+    onSuccess: () => invalidate(qc, 'circuits', 'circuit', 'library', 'profile'),
+  })
+}
 export function useSaveToLibrary() {
   const c = useDataClient()
   const qc = useQueryClient()

@@ -1,3 +1,4 @@
+import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -135,32 +136,19 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
 function OwnerActions({ item }: { item: WithId<ItemDoc> }) {
   const navigate = useNavigate()
   const del = useDeleteItem()
-  const me = useMe()
-  const [confirm, setConfirm] = useState(false)
-  if (confirm) {
-    return (
-      <div className="card card-outline stack" role="group" aria-label="Remove this item">
-        <p>Remove “{item.title}” from your studio? Anyone who saved it will lose it from their library.</p>
-        <button
-          type="button"
-          className="btn btn-block"
-          disabled={del.isPending}
-          onClick={async () => {
-            await del.mutateAsync(item.id)
-            void navigate(me.data ? `/s/${me.data.id}` : '/', { replace: true })
-          }}
-        >
-          Yes, remove it
-        </button>
-        <button type="button" className="btn btn-block" onClick={() => setConfirm(false)}>Keep it</button>
-        {del.isError && <p role="alert" className="muted">That didn’t work. Please try again.</p>}
-      </div>
-    )
-  }
   return (
-    <div className="row">
-      <Link to={`/library/add?edit=${encodeURIComponent(item.id)}`} className="btn grow">Edit</Link>
-      <button type="button" className="btn grow" onClick={() => setConfirm(true)}>Remove</button>
+    <div className="stack" style={{ gap: 8 }}>
+      <Link to={`/library/add?edit=${encodeURIComponent(item.id)}`} className="btn btn-block">Edit</Link>
+      <DeleteThing
+        what="drill"
+        name={item.title}
+        note="It goes from your library and your studio, and from anyone else’s library who saved it."
+        testid="delete-drill"
+        onDelete={async () => {
+          await del.mutateAsync(item.id)
+          void navigate('/library', { replace: true })
+        }}
+      />
     </div>
   )
 }

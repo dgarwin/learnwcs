@@ -1,7 +1,8 @@
+import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
+import { useDeleteItem, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { itemHref } from '../content/format.ts'
 import '../studio/studio.css'
@@ -310,7 +311,26 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending || unLibrary.isPending}>
           {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add drill'}
         </button>
+        {itemId && <DeleteDrill id={itemId} title={form.title} />}
       </form>
     </Screen>
+  )
+}
+
+/** Editing your own drill: delete it from here too. */
+function DeleteDrill({ id, title }: { id: string; title: string }) {
+  const del = useDeleteItem()
+  const navigate = useNavigate()
+  return (
+    <DeleteThing
+      what="drill"
+      name={title || 'this drill'}
+      note="It goes from your library and your studio, and from anyone else’s library who saved it."
+      testid="delete-drill"
+      onDelete={async () => {
+        await del.mutateAsync(id)
+        void navigate('/library', { replace: true })
+      }}
+    />
   )
 }

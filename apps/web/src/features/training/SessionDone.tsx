@@ -41,13 +41,15 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  * the jobs turn it into the day's credit, and `result` is that same sum, shown
  * straight away.
  */
-export function SessionDone({ session, result, failed, onRetry, takes = [] }: {
+export function SessionDone({ session, result, failed, onRetry, takes = [], fromShare }: {
   session: FinishedSession
   result?: { day: string; credit: DayDoc }
   failed: boolean
   onRetry: () => void
   /** What you filmed this session: still only on this phone. */
   takes?: Take[]
+  /** Played from a share link (its id): offer to keep it. */
+  fromShare?: string
 }) {
   const me = useMe()
   const stats = useMyStats()
@@ -113,6 +115,12 @@ export function SessionDone({ session, result, failed, onRetry, takes = [] }: {
         </div>
       )}
       {!failed && <RateDrills ids={session.toRate ?? session.items} at={session.startedAt} />}
+      {fromShare && (
+        <div className="card stack" style={{ gap: 8 }} data-testid="done-keep-shared">
+          <span>Want to do it again? Save it to your library and it shows up on Practice.</span>
+          <Link to={`/shared/${encodeURIComponent(fromShare)}`} className="btn btn-block">Save it to my library</Link>
+        </div>
+      )}
       {takes.length > 0 && (
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
           <h2 id="takes-head" className="rate-head">Your videos</h2>

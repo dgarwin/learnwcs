@@ -2,17 +2,17 @@ import { BackLink } from '../../ui/BackLink.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import { scoring, type CircuitDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
-import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useUser } from '../../data/hooks.ts'
+import { Link, useSearchParams } from 'react-router'
+import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useUser } from '../../data/hooks.ts'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { CameraStage } from './CameraStage.tsx'
-import { useRunCamera, type RunCamera } from './camera.ts'
+import { CameraStage, TakeList } from './CameraStage.tsx'
+import { useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
-  circuitPlan, clock, decodeMix, deviceTz, itemPlan, lengthLabel, logPlan, mixPlan, parseMinutes, type Plan, type PlanStep, type PracticePick,
+  circuitPlan, clock, sharedPlan, decodeMix, deviceTz, itemPlan, lengthLabel, logPlan, mixPlan, parseMinutes, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import './training.css'
 
@@ -27,7 +27,9 @@ export function DrillPlay() {
   const [params] = useSearchParams()
   const circuitId = params.get('circuit')
   const itemId = params.get('item')
+  const sharedId = params.get('shared')
   const mix = decodeMix(params.get('mix'))
+  if (sharedId) return <SharedSource id={sharedId} />
   if (mix.length > 0) return <MixSource picks={mix} />
   if (circuitId) return <CircuitSource id={circuitId} />
   if (itemId) return <ItemSource id={itemId} />
@@ -59,6 +61,20 @@ function CircuitSource({ id }: { id: string }) {
     )
   }
   return <Session plan={circuitPlan(c.data)} minutes={1} />
+}
+
+/** A share link's drill or collection: anyone can run it, signed in or not. */
+function SharedSource({ id }: { id: string }) {
+  const s = useShared(id)
+  if (!s.data) {
+    return (
+      <Frame title="Practice">
+        <Status loading={s.isPending} error={s.error} />
+        {s.data === null && <p className="muted">This link doesn’t work any more.</p>}
+      </Frame>
+    )
+  }
+  return <Session plan={sharedPlan(id, s.data)} minutes={1} />
 }
 
 function ItemSource({ id }: { id: string }) {
@@ -122,6 +138,9 @@ function useStopwatch() {
 function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
   const goBack = useGoBack('/train')
   const log = useLogSession()
+  const me = useMe()
+  // Someone else's share, played signed out: nothing to save it to.
+  const guest = !!initial.fromShare && !me.data
   const watch = useStopwatch()
   // Taken once: the session must not move under you if the library changes meanwhile.
   const [plan] = useState(initial)
@@ -141,6 +160,7 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
     const f: FinishedSession = { ...s, tz, today: scoring.localDay(new Date(), tz) }
     setFinished(f)
     setPhase({ name: 'done' })
+    if (guest) return
     log.mutate({ startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz, ...(f.note ? { note: f.note } : {}) })
   }
   const finish = () => {
@@ -148,6 +168,8 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
     cam.close()
     const seconds = Math.min(6 * 3600, Math.round(watch.exact() / 1000))
     // Every drill planned can be rated, so stopping a circuit early still asks how its drills felt.
+    // A share's drills aren't yours: the time counts, but they're not listed or rated.
+    if (plan.fromShare) return submit({ kind: plan.kind, seconds, items: [], startedAt, toRate: [] })
     submit({ kind: plan.kind, seconds, items: [...new Set(done.current)].slice(0, 100), startedAt, toRate: [...new Set(plan.steps.map((s) => s.itemId))] })
   }
   const goTo = (index: number) => {
@@ -169,9 +191,12 @@ function Session({ plan: initial, minutes }: { plan: Plan; minutes: number }) {
     finish()
   }
 
+  if (phase.name === 'done' && finished && guest && plan.fromShare) {
+    return <GuestDone seconds={finished.seconds} share={plan.fromShare} title={plan.title} takes={cam.takes} />
+  }
   if (phase.name === 'done' && finished) {
     const retry = () => log.mutate({ startedAt: finished.startedAt, seconds: finished.seconds, kind: finished.kind, items: finished.items, tz: finished.tz, ...(finished.note ? { note: finished.note } : {}) })
-    return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} takes={cam.takes} />
+    return <SessionDone session={finished} result={log.data} failed={log.isError} onRetry={retry} takes={cam.takes} fromShare={plan.fromShare?.id} />
   }
 
   // Logging practice you already did: what you worked on, and for how long.
@@ -299,5 +324,29 @@ function UpNext({ step }: { step: PlanStep }) {
       <b className="grow step-title">{title}</b>
       <span className="muted">{lengthLabel(step.seconds)}</span>
     </p>
+  )
+}
+
+/** Done with a shared drill or collection, signed out: how long, and an account to keep going. */
+function GuestDone({ seconds, share, title, takes }: { seconds: number; share: { id: string; handle: string }; title: string; takes: Take[] }) {
+  const from = /^[a-z0-9_]{3,20}$/.test(share.handle) ? `&from=${encodeURIComponent(share.handle)}` : ''
+  return (
+    <main className="screen session-done" data-testid="screen-session-done">
+      <span className="eyebrow">NICE WORK</span>
+      <h1 className="done-title">You practiced {title} for {lengthLabel(Math.max(1, seconds))}.</h1>
+      {takes.length > 0 && (
+        <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
+          <h2 id="takes-head" className="rate-head">Your videos</h2>
+          <TakeList takes={takes} withTitles />
+          <small className="muted">They’re only on this phone. Save the ones you want to keep before you leave.</small>
+        </section>
+      )}
+      <div className="card stack" style={{ gap: 8 }} data-testid="guest-join">
+        <b>Keep this going</b>
+        <span className="muted">Make a free account to save it, count your practice days, and rate how each drill feels.</span>
+        <Link to={`/start?shared=${encodeURIComponent(share.id)}${from}&via=link`} className="btn btn-primary btn-block" data-testid="guest-signup">Make my account</Link>
+        <Link to={`/shared/${encodeURIComponent(share.id)}`} className="btn btn-block">Back to the link</Link>
+      </div>
+    </main>
   )
 }

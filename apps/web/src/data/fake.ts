@@ -343,6 +343,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       delete db.library[`${uid}/${id}`]
       return wait(undefined)
     },
+    async deleteCircuit(id) {
+      const prev = db.circuits[id]
+      if (prev && (prev.owner.kind !== 'user' || prev.owner.id !== uid)) throw new DataError('forbidden', 'not your collection')
+      delete db.circuits[id]
+      delete db.library[`${uid}/${id}`]
+      return wait(undefined)
+    },
     async library() {
       const out = Object.entries(db.library)
         .filter(([k]) => k.startsWith(`${uid}/`))

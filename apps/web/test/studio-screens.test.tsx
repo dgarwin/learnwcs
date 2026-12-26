@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
+import { createFakeClient } from '../src/data/fake.ts'
 import { SEED } from '@8bit/shared'
 
 describe('studio (S6)', () => {
@@ -132,16 +133,51 @@ describe('content view (S7)', () => {
     expect(client.db.library['u_me/it_wren_walk']).toBeUndefined()
   })
 
-  it('lets the owner edit and remove', async () => {
+  it('lets the owner edit and delete', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/c/it_me_frame')
     expect(await screen.findByRole('heading', { level: 1, name: 'Your drill' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe('/library/add?edit=it_me_frame')
     expect(screen.queryByRole('button', { name: 'Report' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
-    await user.click(screen.getByRole('button', { name: 'Yes, remove it' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/s/u_me'))
+    await user.click(screen.getByRole('button', { name: 'Delete drill' }))
+    // A second tap to be sure; Keep it backs out.
+    await user.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(await client.item('it_me_frame')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Delete drill' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, delete it' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
     expect(await client.item('it_me_frame')).toBeNull()
+    expect(client.db.library['u_me/it_me_frame']).toBeUndefined()
+  })
+
+  it('the drill editor can delete your drill too; not someone else’s', async () => {
+    const user = userEvent.setup()
+    const { client, router } = renderApp('/library/add?edit=it_me_frame')
+    await user.click(await screen.findByTestId('delete-drill'))
+    await user.click(screen.getByRole('button', { name: 'Yes, delete it' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
+    expect(await client.item('it_me_frame')).toBeNull()
+  })
+
+  it('a collection you made: delete it from its page or its editor; its drills stay', async () => {
+    const user = userEvent.setup()
+    const mine = createFakeClient()
+    mine.db.circuits.ci_me_warmup = { owner: { kind: 'user', id: 'u_me' }, name: 'My warm-up', steps: [{ itemId: 'it_me_frame', seconds: 60 }], published: false, totalSec: 60, createdAt: '2026-11-12T12:00:00.000Z' }
+    mine.db.library['u_me/ci_me_warmup'] = { kind: 'circuit', id: 'ci_me_warmup', tags: [], savedAt: '2026-11-12T12:00:00.000Z' }
+    const { client, router } = renderApp('/circuits/ci_me_warmup', mine)
+    await user.click(await screen.findByTestId('delete-collection'))
+    expect(screen.getByTestId('delete-collection-confirm').textContent).toContain('Its drills stay in your library.')
+    await user.click(screen.getByRole('button', { name: 'Yes, delete it' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
+    expect(client.db.circuits.ci_me_warmup).toBeUndefined()
+    expect(client.db.library['u_me/ci_me_warmup']).toBeUndefined()
+    expect(client.db.items.it_me_frame).toBeDefined()
+  })
+
+  it('someone else’s collection has no Delete', async () => {
+    renderApp('/circuits/ci_maya_anchors')
+    await screen.findByTestId('circuit-drills')
+    expect(screen.queryByTestId('delete-collection')).toBeNull()
   })
 
   it('says so gently when an item can’t be seen', async () => {

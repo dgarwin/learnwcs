@@ -1,7 +1,7 @@
 // Pure helpers for training (S15–S18, S21): what a practice is made of, how
 // long things are, and the days-and-minutes summary. No React, no data client.
 import { scoring } from '@8bit/shared'
-import type { CircuitDoc, DayDoc, ItemDoc, SessionKind, WithId } from '@8bit/shared'
+import type { CircuitDoc, DayDoc, ItemDoc, SessionKind, ShareDoc, WithId } from '@8bit/shared'
 
 /** A circuit step's bounds (CircuitStep in packages/shared). */
 export const STEP_MIN_SEC = 10
@@ -33,6 +33,8 @@ export interface Plan {
   /** Shown in the header and saved nowhere. */
   title: string
   steps: PlanStep[]
+  /** Played from a share link (its id): its drills aren't yours, so they're not rated or listed in the session. */
+  fromShare?: { id: string; handle: string }
 }
 
 /** A step's length: the item's own duration, or a minute, within what a circuit step allows. */
@@ -51,6 +53,19 @@ export function circuitPlan(c: WithId<CircuitDoc>): Plan {
 
 export function itemPlan(item: WithId<ItemDoc>): Plan {
   return { kind: 'item', title: item.title, steps: [{ itemId: item.id, item, seconds: stepSeconds(item) }] }
+}
+
+/** A share link's drill or collection, played as it is: each drill carried along, no lookups needed. */
+export function sharedPlan(shareId: string, s: ShareDoc): Plan {
+  const steps = s.drills.map((d, i): PlanStep => {
+    const item: WithId<ItemDoc> = {
+      id: `${shareId}~${i}`, owner: { kind: 'user', id: '' }, type: 'drill', title: d.title,
+      ...(d.text ? { text: d.text } : {}), ...(d.url ? { url: d.url } : {}), ...(d.provider ? { provider: d.provider } : {}),
+      tags: [], inStudio: false, visibility: 'friends', createdAt: s.updatedAt,
+    }
+    return { itemId: item.id, item, seconds: clampStep(d.seconds ?? DEFAULT_STEP_SEC), ...(s.kind === 'collection' ? { circuit: s.title } : {}) }
+  })
+  return { kind: s.kind === 'drill' ? 'item' : 'circuit', title: s.title, steps, fromShare: { id: shareId, handle: s.by.handle } }
 }
 
 export function logPlan(): Plan {

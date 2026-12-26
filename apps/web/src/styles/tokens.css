@@ -116,6 +116,11 @@ svg.pixel {
 .btn:hover {
   color: var(--chalk);
 }
+.btn-danger,
+.btn-danger:hover {
+  border-color: #c2414a;
+  color: #ff9a9f;
+}
 .btn-primary {
   min-height: 54px;
   background: var(--gold);

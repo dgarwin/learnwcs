@@ -101,4 +101,43 @@ describe('/shared/:id', () => {
     renderAt('/shared/nope', createFakeClient({ newUser: true }))
     expect(await screen.findByText(/doesn’t work any more/)).toBeTruthy()
   })
+  it('Practice now: anyone can run it, signed out too', async () => {
+    renderAt('/shared/sh_maya_warmup', createFakeClient({ newUser: true }))
+    expect((await screen.findByTestId('shared-practice')).getAttribute('href')).toBe('/train/play?shared=sh_maya_warmup')
+  })
 })
+
+describe('running a shared link', () => {
+  it('signed out: plays its drills in order, nothing is saved, and asks you to make an account', async () => {
+    const c = createFakeClient({ newUser: true })
+    const user = userEvent.setup()
+    renderAt('/train/play?shared=sh_maya_warmup', c)
+    expect((await screen.findByTestId('current-drill')).textContent).toContain('Stretch and anchor')
+    expect(screen.getByTestId('drill-timer').textContent).toBe('2:00')
+    expect(screen.getByTestId('player-where').textContent).toContain('Maya’s warm-up')
+    await user.click(screen.getByTestId('player-next'))
+    expect((await screen.findByTestId('current-drill')).textContent).toContain('Small anchors from Bop Night')
+    const before = JSON.stringify(c.db)
+    await user.click(screen.getByTestId('player-next'))
+    const join = await screen.findByTestId('guest-join')
+    expect(within(join).getByTestId('guest-signup').getAttribute('href')).toBe('/start?shared=sh_maya_warmup&from=maya&via=link')
+    expect(JSON.stringify(c.db)).toBe(before)
+  })
+  it('signed in: the time counts; its drills aren’t rated; offers to save it', async () => {
+    const c = createFakeClient()
+    const user = userEvent.setup()
+    renderAt('/train/play?shared=sh_maya_warmup', c)
+    await screen.findByTestId('current-drill')
+    await user.click(screen.getByTestId('player-next'))
+    await screen.findByText('Small anchors from Bop Night')
+    await user.click(screen.getByTestId('player-next'))
+    const keep = await screen.findByTestId('done-keep-shared')
+    expect(within(keep).getByRole('link').getAttribute('href')).toBe('/shared/sh_maya_warmup')
+    await waitFor(async () => {
+      const s = (await c.mySessions()).find((x) => x.kind === 'circuit' && x.items.length === 0)
+      expect(s).toBeTruthy()
+    })
+    expect(screen.queryByTestId('rate-drills')).toBeNull()
+  })
+})
+

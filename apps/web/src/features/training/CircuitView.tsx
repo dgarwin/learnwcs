@@ -1,3 +1,4 @@
+import { DeleteCollection } from './CircuitNew.tsx'
 import { Link, useParams } from 'react-router'
 import { useCircuit, useItem, useLibrary, useMe, useSaveToLibrary, useUser } from '../../data/hooks.ts'
 import type { ItemDoc } from '@8bit/shared'
@@ -64,6 +65,7 @@ export function CircuitView() {
       <ol className="stack circuit-drills" data-testid="circuit-drills" aria-label="Drills, in order">
         {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} seconds={s.seconds} />)}
       </ol>
+      {mine && <DeleteCollection id={c.id} name={c.name} />}
       <div className="grow" />
       <div className="practice-bar row" style={{ gap: 8 }}>
         {inLibrary || mine ? (

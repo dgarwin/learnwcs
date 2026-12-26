@@ -370,6 +370,11 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       // My own pointer to it goes too (others' entries just stop resolving).
       await fs(() => deleteDoc(mine(uid, 'library', itemId)))
     },
+    async deleteCircuit(circuitId) {
+      const uid = await myUid()
+      await fs(() => deleteDoc(doc(db, 'circuits', circuitId)))
+      await fs(() => deleteDoc(mine(uid, 'library', circuitId)))
+    },
     async library() {
       const uid = await myUid()
       const snap = await fs(() => getDocs(query(collection(db, 'users', uid, 'library'), orderBy('savedAt', 'desc'))))

@@ -1,9 +1,10 @@
+import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
+import { useCircuit, useDeleteCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
 import { RecentBadge } from '../library/AssessParts.tsx'
 import { useRecents } from '../library/useRecents.ts'
 import { parseVideo } from '../../media/video.ts'
@@ -221,6 +222,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
       <button type="button" className="btn btn-primary btn-block" onClick={save} disabled={busy || !name.trim() || steps.length === 0}>
         {busy ? 'Saving…' : circuit ? 'Save changes' : 'Save collection'}
       </button>
+      {circuit && mine && <DeleteCollection id={circuit.id} name={circuit.name} />}
     </Screen>
   )
 }
@@ -372,5 +374,23 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
         </button>
       </div>
     </div>
+  )
+}
+
+/** A collection you made: delete it. Its drills stay in your library. */
+export function DeleteCollection({ id, name }: { id: string; name: string }) {
+  const del = useDeleteCircuit()
+  const navigate = useNavigate()
+  return (
+    <DeleteThing
+      what="collection"
+      name={name}
+      note="Its drills stay in your library."
+      testid="delete-collection"
+      onDelete={async () => {
+        await del.mutateAsync(id)
+        void navigate('/library', { replace: true })
+      }}
+    />
   )
 }

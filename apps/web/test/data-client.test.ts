@@ -213,6 +213,12 @@ describe('fake DataClient against the schemas', async () => {
     await mod.closeBug(bug.id)
     expect(await mod.adminBugs()).toEqual([])
 
+    // Deleting a collection you made; not someone else's.
+    await expect(c.deleteCircuit('ci_maya_anchors')).rejects.toMatchObject({ code: 'forbidden' })
+    const doomed = await c.saveCircuit({ name: 'Gone soon', steps: [{ itemId: 'it_me_frame', seconds: 60 }], published: false })
+    await c.deleteCircuit(doomed.id)
+    expect(await c.circuit(doomed.id)).toBeNull()
+
     // Share links: make one, read it back (no sign-in needed for the page).
     const link = await c.share({ kind: 'drill', title: 'Frame', drills: [{ title: 'Frame' }] }, 'd-it_me_frame')
     expect((await c.shared(link))?.title).toBe('Frame')
