@@ -128,7 +128,13 @@ export function useAssessments() {
 /** A share link's drill or collection (no sign-in needed). */
 export function useShared(shareId: string) {
   const c = useDataClient()
-  return useQuery({ queryKey: ['shared', shareId], queryFn: () => c.shared(shareId), enabled: !!shareId })
+  return useQuery({
+    queryKey: ['shared', shareId],
+    queryFn: () => c.shared(shareId),
+    enabled: !!shareId,
+    // A link opened the moment it was sent may still be saving: look again for a few seconds.
+    refetchInterval: (q) => (q.state.data === null && q.state.dataUpdateCount < 5 ? 1000 : false),
+  })
 }
 
 /** Sends a bug report. */

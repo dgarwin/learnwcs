@@ -60,6 +60,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const owner = useOwner(item)
   const next = useNext()
   const client = useDataClient()
+  const myId = useMe().data?.id ?? ''
   const back = ownerHref(item.owner)
   const meta = 'Drill'
 
@@ -68,7 +69,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       name="content"
       title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : `${possessive(owner.name)} drill`}</span>}
       back={back}
-      action={<ShareAction onShare={() => shareThing(client, drillShare(item))} />}
+      action={<ShareAction disabled={!myId} onShare={() => shareThing(client, drillShare(item, myId))} />}
     >
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>

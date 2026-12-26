@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider } from 'react-router'
@@ -8,7 +8,7 @@ import { createTestRouter } from '../src/app/routes.tsx'
 import { createFakeClient } from '../src/data/fake.ts'
 import { afterSave } from '../src/features/onboarding/finish.ts'
 import { AFTER_LOGIN, takeAfterLogin } from '../src/features/shared/afterLogin.ts'
-import { collectionShare, drillShare, saveSharedCopy, sharedDrill } from '../src/features/shared/links.ts'
+import { collectionShare, drillShare, saveSharedCopy, sharedDrill, shareThing } from '../src/features/shared/links.ts'
 
 function renderAt(path: string, client: ReturnType<typeof createFakeClient>) {
   const queryClient = makeQueryClient()
@@ -30,20 +30,52 @@ describe('what a share link carries', () => {
     const c = createFakeClient()
     const ci = { ...c.db.circuits.ci_maya_anchors, id: 'ci_maya_anchors' }
     const items = new Map([['it_maya_bop', c.db.items.it_maya_bop]])
-    const { id, input } = collectionShare(ci, items)
-    expect(id).toBe('c-ci_maya_anchors')
+    const { id, input } = collectionShare(ci, items, 'u_me')
+    expect(id).toBe('c-u_me-ci_maya_anchors')
     expect(input.kind).toBe('collection')
     expect(input.drills).toEqual([{ title: 'Small anchors from Bop Night', text: 'Keep the anchor small. Breathe on 5.', seconds: 60 }])
   })
   it('sharing your own thing again keeps its link; someone else’s gets one of your own', async () => {
     const c = createFakeClient()
-    const mine = drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' })
-    expect(await c.share(mine.input, mine.id)).toBe('d-it_me_frame')
-    expect(await c.share(mine.input, mine.id)).toBe('d-it_me_frame')
-    expect((await c.shared('d-it_me_frame'))?.by.name).toBe('Dani')
+    const mine = drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' }, 'u_me')
+    // Yours alone (your account and the drill), so it's known before it's saved.
+    expect(mine.id).toBe('d-u_me-it_me_frame')
+    expect(await c.share(mine.input, mine.id)).toBe(mine.id)
+    expect(await c.share(mine.input, mine.id)).toBe(mine.id)
+    expect((await c.shared(mine.id))?.by.name).toBe('Dani')
+    // With your own move, so the link shows you dancing it.
+    c.db.users.u_me.move = 'twerk'
+    await c.share(mine.input, mine.id)
+    expect((await c.shared(mine.id))?.by.move).toBe('twerk')
     c.db.shares['d-it_x'] = { ...c.db.shares.sh_maya_warmup }
     expect(await c.share(mine.input, 'd-it_x')).not.toBe('d-it_x')
   })
+  it('the share sheet opens straight away, without waiting for the link to save', async () => {
+    const c = createFakeClient()
+    let release!: () => void
+    const slow = new Promise<void>((r) => { release = r })
+    const real = c.share.bind(c)
+    c.share = async (input, id) => { await slow; return real(input, id) }
+    const share = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share })
+    const done = shareThing(c, drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' }, 'u_me'))
+    await new Promise((r) => setTimeout(r, 0))
+    // The sheet is open with the link while the save is still on its way.
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringMatching(/\/shared\/d-u_me-it_me_frame$/) }))
+    release()
+    expect(await done).toBe('Shared.')
+    expect(c.db.shares['d-u_me-it_me_frame']).toBeTruthy()
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('a link that didn’t save says so', async () => {
+    const c = createFakeClient()
+    c.share = async () => { throw new Error('down') }
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} })
+    expect(await shareThing(c, drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' }, 'u_me'))).toMatch(/didn’t save/)
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
   it('saving a copy makes your own drills and collection', async () => {
     const c = createFakeClient()
     const href = await saveSharedCopy(c, c.db.shares.sh_maya_warmup)
@@ -59,9 +91,12 @@ describe('what a share link carries', () => {
 describe('/shared/:id', () => {
   it('signed out: shows the collection and asks you to make an account', async () => {
     const c = createFakeClient({ newUser: true })
+    c.db.shares.sh_maya_warmup.by.move = 'floss'
     renderAt('/shared/sh_maya_warmup', c)
     expect((await screen.findByTestId('shared-title')).textContent).toContain('Maya’s warm-up')
     expect(screen.getByTestId('shared-by').textContent).toContain('Maya shared this collection with you.')
+    // Maya's own dancer, doing her move.
+    expect(screen.getByTestId('shared-by').querySelector('[data-move]')?.getAttribute('data-move')).toBe('floss')
     expect(within(screen.getByTestId('shared-drills')).getAllByRole('listitem')).toHaveLength(2)
     const join = await screen.findByTestId('shared-join')
     expect(join.textContent).toContain('Make a free account')

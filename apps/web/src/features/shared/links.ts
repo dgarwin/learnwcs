@@ -16,18 +16,25 @@ export function sharedDrill(item: Pick<ItemDoc, 'title' | 'text' | 'url' | 'prov
   }
 }
 
-export const drillShare = (item: WithId<ItemDoc>): { input: ShareInput; id: string } => ({
-  id: `d-${item.id}`,
+/**
+ * A link's id: yours alone (your account and the drill or collection), so the
+ * link is known before it's saved and the share sheet opens straight away.
+ * Sharing again updates the same link.
+ */
+const linkId = (kind: 'd' | 'c', uid: string, id: string) => `${kind}-${uid}-${id}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 100)
+
+export const drillShare = (item: WithId<ItemDoc>, uid: string): { input: ShareInput; id: string } => ({
+  id: linkId('d', uid, item.id),
   input: { kind: 'drill', title: item.title.slice(0, 100), drills: [sharedDrill(item)] },
 })
 
 /** A collection's link: its drills in order, at their lengths. Drills that are gone are left out. */
-export function collectionShare(c: WithId<CircuitDoc>, items: ReadonlyMap<string, ItemDoc>): { input: ShareInput; id: string } {
+export function collectionShare(c: WithId<CircuitDoc>, items: ReadonlyMap<string, ItemDoc>, uid: string): { input: ShareInput; id: string } {
   const drills = c.steps.flatMap((s) => {
     const it = items.get(s.itemId)
     return it ? [sharedDrill(it, s.seconds)] : []
   })
-  return { id: `c-${c.id}`, input: { kind: 'collection', title: c.name.slice(0, 100), drills } }
+  return { id: linkId('c', uid, c.id), input: { kind: 'collection', title: c.name.slice(0, 100), drills } }
 }
 
 export const sharedUrl = (shareId: string, origin = window.location.origin) => `${origin}/shared/${encodeURIComponent(shareId)}`
@@ -39,17 +46,24 @@ const MSG: Record<ShareOutcome, string> = {
   failed: 'Couldn’t share from here. Try again in a moment.',
 }
 
-/** Makes the link (or refreshes it) and opens the share sheet. Returns the line to show. */
+/**
+ * Opens the share sheet at once with the link, while the link is saved
+ * alongside (the server can take a moment, and phones only open the sheet
+ * straight from a tap). Returns the line to show.
+ */
 export async function shareThing(client: DataClient, what: { input: ShareInput; id: string }): Promise<string> {
   if (!what.input.drills.length) return 'There’s nothing in it to share yet.'
-  let id: string
-  try {
-    id = await client.share(what.input, what.id)
-  } catch {
-    return 'Couldn’t make a link just now. Try again in a moment.'
-  }
+  const saving = client.share(what.input, what.id).then((id) => ({ id }), () => null)
   const noun = what.input.kind === 'drill' ? 'drill' : 'collection'
-  return MSG[await shareLink({ title: what.input.title, text: `A ${noun} to practice: ${what.input.title} (8 Bit WCS)`, url: sharedUrl(id) })]
+  const shared = await shareLink({ title: what.input.title, text: `A ${noun} to practice: ${what.input.title} (8 Bit WCS)`, url: sharedUrl(what.id) })
+  const saved = await saving
+  if (!saved) return shared === 'cancelled' ? '' : 'The link didn’t save. Tap Share again in a moment.'
+  // Ids are yours alone, so this is the link you sent; just in case it isn't, the right one goes on the clipboard.
+  if (saved.id !== what.id) {
+    await navigator.clipboard?.writeText(sharedUrl(saved.id)).catch(() => {})
+    return 'That link changed: the new one is copied. Send that one instead.'
+  }
+  return MSG[shared]
 }
 
 /** Saves your own copy: its drills into your library, then the collection. Returns where it now lives. */

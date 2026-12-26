@@ -8,7 +8,7 @@ import type { ShareDoc } from '@8bit/shared'
 import { useDataClient } from '../../data/context.ts'
 import { useMe, useShared } from '../../data/hooks.ts'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
-import { Sprite } from '../../pixel/Sprite.tsx'
+import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { plural } from '../ranks/progress.ts'
 import { saveSharedCopy } from './links.ts'
@@ -32,7 +32,7 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
   return (
     <>
       <div className="row card" style={{ gap: 12, alignItems: 'center' }} data-testid="shared-by">
-        <Sprite look={s.by.sprite} pose="dance" size={2} aria-label={`${s.by.name}’s dancer`} />
+        <span data-move={s.by.move ?? ''}><MovingSprite look={s.by.sprite} move={s.by.move} size={2} aria-label={`${s.by.name}’s dancer`} /></span>
         <span><b>{s.by.name}</b> shared this {s.kind === 'drill' ? 'drill' : 'collection'} with you.</span>
       </div>
       <div className="stack" style={{ gap: 4 }}>

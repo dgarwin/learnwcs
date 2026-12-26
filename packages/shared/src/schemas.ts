@@ -200,7 +200,8 @@ export const SharedDrill = z.strictObject({
 export const ShareDoc = z.strictObject({
   kind: z.enum(['drill', 'collection']),
   owner: Id,
-  by: z.strictObject({ name: z.string().min(1).max(40), handle: z.string().max(30), sprite: SpriteLook }),
+  /** Who shared it, as they look: their dancer and their move. */
+  by: z.strictObject({ name: z.string().min(1).max(40), handle: z.string().max(30), sprite: SpriteLook, move: DanceMove.optional() }),
   title: z.string().trim().min(1).max(100),
   drills: z.array(SharedDrill).min(1).max(30),
   updatedAt: IsoTime,
@@ -343,7 +344,7 @@ export const BugContext = z.strictObject({
 /** POST /shares: make or refresh a share link. `id` is d-<itemId> or c-<circuitId>. */
 export const ShareReq = z
   .strictObject({
-    id: z.string().regex(/^[dc]-[A-Za-z0-9_-]{1,60}$/),
+    id: z.string().regex(/^[dc]-[A-Za-z0-9_-]{1,98}$/),
     kind: z.enum(['drill', 'collection']),
     title: z.string().trim().min(1).max(100),
     drills: z.array(SharedDrill).min(1).max(30),

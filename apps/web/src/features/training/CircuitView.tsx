@@ -1,6 +1,6 @@
 import { DeleteCollection } from './CircuitNew.tsx'
 import { Link, useParams } from 'react-router'
-import { useCircuit, useItem, useLibrary, useMe, useSaveToLibrary, useUser } from '../../data/hooks.ts'
+import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useUser } from '../../data/hooks.ts'
 import type { ItemDoc } from '@8bit/shared'
 import { useDataClient } from '../../data/context.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -25,6 +25,8 @@ export function CircuitView() {
   const client = useDataClient()
   const c = circuit.data
   const owner = useUser(c?.owner.kind === 'user' ? c.owner.id : '')
+  // Its drills, loaded with the page, so Share has them at hand.
+  const drills = useItemsById(c?.steps.map((s) => s.itemId) ?? [])
 
   if (!c) {
     return (
@@ -46,14 +48,12 @@ export function CircuitView() {
       action={(
         <ShareAction
           testid="circuit-share"
-          onShare={async () => {
-            // Each drill as it is now: the link keeps a copy, for anyone to open.
+          disabled={!me.data || drills.some((d) => d.isPending)}
+          onShare={() => {
+            // Each drill as it is now (loaded with the page): the link keeps a copy, for anyone to open.
             const items = new Map<string, ItemDoc>()
-            for (const s of c.steps) {
-              const it = await client.item(s.itemId).catch(() => null)
-              if (it) items.set(s.itemId, it)
-            }
-            return shareThing(client, collectionShare(c, items))
+            drills.forEach((d, i) => d.data && items.set(c.steps[i].itemId, d.data))
+            return shareThing(client, collectionShare(c, items, me.data!.id))
           }}
         />
       )}

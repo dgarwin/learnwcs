@@ -15,7 +15,7 @@ export const linkRoutes = new Hono<Env>().post('/shares', async (c) => {
   const me = (await db.collection('users').doc(uid).get()).data() as UserDoc | undefined
   if (!me) throw new HttpError('not_found', 'save your dancer first')
   const doc: ShareDoc = {
-    kind: req.kind, owner: uid, by: { name: me.displayName, handle: me.handle, sprite: me.sprite },
+    kind: req.kind, owner: uid, by: { name: me.displayName, handle: me.handle, sprite: me.sprite, ...(me.move ? { move: me.move } : {}) },
     title: req.title, drills: req.drills, updatedAt: now().toISOString(),
   }
   const id = await db.runTransaction(async (tx) => {

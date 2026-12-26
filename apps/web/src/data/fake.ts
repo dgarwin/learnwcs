@@ -576,7 +576,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
 
     async share(input, id) {
       const me = requireMe()
-      const doc: ShareDoc = { ...input, owner: uid, by: { name: me.displayName, handle: me.handle, sprite: me.sprite }, updatedAt: iso() }
+      const doc: ShareDoc = { ...input, owner: uid, by: { name: me.displayName, handle: me.handle, sprite: me.sprite, ...(me.move ? { move: me.move } : {}) }, updatedAt: iso() }
       const key = db.shares[id] && db.shares[id].owner !== uid ? newId('sh') : id
       db.shares[key] = doc
       return wait(key)
