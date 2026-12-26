@@ -8,7 +8,6 @@ import { entryHref } from '../studio/slots.ts'
 import { useDraft } from './draft.ts'
 import { tourTarget } from './helpers.ts'
 import { journey, journeyOnce } from './journey.ts'
-import { STARTER_HANDLE } from './steps.ts'
 
 // One thing to do on the first visit: open what they left out for you.
 const TOUR: Record<'drill' | 'circuit', { open: string; tell: (name: string) => string }> = {
@@ -21,7 +20,8 @@ export function FirstVisit() {
   const [params] = useSearchParams()
   const [d] = useDraft()
   const navigate = useNavigate()
-  const handle = params.get('from') ?? d.from ?? STARTER_HANDLE
+  // Only a friend's studio: with nobody to visit, Train (and the tutorial).
+  const handle = params.get('from') ?? d.from ?? ''
   const profile = useProfile(handle)
   const p = profile.data
   const items = useItems({ kind: 'user', id: p?.uid ?? '' })
@@ -35,7 +35,7 @@ export function FirstVisit() {
     if (p) journeyOnce('first_visit', { owner: p.handle, friend: isFriend })
   }, [p, isFriend])
   // Nobody to visit (an old link, or no house coach yet): straight to Train.
-  const missing = profile.isSuccess && !p
+  const missing = !handle || (profile.isSuccess && !p)
   useEffect(() => {
     if (missing) void navigate(home, { replace: true })
   }, [missing, navigate])

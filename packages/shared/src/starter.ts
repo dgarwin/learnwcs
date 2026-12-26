@@ -7,7 +7,8 @@
 // This file is the source of truth, kept in git: POST /me/starter writes the
 // collections a dancer picks, and their drills, to Firestore exactly as they
 // are here, so a change here (merged and deployed) is what every new dancer
-// gets. To add a collection, add its drills to starterItems, the collection
+// gets. Every new dancer also gets the tutorial drill (TUTORIAL_ITEM),
+// whatever they pick. To add a collection, add its drills to starterItems, the collection
 // to starterCircuits, and an entry to STARTER_CATALOG.
 //
 // The curriculum itself lives in scripts/seed/curriculum.ts. PARTS copies the
@@ -97,8 +98,97 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number]): { 
   }
 }
 
-export function starterItems(): Record<string, ItemDoc> {
+/** The tutorial collection: how the app works, in four drills. Every new dancer gets it, whatever else they pick. */
+export const TUTORIAL_CIRCUIT = 'ci_tutorial'
+/** Its first drill: complete a drill. */
+export const TUTORIAL_ITEM = 'it_tutorial'
+
+const TUTORIAL: readonly { id: string; title: string; text: string }[] = [
+  {
+    id: TUTORIAL_ITEM,
+    title: 'Tutorial 1: complete a drill',
+    text: `This is a drill: a short thing to practice, with how to do it written here.
+
+1. Read this. It's what you'll do.
+2. Want to see yourself? Pick Record (film it, to watch after) or Delay (see yourself a few seconds late, like a mirror that lags), then start the camera. Videos stay on your phone. You can skip the camera.
+3. Now try it: put on any song you like and walk to the beat for 8 counts. Small steps, one per beat.
+4. Tap ✓ Mark completed. That goes on to the next drill; Skip leaves one out.
+
+At the end of a practice, you say how each drill felt (Easy, Just right or Hard), and the app suggests what to practice next. Every day you practice counts on your leaderboards.`,
+  },
+  {
+    id: 'it_tutorial_collection',
+    title: 'Tutorial 2: make a collection',
+    text: `A collection is drills you practice together, in order: a warm-up, what you're working on, a cool-down.
+
+After this practice:
+1. On Train, tap + Add collection.
+2. Give it a name, then tap + Add drills and pick a few from your library.
+3. Tap Save collection.
+
+Next time, pick it on Start practice and it plays all its drills, one after another.
+
+Tap ✓ Mark completed when you've read this.`,
+  },
+  {
+    id: 'it_tutorial_share',
+    title: 'Tutorial 3: share your drills',
+    text: `Learned something in class? Make it a drill and share it with your dance friends.
+
+1. In your Library, tap + Add drill: a name, and how to do it.
+2. Open any drill or collection and tap Share. You get a link to send in any chat.
+3. Anyone with the link can try it, even without the app, and save it to theirs.
+
+Sharing makes a drill public. You can make it private again from the drill.
+
+Tap ✓ Mark completed when you've read this.`,
+  },
+  {
+    id: 'it_tutorial_friend',
+    title: 'Tutorial 4: add a friend',
+    text: `Practice is more fun with friends: you see each other's studios, drills and practice days.
+
+1. Open Friends and tap Share my dance card. Send the link, or show the QR code at a social.
+2. Or scan a friend's dance card with your phone's camera.
+3. Once they've made their dancer, you're friends, on both sides.
+
+That's the tutorial. Tap ✓ Mark completed, and see you on the dance floor.`,
+  },
+]
+
+export function tutorialItems(): Record<string, ItemDoc> {
   const out: Record<string, ItemDoc> = {}
+  for (const t of TUTORIAL) {
+    out[t.id] = {
+      type: 'drill',
+      owner: { kind: 'user', id: STARTER_OWNER },
+      title: t.title,
+      text: t.text,
+      durationSec: 60,
+      tags: ['tutorial'],
+      inStudio: true,
+      visibility: 'public',
+      createdAt: STARTER_AT,
+    }
+  }
+  return out
+}
+
+export function tutorialCircuit(): CircuitDoc {
+  const steps = TUTORIAL.map((t) => ({ itemId: t.id, seconds: 60 }))
+  return {
+    owner: { kind: 'user', id: STARTER_OWNER },
+    name: 'Tutorial: how 8 Bit WCS works',
+    steps,
+    published: true,
+    visibility: 'public',
+    totalSec: steps.reduce((n, x) => n + x.seconds, 0),
+    createdAt: STARTER_AT,
+  }
+}
+
+export function starterItems(): Record<string, ItemDoc> {
+  const out: Record<string, ItemDoc> = tutorialItems()
   for (const p of PARTS) {
     for (const kind of DRILLS) {
       const { title, text } = drillText(p, kind)
@@ -145,41 +235,6 @@ export const STARTER = {
   circuits: Object.keys(starterCircuits()),
 } as const
 
-/** One collection a new dancer can pick at sign-up. */
-export interface StarterCollection {
-  /** The collection's id (circuits/{id}). */
-  id: string
-  name: string
-  /** One line on what it's for, shown on the picker. */
-  blurb: string
-  /** Its drills (items/{id}), in order. */
-  drills: readonly string[]
-}
-
-const BLURBS: Record<number, string> = {
-  1: 'Feel the beat and move on purpose: where everything starts.',
-  3: 'Your first patterns: where your chest points, your partner goes.',
-  4: 'Walks, triples, and making the up beat feel different.',
-  5: 'Arm height, and passing under or beside your partner.',
-}
-
-/** What a new dancer picks from, in this order. */
-export const STARTER_CATALOG: readonly StarterCollection[] = Object.entries(starterCircuits()).map(([id, c], i) => ({
-  id,
-  name: c.name,
-  blurb: BLURBS[PARTS[i].n],
-  drills: c.steps.map((s) => s.itemId),
-}))
-
-/** Picked for them until they change it: the first one. */
-export const STARTER_DEFAULT: readonly string[] = [STARTER_CATALOG[0].id]
-
-/** The drills and collections that picking these collections adds; unknown ids are left out. */
-export function starterPick(collections: readonly string[]): { items: string[]; circuits: string[] } {
-  const picked = STARTER_CATALOG.filter((c) => collections.includes(c.id))
-  return { items: [...new Set(picked.flatMap((c) => c.drills))], circuits: picked.map((c) => c.id) }
-}
-
 /** The WSDC levels, in order, with their names. */
 export const WSDC_LEVELS: readonly { id: Exclude<DancerLevel, 'social'>; label: string }[] = [
   { id: 'newcomer', label: 'Newcomer' },
@@ -189,6 +244,75 @@ export const WSDC_LEVELS: readonly { id: Exclude<DancerLevel, 'social'>; label: 
   { id: 'allstar', label: 'All-Star' },
   { id: 'champion', label: 'Champion' },
 ]
+
+/** What a social dancer has danced before (asked on the first step). */
+export type DanceExperience = 'social' | 'wcs' | 'solo' | 'none'
+
+/** The experiences, in the order they're asked. */
+export const DANCE_EXPERIENCES: readonly { id: DanceExperience; label: string; short: string }[] = [
+  { id: 'social', label: 'Social dance', short: 'Social' },
+  { id: 'wcs', label: 'West Coast Swing', short: 'WCS' },
+  { id: 'solo', label: 'Solo dance', short: 'Solo' },
+  { id: 'none', label: 'No dance experience', short: 'None' },
+]
+
+/** One collection a new dancer can pick at sign-up. */
+export interface StarterCollection {
+  /** The collection's id (circuits/{id}). */
+  id: string
+  name: string
+  /** One line on what it's for, shown on the picker. */
+  blurb: string
+  /** Its drills (items/{id}), in order. */
+  drills: readonly string[]
+  /** Who it's suggested for: social dancers by experience, or competitors by level. */
+  for: { experience: DanceExperience } | { level: Exclude<DancerLevel, 'social'> }
+}
+
+/**
+ * PLACEHOLDER matching until the real collections are written: which Learn
+ * WCS collection suits each social dancer's experience.
+ */
+const SOCIAL: readonly { experience: DanceExperience; part: number; blurb: string }[] = [
+  { experience: 'none', part: 1, blurb: 'Feel the beat and move on purpose: where everything starts.' },
+  { experience: 'solo', part: 3, blurb: 'Your first patterns: where your chest points, your partner goes.' },
+  { experience: 'social', part: 4, blurb: 'Walks, triples, and making the up beat feel different.' },
+  { experience: 'wcs', part: 5, blurb: 'Arm height, and passing under or beside your partner.' },
+]
+
+/**
+ * The ten collections a new dancer picks from: four for social dancers (by
+ * experience) and six for competitors (by WSDC level, placeholders for now),
+ * built from the drills above. One is suggested (ticked) for each dancer.
+ */
+export const STARTER_CATALOG: readonly StarterCollection[] = [
+  ...DANCE_EXPERIENCES.map(({ id: experience }) => {
+    const m = SOCIAL.find((x) => x.experience === experience)!
+    const id = `ci_starter_p${m.part}`
+    const c = starterCircuits()[id]
+    return { id, name: c.name, blurb: m.blurb, drills: c.steps.map((s) => s.itemId), for: { experience } }
+  }),
+  ...WSDC_LEVELS.map((l) => {
+    const c = levelCircuits()[`ci_starter_${l.id}`]
+    return { id: `ci_starter_${l.id}`, name: c.name, blurb: `For ${l.label} competitors. Real drills coming soon.`, drills: c.steps.map((s) => s.itemId), for: { level: l.id } }
+  }),
+]
+
+/** The collection suggested (ticked) for a dancer: by level for a competitor, else by experience (none said: the first steps). */
+export function starterSuggest(d: { level?: DancerLevel; experience?: DanceExperience }): string {
+  const c = d.level && d.level !== 'social'
+    ? STARTER_CATALOG.find((x) => 'level' in x.for && x.for.level === d.level)
+    : STARTER_CATALOG.find((x) => 'experience' in x.for && x.for.experience === (d.experience ?? 'none'))
+  return (c ?? STARTER_CATALOG[0]).id
+}
+
+/** The drills and collections that picking these collections adds: always the tutorial, then theirs. Unknown ids are left out. */
+export function starterPick(collections: readonly string[]): { items: string[]; circuits: string[] } {
+  const picked = STARTER_CATALOG.filter((c) => collections.includes(c.id))
+  const tutorial = tutorialCircuit().steps.map((s) => s.itemId)
+  return { items: [...new Set([...tutorial, ...picked.flatMap((c) => c.drills)])], circuits: [TUTORIAL_CIRCUIT, ...picked.map((c) => c.id)] }
+}
+
 
 /**
  * PLACEHOLDER content: one starting circuit per WSDC level for competitors,

@@ -13,8 +13,8 @@
 // removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { SEED, STARTER, STARTER_CATALOG, STARTER_OWNER, StarterReq, levelCircuits, starterCircuitIds, starterCircuits, starterItems, starterPick } from '@8bit/shared'
-import type { LibraryDoc, StarterRes } from '@8bit/shared'
+import { SEED, STARTER_CATALOG, TUTORIAL_CIRCUIT, tutorialCircuit, STARTER_OWNER, StarterReq, levelCircuits, starterCircuitIds, starterCircuits, starterItems, starterPick } from '@8bit/shared'
+import type { CircuitDoc, LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
 
@@ -22,7 +22,7 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
   const { level, collections } = await body(c, StarterReq)
   if (collections?.some((id) => !STARTER_CATALOG.some((s) => s.id === id))) throw new HttpError('bad_request', 'not a starter collection')
   // Picked at sign-up; or, from an older app, the level's collection or all of them.
-  const picked = collections ? starterPick(collections) : { items: [...STARTER.items], circuits: starterCircuitIds(level) }
+  const picked = starterPick(collections ?? starterCircuitIds(level))
   const circuitIdList = picked.circuits
   const itemIdList = picked.items
   const uid = c.get('uid')
@@ -44,10 +44,6 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     const itemIds = [...itemIdList]
     const circuitIds = [...circuitIdList]
     const ids = [...itemIds, ...circuitIds]
-    if (ids.length === 0) {
-      tx.create(marker, { addedAt: now().toISOString(), items: 0, circuits: 0 })
-      return { added: false, items: 0, circuits: 0 }
-    }
     const [owner, ownerHandle, libs] = await Promise.all([
       tx.get(ownerRef),
       tx.get(ownerHandleRef),
@@ -61,7 +57,7 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     // As they are in git: written whole, whatever an older version left.
     const docs = starterItems()
     for (const ref of itemRefs) tx.set(ref, docs[ref.id])
-    const cdocs = { ...starterCircuits(), ...levelCircuits() }
+    const cdocs: Record<string, CircuitDoc> = { ...starterCircuits(), ...levelCircuits(), [TUTORIAL_CIRCUIT]: tutorialCircuit() }
     for (const ref of circuitRefs) tx.set(ref, cdocs[ref.id])
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))

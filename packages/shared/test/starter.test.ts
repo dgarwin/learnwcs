@@ -15,7 +15,9 @@ describe('starter content', () => {
   it('is four circuits of four public one-minute drills from the house coach', () => {
     const items = starterItems()
     const circuits = starterCircuits()
-    expect(STARTER.items).toHaveLength(16)
+    // The tutorial's four drills, and the 16 curriculum drills.
+    expect(STARTER.items).toHaveLength(20)
+    expect(STARTER.items[0]).toBe('it_tutorial')
     expect(STARTER.circuits).toEqual(['ci_starter_p1', 'ci_starter_p3', 'ci_starter_p4', 'ci_starter_p5'])
     expect(Object.values(circuits).map((c) => c.name)).toEqual([
       'Learn WCS 1: Dance Fundamentals', 'Learn WCS 2: Our First Patterns', 'Learn WCS 3: West Coast Swing Footwork', 'Learn WCS 4: Using Your Arms',

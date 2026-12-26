@@ -91,7 +91,8 @@ describe('finishOnboarding (fake client, a brand-new visitor)', () => {
   it('goes to the inviter’s tour, else the scanned event, else a starter studio', () => {
     expect(afterSave({ from: 'maya' })).toBe('/start/visit?from=maya')
     expect(afterSave({ event: 'BOPNIGHT' })).toBe('/e/code/BOPNIGHT')
-    expect(afterSave({})).toBe('/start/visit')
+    // Nobody brought them: Train, and the tutorial (not a coach's studio).
+    expect(afterSave({})).toBe('/train')
   })
 })
 

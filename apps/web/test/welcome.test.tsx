@@ -80,7 +80,7 @@ describe('a dancer kept only on this phone', () => {
     expect((await screen.findByTestId('screen-start-save')).textContent).toMatch(/Or skip it: it stays on this phone \(for as long as you open the app at least once a week\)/)
     await user.type(screen.getByRole('textbox', { name: 'Your dancer name' }), 'Gus')
     await user.click(screen.getByTestId('save-later'))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/start/visit'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
     expect((await client.me())?.displayName).toBe('Gus')
     expect(fakeSession.email).toBeNull()
     setOnboardAuth(undefined)

@@ -4,6 +4,7 @@ import { useCircuitDrillsInLibrary, useLibrary, useMe, useMyStats } from '../../
 import { kindCounts } from '../library/filter.ts'
 import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { practiceCheer } from './practiceCheer.ts'
+import { useTutorialPending } from './tutorial.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { calendar, monthStats, plural } from '../ranks/progress.ts'
@@ -22,6 +23,7 @@ import './training.css'
 export function Train() {
   const library = useLibrary()
   useCircuitDrillsInLibrary()
+  const tutorial = useTutorialPending()
   const counts = kindCounts(library.data ?? [])
   const drills = counts.drill
   const summary = library.data
@@ -34,9 +36,11 @@ export function Train() {
           <Icon name="play" size={20} />
           <h2 id="part-practice" className="grow">Practice</h2>
         </span>
-        <span className="muted train-part-meta">Pick drills and collections, and go.</span>
+        {tutorial
+          ? <b className="train-part-meta train-tutorial" data-testid="tutorial-hint">Click Start practice for your tutorial.</b>
+          : <span className="muted train-part-meta">Pick drills and collections, and go.</span>}
         <span className="row train-part-actions">
-          <Link to="/train/practice" className="btn btn-primary grow" data-testid="start-practice">Start practice</Link>
+          <Link to="/train/practice" className={`btn btn-primary grow${tutorial ? ' tutorial-glow' : ''}`} data-testid="start-practice">Start practice</Link>
           <Link to="/train/play?mode=log" className="btn" data-testid="way-log">Log it</Link>
         </span>
       </section>

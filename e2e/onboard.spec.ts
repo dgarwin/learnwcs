@@ -123,17 +123,20 @@ test.describe('onboarding on the fake client', () => {
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     // Just these four; colours, the catchphrase and the rest come later, in your studio.
-    expect(await expectAtMostSixChoices(page)).toEqual([['I dance', 3], ['Hair length', 2], ['Shirt', 2], ['Chains', 2]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['I dance', 3], ['I’m a', 2], ['Danced', 4], ['Hair length', 2], ['Shirt', 2], ['Chains', 2]])
     await expect(page.getByTestId('maker-later')).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
-    await page.getByRole('link', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Next' }).click()
 
     // 2. Pick drills to start: skippable; the first is picked.
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Starter collections', 4]])
+    // The tutorial (always), and the one suggested for a social dancer who didn't say: the first steps.
+    await expect(page.getByTestId('starter-tutorial')).toBeVisible()
     await expect(page.getByTestId('starter-ci_starter_p1')).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: 'Skip: I’ll find my own' }).click()
+    await page.getByTestId('starter-more').click()
+    expect(await expectAtMostSixChoices(page)).toEqual([['Starter collections', 0], ['For social dancers', 4], ['For competitors', 6]])
+    await page.getByRole('button', { name: 'Skip: just the tutorial' }).click()
 
     // 3. Sign-in: no skip.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()
@@ -361,10 +364,16 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await expect(pageA.getByTestId('screen-start-dancer')).toBeVisible()
     await tap(pageA.getByRole('button', { name: 'Follow' }))
     await tap(pageA.getByRole('button', { name: 'Crop top' }))
-    await tap(pageA.getByRole('link', { name: 'Next' }))
-    // Pick drills: a second collection beside the first.
+    // A competitor: the level must be said, and picks the suggestion.
+    await tap(pageA.getByRole('button', { name: 'Competitor' }))
+    await expect(pageA.getByRole('button', { name: 'Pick your level' })).toBeDisabled()
+    await tap(pageA.getByRole('button', { name: 'Intermediate' }))
+    await tap(pageA.getByRole('button', { name: 'Next' }))
+    // Pick drills: the suggested one, and a second.
+    await expect(pageA.getByTestId('starter-ci_starter_intermediate')).toHaveAttribute('aria-pressed', 'true')
+    await tap(pageA.getByTestId('starter-more'))
     await tap(pageA.getByTestId('starter-ci_starter_p4'))
-    await tap(pageA.getByRole('button', { name: 'Next: add 2 collections' }))
+    await tap(pageA.getByRole('button', { name: 'Next: add 3 collections' }))
     // S5 sign-in with an email link (Auth emulator).
     await expect(pageA.getByTestId('screen-start-save')).toBeVisible()
     await expect(pageA.getByText('Sign in so Bea’s friendship and your studio are there on any phone', { exact: false })).toBeVisible()
@@ -405,10 +414,11 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     aUid = accounts.users?.[0]?.localId ?? ''
     expect(aUid).not.toBe('')
     const profile = (await db.doc(`users/${aUid}`).get()).data()!
-    expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', studio: { room: 'den' }, move: 'floss', sprite: { crop: true } })
-    // The two collections picked, and their drills, and no others.
-    const lib = (await db.collection(`users/${aUid}/library`).get()).docs.map((d) => d.id).filter((id) => id.includes('_starter_')).sort()
-    expect(lib).toEqual([...starterPick(['ci_starter_p1', 'ci_starter_p4']).items, 'ci_starter_p1', 'ci_starter_p4'].sort())
+    expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', level: 'intermediate', studio: { room: 'den' }, move: 'floss', sprite: { crop: true } })
+    // The tutorial, the two collections picked, and their drills, and no others.
+    const lib = (await db.collection(`users/${aUid}/library`).get()).docs.map((d) => d.id).filter((id) => id.includes('_starter_') || id.includes('_tutorial')).sort()
+    const want = starterPick(['ci_starter_intermediate', 'ci_starter_p4'])
+    expect(lib).toEqual([...want.items, ...want.circuits].sort())
     aHandle = profile.handle as string
     expect((await db.doc(`handles/${aHandle}`).get()).get('uid')).toBe(aUid)
 
@@ -453,11 +463,12 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     try {
       await page.goto('/start')
       await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
-      await page.getByRole('link', { name: 'Next' }).click()
+      await page.getByRole('button', { name: 'Next' }).click()
       await page.goto('/start/save')
       await page.getByRole('textbox', { name: 'Your dancer name' }).fill('Gus')
       await page.getByTestId('save-later').click()
-      await expect(page.getByTestId('screen-start-visit')).toBeVisible({ timeout: 30_000 })
+      // Nobody brought Gus: straight to Train, where the tutorial waits.
+      await expect(page.getByTestId('tutorial-hint')).toHaveText('Click Start practice for your tutorial.', { timeout: 30_000 })
 
       // Saved, under the rules and the api, as an anonymous account: no email anywhere.
       const mine = await db.collection('users').where('displayName', '==', 'Gus').get()

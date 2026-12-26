@@ -493,9 +493,9 @@
 .train-part-actions {
   gap: 8px;
 }
-/* A short phone (iPhone SE): Practice's one-line explainer goes, so Train fits without scrolling. */
+/* A short phone (iPhone SE): Practice's one-line explainer goes, so Train fits without scrolling. The tutorial's stays. */
 @media (max-height: 700px) {
-  .train-part-practice .train-part-meta {
+  .train-part-practice .train-part-meta:not(.train-tutorial) {
     display: none;
   }
 }
@@ -956,4 +956,9 @@
   display: flex;
   justify-content: center;
   text-decoration: none;
+}
+
+/* Until the tutorial is done: what to tap, in gold. */
+.train-tutorial {
+  color: var(--gold);
 }

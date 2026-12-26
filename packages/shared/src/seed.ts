@@ -7,7 +7,7 @@
 import * as scoring from './scoring.ts'
 import * as srs from './srs.ts'
 import * as geo from './geo.ts'
-import { starterCircuits, starterItems } from './starter.ts'
+import { TUTORIAL_CIRCUIT, starterCircuits, starterItems, tutorialCircuit } from './starter.ts'
 import type {
   AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, BugDoc, ReportDoc, ShareDoc, SessionDoc,
@@ -122,6 +122,7 @@ const circuits: Record<string, CircuitDoc> = {
     published: true, visibility: 'public', totalSec: 180, createdAt: '2026-12-13T22:30:00.000Z',
   },
   ...starterCircuits(),
+  [TUTORIAL_CIRCUIT]: tutorialCircuit(),
 }
 
 const library: Record<string, LibraryDoc> = {

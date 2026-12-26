@@ -140,7 +140,7 @@ describe('/shared/:id', () => {
   })
   it('making an account comes back here and saves', () => {
     expect(afterSave({ shared: 'sh_maya_warmup', from: 'maya' })).toBe('/shared/sh_maya_warmup?save=1')
-    expect(afterSave({ shared: '../x' })).toBe('/start/visit')
+    expect(afterSave({ shared: '../x' })).toBe('/train')
   })
   it('signed in: save a copy to your library', async () => {
     const c = createFakeClient()

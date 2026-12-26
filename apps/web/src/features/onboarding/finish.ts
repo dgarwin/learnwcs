@@ -98,13 +98,13 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
   })
   const out: FinishResult = { handle }
 
-  // The starter collections they picked (Pick drills to start), and their
-  // drills, go into the new library, once (the api adds nothing on a
-  // re-run). A draft from before that step has no pick: it gets what it
-  // asked for then (a level, or all of them). Picking none adds nothing. A
-  // nicety: the dancer is saved either way.
+  // The tutorial drill, and the starter collections they picked (Pick drills
+  // to start) with their drills, go into the new library, once (the api adds
+  // nothing on a re-run). A draft from before that step has no pick: it gets
+  // what it asked for then (a level, or all of them). A nicety: the dancer
+  // is saved either way.
   const pick = draft.starter
-  if (!pick || pick.length > 0) {
+  {
     try {
       out.starter = await client.addStarter(pick ? { collections: [...pick] } : draft.level ? { level: draft.level } : {})
     } catch {
@@ -151,10 +151,10 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
 
 const SHARE_ID = /^[A-Za-z0-9_-]{1,80}$/
 
-/** Where to go once the dancer is saved: the share link that brought them, the inviter's studio tour, the scanned event, or a starter studio. */
+/** Where to go once the dancer is saved: the share link that brought them, the inviter's studio tour, the scanned event, or Train (and the tutorial). */
 export function afterSave(d: { from?: string; event?: string; shared?: string }): string {
   if (d.shared && SHARE_ID.test(d.shared)) return `/shared/${encodeURIComponent(d.shared)}?save=1`
   if (d.from) return `/start/visit?from=${encodeURIComponent(d.from)}`
   if (d.event) return `/e/code/${encodeURIComponent(d.event)}`
-  return '/start/visit'
+  return '/train'
 }

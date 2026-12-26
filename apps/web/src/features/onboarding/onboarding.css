@@ -386,7 +386,7 @@ textarea.input {
 /* Step 3: the starter collections, one tappable card each. */
 .onb-collections {
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 .onb-collection {
   display: flex;
@@ -433,4 +433,29 @@ textarea.input {
 .onb-collection[aria-pressed='true'] .onb-check {
   background: var(--gold);
   border-color: var(--gold);
+}
+.onb-collection-locked {
+  min-height: 44px;
+  border-color: var(--gold);
+  cursor: default;
+}
+.onb-collection-locked .onb-check {
+  background: var(--gold);
+  border-color: var(--gold);
+  opacity: 0.7;
+}
+
+/* Step 1: a competitor's WSDC level, three to a row. */
+.onb-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.onb-levels .chip {
+  justify-content: center;
+}
+
+/* A social dancer's experience: four short answers beside the label. */
+.onb-experience .chip {
+  padding: 0 10px;
 }

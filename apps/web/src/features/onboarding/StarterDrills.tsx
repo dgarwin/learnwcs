@@ -1,4 +1,5 @@
-import { STARTER_CATALOG, STARTER_DEFAULT } from '@8bit/shared'
+import { STARTER_CATALOG, starterSuggest, tutorialCircuit, type StarterCollection } from '@8bit/shared'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon } from '../../pixel/icons.tsx'
 import { useDraft } from './draft.ts'
@@ -7,36 +8,53 @@ import { StepHead } from './parts.tsx'
 
 /**
  * Step 2. Pick the collections to start with, from the starter catalog
- * (packages/shared starter.ts, kept in git). They go into the new library at
- * the save step. The first is picked until they change it; skipping picks none.
+ * (packages/shared starter.ts, kept in git). The tutorial collection comes
+ * first, ticked, and can't be unticked: everyone gets it. Then the one
+ * suggested for them (by level for a competitor, else by experience), ticked
+ * until they change it; the other collections are a tap away. They go into
+ * the new library at the save step. Skipping picks none (but the tutorial).
  */
 export function StarterDrills() {
   const [d, set] = useDraft()
   const navigate = useNavigate()
   const next = '/start/save'
-  const picked = d.starter ?? STARTER_DEFAULT
-  const toggle = (id: string) => set({ starter: picked.includes(id) ? picked.filter((x) => x !== id) : STARTER_CATALOG.map((c) => c.id).filter((x) => x === id || picked.includes(x)) })
+  const suggested = starterSuggest(d)
+  const picked = d.starter ?? [suggested]
+  const [more, setMore] = useState(false)
+  const order = STARTER_CATALOG.map((c) => c.id)
+  const toggle = (id: string) => set({ starter: picked.includes(id) ? picked.filter((x) => x !== id) : order.filter((x) => x === id || picked.includes(x)) })
+  const first = STARTER_CATALOG.find((c) => c.id === suggested)!
+  const tutorial = tutorialCircuit()
 
   return (
     <main className="screen onb" data-testid="screen-start-drills">
       <StepHead step={2} back="/start/dancer" />
       <h1>Pick drills to start</h1>
-      <p className="onb-lede">Added to your library. Change them later.</p>
       <div className="onb-collections" role="group" aria-label="Starter collections" data-choice="Starter collections">
-        {STARTER_CATALOG.map((c) => {
-          const on = picked.includes(c.id)
-          return (
-            <button key={c.id} type="button" className="onb-collection" aria-pressed={on} onClick={() => toggle(c.id)} data-testid={`starter-${c.id}`}>
-                <Icon name="book" size={24} />
-                <span className="onb-collection-text">
-                  <b>{c.name}</b>
-                  <small>{c.drills.length} drills · {c.blurb}</small>
-                </span>
-                <span className="onb-check" aria-hidden="true">{on ? '✓' : ''}</span>
-            </button>
-          )
-        })}
+        <div className="onb-collection onb-collection-locked" data-testid="starter-tutorial">
+          <Icon name="book" size={24} />
+          <span className="onb-collection-text">
+            <b>The tutorial</b>
+            <small>{tutorial.steps.length} drills · always included: practice, collections, sharing, friends</small>
+          </span>
+          <span className="onb-check" aria-hidden="true">✓</span>
+        </div>
+        {!more && <Row c={first} on={picked.includes(first.id)} onToggle={toggle} suggested />}
       </div>
+      {/* All of them, in two groups of at most six: for social dancers, and for competitors. */}
+      {more && GROUPS.map((g) => (
+        <section key={g.label} className="stack" style={{ gap: 5 }}>
+          <h2 className="onb-group-label" id={`starter-${g.key}`}>{g.label}</h2>
+          <div className="onb-collections" role="group" aria-labelledby={`starter-${g.key}`} data-choice={g.label}>
+            {STARTER_CATALOG.filter(g.has).map((c) => <Row key={c.id} c={c} on={picked.includes(c.id)} onToggle={toggle} suggested={c.id === suggested} />)}
+          </div>
+        </section>
+      ))}
+      {!more && (
+        <button type="button" className="btn btn-block" onClick={() => setMore(true)} data-testid="starter-more">
+          See all {STARTER_CATALOG.length} collections
+        </button>
+      )}
       <div className="onb-spacer" />
       <div className="onb-actions">
         <button
@@ -44,11 +62,11 @@ export function StarterDrills() {
           className="btn btn-primary btn-block"
           onClick={() => {
             set({ starter: picked })
-            journey('studio_set', { starter: picked.length })
+            journey('studio_set', { starter: picked.length, suggested: picked.includes(suggested) })
             void navigate(next)
           }}
         >
-          {picked.length ? `Next: add ${picked.length === 1 ? '1 collection' : `${picked.length} collections`}` : 'Next'}
+          {picked.length ? `Next: add ${picked.length + 1} collections` : 'Next'}
         </button>
         <button
           type="button"
@@ -59,9 +77,27 @@ export function StarterDrills() {
             void navigate(next)
           }}
         >
-          Skip: I’ll find my own
+          Skip: just the tutorial
         </button>
       </div>
     </main>
+  )
+}
+
+const GROUPS: { key: string; label: string; has: (c: StarterCollection) => boolean }[] = [
+  { key: 'social', label: 'For social dancers', has: (c) => 'experience' in c.for },
+  { key: 'competitors', label: 'For competitors', has: (c) => 'level' in c.for },
+]
+
+function Row({ c, on, onToggle, suggested }: { c: StarterCollection; on: boolean; onToggle: (id: string) => void; suggested?: boolean }) {
+  return (
+    <button type="button" className="onb-collection" aria-pressed={on} onClick={() => onToggle(c.id)} data-testid={`starter-${c.id}`}>
+      <Icon name="book" size={24} />
+      <span className="onb-collection-text">
+        <b>{c.name}</b>
+        <small>{suggested ? 'Suggested for you · ' : ''}{c.drills.length} drills · {c.blurb}</small>
+      </span>
+      <span className="onb-check" aria-hidden="true">{on ? '✓' : ''}</span>
+    </button>
   )
 }

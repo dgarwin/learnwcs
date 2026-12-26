@@ -10,6 +10,8 @@ import { useRecents } from '../library/useRecents.ts'
 import { plural } from '../ranks/progress.ts'
 import { encodeMix, stepSeconds, type PracticePick } from './plan.ts'
 import { track } from '../../analytics/activity.ts'
+import { TUTORIAL_CIRCUIT } from '@8bit/shared'
+import { useTutorialPending } from './tutorial.ts'
 import './training.css'
 
 const KIND_CHIPS: { id: KindFilter; label: string }[] = [
@@ -34,9 +36,12 @@ export function Practice() {
   const [sort, setSort] = useState<SortBy>('suggested')
   const [feel, setFeel] = useState<AssessQuery>(ANY)
   const rated = useRecents()
+  const tutorial = useTutorialPending()
 
   const entries = practiceOnly(library.data ?? [])
-  const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag: null, q }), feel, rated), sort, rated)
+  const sorted = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag: null, q }), feel, rated), sort, rated)
+  // Not done yet: the tutorial comes first, and glows.
+  const shown = tutorial ? [...sorted.filter((e) => e.id === TUTORIAL_CIRCUIT), ...sorted.filter((e) => e.id !== TUTORIAL_CIRCUIT)] : sorted
   // Spaced practice: the three most due, from everything you have (not just what's filtered).
   const suggested = new Set(suggestions(entries, rated))
   const byId = new Map(entries.map((e) => [e.id, e]))
@@ -75,7 +80,7 @@ export function Practice() {
       <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and collections">
         {shown.map((e) => {
           const at = picks.findIndex((p) => p.id === e.id)
-          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} onToggle={() => toggle(e)} />
+          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} glow={tutorial && e.id === TUTORIAL_CIRCUIT} onToggle={() => toggle(e)} />
         })}
       </ul>
       {library.data && shown.length === 0 && (
@@ -96,8 +101,8 @@ export function Practice() {
   )
 }
 
-function PickRow({ entry, order, rated, suggested, onToggle }: {
-  entry: LibraryEntry; order: number; rated?: Recent; suggested: boolean; onToggle: () => void
+function PickRow({ entry, order, rated, suggested, glow, onToggle }: {
+  entry: LibraryEntry; order: number; rated?: Recent; suggested: boolean; glow?: boolean; onToggle: () => void
 }) {
   const title = titleOf(entry)
   const c = entry.circuit
@@ -107,7 +112,7 @@ function PickRow({ entry, order, rated, suggested, onToggle }: {
     : ['Drill', ...tags].join(' · ')
   const on = order > 0
   return (
-    <li className={`lib-row ${c ? 'lib-row-circuit' : 'lib-row-item'}${on ? ' pick-on' : ''}`} data-testid={`pick-${entry.id}`}>
+    <li className={`lib-row ${c ? 'lib-row-circuit' : 'lib-row-item'}${on ? ' pick-on' : ''}${glow ? ' tutorial-glow' : ''}`} data-testid={`pick-${entry.id}`}>
       <button type="button" className="pick-toggle" aria-pressed={on} onClick={onToggle}>
         <span className="pick-check" aria-hidden="true">{on ? order : ''}</span>
         <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>

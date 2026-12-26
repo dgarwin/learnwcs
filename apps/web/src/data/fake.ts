@@ -149,7 +149,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       requireMe()
       if (req.collections?.some((id) => !STARTER_CATALOG.some((s) => s.id === id))) throw new DataError('bad_request', 'not a starter collection')
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
-      const picked = req.collections ? starterPick(req.collections) : { items: [...STARTER.items], circuits: starterCircuitIds(req.level) }
+      const picked = starterPick(req.collections ?? starterCircuitIds(req.level))
       // Written from the code, as the api does (the level circuits are placeholder content).
       const levels = levelCircuits()
       for (const id of picked.circuits) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])

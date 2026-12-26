@@ -14,10 +14,6 @@ export type StartStepId = (typeof START_STEPS)[number]['id']
 /** Steps with the progress bar ("1 of 3" … "3 of 3"). */
 export const PROGRESS_STEPS = 3
 
-
-/** Where the first visit goes when nobody brought you in. */
-export const STARTER_HANDLE = 'coach_wren'
-
 /** No step offers more than this many options in one choice (J3). */
 export const MAX_CHOICES = 6
 

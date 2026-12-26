@@ -1,5 +1,5 @@
-import type { Role } from '@8bit/shared'
-import { Link } from 'react-router'
+import { DANCE_EXPERIENCES, WSDC_LEVELS, type Role } from '@8bit/shared'
+import { useNavigate } from 'react-router'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { ChainPicker } from '../studio/ChainPicker.tsx'
 import { useDraft } from './draft.ts'
@@ -22,6 +22,10 @@ export function MakeDancer({ back }: { back?: string }) {
   const [d, set] = useDraft()
   const look = d.sprite
   const pick = (patch: Partial<typeof look>) => set({ sprite: { ...look, ...patch } })
+  const navigate = useNavigate()
+  const competitor = !!d.competitor
+  // A competitor goes on once they've said their level.
+  const ready = !competitor || (!!d.level && d.level !== 'social')
 
   return (
     <main className="screen onb" data-testid="screen-start-dancer">
@@ -42,6 +46,33 @@ export function MakeDancer({ back }: { back?: string }) {
           ))}
         </div>
       </div>
+      <div className="onb-group-row">
+        <span className="onb-group-label" id="choice-i-am">I’m a</span>
+        <div className="onb-seg" role="group" aria-labelledby="choice-i-am" data-choice="I’m a">
+          <button type="button" className="chip" aria-pressed={!competitor} onClick={() => set({ competitor: false, level: 'social', starter: undefined })}>Social dancer</button>
+          <button type="button" className="chip" aria-pressed={competitor} onClick={() => set({ competitor: true, level: undefined, starter: undefined })}>Competitor</button>
+        </div>
+      </div>
+      {!competitor && (
+        <div className="onb-group-row">
+          <span className="onb-group-label" id="choice-experience">Danced</span>
+          <div className="onb-seg onb-experience" role="group" aria-labelledby="choice-experience" data-choice="Danced">
+            {DANCE_EXPERIENCES.map((x) => (
+              <button key={x.id} type="button" className="chip" aria-pressed={d.experience === x.id} title={x.label} onClick={() => set({ experience: x.id, starter: undefined })}>{x.short}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {competitor && (
+        <div className="onb-group">
+          <span className="onb-group-label" id="choice-level">My level</span>
+          <div className="onb-levels" role="group" aria-labelledby="choice-level" data-choice="My level">
+            {WSDC_LEVELS.map((l) => (
+              <button key={l.id} type="button" className="chip" aria-pressed={d.level === l.id} onClick={() => set({ level: l.id, starter: undefined })}>{l.label}</button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="onb-group-row">
         <span className="onb-group-label">Hair</span>
         <ChoiceInline
@@ -64,15 +95,17 @@ export function MakeDancer({ back }: { back?: string }) {
       <p className="onb-note" data-testid="maker-later">You can change colours, your catchphrase and more later, in your studio.</p>
       <div className="onb-spacer" />
       <div className="onb-actions">
-        <Link
-          to="/start/drills"
+        <button
+          type="button"
           className="btn btn-primary btn-block"
+          disabled={!ready}
           onClick={() => {
-            journey('character_made', { role: d.role, from: d.from })
+            journey('character_made', { role: d.role, from: d.from, level: d.level ?? 'social', experience: d.experience ?? 'unsaid' })
+            void navigate('/start/drills')
           }}
         >
-          Next
-        </Link>
+          {ready ? 'Next' : 'Pick your level'}
+        </button>
       </div>
     </main>
   )
