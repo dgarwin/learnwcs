@@ -7,7 +7,6 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 import { collectionShare, shareThing } from '../shared/links.ts'
 import { plural } from '../ranks/progress.ts'
-import { lengthLabel, roughMinutes } from './plan.ts'
 import './training.css'
 
 /**
@@ -60,10 +59,10 @@ export function CircuitView() {
       )}
     >
       <p className="muted circuit-sum" data-testid="circuit-summary">
-        {plural(c.steps.length, 'drill')} · {roughMinutes(c.totalSec)}{by ? ` · ${by}` : ''}
+        {plural(c.steps.length, 'drill')}{by ? ` · ${by}` : ''}
       </p>
       <ol className="stack circuit-drills" data-testid="circuit-drills" aria-label="Drills, in order">
-        {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} seconds={s.seconds} />)}
+        {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} />)}
       </ol>
       {mine && <DeleteCollection id={c.id} name={c.name} />}
       <div className="grow" />
@@ -76,15 +75,15 @@ export function CircuitView() {
           </button>
         )}
         <Link to={`/train/play?circuit=${encodeURIComponent(c.id)}`} className="btn btn-primary grow" data-testid="circuit-start">
-          Start · {roughMinutes(c.totalSec)}
+          Start · {plural(c.steps.length, 'drill')}
         </Link>
       </div>
     </Screen>
   )
 }
 
-/** One drill of the circuit: its place, name and length, and how to do it underneath. */
-function DrillLine({ n, itemId, seconds }: { n: number; itemId: string; seconds: number }) {
+/** One drill of the circuit: its place and name, and how to do it underneath. */
+function DrillLine({ n, itemId }: { n: number; itemId: string }) {
   const item = useItem(itemId)
   const it = item.data
   const title = it?.title ?? (item.isPending ? 'Loading…' : 'A drill no longer shared')
@@ -94,7 +93,6 @@ function DrillLine({ n, itemId, seconds }: { n: number; itemId: string; seconds:
         <summary className="row circuit-drill-head">
           <span className="step-n" aria-hidden="true">{n}</span>
           <b className="grow lib-title">{title}</b>
-          <span className="muted step-len">{lengthLabel(seconds)}</span>
         </summary>
         <p className="content-text circuit-drill-text">{it?.text || 'No steps written for this one yet.'}</p>
       </details>

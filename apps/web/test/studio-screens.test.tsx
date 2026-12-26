@@ -101,7 +101,7 @@ describe('content view (S7)', () => {
     const { client } = renderApp('/c/it_maya_stretch')
     expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeTruthy()
     expect(screen.getByTestId('content-title').textContent).toBe('Stretch and anchor')
-    expect(screen.getByText('Drill · 2 min')).toBeTruthy()
+    expect(screen.getByText('Drill')).toBeTruthy()
     expect(screen.getByTestId('media-drill').textContent).toContain('Breathe on 5.')
     expect(screen.getByText('#stretch')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Shared by Maya: visit their studio' }).getAttribute('href')).toBe('/s/u_maya')
@@ -208,9 +208,8 @@ describe('add content (S20)', () => {
     await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Anchor study')
     await user.type(screen.getByLabelText('How to do it'), 'Triple, triple, settle.')
-    const len = screen.getByLabelText(/^Length in minutes/)
-    await user.clear(len)
-    await user.type(len, '2')
+    // No length to set: drills are counted, not timed.
+    expect(screen.queryByLabelText(/Length/)).toBeNull()
     const tags = screen.getByLabelText(/^Tags/)
     await user.type(tags, '#Anchor{Enter}musicality{Enter}')
     expect(within(screen.getByTestId('tag-chips')).getAllByRole('button').map((b) => b.textContent)).toEqual(['#anchor ×', '#musicality ×'])
@@ -220,7 +219,7 @@ describe('add content (S20)', () => {
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/c\/it_/))
     const id = router.state.location.pathname.slice(3)
     expect(await client.item(id)).toMatchObject({
-      type: 'drill', title: 'Anchor study', text: 'Triple, triple, settle.', durationSec: 120,
+      type: 'drill', title: 'Anchor study', text: 'Triple, triple, settle.',
       tags: ['anchor', 'musicality'], inStudio: true, visibility: 'public', owner: { kind: 'user', id: 'u_me' },
     })
   })
@@ -235,8 +234,6 @@ describe('add content (S20)', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
     await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Kitchen anchors')
-    await user.clear(screen.getByLabelText(/^Length in minutes/))
-    await user.type(screen.getByLabelText(/^Length in minutes/), '1.5')
     await user.click(screen.getByRole('button', { name: 'Add drill' }))
     await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library'))
     const entry = (await client.library()).find((e) => e.item?.title === 'Kitchen anchors')
@@ -247,10 +244,8 @@ describe('add content (S20)', () => {
   it('shows errors instead of saving an incomplete form', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/library/add')
-    await user.clear(await screen.findByLabelText(/^Length in minutes/))
-    await user.click(screen.getByRole('button', { name: 'Add drill' }))
+    await user.click(await screen.findByRole('button', { name: 'Add drill' }))
     expect(screen.getByText('Give it a name.')).toBeTruthy()
-    expect(screen.getByText(/How long is the drill/)).toBeTruthy()
     expect(Object.keys(client.db.items)).toHaveLength(Object.keys(SEED.items).length)
   })
 

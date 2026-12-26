@@ -13,7 +13,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
 import '../training/training.css'
 import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
-import { humanDuration, ownerHref, possessive } from './format.ts'
+import { ownerHref, possessive } from './format.ts'
 import { useDataClient } from '../../data/context.ts'
 import { drillShare, shareThing } from '../shared/links.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -61,7 +61,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const next = useNext()
   const client = useDataClient()
   const back = ownerHref(item.owner)
-  const meta = ['Drill', humanDuration(item.durationSec)].filter(Boolean).join(' · ')
+  const meta = 'Drill'
 
   return (
     <Screen

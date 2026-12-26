@@ -56,7 +56,7 @@ export default defineConfig({
         id: '/',
         name: '8 Bit WCS',
         short_name: '8 Bit WCS',
-        description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a minute a day.',
+        description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a drill a day.',
         lang: 'en',
         start_url: '/',
         scope: '/',

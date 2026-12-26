@@ -29,7 +29,7 @@ describe('validateForm', () => {
   it('always makes a drill, and gives a valid ItemDoc', () => {
     const input = expectValidDoc(form({ title: '  Anchor  ', text: ' Breathe on 5. ', tags: ['anchor'] }))
     expect(input).toEqual({
-      type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'Anchor', text: 'Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends',
+      type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'Anchor', text: 'Breathe on 5.', tags: ['anchor'], inStudio: true, visibility: 'friends',
     })
   })
 
@@ -44,13 +44,8 @@ describe('validateForm', () => {
     expect(validateForm(form({ title: 'T', text: 'x'.repeat(2001) }))).toMatchObject({ ok: false, errors: { text: expect.any(String) } })
   })
 
-  it('needs a length in minutes, between 0.1 and 60', () => {
-    expect(validateForm(form({ title: 'T', duration: '' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ title: 'T', duration: '1:30' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ title: 'T', duration: '0.05' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(validateForm(form({ title: 'T', duration: '61' }))).toMatchObject({ ok: false, errors: { duration: expect.any(String) } })
-    expect(expectValidDoc(form({ title: 'T', duration: '1.5' }))?.durationSec).toBe(90)
-    expect(expectValidDoc(form({ title: 'T', duration: '60' }))?.durationSec).toBe(3600)
+  it('asks for no length: drills are counted, not timed', () => {
+    expect(expectValidDoc(form({ title: 'T', duration: '' }))?.durationSec).toBeUndefined()
   })
 
   it('the shared schema has the final say on tags', () => {

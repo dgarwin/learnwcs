@@ -255,10 +255,10 @@ test.describe('the feedback prompt', () => {
 
   /** Logs a minute of practice and lands on session done (S18). */
   async function logSession(page: Page) {
-    await page.goto('/train/play?mode=log&min=1')
+    await page.goto('/train/play?mode=log')
     await page.getByRole('button', { name: 'Other' }).click()
     await page.getByTestId('log-note').fill('Social dancing')
-    await page.getByRole('button', { name: 'Log 1 minute' }).click()
+    await page.getByTestId('log-submit').click()
     await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
   }
   const prompt = (page: Page) => page.getByTestId('feedback-prompt')

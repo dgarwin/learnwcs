@@ -182,7 +182,7 @@ function rest(v: BoardView, fontSize: number, gap: number) {
   const warming = v.warming.length
     ? [text(`Warming up: ${v.warming.join(', ')}`, { color: C.muted, ...clamp(2) })]
     : []
-  if (v.rows.length === 0) return h('div', { flexDirection: 'column', gap, fontSize }, text('The board fills up as people train. One minute counts!', { color: C.cream }), ...warming)
+  if (v.rows.length === 0) return h('div', { flexDirection: 'column', gap, fontSize }, text('The board fills up as people train. One drill counts!', { color: C.cream }), ...warming)
   return h('div', { flexDirection: 'column', gap, fontSize },
     ...v.rows.slice(3).map((r, i) => text(`${i + 4} · ${r.name} · ${r.days} ${r.days === 1 ? 'day' : 'days'}`, { ...clamp(1) })),
     ...warming,

@@ -1,15 +1,19 @@
-// The drill player's camera: a viewfinder in place of your dancer. Record
-// films your run of this drill; takes stay on the phone until you save them.
-import { useEffect, useRef, useState } from 'react'
+// The drill player's parts: the screen (your camera: recording, or a delayed
+// replay of you), the Start / Pause / Resume button that runs it, and the
+// panel under it with the drill's instructions, its video and your takes.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DrillVideoView } from '../../media/index.ts'
+import type { DrillVideo } from '../../media/video.ts'
 import { saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
+import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
 
-export function CameraStage({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
+/** The screen: as big as the player can make it. */
+export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watching: Take | null; onBack: () => void }) {
   const live = useRef<HTMLVideoElement>(null)
-  const [watching, setWatching] = useState<Take | null>(null)
   const [now, setNow] = useState(0)
-  const mine = cam.takes.filter((t) => t.step === step)
-  const on = cam.state === 'live' || cam.state === 'recording'
-  const recording = cam.state === 'recording'
+  const running = cam.phase === 'on' || cam.phase === 'paused'
+  const replay = cam.mode === 'delay' && running
+  const filling = replay && (now - cam.since) / 1000 < cam.delay
 
   useEffect(() => {
     const v = live.current
@@ -17,72 +21,137 @@ export function CameraStage({ cam, step, title }: { cam: RunCamera; step: number
     try {
       v.srcObject = cam.stream
     } catch {
-      // Not a stream this browser can show: the take still records.
+      // Not a stream this browser can show: the run still goes on.
     }
-  }, [cam.stream, watching])
+  })
 
-  // The take's running time, while it records.
+  // The badge's clock, while running.
   useEffect(() => {
-    if (!recording) return
+    if (!running) return
     const tick = () => setNow(performance.now())
     tick()
     const id = setInterval(tick, 500)
     return () => clearInterval(id)
-  }, [recording])
+  }, [running])
 
+  const elapsed = Math.max(0, (now - cam.since) / 1000)
   return (
-    <div className="stack" style={{ gap: 8 }}>
-      <div className={`drill-stage drill-camera${recording ? ' is-recording' : ''}`} data-testid="drill-camera">
-        {watching ? (
-          <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
-        ) : on ? (
-          <video ref={live} className="camera-feed is-mirrored" autoPlay muted playsInline aria-label="Your camera" />
-        ) : (
-          <div className="camera-off" aria-hidden="true">
-            <svg viewBox="0 0 12 9" width="60" height="45" shapeRendering="crispEdges">
-              <path d="M1 2h2l1-1h4l1 1h2v6H1z" fill="currentColor" opacity=".35" />
-              <path d="M5 3h2v1h1v2H7v1H5V6H4V4h1z" fill="currentColor" />
-            </svg>
-          </div>
-        )}
-        <span className="cam-corner tl" /><span className="cam-corner tr" /><span className="cam-corner bl" /><span className="cam-corner br" />
-        {recording && !watching && (
-          <span className="cam-rec" role="status" data-testid="camera-rec">
-            <span className="cam-dot" />REC {takeClock((now - cam.since) / 1000)}
-          </span>
-        )}
-        {watching && <button type="button" className="chip cam-back" onClick={() => setWatching(null)}>Back to camera</button>}
-      </div>
+    <div className={`player-screen${cam.phase === 'on' && cam.mode === 'record' ? ' is-recording' : ''}`} data-testid="drill-camera">
+      {watching ? (
+        <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
+      ) : (
+        <>
+          {cam.stream && (!replay || filling) && (
+            <video ref={live} className={`camera-feed is-mirrored${filling ? ' is-dim' : ''}`} autoPlay muted playsInline aria-label="Your camera" />
+          )}
+          {replay && <canvas ref={cam.replayCanvas} className={`camera-feed is-mirrored${filling ? ' is-hidden' : ''}`} aria-label={`You, ${cam.delay} seconds ago`} data-testid="replay-canvas" />}
+          {!cam.stream && (
+            <div className="camera-off">
+              <svg viewBox="0 0 12 9" width="60" height="45" shapeRendering="crispEdges" aria-hidden="true">
+                <path d="M1 2h2l1-1h4l1 1h2v6H1z" fill="currentColor" opacity=".35" />
+                <path d="M5 3h2v1h1v2H7v1H5V6H4V4h1z" fill="currentColor" />
+              </svg>
+              {cam.access === 'denied' && <p role="alert">The camera is blocked. Allow it for this site in your browser’s settings, then press Start.</p>}
+              {cam.access === 'unsupported' && <p>This browser can’t use the camera. Try Chrome or Safari.</p>}
+              {cam.access === 'ok' && <p>{cam.mode === 'record' ? 'Press Start to film your run.' : `Press Start to see yourself ${delayLabel(cam.delay)} behind.`}</p>}
+            </div>
+          )}
+        </>
+      )}
+      <span className="cam-corner tl" /><span className="cam-corner tr" /><span className="cam-corner bl" /><span className="cam-corner br" />
 
-      <div className="row" style={{ gap: 8 }}>
-        {recording ? (
-          <button type="button" className="btn btn-block cam-stop" onClick={cam.stop} data-testid="camera-stop">■ Stop recording</button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-block"
-            disabled={cam.state === 'starting' || cam.state === 'unsupported'}
-            onClick={() => {
-              setWatching(null)
-              void cam.record(step, title)
-            }}
-            data-testid="camera-record"
-          >
-            <span className="cam-dot" aria-hidden="true" />
-            {cam.state === 'starting' ? 'Opening camera…' : mine.length ? 'Record another take' : 'Record my run'}
-          </button>
-        )}
-        {cam.state === 'live' && <button type="button" className="btn" style={{ whiteSpace: 'nowrap' }} onClick={cam.close}>Camera off</button>}
-      </div>
-      {cam.state === 'denied' && <p className="muted" role="alert" style={{ margin: 0 }}>The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>}
-      {cam.state === 'unsupported' && <p className="muted" style={{ margin: 0 }}>This browser can’t record video. Try Chrome or Safari.</p>}
-      {mine.length > 0 && <TakeList takes={mine} onWatch={setWatching} />}
-      {cam.state === 'off' && !mine.length && <small className="muted">Film yourself doing the drill. Videos stay on your phone unless you save or share them.</small>}
+      {watching && <button type="button" className="chip cam-back" onClick={onBack}>Back to camera</button>}
+      {!watching && running && (
+        <div className="cam-top">
+          <span className="cam-rec" role="status" data-testid="camera-rec">
+            {cam.mode === 'record'
+              ? <><span className={cam.phase === 'on' ? 'cam-dot is-blinking' : 'cam-dot'} />{cam.phase === 'paused' ? 'PAUSED' : 'REC'} {takeClock(elapsed)}</>
+              : filling
+                ? <>Replay in {Math.ceil(cam.delay - elapsed)}s</>
+                : <>{cam.phase === 'paused' ? 'PAUSED · ' : ''}{delayLabel(cam.delay)} behind</>}
+          </span>
+          <button type="button" className="chip cam-stop" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
+        </div>
+      )}
+      {!watching && !running && cam.access !== 'unsupported' && <ScreenSettings cam={cam} />}
     </div>
   )
 }
 
-/** Your takes: watch one here, or save it to your phone. */
+/** Record, or a delayed replay (10 s to 3 min, in 10 s steps). Set before you start. */
+function ScreenSettings({ cam }: { cam: RunCamera }) {
+  return (
+    <div className="cam-settings" data-testid="screen-settings">
+      <div className="row cam-modes" role="radiogroup" aria-label="Screen">
+        {(['record', 'delay'] as const).map((m) => (
+          <button key={m} type="button" role="radio" className="chip" aria-checked={cam.mode === m} onClick={() => cam.setMode(m)} data-testid={`mode-${m}`}>
+            {m === 'record' ? 'Record' : 'Delay'}
+          </button>
+        ))}
+      </div>
+      {cam.mode === 'delay' && (
+        <div className="row cam-delay" role="group" aria-label="Delay">
+          <button type="button" className="icon-btn" aria-label="10 seconds less" disabled={cam.delay <= DELAY_MIN_SEC} onClick={() => cam.setDelay(cam.delay - DELAY_STEP_SEC)}>−</button>
+          <b data-testid="delay-value">{delayLabel(cam.delay)}</b>
+          <button type="button" className="icon-btn" aria-label="10 seconds more" disabled={cam.delay >= DELAY_MAX_SEC} onClick={() => cam.setDelay(cam.delay + DELAY_STEP_SEC)}>+</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Start, then Pause and Resume, in one place. */
+export function ScreenButton({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
+  const label = cam.phase === 'starting' ? 'Starting…' : cam.phase === 'on' ? '❚❚ Pause' : cam.phase === 'paused' ? '▶ Resume' : '● Start'
+  return (
+    <button
+      type="button"
+      className="btn grow player-run"
+      disabled={cam.phase === 'starting' || cam.access === 'unsupported'}
+      onClick={() => (cam.phase === 'on' ? cam.pause() : cam.phase === 'paused' ? cam.resume() : void cam.start(step, title))}
+      data-testid="screen-run"
+    >
+      {label}
+    </button>
+  )
+}
+
+type Tab = 'video' | 'instructions' | 'takes'
+
+/** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
+export function InfoPanel({ title, owner, where, text, video, takes, onWatch }: {
+  title: string; owner?: string; where: ReactNode; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
+}) {
+  const [tab, setTab] = useState<Tab>(video ? 'video' : 'instructions')
+  const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
+  const tabs: Tab[] = [...(video ? ['video' as const] : []), 'instructions', ...(takes.length ? ['takes' as const] : [])]
+  return (
+    <section className="card stack player-info" data-testid="current-drill">
+      <div className="row player-info-head">
+        <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
+          <h2 className="drill-title">{title}</h2>
+          <span className="muted"><span className="player-where" data-testid="player-where">{where}</span>{owner ? <> · <span className="owner-name">{owner}</span></> : null}</span>
+        </span>
+      </div>
+        {tabs.length > 1 && (
+          <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>
+            {tabs.map((t) => (
+              <button key={t} type="button" role="tab" className="chip" aria-selected={shown === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
+                {t === 'video' ? 'Video' : t === 'instructions' ? 'Instructions' : `Takes (${takes.length})`}
+              </button>
+            ))}
+          </span>
+        )}
+      <div className="player-info-body" role="tabpanel">
+        {shown === 'video' && video && <DrillVideoView video={video} title={title} />}
+        {shown === 'instructions' && (text ? <p className="content-text">{text}</p> : <p className="muted">No instructions for this drill.</p>)}
+        {shown === 'takes' && <TakeList takes={takes} onWatch={onWatch} />}
+      </div>
+    </section>
+  )
+}
+
+/** Your takes: watch one on the screen, or save it to your phone. */
 export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatch?: (t: Take) => void; withTitles?: boolean }) {
   const [msg, setMsg] = useState('')
   return (
@@ -104,6 +173,7 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
         </li>
       ))}
       {msg && <li className="muted" role="status">{msg}</li>}
+      <li className="muted" style={{ fontSize: 13 }}>Takes stay on this phone until you save them.</li>
     </ul>
   )
 }

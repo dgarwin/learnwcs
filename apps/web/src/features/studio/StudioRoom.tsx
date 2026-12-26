@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useLibrary, useRemoveFromLibrary, useSaveToLibrary } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
-import { humanDuration, itemHref, itemMeta } from '../content/format.ts'
+import { itemHref, itemMeta } from '../content/format.ts'
 import { byNewest, slotHref, studioFill } from './slots.ts'
 import { SHARE_POSE } from '../../pixel/sharePose.ts'
 import './studio.css'
@@ -122,7 +122,7 @@ function CircuitList({ circuits }: { circuits: readonly WithId<CircuitDoc>[] }) 
               <Link to={slotHref('circuit', c.id)} className="stack grow studio-circuit-link" style={{ gap: 0 }}>
                 <b className="studio-row-title">{c.name}</b>
                 <span className="muted studio-row-meta">
-                  {c.steps.length} {c.steps.length === 1 ? 'drill' : 'drills'} · {humanDuration(c.totalSec)}
+                  {c.steps.length} {c.steps.length === 1 ? 'drill' : 'drills'}
                   {!c.published ? ' · draft' : ''}
                 </span>
               </Link>

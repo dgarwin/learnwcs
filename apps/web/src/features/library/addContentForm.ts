@@ -31,7 +31,7 @@ export interface AddContentForm {
 export type FormField = 'video' | 'title' | 'text' | 'duration' | 'tags' | 'visibility'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', duration: '1', tags: [], inStudio: true, visibility: 'friends' })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', duration: '', tags: [], inStudio: true, visibility: 'friends' })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -98,11 +98,7 @@ export function validateForm(form: AddContentForm): { ok: true; input: ItemInput
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`
-  const dur = form.duration.trim()
-  const n = input.durationSec ?? 0
-  if (!dur) errors.duration = 'How long is the drill? In minutes, like 1 or 1.5.'
-  else if (!MINUTES.test(dur)) errors.duration = 'Use minutes, like 1 or 1.5.'
-  else if (n < DRILL_MIN_SEC || n > DRILL_MAX_SEC) errors.duration = 'Between 0.1 and 60 minutes.'
+  // No length: drills are counted, not timed. An old drill keeps the one it had.
 
   // The shared schema has the final word (lengths, tag rules).
   const parsed = ItemDoc.safeParse({ ...input, owner: { kind: 'user', id: 'me' }, createdAt: new Date(0).toISOString() })

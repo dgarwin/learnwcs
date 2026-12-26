@@ -733,27 +733,113 @@
 .history-row.rating-easy b { color: var(--teal); }
 .history-row.rating-hard b { color: var(--coral); }
 
-/* The drill player's camera (CameraStage): a viewfinder where the dancer was. */
-.drill-camera {
-  background: #050506;
+/* The drill player: the screen takes every bit of height the rest leaves. */
+.screen.player {
+  height: 100dvh;
+  min-height: 0;
+  box-sizing: border-box;
+  gap: 10px;
+  overflow: hidden;
+}
+.player-screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
   display: grid;
   place-items: center;
-  height: min(46vh, 360px);
+  border-radius: var(--r-md);
+  border: 2px solid var(--line-soft);
+  background: #050506;
+  overflow: hidden;
 }
-.drill-camera.is-recording {
-  border-color: var(--red, #e0464e);
+.player-screen.is-recording {
+  border-color: #c2414a;
+}
+.player-screen > .camera-feed {
+  position: absolute;
+  inset: 0;
 }
 .camera-feed {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* The whole picture, never cropped: you need all of you in frame. */
+  object-fit: contain;
   background: #000;
 }
 .camera-feed.is-mirrored {
   transform: scaleX(-1);
 }
+.camera-feed.is-dim {
+  opacity: 0.45;
+}
+.camera-feed.is-hidden {
+  visibility: hidden;
+}
 .camera-off {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 24px 72px;
   color: var(--muted);
+  text-align: center;
+}
+.camera-off p {
+  margin: 0;
+  color: var(--chalk);
+}
+.cam-top {
+  position: absolute;
+  top: 10px;
+  left: 34px;
+  right: 34px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cam-settings {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.cam-modes,
+.cam-delay {
+  gap: 4px;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.cam-delay b {
+  min-width: 48px;
+  text-align: center;
+  font: 700 16px/1 var(--font-head);
+}
+.player-info {
+  flex: 0 0 auto;
+  gap: 8px;
+  max-height: 38dvh;
+  overflow: hidden;
+}
+.player-info-head {
+  gap: 8px;
+  align-items: flex-start;
+}
+.player-info-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+.player-info-body .content-text {
+  margin: 0;
+}
+.player-run {
+  font-size: 17px;
 }
 .cam-corner {
   position: absolute;
@@ -767,10 +853,6 @@
 .cam-corner.bl { bottom: 10px; left: 10px; border-bottom-width: 3px; border-left-width: 3px; }
 .cam-corner.br { bottom: 10px; right: 10px; border-bottom-width: 3px; border-right-width: 3px; }
 .cam-rec {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -791,14 +873,19 @@
 }
 .cam-rec .cam-dot {
   margin-right: 0;
+}
+.cam-rec .cam-dot.is-blinking {
   animation: cam-blink 1s steps(2, start) infinite;
 }
 @keyframes cam-blink { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .cam-rec .cam-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cam-rec .cam-dot.is-blinking { animation: none; } }
 .cam-back {
   position: absolute;
   top: 10px;
   right: 34px;
+}
+.player-screen .chip {
+  background: rgba(0, 0, 0, 0.6);
 }
 .take-list {
   list-style: none;

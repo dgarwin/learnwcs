@@ -1,8 +1,9 @@
-// Filming your run of a drill: the front camera, recorded on the phone with
-// MediaRecorder. Nothing is uploaded: a take stays on this device until you
-// save or share it yourself. The camera lives for the whole session, so a
-// take still recording when the timer moves on is kept, not lost.
+// The drill player's screen: the front camera, either recording your run
+// (takes stay on this phone until you save them) or showing a delayed replay
+// of yourself, N seconds behind. Nothing is uploaded. The camera lives for the
+// whole session, so a take still recording when the drill moves on is kept.
 import { useEffect, useRef, useState } from 'react'
+import { clampDelay, DelayBuffer, REPLAY_FPS } from './delay.ts'
 
 export interface Take {
   id: number
@@ -14,26 +15,56 @@ export interface Take {
   seconds: number
 }
 
-export type CameraState = 'off' | 'starting' | 'live' | 'recording' | 'denied' | 'unsupported'
+export type ScreenMode = 'record' | 'delay'
+/** off: nothing running (the camera may still show you live); on: recording or replaying. */
+export type ScreenPhase = 'off' | 'starting' | 'on' | 'paused'
 
 export interface RunCamera {
-  state: CameraState
+  /** Whether this browser can do it at all, and whether you allowed the camera. */
+  access: 'ok' | 'denied' | 'unsupported'
+  phase: ScreenPhase
+  mode: ScreenMode
+  /** Replay delay, in seconds. */
+  delay: number
   stream: MediaStream | null
   takes: Take[]
-  /** When the current take began (ms, performance clock), for its timer. */
+  /** When the current run began (performance clock), for its badge. */
   since: number
-  /** Turns the camera on (asks for it the first time) and starts a take. */
-  record: (step: number, title: string) => Promise<void>
-  /** Ends the take; the camera stays on for the next one. */
+  setMode: (m: ScreenMode) => void
+  setDelay: (sec: number) => void
+  /** The canvas the replay draws on. */
+  replayCanvas: (el: HTMLCanvasElement | null) => void
+  start: (step: number, title: string) => Promise<void>
+  pause: () => void
+  resume: () => void
+  /** Ends the take (it's kept) or the replay; the camera stays on. */
   stop: () => void
-  /** Holds the take while practice is paused. */
-  hold: (paused: boolean) => void
-  /** Ends any take and turns the camera off. Takes are kept. */
+  /** The drill is over: a take ends there; a replay carries on into the next drill. */
+  endDrill: () => void
+  /** Ends everything and turns the camera off. Takes are kept. */
   close: () => void
 }
 
+const MODE_KEY = '8bit.screenMode'
+const DELAY_KEY = '8bit.replayDelay'
+const read = (k: string) => {
+  try {
+    return localStorage.getItem(k)
+  } catch {
+    return null
+  }
+}
+const write = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v)
+  } catch {
+    // Private mode: it just isn't remembered.
+  }
+}
+
 export const cameraSupported = () =>
-  typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+  typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+export const recorderSupported = () => typeof MediaRecorder !== 'undefined'
 
 /** The first format this browser can record: mp4 on Safari, webm elsewhere. */
 function pickMime(): string | undefined {
@@ -47,108 +78,253 @@ function pickMime(): string | undefined {
   return undefined
 }
 
-async function openCamera(): Promise<MediaStream> {
-  const video = { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }
+async function openCamera(withSound: boolean): Promise<MediaStream> {
+  // No size asked for: a phone crops (zooms) its camera to fit one, and you
+  // need the whole of you in frame. Just the front camera, as wide as it goes.
+  const video = { facingMode: 'user' }
+  let s: MediaStream
   try {
-    // Sound too, so the music is on the take.
-    return await navigator.mediaDevices.getUserMedia({ video, audio: true })
+    // Sound too when recording, so the music is on the take.
+    s = await navigator.mediaDevices.getUserMedia({ video, audio: withSound })
   } catch (e) {
-    if (e instanceof Error && e.name === 'NotAllowedError') throw e
-    return navigator.mediaDevices.getUserMedia({ video, audio: false })
+    if (!withSound || (e instanceof Error && e.name === 'NotAllowedError')) throw e
+    s = await navigator.mediaDevices.getUserMedia({ video, audio: false })
+  }
+  await zoomAllTheWayOut(s)
+  return s
+}
+
+/** Where the camera can zoom (Chrome on Android), start at its widest. */
+export async function zoomAllTheWayOut(s: MediaStream): Promise<void> {
+  const track = s.getVideoTracks?.()[0]
+  const caps = track?.getCapabilities?.() as (MediaTrackCapabilities & { zoom?: { min: number } }) | undefined
+  if (!track || !caps?.zoom || typeof caps.zoom.min !== 'number') return
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min } as MediaTrackConstraintSet] })
+  } catch {
+    // Not allowed here: the camera's own default it is.
   }
 }
 
+/** Replay frames are kept this tall, which is plenty for a phone screen. */
+const REPLAY_HEIGHT = 480
+
 export function useRunCamera(): RunCamera {
-  const [state, setState] = useState<CameraState>(() => (cameraSupported() ? 'off' : 'unsupported'))
+  const [access, setAccess] = useState<RunCamera['access']>(() => (cameraSupported() ? 'ok' : 'unsupported'))
+  const [phase, setPhase] = useState<ScreenPhase>('off')
+  const [mode, setModeState] = useState<ScreenMode>(() => (read(MODE_KEY) === 'delay' || !recorderSupported() ? 'delay' : 'record'))
+  const [delay, setDelayState] = useState(() => clampDelay(Number(read(DELAY_KEY) ?? 30)))
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [takes, setTakes] = useState<Take[]>([])
   const [since, setSince] = useState(0)
-  const streamRef = useRef<MediaStream | null>(null)
-  const recRef = useRef<MediaRecorder | null>(null)
-  const nextId = useRef(1)
-  const takesRef = useRef<Take[]>([])
 
+  // Everything the actions touch lives in refs, so the actions are made once.
+  const r = useRef({
+    stream: null as MediaStream | null,
+    rec: null as MediaRecorder | null,
+    mode,
+    delay,
+    takes: [] as Take[],
+    nextId: 1,
+    // Replay
+    buffer: new DelayBuffer<Blob>(),
+    grab: null as HTMLVideoElement | null,
+    grabCanvas: null as HTMLCanvasElement | null,
+    shown: null as HTMLCanvasElement | null,
+    capture: 0,
+    raf: 0,
+    frozen: false,
+    drawn: null as Blob | null,
+  })
   useEffect(() => {
-    takesRef.current = takes
+    r.current.takes = takes
+    r.current.mode = mode
+    r.current.delay = delay
   })
 
-  const endTake = () => {
-    const rec = recRef.current
-    recRef.current = null
-    if (rec && rec.state !== 'inactive') rec.stop()
-  }
-  const stopStream = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    streamRef.current = null
-    setStream(null)
-  }
+  const [actions] = useState(() => {
+    const s = r.current
+    const stopStream = () => {
+      s.stream?.getTracks().forEach((t) => t.stop())
+      s.stream = null
+      setStream(null)
+    }
+    const endTake = () => {
+      const rec = s.rec
+      s.rec = null
+      if (rec && rec.state !== 'inactive') rec.stop()
+    }
+    const endReplay = () => {
+      clearInterval(s.capture)
+      cancelAnimationFrame(s.raf)
+      s.capture = 0
+      s.raf = 0
+      s.buffer.clear()
+      s.drawn = null
+      s.frozen = false
+      if (s.grab) s.grab.srcObject = null
+      s.grab = null
+    }
+    const startReplay = (st: MediaStream) => {
+      const v = document.createElement('video')
+      v.muted = true
+      v.playsInline = true
+      try {
+        v.srcObject = st
+      } catch {
+        // Nothing to grab here; the replay just stays dark.
+      }
+      try {
+        void Promise.resolve(v.play()).catch(() => {})
+      } catch {
+        // It plays when it can.
+      }
+      s.grab = v
+      const c = (s.grabCanvas ??= document.createElement('canvas'))
+      let busy = false
+      // Take a small JPEG about 12 times a second.
+      s.capture = window.setInterval(() => {
+        if (busy || !v.videoWidth) return
+        const h = Math.min(REPLAY_HEIGHT, v.videoHeight)
+        const w = Math.round((v.videoWidth / v.videoHeight) * h)
+        if (c.width !== w || c.height !== h) {
+          c.width = w
+          c.height = h
+        }
+        c.getContext('2d')?.drawImage(v, 0, 0, w, h)
+        const t = performance.now()
+        busy = true
+        c.toBlob((b) => {
+          busy = false
+          if (b && s.grab === v) s.buffer.push(t, b)
+        }, 'image/jpeg', 0.6)
+      }, 1000 / REPLAY_FPS)
+      // Show the frame from `delay` seconds ago.
+      const tick = () => {
+        s.raf = requestAnimationFrame(tick)
+        if (s.frozen || !s.shown) return
+        const b = s.buffer.at(performance.now(), s.delay * 1000)
+        if (!b || b === s.drawn) return
+        s.drawn = b
+        const out = s.shown
+        void createImageBitmap(b).then((bmp) => {
+          if (s.drawn !== b) return bmp.close()
+          if (out.width !== bmp.width || out.height !== bmp.height) {
+            out.width = bmp.width
+            out.height = bmp.height
+          }
+          out.getContext('2d')?.drawImage(bmp, 0, 0)
+          bmp.close()
+        }, () => {})
+      }
+      s.raf = requestAnimationFrame(tick)
+    }
+    const stopAll = () => {
+      endTake()
+      endReplay()
+      setPhase('off')
+    }
+    const a = {
+      setMode(m: ScreenMode) {
+        if (m === 'record' && !recorderSupported()) return
+        setModeState(m)
+        write(MODE_KEY, m)
+      },
+      setDelay(sec: number) {
+        const d = clampDelay(sec)
+        setDelayState(d)
+        s.delay = d
+        write(DELAY_KEY, String(d))
+      },
+      replayCanvas(el: HTMLCanvasElement | null) {
+        s.shown = el
+        s.drawn = null
+      },
+      async start(step: number, title: string) {
+        if (!cameraSupported() || s.rec || s.capture) return
+        const recording = s.mode === 'record'
+        if (recording && !recorderSupported()) return
+        let st = s.stream
+        // A replay needs no sound; a take wants it.
+        if (st && recording && st.getAudioTracks?.().length === 0) {
+          stopStream()
+          st = null
+        }
+        if (!st) {
+          setPhase('starting')
+          try {
+            st = await openCamera(recording)
+          } catch (e) {
+            setPhase('off')
+            setAccess(e instanceof Error && e.name === 'NotAllowedError' ? 'denied' : 'unsupported')
+            return
+          }
+          s.stream = st
+          setStream(st)
+        }
+        setAccess('ok')
+        const started = performance.now()
+        if (recording) {
+          const mime = pickMime()
+          const rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined)
+          const chunks: Blob[] = []
+          let pausedFor = 0
+          let pausedAt = 0
+          rec.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data)
+          }
+          rec.onpause = () => {
+            pausedAt = performance.now()
+          }
+          rec.onresume = () => {
+            pausedFor += performance.now() - pausedAt
+          }
+          rec.onstop = () => {
+            if (!chunks.length) return
+            const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
+            const seconds = Math.max(1, Math.round((performance.now() - started - pausedFor) / 1000))
+            setTakes((ts) => [...ts, { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds }])
+          }
+          rec.start(1000)
+          s.rec = rec
+        } else {
+          startReplay(st)
+        }
+        setSince(started)
+        setPhase('on')
+      },
+      pause() {
+        if (s.rec?.state === 'recording') s.rec.pause()
+        if (s.capture) s.frozen = true
+        if (s.rec || s.capture) setPhase('paused')
+      },
+      resume() {
+        if (s.rec?.state === 'paused') s.rec.resume()
+        if (s.capture) s.frozen = false
+        if (s.rec || s.capture) setPhase('on')
+      },
+      stop: stopAll,
+      endDrill() {
+        if (s.rec) {
+          endTake()
+          setPhase('off')
+        }
+      },
+      close() {
+        stopAll()
+        stopStream()
+      },
+    }
+    return a
+  })
 
   // Leaving the player: the camera goes off and the takes' memory is let go.
   useEffect(() => () => {
-    endTake()
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    for (const t of takesRef.current) URL.revokeObjectURL(t.url)
-  }, [])
+    actions.close()
+    for (const t of r.current.takes) URL.revokeObjectURL(t.url)
+  }, [actions])
 
-  // Made once, so effects can depend on them: they only touch refs and setters.
-  const [actions] = useState<Pick<RunCamera, 'record' | 'stop' | 'hold' | 'close'>>(() => ({
-    async record(step, title) {
-      if (!cameraSupported() || recRef.current) return
-      let s = streamRef.current
-      if (!s) {
-        setState('starting')
-        try {
-          s = await openCamera()
-        } catch (e) {
-          setState(e instanceof Error && e.name === 'NotAllowedError' ? 'denied' : 'unsupported')
-          return
-        }
-        streamRef.current = s
-        setStream(s)
-      }
-      const mime = pickMime()
-      const rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined)
-      const chunks: Blob[] = []
-      const started = performance.now()
-      let pausedFor = 0
-      let pausedAt = 0
-      rec.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data)
-      }
-      rec.onpause = () => {
-        pausedAt = performance.now()
-      }
-      rec.onresume = () => {
-        pausedFor += performance.now() - pausedAt
-      }
-      rec.onstop = () => {
-        if (!chunks.length) return
-        const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
-        const seconds = Math.max(1, Math.round((performance.now() - started - pausedFor) / 1000))
-        setTakes((ts) => [...ts, { id: nextId.current++, step, title, blob, url: URL.createObjectURL(blob), seconds }])
-      }
-      rec.start(1000)
-      recRef.current = rec
-      setSince(started)
-      setState('recording')
-    },
-    stop() {
-      endTake()
-      if (streamRef.current) setState('live')
-    },
-    hold(paused) {
-      const rec = recRef.current
-      if (!rec) return
-      if (paused && rec.state === 'recording') rec.pause()
-      if (!paused && rec.state === 'paused') rec.resume()
-    },
-    close() {
-      endTake()
-      stopStream()
-      setState((s) => (s === 'denied' || s === 'unsupported' ? s : 'off'))
-    },
-  }))
-  return { state, stream, takes, since, ...actions }
+  return { access, phase, mode, delay, stream, takes, since, ...actions }
 }
 
 const fileName = (t: Take) => {

@@ -11,7 +11,6 @@ import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { plural } from '../ranks/progress.ts'
-import { lengthLabel, roughMinutes } from '../training/plan.ts'
 import { saveSharedCopy } from './links.ts'
 import { AFTER_LOGIN } from './afterLogin.ts'
 import '../training/training.css'
@@ -30,7 +29,6 @@ export function SharedView() {
 }
 
 function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
-  const total = s.drills.reduce((n, d) => n + (d.seconds ?? 0), 0)
   return (
     <>
       <div className="row card" style={{ gap: 12, alignItems: 'center' }} data-testid="shared-by">
@@ -39,7 +37,7 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
       </div>
       <div className="stack" style={{ gap: 4 }}>
         <h2 className="content-title" data-testid="shared-title">{s.title}</h2>
-        <span className="muted">{s.kind === 'drill' ? 'Drill' : `${plural(s.drills.length, 'drill')}${total ? ` · ${roughMinutes(total)}` : ''}`}</span>
+        <span className="muted">{s.kind === 'drill' ? 'Drill' : plural(s.drills.length, 'drill')}</span>
       </div>
       {s.kind === 'drill' ? (
         <>
@@ -54,7 +52,6 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
                 <summary className="row" style={{ gap: 8 }}>
                   <span className="muted">{i + 1}.</span>
                   <b className="grow">{d.title}</b>
-                  {d.seconds !== undefined && <span className="muted">{lengthLabel(d.seconds)}</span>}
                 </summary>
                 <div className="stack" style={{ gap: 8, marginTop: 8 }}>
                   {d.url && <DrillVideoView video={videoOf(d)} title={d.title} />}
@@ -67,7 +64,7 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
         </ol>
       )}
       <Link to={`/train/play?shared=${encodeURIComponent(shareId)}`} className="btn btn-primary btn-block" data-testid="shared-practice">
-        Practice now{total ? ` · ${roughMinutes(total)}` : ''}
+        Practice now{s.kind === 'collection' ? ` · ${plural(s.drills.length, 'drill')}` : ''}
       </Link>
       <SaveOrJoin s={s} shareId={shareId} />
     </>

@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { roughMinutes } from '../training/plan.ts'
 import { allTags, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
@@ -100,7 +99,7 @@ function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; ow
   const c = entry.circuit
   const badge = c ? 'Collection' : 'Drill'
   const what = c
-    ? `${c.steps.length} ${c.steps.length === 1 ? 'drill' : 'drills'} · ${roughMinutes(c.totalSec)}`
+    ? `${c.steps.length} ${c.steps.length === 1 ? 'drill' : 'drills'}`
     : ''
   const meta = [what, mine ? 'Yours' : owner, ...tags.slice(0, 3).map((t) => `#${t}`)].filter(Boolean).join(' · ')
   const href = c ? `/circuits/${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null

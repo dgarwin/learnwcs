@@ -113,7 +113,7 @@ describe('running a shared link', () => {
     const user = userEvent.setup()
     renderAt('/train/play?shared=sh_maya_warmup', c)
     expect((await screen.findByTestId('current-drill')).textContent).toContain('Stretch and anchor')
-    expect(screen.getByTestId('drill-timer').textContent).toBe('2:00')
+    expect(screen.queryByTestId('drill-timer')).toBeNull()
     expect(screen.getByTestId('player-where').textContent).toContain('Maya’s warm-up')
     await user.click(screen.getByTestId('player-next'))
     expect((await screen.findByTestId('current-drill')).textContent).toContain('Small anchors from Bop Night')

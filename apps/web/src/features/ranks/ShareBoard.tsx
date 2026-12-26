@@ -67,7 +67,7 @@ export function ShareBoard() {
   )
 }
 
-/** "Me": your own days and minutes this month, drawn by the og service like every other share picture. */
+/** "Me": your own days and drills this month, drawn by the og service like every other share picture. */
 function MeShare() {
   const me = useMe()
   const progress = useMyStats()

@@ -59,7 +59,7 @@ export function Privacy() {
 
       <h3>Training</h3>
       <p>
-        We keep your training sessions (when, how long, what you practised) and the drills and collections in your library. From those we work out your training days and minutes for your calendar and the leaderboards.
+        We keep your training sessions (when, how long, what you practised) and the drills and collections in your library. From those we work out your training days and drills for your calendar and the leaderboards.
       </p>
 
       <h3>Location</h3>

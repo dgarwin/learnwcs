@@ -78,7 +78,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const toLibrary = useSaveToLibrary()
   const unLibrary = useRemoveFromLibrary()
   const library = useLibrary()
-  const ids = { video: useId(), title: useId(), text: useId(), dur: useId(), tag: useId(), vis: useId() }
+  const ids = { video: useId(), title: useId(), text: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
   const trainOnly = forTrain || !!copyOf
@@ -215,21 +215,6 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           {errors.text && <span id={`${ids.text}-err`} className="field-error">{errors.text}</span>}
         </div>
 
-        {(
-          <div className="field">
-            <label htmlFor={ids.dur} className="label">Length in minutes</label>
-            <input
-              id={ids.dur}
-              className="input"
-              inputMode="decimal"
-              value={form.duration}
-              aria-invalid={!!errors.duration}
-              aria-describedby={errors.duration ? `${ids.dur}-err` : undefined}
-              onChange={(e) => set({ duration: e.target.value })}
-            />
-            {errors.duration && <span id={`${ids.dur}-err`} className="field-error">{errors.duration}</span>}
-          </div>
-        )}
 
         <div className="field">
           <label htmlFor={ids.tag} className="label">Tags ({form.tags.length}/{MAX_TAGS})</label>

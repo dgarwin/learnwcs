@@ -219,6 +219,6 @@ export function eventCardView(eventId: string, e: EventDoc, origin: string): Car
 
 export const GENERIC_META = {
   title: BRAND,
-  description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a minute a day.',
+  description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a drill a day.',
   alt: `${BRAND}: a pixel dancer in a cozy studio`,
 }

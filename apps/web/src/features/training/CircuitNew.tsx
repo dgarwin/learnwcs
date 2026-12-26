@@ -12,7 +12,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { addTag, MAX_TAGS, removeTag } from '../library/addContentForm.ts'
 import { entryTagsFor, startTags } from '../library/edit.ts'
 import { filterLibrary, isDrill } from '../library/filter.ts'
-import { clock, lengthLabel, STEP_MAX_SEC, STEP_MIN_SEC, stepSeconds, totalSeconds } from './plan.ts'
+import { stepSeconds } from './plan.ts'
 import './training.css'
 
 interface Draft {
@@ -23,7 +23,6 @@ interface Draft {
   seconds: number
 }
 
-const NUDGE = 15
 const MAX_STEPS = 30
 
 /**
@@ -79,7 +78,6 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
   const whose = (it: ItemDoc) => (it.owner.id === me.data?.id ? 'Yours' : owners.get(it.owner.id) ?? '')
   // A circuit is a collection of drills: only drills can go in.
   const drills = (library.data ?? []).flatMap((l) => (l.item && isDrill(l.item) ? [l.item] : []))
-  const total = totalSeconds(steps)
 
   const addMany = (chosen: WithId<ItemDoc>[]) => {
     const room = chosen.slice(0, MAX_STEPS - steps.length)
@@ -94,9 +92,6 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
     ;[next[i], next[j]] = [next[j], next[i]]
     return next
   })
-  const nudge = (i: number, by: number) => setSteps((s) => s.map((x, k) => (k === i
-    ? { ...x, seconds: Math.min(STEP_MAX_SEC, Math.max(STEP_MIN_SEC, x.seconds + by)) }
-    : x)))
   const remove = (i: number) => setSteps((s) => s.filter((_, k) => k !== i))
   const commitTag = (raw = tagDraft) => {
     setTags((t) => addTag(t, raw).tags)
@@ -148,7 +143,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <h2 className="label" style={{ color: 'var(--chalk)' }}>Drills, in order</h2>
-        <span className="circuit-total" data-testid="circuit-total" aria-live="polite">{lengthLabel(total)} total</span>
+        <span className="circuit-total" data-testid="circuit-total" aria-live="polite">{steps.length} {steps.length === 1 ? 'drill' : 'drills'}</span>
       </div>
 
       <ol className="stack steps" style={{ gap: 8 }} data-testid="circuit-steps">
@@ -161,7 +156,6 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
             whose={whose}
             onRemove={() => remove(i)}
             onMove={(by) => move(i, by)}
-            onNudge={(by) => nudge(i, by)}
           />
         ))}
       </ol>
@@ -227,9 +221,9 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
   )
 }
 
-function StepRow({ step, n, last, whose, onRemove, onMove, onNudge }: {
+function StepRow({ step, n, last, whose, onRemove, onMove }: {
   step: Draft; n: number; last: boolean; whose: (it: ItemDoc) => string
-  onRemove: () => void; onMove: (by: -1 | 1) => void; onNudge: (by: number) => void
+  onRemove: () => void; onMove: (by: -1 | 1) => void
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
@@ -247,10 +241,6 @@ function StepRow({ step, n, last, whose, onRemove, onMove, onNudge }: {
       <div className="row step-controls">
         <button type="button" className="icon-btn" aria-label={`Move ${title} up`} disabled={n === 1} onClick={() => onMove(-1)}>↑</button>
         <button type="button" className="icon-btn" aria-label={`Move ${title} down`} disabled={last} onClick={() => onMove(1)}>↓</button>
-        <span className="grow" />
-        <button type="button" className="icon-btn" aria-label={`${NUDGE} seconds less for ${title}`} onClick={() => onNudge(-NUDGE)}>−</button>
-        <span className="step-len" data-testid={`step-${n}-len`}>{clock(step.seconds)}</span>
-        <button type="button" className="icon-btn" aria-label={`${NUDGE} seconds more for ${title}`} onClick={() => onNudge(NUDGE)}>+</button>
       </div>
     </li>
   )
@@ -301,7 +291,6 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
                       {whose(it) && <span className="muted step-meta">{whose(it)}</span>}
                       <RecentBadge r={rated[it.id]} />
                     </span>
-                    <span className="muted">{clock(stepSeconds(it))}</span>
                   </button>
                 </li>
               )
@@ -319,7 +308,7 @@ function DrillPicker({ drills, loading, room, whose, onAdd, onClose }: {
   )
 }
 
-/** A quick new drill, made without leaving the circuit: a name, how to do it, how long, and a video if there is one. */
+/** A quick new drill, made without leaving the circuit: a name, how to do it, and a video if there is one. */
 function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; onCancel: () => void }) {
   const saveItem = useSaveItem()
   const toLibrary = useSaveToLibrary()
@@ -327,7 +316,6 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const video = parseVideo(link)
-  const [minutes, setMinutes] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const busy = saveItem.isPending || toLibrary.isPending
   const make = async () => {
@@ -335,7 +323,7 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
     try {
       // Training stays out of your studio until you put it there.
       const d = await saveItem.mutateAsync({
-        input: { type: 'drill', ...(video ? { url: video.url, provider: video.provider } : {}), title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), durationSec: Math.round(minutes * 60), tags: [], inStudio: false, visibility: 'friends' },
+        input: { type: 'drill', ...(video ? { url: video.url, provider: video.provider } : {}), title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), tags: [], inStudio: false, visibility: 'friends' },
       })
       await toLibrary.mutateAsync({ kind: 'item', id: d.id, tags: [] })
       onMade(d)
@@ -360,12 +348,6 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
         <span className="label" style={{ color: 'var(--chalk)' }}>How to do it (optional)</span>
         <textarea className="input" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
       </label>
-      <div className="row pick-len-row" style={{ paddingLeft: 0 }}>
-        <span className="grow">How long?</span>
-        <button type="button" className="icon-btn" aria-label="Half a minute less" onClick={() => setMinutes((m) => Math.max(0.5, m - 0.5))}>−</button>
-        <b className="step-len" data-testid="new-drill-len">{lengthLabel(minutes * 60)}</b>
-        <button type="button" className="icon-btn" aria-label="Half a minute more" onClick={() => setMinutes((m) => Math.min(60, m + 0.5))}>+</button>
-      </div>
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className="btn grow" onClick={onCancel}>Back</button>

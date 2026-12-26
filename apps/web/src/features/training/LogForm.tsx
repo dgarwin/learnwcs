@@ -12,7 +12,6 @@ const SOURCES: { id: Source; label: string }[] = [
 ]
 
 export interface LoggedPractice {
-  minutes: number
   items: string[]
   note?: string
 }
@@ -20,9 +19,9 @@ export interface LoggedPractice {
 /**
  * Logging practice you already did, at a social, in class or in the kitchen:
  * what you worked on (one of your circuits, something in your library, or a
- * few words of your own) and for how long.
+ * few words of your own). It counts in drills, not time.
  */
-export function LogForm({ initialMinutes, back, onLog }: { initialMinutes: number; back: () => void; onLog: (p: LoggedPractice) => void }) {
+export function LogForm({ back, onLog }: { back: () => void; onLog: (p: LoggedPractice) => void }) {
   const library = useLibrary()
   const entries = practiceOnly(library.data ?? [])
   const circuits = entries.filter((e) => e.circuit)
@@ -32,7 +31,6 @@ export function LogForm({ initialMinutes, back, onLog }: { initialMinutes: numbe
   const source: Source = chosenSource ?? (circuits.length ? 'circuit' : things.length ? 'library' : 'other')
   const [picked, setPicked] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const [minutes, setMinutes] = useState(Math.max(1, initialMinutes))
 
   const list = source === 'circuit' ? circuits : source === 'library' ? things : []
   const chosen = list.find((e) => e.id === picked)
@@ -70,23 +68,16 @@ export function LogForm({ initialMinutes, back, onLog }: { initialMinutes: numbe
         </div>
       )}
 
-      <div className="row log-minutes-row">
-        <span className="label grow">For how long?</span>
-        <button type="button" className="btn" aria-label="One minute less" onClick={() => setMinutes((m) => Math.max(1, m - 1))}>−</button>
-        <b className="log-minutes" data-testid="log-minutes">{minutes} min</b>
-        <button type="button" className="btn" aria-label="One minute more" onClick={() => setMinutes((m) => Math.min(120, m + 1))}>+</button>
-        <button type="button" className="btn" onClick={() => setMinutes((m) => Math.min(120, m + 5))}>+5</button>
-      </div>
       <p className="muted log-help">Practice anywhere counts the same as practice here.</p>
       <div className="grow" />
       <button
         type="button"
         className="btn btn-primary btn-block"
         disabled={!ready}
-        onClick={() => onLog({ minutes, items, ...(words ? { note: words.slice(0, 140) } : {}) })}
+        onClick={() => onLog({ items, ...(words ? { note: words.slice(0, 140) } : {}) })}
         data-testid="log-submit"
       >
-        Log {minutes} {minutes === 1 ? 'minute' : 'minutes'}
+        {items.length > 1 ? `Log ${items.length} drills` : items.length === 1 ? 'Log 1 drill' : 'Log it'}
       </button>
     </Screen>
   )

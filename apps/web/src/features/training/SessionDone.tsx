@@ -28,6 +28,8 @@ export interface FinishedSession {
   today: string
   /** The drills to ask "How did it feel?" about: every drill of the circuit or practice, even if you stopped early. Default: `items`. */
   toRate?: string[]
+  /** How many drills you went through this session (a shared link's aren't in `items`). */
+  done?: number
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -61,7 +63,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   const byDay = drillsByDay(sessions.data ?? [])
   let weekDrills = 0
   for (let i = 0; i < 7; i++) weekDrills += byDay[scoring.addDays(session.today, -i)] ?? 0
-  const these = new Set(session.items).size
+  const these = session.done ?? new Set(session.items).size
   // The sessions list refreshes once this one is saved; until then it's still loading.
   const ready = !!result && !!stats.data && !!sessions.data && !sessions.isFetching
   const uid = me.data?.id

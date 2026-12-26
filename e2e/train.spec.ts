@@ -72,7 +72,7 @@ test.describe('training screens on the fake client', () => {
     await page.clock.install({ time: new Date(SEED.now) })
   })
 
-  test('Train in two parts; Practice: pick a drill and a collection, set the length, play them; session done shows days and minutes', async ({ page }) => {
+  test('Train in two parts; Practice: pick a drill and a collection, play them, counted in drills; session done shows days and drills', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
@@ -84,27 +84,27 @@ test.describe('training screens on the fake client', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
     await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
-    await page.getByRole('button', { name: 'More time for Anchor triple, 8 counts' }).click()
-    await expect(page.getByTestId('pick-it_rio_anchor-len')).toHaveText('1:30')
+    // Nothing to time: drills are counted.
+    await expect(page.getByRole('button', { name: /More time|Less time/ })).toHaveCount(0)
     await page.getByTestId('pick-ci_rio_warmup').getByRole('button', { name: /^Ten-minute warm-up/ }).click()
-    await expect(page.getByTestId('practice-start')).toHaveText('Start · 2 things · 12 min')
+    await expect(page.getByTestId('practice-start')).toHaveText('Start · 4 drills')
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the timer counts down. The drill has no video yet, so the camera is there to film your run; no beat badge any more.
-    await expect(page.getByTestId('drill-timer')).toHaveText('1:30')
+    // S16: the screen (camera, off until Start), the drill's instructions, and Start / Next. No timer.
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
-    await page.clock.runFor(18_000)
-    await expect(page.getByTestId('drill-timer')).toHaveText('1:12')
     await expect(page.getByTestId('drill-camera')).toBeVisible()
+    await expect(page.getByTestId('screen-run')).toHaveText(/Start/)
+    await expect(page.getByTestId('drill-timer')).toHaveCount(0)
     await expect(page.getByTestId('beat-badge')).toHaveCount(0)
+    // The screen takes the room: most of the phone's height.
+    const box = await page.getByTestId('drill-camera').boundingBox()
+    expect(box!.height).toBeGreaterThan(page.viewportSize()!.height * 0.4)
     await checkScreen(page, 'S16-drill-player.png')
-    // The time runs out by itself and the circuit's first step follows, at its own length.
-    // (fastForward jumps the clock, so a minute of animation frames isn't rendered one by one.)
-    await page.clock.fastForward(73_000)
+    await page.clock.runFor(2_000)
+    await page.getByTestId('player-next').click()
     await expect(page.getByTestId('current-drill')).toContainText('Walk-walk on the line')
-    await expect(page.getByText('left of 2 min')).toBeVisible()
     // The page clock drives animation frames too, so it moves on a little before each tap.
     await expect(page.getByTestId('player-where')).toHaveText('Drill 2 of 4 · Ten-minute warm-up')
     await expect(page.getByTestId('up-next')).toContainText('Anchor triple, 8 counts')
@@ -129,15 +129,14 @@ test.describe('training screens on the fake client', () => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await page.getByTestId('way-log').click()
-    await expect(page.getByTestId('log-minutes')).toHaveText('1 min')
+    await expect(page.getByText(/For how long/)).toHaveCount(0)
     await expect(page.getByRole('img')).toHaveCount(0)
     await page.getByRole('radiogroup', { name: 'Your collections' }).getByRole('radio').first().click()
-    await page.getByRole('button', { name: '+5' }).click()
     await checkScreen(page, 'S15-log-practice.png')
     await page.getByRole('button', { name: 'Other' }).click()
     await expect(page.getByTestId('log-submit')).toBeDisabled()
     await page.getByTestId('log-note').fill('Social at Bop Night')
-    await page.getByRole('button', { name: 'Log 6 minutes' }).click()
+    await page.getByTestId('log-submit').click()
     await expect(page.getByTestId('done-drills')).toHaveText(/^\d+ drills?$/)
     expect(errors).toEqual([])
   })
@@ -206,12 +205,8 @@ test.describe('training screens on the fake client', () => {
     await page.getByRole('textbox', { name: 'Drill name' }).fill('Sugar tuck prep')
     await page.getByRole('button', { name: 'Make and add' }).click()
     await expect(page.getByTestId('step-4')).toContainText('Sugar tuck prep')
-    await page.getByRole('button', { name: '15 seconds more for Walk-walk on the line' }).click()
     await page.getByRole('button', { name: 'Move Sugar tuck prep up' }).click()
-    const lens = await page.locator('[data-testid$="-len"]').allTextContents()
-    const sum = lens.reduce((s, l) => s + Number(l.split(':')[0]) * 60 + Number(l.split(':')[1]), 0)
-    expect(sum).toBe(60 + 75 + 90 + 60)
-    await expect(page.getByTestId('circuit-total')).toHaveText(`${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')} total`)
+    await expect(page.getByTestId('circuit-total')).toHaveText('4 drills')
     await checkScreen(page, 'S21-circuit-builder.png')
     await page.getByRole('button', { name: 'Save collection' }).click()
     await expect(page).toHaveURL(/\/library$/)
@@ -305,15 +300,16 @@ test.describe('training against the emulators', () => {
     await stack?.stop()
   })
 
-  test('pick a drill on Practice and do it: session done shows days and minutes and the session is written', async ({ browser }) => {
+  test('pick a drill on Practice and do it: session done shows days and drills and the session is written', async ({ browser }) => {
     const { page, errors } = await phone(browser, ana)
     await page.goto('/train/practice')
     await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
-    await expect(page.getByTestId('practice-start')).toHaveText('Start · 1 thing · 1 min')
+    await expect(page.getByTestId('practice-start')).toHaveText('Start · 1 drill')
     await page.getByTestId('practice-start').click()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
-    // A minute and a bit later (Date only: the SDK's timers keep running): the drill ends by itself.
-    await page.clock.setFixedTime(new Date(Date.now() + 70_000))
+    // A minute later (Date only: the SDK's timers keep running), tap Finish: no timer ends it for you.
+    await page.clock.setFixedTime(new Date(Date.now() + 60_000))
+    await page.getByTestId('player-next').click()
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()
     await expect(page.getByTestId('done-days')).toHaveText('1 day')
@@ -362,9 +358,8 @@ test.describe('training against the emulators', () => {
       await pick.getByRole('button', { name: new RegExp(t) }).click()
     }
     await a.page.getByRole('button', { name: 'Add 3 drills' }).click()
-    await a.page.getByRole('button', { name: '15 seconds more for Breathe on 5 and 6' }).click()
     await a.page.getByRole('button', { name: 'Move Sugar push stretch up' }).click()
-    await expect(a.page.getByTestId('circuit-total')).toHaveText('4:45 total') // 75 + 60 + 90 + 60
+    await expect(a.page.getByTestId('circuit-total')).toHaveText('4 drills')
     await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
     await a.page.getByRole('button', { name: 'Save collection' }).click()
     await expect(a.page).toHaveURL(/\/library$/)
@@ -378,7 +373,6 @@ test.describe('training against the emulators', () => {
     expect(steps.slice(1).map((x) => x.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
     expect(c.get('published')).toBe(true)
     expect(c.get('totalSec')).toBe(steps.reduce((s, x) => s + x.seconds, 0))
-    expect(c.get('totalSec')).toBe(285)
 
     const b = await phone(browser, ben)
     await b.page.goto(`/s/${ana.uid}`)
@@ -391,7 +385,7 @@ test.describe('training against the emulators', () => {
     // Ben sees it on Practice with the same total.
     await b.page.goto('/train/practice')
     await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Ana’s warm-up')
-    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Collection · 4 drills · 5 min')
+    await expect(b.page.getByTestId(`pick-${c.id}`)).toContainText('Collection · 4 drills')
     // Saving the circuit brought its drills into Ben's library.
     await expect.poll(async () => (await db.doc(`users/${ben.uid}/library/${breathe}`).get()).exists).toBe(true)
 

@@ -104,10 +104,10 @@ describe('rating on session done', () => {
   it('rates each drill of a logged collection once; the rating is saved with the session’s time', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
-    renderApp('/train/play?mode=log&min=5', client)
+    renderApp('/train/play?mode=log', client)
     const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
     await user.click(within(circuits).getAllByRole('radio')[0])
-    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
     const card = await screen.findByTestId('rate-drills')
     expect(within(card).getByRole('heading', { name: 'How did it feel?' })).toBeTruthy()
     const steps = [...new Set(SEED.circuits.ci_rio_warmup.steps.map((s) => s.itemId))]
@@ -131,10 +131,10 @@ describe('rating on session done', () => {
     const client = createFakeClient()
     // A circuit whose only step is gone.
     client.db.circuits.ci_rio_warmup = { ...client.db.circuits.ci_rio_warmup, steps: [{ itemId: 'it_gone', seconds: 60 }] }
-    renderApp('/train/play?mode=log&min=5', client)
+    renderApp('/train/play?mode=log', client)
     const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
     await user.click(within(circuits).getAllByRole('radio')[0])
-    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
     await screen.findByTestId('done-stats')
     await new Promise((r) => setTimeout(r, 300))
     expect(screen.queryByTestId('rate-drills')).toBeNull()
@@ -145,11 +145,11 @@ describe('rating on session done', () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     client.item = async () => null
-    renderApp('/train/play?mode=log&min=5', client)
+    renderApp('/train/play?mode=log', client)
     await user.click(await screen.findByRole('button', { name: 'Library' }))
     const library = await screen.findByRole('radiogroup', { name: 'Your library' })
     await user.click(within(library).getAllByRole('radio')[0])
-    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
     const card = await screen.findByTestId('rate-drills')
     expect(within(card).getAllByRole('group')).toHaveLength(1)
   })
@@ -159,12 +159,12 @@ describe('rating on session done', () => {
     const client = createFakeClient()
     // Done minutes from now (a session that started after this logged one's start).
     await client.assess('it_rio_anchor', 'easy', new Date(Date.now() + 10 * 60_000).toISOString())
-    renderApp('/train/play?mode=log&min=5', client)
+    renderApp('/train/play?mode=log', client)
     await user.click(await screen.findByRole('button', { name: 'Library' }))
     const library = await screen.findByRole('radiogroup', { name: 'Your library' })
     const rio = within(library).getAllByRole('radio').find((r) => /Anchor/i.test(r.textContent ?? ''))!
     await user.click(rio)
-    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
     const card = await screen.findByTestId('rate-drills')
     const hard = within(card).getAllByRole('button', { name: /Hard/ })[0]
     await user.click(hard)
@@ -190,10 +190,10 @@ describe('rating on session done', () => {
 
   it('logging in your own words has no drills to rate', async () => {
     const user = userEvent.setup()
-    renderApp('/train/play?mode=log&min=5')
+    renderApp('/train/play?mode=log')
     await user.click(await screen.findByRole('button', { name: 'Other' }))
     await user.type(screen.getByTestId('log-note'), 'Social at Bop Night')
-    await user.click(screen.getByRole('button', { name: 'Log 5 minutes' }))
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
     await screen.findByTestId('screen-session-done')
     expect(screen.queryByTestId('rate-drills')).toBeNull()
   })

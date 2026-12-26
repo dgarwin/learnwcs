@@ -41,7 +41,7 @@ export function brandView(origin: string): CardView {
   return {
     kind: 'card',
     name: BRAND,
-    meta: 'West Coast Swing, a minute a day',
+    meta: 'West Coast Swing, a drill a day',
     bubble: 'Come dance with us!',
     sprite: { skin: '#e0a878', hair: '#4a2a17', hairLong: false, top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6' },
     room: 'den',

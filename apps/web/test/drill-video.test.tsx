@@ -1,5 +1,6 @@
 // Drills are video-based: the drill page and the player show the drill's video.
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
@@ -42,22 +43,29 @@ describe('drill videos', () => {
     expect(within(video).queryByRole('link')).toBeNull()
   })
 
-  it('the player shows the video while the drill runs, and no beat badge or practice track', async () => {
+  it('the player shows the video in place of the instructions (a button switches), with the camera screen above', async () => {
+    const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_anchor', withVideo())
     const current = await screen.findByTestId('current-drill')
     expect(current.textContent).toContain('Anchor triple, 8 counts')
     expect((await screen.findByTestId('drill-video')).querySelector('iframe')).toBeTruthy()
-    expect(screen.queryByTestId('drill-camera')).toBeNull()
+    expect(screen.getByTestId('drill-camera')).toBeTruthy()
+    await user.click(screen.getByTestId('tab-instructions'))
+    expect(screen.queryByTestId('drill-video')).toBeNull()
+    expect(current.textContent).toContain('keep your weight back')
+    await user.click(screen.getByTestId('tab-video'))
+    expect(screen.getByTestId('drill-video')).toBeTruthy()
     expect(screen.queryByTestId('beat-badge')).toBeNull()
     expect(screen.queryByText(/BPM/)).toBeNull()
   })
 
-  it('without a video, the player shows the camera, off until you tap Record', async () => {
+  it('without a video, the player shows the camera (off until Start) and the instructions', async () => {
     renderApp('/train/play?item=it_rio_sugar')
     await screen.findByTestId('current-drill')
     expect(await screen.findByTestId('drill-camera')).toBeTruthy()
     expect(screen.queryByTestId('drill-video')).toBeNull()
-    expect(screen.getByRole('button', { name: /Record my run/ })).toBeTruthy()
+    expect(screen.queryByTestId('tab-video')).toBeNull()
+    expect(screen.getByTestId('screen-run').textContent).toContain('Start')
   })
 
   it('an old video item reads as a drill again', async () => {

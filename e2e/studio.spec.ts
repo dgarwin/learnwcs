@@ -141,7 +141,6 @@ test('add a drill with tags; it appears in my studio', async ({ page }) => {
   await page.getByLabel('Video link').fill('https://youtu.be/TESTVIDEO01')
   await page.getByLabel('Name').fill('Anchor study')
   await page.getByLabel('How to do it').fill('Triple, triple, settle on 5&6.')
-  await page.getByLabel(/^Length in minutes/).fill('2')
   await page.getByRole('textbox', { name: /^Tags/ }).fill('anchor')
   await page.keyboard.press('Enter')
   await page.getByRole('textbox', { name: /^Tags/ }).fill('#Musicality')
