@@ -3,7 +3,7 @@
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
-import type { Assessment, AssessmentDoc, BugReq, CircuitDoc, DancerLevel, ItemDoc, WithId } from '@8bit/shared'
+import type { Assessment, AssessmentDoc, BugReq, CircuitDoc, ItemDoc, StarterReq, WithId } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
@@ -407,7 +407,7 @@ export function useAddStarter() {
   const c = useDataClient()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (level?: DancerLevel) => c.addStarter(level),
+    mutationFn: (req?: StarterReq) => c.addStarter(req),
     onSuccess: () => invalidate(qc, 'library'),
   })
 }

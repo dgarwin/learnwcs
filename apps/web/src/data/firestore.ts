@@ -240,8 +240,8 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     addFirstFriend() {
       return api<AddFriendRes>('POST', '/me/first-friend', {})
     },
-    addStarter(level) {
-      return api<StarterRes>('POST', '/me/starter', level ? { level } : {})
+    addStarter(req) {
+      return api<StarterRes>('POST', '/me/starter', req ?? {})
     },
     async profile(handle) {
       try {

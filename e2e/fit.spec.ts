@@ -20,21 +20,14 @@ for (const phone of PHONES) {
 }
 
 for (const phone of PHONES) {
-  test(`"What are you here for?" fits on a ${phone.name}`, async ({ page }) => {
+  test(`"Make your dancer" and "Pick drills to start" fit on a ${phone.name}`, async ({ page }) => {
     await page.setViewportSize({ width: phone.width, height: phone.height })
-    await page.goto('/start/learn')
-    await expect(page.getByTestId('learn-yes')).toBeVisible()
-    await page.waitForTimeout(300)
-    const { scroll, view } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, view: window.innerHeight }))
-    expect(scroll).toBeLessThanOrEqual(view)
-  })
-
-  test(`"Pick your move" fits on a ${phone.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: phone.width, height: phone.height })
-    await page.goto('/start/move')
-    await expect(page.getByTestId('move-carlton')).toBeVisible()
-    await page.waitForTimeout(300)
-    const { scroll, view } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, view: window.innerHeight }))
-    expect(scroll).toBeLessThanOrEqual(view)
+    for (const [path, testid] of [['/start', 'screen-start-dancer'], ['/start/drills', 'screen-start-drills']]) {
+      await page.goto(path)
+      await expect(page.getByTestId(testid)).toBeVisible()
+      await page.waitForTimeout(300)
+      const { scroll, view } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, view: window.innerHeight }))
+      expect(scroll, path).toBeLessThanOrEqual(view)
+    }
   })
 }

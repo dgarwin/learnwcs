@@ -3,11 +3,11 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DancerLevel, DanceMove } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
-  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterRes, StatsDoc, UserDoc, WithId,
+  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterReq, StarterRes, StatsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 
 export interface Account {
@@ -168,8 +168,8 @@ export interface DataClient {
    * go into my library (POST /me/starter).
    * Idempotent: later calls add nothing.
    */
-  /** The starter drills and circuits: the Learn WCS four, or a competitor's level circuit. */
-  addStarter(level?: DancerLevel): Promise<StarterRes>
+  /** The starter collections picked at sign-up (STARTER_CATALOG ids) and their drills. */
+  addStarter(req?: StarterReq): Promise<StarterRes>
   /** Tom, everyone's first friend: written if missing, then the friendship, once. */
   addFirstFriend(): Promise<AddFriendRes>
   /** Your local dance from where the phone is, once: the nearest event goes in your places and sets your home scene. The position is not kept. */

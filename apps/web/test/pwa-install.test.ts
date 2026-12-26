@@ -37,7 +37,7 @@ describe('installMode', () => {
   })
 
   it('never shows during onboarding or on the landing page', () => {
-    for (const pathname of ['/start', '/start/catchphrase', '/start/save', '/u/maya']) {
+    for (const pathname of ['/start', '/start/drills', '/start/save', '/u/maya']) {
       expect(isOnboardingPath(pathname)).toBe(true)
       expect(installMode({ ...base, pathname })).toBeNull()
       expect(installMode({ ...base, pathname, hasPrompt: false, iosSafari: true })).toBeNull()

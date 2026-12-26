@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, starterCircuits, starterItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, starterCircuits, starterItems, starterPick } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -88,6 +88,22 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect((await h.db.doc('items/it_starter_p5_partner').get()).data()).toEqual(starterItems().it_starter_p5_partner)
     expect((await h.db.doc('circuits/ci_starter_p5').get()).data()).toEqual(starterCircuits().ci_starter_p5)
     expect((await h.db.doc('users/u_wren').get()).exists).toBe(true)
+  })
+
+  it('adds just the picked collections and their drills, written from the code (an edited copy is put back)', async () => {
+    await h.db.doc('circuits/ci_starter_p4').update({ name: 'Old name' })
+    const d = await dancer(h)
+    const pick = ['ci_starter_p4']
+    expect(await starter(d.idToken, { collections: pick })).toEqual({ added: true, items: 4, circuits: 1 })
+    expect(await ids(d.uid, 'library')).toEqual([...starterPick(pick).items, ...pick].sort())
+    expect((await h.db.doc('circuits/ci_starter_p4').get()).data()).toEqual(starterCircuits().ci_starter_p4)
+    // None picked: nothing, once.
+    const e = await dancer(h)
+    expect(await starter(e.idToken, { collections: [] })).toEqual({ added: false, items: 0, circuits: 0 })
+    expect(await ids(e.uid, 'library')).toEqual([])
+    // Only catalog collections.
+    const f = await dancer(h)
+    await expectError(await call(h, 'POST', '/me/starter', { token: f.idToken, body: { collections: ['ci_maya_bops'] } }), 400, 'bad_request')
   })
 
   it('a competitor starts with their WSDC level’s collection (placeholder), written where missing', async () => {

@@ -149,7 +149,7 @@ export function SaveDancer() {
 
   return (
     <main className="screen onb" data-testid="screen-start-save">
-      <StepHead step={6} back="/start/studio" />
+      <StepHead step={3} back="/start/drills" />
       <div className="onb-stage onb-stage-pair" style={{ height: 170 }}>
         <Sprite look={d.sprite} size={3} aria-label="Your dancer" />
         {friend && (

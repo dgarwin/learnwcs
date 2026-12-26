@@ -1,17 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
 import { NotFound } from '../../app/NotFound.tsx'
 import { DanceCard } from '../share/DanceCard.tsx'
 import { onboardAuth } from './auth.ts'
-import { Catchphrase } from './Catchphrase.tsx'
 import { readDraft, writeDraft } from './draft.ts'
 import { FirstVisit } from './FirstVisit.tsx'
 import { journey } from './journey.ts'
-import { LearnWcs } from './LearnWcs.tsx'
-import { PickMove } from './PickMove.tsx'
 import { MakeDancer } from './MakeDancer.tsx'
 import { SaveDancer } from './SaveDancer.tsx'
-import { StarterStudio } from './StarterStudio.tsx'
+import { StarterDrills } from './StarterDrills.tsx'
 import { START_STEPS, type StartStepId } from './steps.ts'
 import './onboarding.css'
 
@@ -52,6 +49,10 @@ export function Start() {
   }, [step, known])
 
   const [params] = useSearchParams()
+  // Steps since folded in or removed: your move (everyone starts with the
+  // floss), "What are you here for?", the catchphrase (now on the dancer
+  // step) and the studio. An old link goes on to picking drills.
+  if (step === 'move' || step === 'learn' || step === 'catchphrase' || step === 'studio') return <Navigate to={{ pathname: '/start/drills', search: params.toString() }} replace />
   if (!known) return <NotFound />
   const from = params.get('from')?.toLowerCase() ?? readDraft().from
   return <StepScreen step={step as StartStepId} from={from && HANDLE.test(from) ? from : undefined} />
@@ -61,14 +62,8 @@ function StepScreen({ step, from }: { step: StartStepId; from?: string }) {
   switch (step) {
     case 'dancer':
       return <MakeDancer back={from ? `/u/${from}` : undefined} />
-    case 'move':
-      return <PickMove />
-    case 'learn':
-      return <LearnWcs />
-    case 'catchphrase':
-      return <Catchphrase />
-    case 'studio':
-      return <StarterStudio />
+    case 'drills':
+      return <StarterDrills />
     case 'save':
       return <SaveDancer />
     case 'visit':

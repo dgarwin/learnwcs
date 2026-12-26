@@ -38,8 +38,10 @@ export interface Draft {
   level?: DancerLevel
   /** What they're here for: the page the app opens on. */
   focus?: Focus
-  /** "Teach me West Coast Swing": the save step adds the four starter circuits. */
+  /** "Teach me West Coast Swing" (a step since removed). */
   learn?: boolean
+  /** The starter collections picked (STARTER_CATALOG ids), added at the save step. Unset: never picked (an older draft). */
+  starter?: readonly string[]
   /** The name on the save step. */
   name?: string
   /** The address an email sign-in link went to, needed to finish it. */
@@ -56,9 +58,10 @@ export const DEFAULT_DRAFT: Draft = {
     skin: PALETTES.skin.colors[2],
     hair: PALETTES.hair.colors[1],
     hairLong: true,
-    top: PALETTES.top.colors[2],
-    bottom: '#26324f',
-    shoes: '#f5f0e6',
+    // All black to start: colours are for later, in Edit my studio.
+    top: PALETTES.top.colors[5],
+    bottom: PALETTES.bottom.colors[2],
+    shoes: PALETTES.shoes.colors[1],
   },
   catchphrase: '',
   room: 'den',

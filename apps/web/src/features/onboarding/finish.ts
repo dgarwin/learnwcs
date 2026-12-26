@@ -98,12 +98,15 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
   })
   const out: FinishResult = { handle }
 
-  // Said yes to learning West Coast Swing: the starter drills and circuits go
-  // into the new library, once (the api adds nothing on a re-run). A nicety:
-  // the dancer is saved either way.
-  if (draft.learn || (draft.level && draft.level !== 'social')) {
+  // The starter collections they picked (Pick drills to start), and their
+  // drills, go into the new library, once (the api adds nothing on a
+  // re-run). A draft from before that step has no pick: it gets what it
+  // asked for then (a level, or all of them). Picking none adds nothing. A
+  // nicety: the dancer is saved either way.
+  const pick = draft.starter
+  if (!pick || pick.length > 0) {
     try {
-      out.starter = await client.addStarter(draft.level)
+      out.starter = await client.addStarter(pick ? { collections: [...pick] } : draft.level ? { level: draft.level } : {})
     } catch {
       // Offline or an older server: the player can still find them in Coach Wren's studio.
     }

@@ -160,54 +160,12 @@
 .onb-seg .chip {
   min-width: 64px;
 }
-.onb-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.onb-presets .chip {
-  font-weight: 600;
-  font-size: 15px;
-  padding: 6px 12px;
-}
 .onb-counter {
   align-self: flex-end;
   font-size: 13px;
   color: var(--muted);
 }
 
-/* the starter studio's rooms and "share one thing" */
-.onb-rooms {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.onb-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px;
-  border-radius: var(--r-md);
-  background: var(--card);
-  border: 2px solid var(--line);
-  color: var(--chalk);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-.onb-tile[aria-pressed='true'] {
-  border: 3px solid var(--gold);
-}
-.onb-tile-name {
-  font-size: 14px;
-  font-weight: 700;
-  padding: 0 4px 2px;
-}
-.onb-kinds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
 .onb-kind {
   display: flex;
   flex-direction: column;
@@ -405,30 +363,6 @@ textarea.input {
   flex-grow: 2;
 }
 
-/* the move step: five moving dancers to pick from */
-.onb-moves {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-}
-.onb-move {
-  align-items: center;
-  text-align: center;
-  padding: 6px 2px;
-  overflow: hidden;
-}
-.onb-move .onb-tile-name {
-  font-size: 12px;
-  line-height: 1.15;
-}
-
-/* WSDC levels: six, two to a row. */
-.onb-levels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
 /* S2 the character maker: the dancer beside the title, so every choice fits without scrolling. */
 .onb-maker-head {
   display: flex;
@@ -447,4 +381,56 @@ textarea.input {
 }
 .onb:has(.onb-maker-head) {
   gap: 8px;
+}
+
+/* Step 3: the starter collections, one tappable card each. */
+.onb-collections {
+  display: grid;
+  gap: 6px;
+}
+.onb-collection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 2px solid var(--line, #2a2a33);
+  border-radius: var(--r-md, 10px);
+  background: var(--card, #17171d);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.onb-collection[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.onb-collection-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.onb-collection-text small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.onb-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line, #2a2a33);
+  border-radius: 4px;
+  font-weight: 700;
+  color: #111114;
+}
+.onb-collection[aria-pressed='true'] .onb-check {
+  background: var(--gold);
+  border-color: var(--gold);
 }

@@ -164,11 +164,8 @@ test.describe('J1 funnel events reach the collector', () => {
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     await page.getByRole('button', { name: 'Follow' }).click()
     await page.getByRole('link', { name: 'Next' }).click()
-    await expect(page.getByTestId('screen-start-move')).toBeVisible()
-    await page.getByRole('link', { name: 'Next' }).click()
-    await page.getByRole('button', { name: 'Meme with friends' }).click()
-    await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.getByRole('button', { name: 'Skip the drill for now' }).click()
+    await expect(page.getByTestId('screen-start-drills')).toBeVisible()
+    await page.getByRole('button', { name: /^Next/ }).click()
 
     // Account, with an email link from the Auth emulator.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()

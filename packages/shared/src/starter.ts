@@ -1,8 +1,14 @@
-// Starter content for anyone who says yes to "Want to learn West Coast
-// Swing?" at sign-up: four drill circuits, one per curriculum part (the beat,
-// first patterns, footwork, arms). Each circuit is four public one-minute
-// drills, all from Coach Wren: notice, move on purpose, now to music, and
-// with a partner.
+// Starter content: the collections a new dancer picks from at sign-up
+// ("Pick drills to start", STARTER_CATALOG below). Today they are four drill
+// collections, one per curriculum part (the beat, first patterns, footwork,
+// arms), each four public one-minute drills from Coach Wren: notice, move on
+// purpose, now to music, and with a partner.
+//
+// This file is the source of truth, kept in git: POST /me/starter writes the
+// collections a dancer picks, and their drills, to Firestore exactly as they
+// are here, so a change here (merged and deployed) is what every new dancer
+// gets. To add a collection, add its drills to starterItems, the collection
+// to starterCircuits, and an entry to STARTER_CATALOG.
 //
 // The curriculum itself lives in scripts/seed/curriculum.ts. PARTS copies the
 // few fields the starter drills need from it, so the api (which adds starter
@@ -138,6 +144,41 @@ export const STARTER = {
   items: Object.keys(starterItems()),
   circuits: Object.keys(starterCircuits()),
 } as const
+
+/** One collection a new dancer can pick at sign-up. */
+export interface StarterCollection {
+  /** The collection's id (circuits/{id}). */
+  id: string
+  name: string
+  /** One line on what it's for, shown on the picker. */
+  blurb: string
+  /** Its drills (items/{id}), in order. */
+  drills: readonly string[]
+}
+
+const BLURBS: Record<number, string> = {
+  1: 'Feel the beat and move on purpose: where everything starts.',
+  3: 'Your first patterns: where your chest points, your partner goes.',
+  4: 'Walks, triples, and making the up beat feel different.',
+  5: 'Arm height, and passing under or beside your partner.',
+}
+
+/** What a new dancer picks from, in this order. */
+export const STARTER_CATALOG: readonly StarterCollection[] = Object.entries(starterCircuits()).map(([id, c], i) => ({
+  id,
+  name: c.name,
+  blurb: BLURBS[PARTS[i].n],
+  drills: c.steps.map((s) => s.itemId),
+}))
+
+/** Picked for them until they change it: the first one. */
+export const STARTER_DEFAULT: readonly string[] = [STARTER_CATALOG[0].id]
+
+/** The drills and collections that picking these collections adds; unknown ids are left out. */
+export function starterPick(collections: readonly string[]): { items: string[]; circuits: string[] } {
+  const picked = STARTER_CATALOG.filter((c) => collections.includes(c.id))
+  return { items: [...new Set(picked.flatMap((c) => c.drills))], circuits: picked.map((c) => c.id) }
+}
 
 /** The WSDC levels, in order, with their names. */
 export const WSDC_LEVELS: readonly { id: Exclude<DancerLevel, 'social'>; label: string }[] = [

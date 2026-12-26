@@ -18,7 +18,7 @@ import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
-import { SEED, friendshipId } from '@8bit/shared'
+import { SEED, friendshipId, starterPick } from '@8bit/shared'
 import { PROJECT, ROOT, startStack, type Stack } from './social/stack.ts'
 import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
@@ -122,39 +122,20 @@ test.describe('onboarding on the fake client', () => {
 
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
-    // Your look has more groups than other steps: shoes, pants, shirt and chains were asked for.
-    expect(await expectAtMostSixChoices(page, 9)).toEqual([['I dance', 3], ['Hair length', 2], ['Hair', 6], ['Skin', 6], ['Shoes', 2], ['Outfit', 6], ['Shirt', 2], ['Pants', 6], ['Chains', 2]])
+    // Just these four; colours, the catchphrase and the rest come later, in your studio.
+    expect(await expectAtMostSixChoices(page)).toEqual([['I dance', 3], ['Hair length', 2], ['Shirt', 2], ['Chains', 2]])
+    await expect(page.getByTestId('maker-later')).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('link', { name: 'Next' }).click()
 
-    // 2. Your move: five moves, skippable (floss by default).
-    await expect(page.getByTestId('screen-start-move')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Moves', 5]])
-    await page.getByTestId('move-twerk').click()
-    await expect(page.getByTestId('move-twerk')).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('link', { name: 'Next' }).click()
+    // 2. Pick drills to start: skippable; the first is picked.
+    await expect(page.getByTestId('screen-start-drills')).toBeVisible()
+    expect(await expectAtMostSixChoices(page)).toEqual([['Starter collections', 4]])
+    await expect(page.getByTestId('starter-ci_starter_p1')).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Skip: I’ll find my own' }).click()
 
-    // 3. What are you here for? Three answers.
-    await expect(page.getByTestId('screen-start-learn')).toBeVisible()
-    await page.getByRole('button', { name: 'Train: I already dance' }).click()
-    // Social or competitor; a competitor picks a WSDC level (six).
-    await page.getByRole('button', { name: 'Competitor' }).click()
-    expect(await expectAtMostSixChoices(page)).toEqual([['WSDC level', 6]])
-    await page.getByRole('button', { name: 'Back' }).click()
-    await page.getByRole('button', { name: 'Social dancer' }).click()
-
-    // 4. Catchphrase: skippable.
-    await expect(page.getByTestId('screen-start-catchphrase')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Or borrow one', 5]])
-    await page.getByRole('button', { name: 'Skip for now' }).click()
-
-    // 5. Studio: skippable.
-    await expect(page.getByTestId('screen-start-studio')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Room', 4]])
-    await page.getByRole('button', { name: 'Skip the drill for now' }).click()
-
-    // 6. Sign-in: no skip.
+    // 3. Sign-in: no skip.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()
     await expectAtMostSixChoices(page)
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
@@ -179,10 +160,7 @@ test.describe('onboarding on the fake client', () => {
   const SCREENS: { path: string; testid: string; shot: string }[] = [
     { path: '/u/maya', testid: 'screen-landing', shot: 's1-landing.png' },
     { path: '/start?from=maya', testid: 'screen-start-dancer', shot: 's2-make-dancer.png' },
-    { path: '/start/move', testid: 'screen-start-move', shot: 's2b-pick-move.png' },
-    { path: '/start/learn', testid: 'screen-start-learn', shot: 's2c-here-for.png' },
-    { path: '/start/catchphrase', testid: 'screen-start-catchphrase', shot: 's3-catchphrase.png' },
-    { path: '/start/studio', testid: 'screen-start-studio', shot: 's4-starter-studio.png' },
+    { path: '/start/drills', testid: 'screen-start-drills', shot: 's3-starter-drills.png' },
     { path: '/start/save?from=maya', testid: 'screen-start-save', shot: 's5-save-dancer.png' },
     { path: '/start/visit?from=maya', testid: 'screen-start-visit', shot: 's6-first-visit.png' },
     { path: '/start/card', testid: 'screen-start-card', shot: 's8-dance-card.png' },
@@ -203,21 +181,6 @@ test.describe('onboarding on the fake client', () => {
       expect(errors).toEqual([])
     })
   }
-
-  test('a filled-in studio step and the save step with an inviter', async ({ page }) => {
-    const errors = watchErrors(page)
-    await page.goto('/start/studio')
-    // Words without a name can't be saved yet.
-    await page.getByRole('textbox', { name: 'How to do it' }).fill('Triple in place on 5 and 6')
-    await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
-    await page.getByRole('textbox', { name: 'Drill name' }).fill('Anchor triples')
-    await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
-    await shot(page, 's4-starter-studio-share.png')
-    expect(await seriousAxe(page)).toEqual([])
-    await page.getByRole('button', { name: 'Next' }).click()
-    await expect(page.getByTestId('screen-start-save')).toBeVisible()
-    expect(errors).toEqual([])
-  })
 
   test('S8: the card QR decodes to my own /u/ link; share falls back to copying', async ({ page, context }) => {
     const errors = watchErrors(page)
@@ -397,18 +360,11 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     // S2 character.
     await expect(pageA.getByTestId('screen-start-dancer')).toBeVisible()
     await tap(pageA.getByRole('button', { name: 'Follow' }))
-    await tap(pageA.getByRole('button', { name: 'Outfit colour 4' }))
+    await tap(pageA.getByRole('button', { name: 'Crop top' }))
     await tap(pageA.getByRole('link', { name: 'Next' }))
-    // Your move: the floss, as it comes.
-    await tap(pageA.getByRole('link', { name: 'Next' }))
-    // Here to train, and learn WCS.
-    await tap(pageA.getByRole('button', { name: 'Train: teach me West Coast Swing' }))
-    // S3 catchphrase.
-    await tap(pageA.getByRole('button', { name: 'One more song!' }))
-    await tap(pageA.getByRole('button', { name: 'Next' }))
-    // S4 studio.
-    await tap(pageA.getByRole('button', { name: 'Garage' }))
-    await tap(pageA.getByRole('button', { name: 'Next' }))
+    // Pick drills: a second collection beside the first.
+    await tap(pageA.getByTestId('starter-ci_starter_p4'))
+    await tap(pageA.getByRole('button', { name: 'Next: add 2 collections' }))
     // S5 sign-in with an email link (Auth emulator).
     await expect(pageA.getByTestId('screen-start-save')).toBeVisible()
     await expect(pageA.getByText('Sign in so Bea’s friendship and your studio are there on any phone', { exact: false })).toBeVisible()
@@ -449,7 +405,10 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     aUid = accounts.users?.[0]?.localId ?? ''
     expect(aUid).not.toBe('')
     const profile = (await db.doc(`users/${aUid}`).get()).data()!
-    expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', catchphrase: 'One more song!', studio: { room: 'garage' }, move: 'floss', focus: 'train' })
+    expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', studio: { room: 'den' }, move: 'floss', sprite: { crop: true } })
+    // The two collections picked, and their drills, and no others.
+    const lib = (await db.collection(`users/${aUid}/library`).get()).docs.map((d) => d.id).filter((id) => id.includes('_starter_')).sort()
+    expect(lib).toEqual([...starterPick(['ci_starter_p1', 'ci_starter_p4']).items, 'ci_starter_p1', 'ci_starter_p4'].sort())
     aHandle = profile.handle as string
     expect((await db.doc(`handles/${aHandle}`).get()).get('uid')).toBe(aUid)
 

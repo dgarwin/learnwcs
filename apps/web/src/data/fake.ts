@@ -4,11 +4,11 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, STARTER_CATALOG, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type { ShareDoc,
-  AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, DancerLevel, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef,
+  AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 import {
@@ -145,14 +145,16 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       return wait({ handle })
     },
     // As the api: once, after the profile exists; only what is there.
-    async addStarter(level?: DancerLevel) {
+    async addStarter(req: StarterReq = {}) {
       requireMe()
+      if (req.collections?.some((id) => !STARTER_CATALOG.some((s) => s.id === id))) throw new DataError('bad_request', 'not a starter collection')
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
-      // The level circuits (placeholder content) are written the first time someone needs one, as the api does.
+      const picked = req.collections ? starterPick(req.collections) : { items: [...STARTER.items], circuits: starterCircuitIds(req.level) }
+      // Written from the code, as the api does (the level circuits are placeholder content).
       const levels = levelCircuits()
-      for (const id of starterCircuitIds(level)) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])
-      const items = STARTER.items.filter((id) => db.items[id])
-      const circuits = starterCircuitIds(level).filter((id) => db.circuits[id])
+      for (const id of picked.circuits) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])
+      const items = picked.items.filter((id) => db.items[id])
+      const circuits = picked.circuits.filter((id) => db.circuits[id])
       if (items.length + circuits.length === 0) return wait({ added: false, items: 0, circuits: 0 })
       for (const id of items) addLibrary('item', id)
       for (const id of circuits) addLibrary('circuit', id)

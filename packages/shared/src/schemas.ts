@@ -516,7 +516,15 @@ export const WorldEdgesRes = z.strictObject({
 /** POST /me/first-friend: no fields; Tom is the same first friend for everyone. */
 export const FirstFriendReq = z.strictObject({})
 /** POST /me/starter: optionally the dancer's level, which picks the starter circuit. */
-export const StarterReq = z.strictObject({ level: DancerLevel.optional() })
+/**
+ * POST /me/starter. `collections`: the starter collections picked at sign-up
+ * (STARTER_CATALOG ids). Without it, an older app's request: the level's
+ * collection for a competitor, else all of them.
+ */
+export const StarterReq = z.strictObject({
+  level: DancerLevel.optional(),
+  collections: z.array(z.string().min(1).max(60)).max(20).optional(),
+})
 /**
  * POST /me/starter: the starter drills and circuits added to a new player's
  * library, once. `added` is false when they

@@ -2,7 +2,6 @@
 // dance move is a few frames on the sprite grid, the same everywhere.
 import { DanceMove } from '@8bit/shared'
 import { screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DANCE_MOVES, MOVES, moveFrame } from '../src/pixel/moves.ts'
@@ -49,21 +48,14 @@ describe('dance moves', () => {
   })
 })
 
-describe('social or competitor', () => {
-  it('a competitor picks a WSDC level, and starts with that level’s collection', async () => {
-    const { createFakeClient: make } = await import('../src/data/fake.ts')
-    const client = make({ newUser: true })
-    const user = userEvent.setup()
-    const { router } = renderApp('/start/learn', client)
-    await user.click(await screen.findByTestId('learn-no'))
-    await screen.findByRole('heading', { level: 1, name: 'How do you dance?' })
-    await user.click(screen.getByTestId('kind-competitor'))
-    await screen.findByRole('heading', { level: 1, name: 'Your WSDC level' })
-    expect(screen.getAllByRole('button').filter((b) => b.dataset.testid?.startsWith('level-'))).toHaveLength(6)
-    await user.click(screen.getByTestId('level-novice'))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/start/catchphrase'))
-    const { readDraft } = await import('../src/features/onboarding/draft.ts')
-    expect(readDraft()).toMatchObject({ focus: 'train', learn: false, level: 'novice' })
+describe('starter drills', () => {
+  it('the removed steps (move, here for, catchphrase, studio): an old link goes on to picking drills', async () => {
+    for (const step of ['move', 'learn', 'catchphrase', 'studio']) {
+      const { router, unmount } = renderApp(`/start/${step}?from=maya`, createFakeClient({ newUser: true }))
+      await waitFor(() => expect(router.state.location.pathname).toBe('/start/drills'))
+      expect(router.state.location.search).toBe('?from=maya')
+      unmount()
+    }
   })
 
   it('the starter collection follows the level (placeholder content)', async () => {

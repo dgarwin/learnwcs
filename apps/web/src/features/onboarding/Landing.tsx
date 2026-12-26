@@ -72,7 +72,7 @@ export function Landing() {
             ? 'Anyone who opens your link sees this, and can make a dancer to join you.'
             : signedIn
               ? `Add ${p.displayName} to your world and visit their studio any time.`
-              : `8 Bit WCS is a tiny pixel world for the West Coast Swing scene. Make a dancer and ${p.displayName} becomes your first friend in it.`}
+              : `8 Bit WCS is a free app for practicing West Coast Swing with your dance friends. Make a dancer and ${p.displayName} becomes your first friend in it.`}
         </p>
       </div>
       {counts.length > 0 && (

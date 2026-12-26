@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { Screen } from '../../ui/Screen.tsx'
 import '../block/block.css'
 
-const UPDATED = 'December 15, 2026'
+const UPDATED = 'December 26, 2026'
 /** Who runs the app and where to write. Change both before launch if they differ. */
 export const OPERATOR = '8 Bit WCS'
 export const CONTACT = 'privacy@8bitwcs.com'
@@ -39,9 +39,11 @@ export function Privacy() {
 
       <h3>Identity and access</h3>
       <p>
-        When you make a dancer, you get an account straight away without giving us anything. When you save your dancer, you sign in
-        with Google or an email link, and we keep your email address and sign-in id so you can come back on any phone. We also keep
-        the dancer name and handle you choose. We use your email only for signing in. We don’t send newsletters or marketing.
+        When you make a dancer, you get an account straight away without giving us anything. Signing in is optional. If you don’t
+        sign in, your account is a random id kept on this device, and we have no email or other contact details for you. If you
+        sign in, with Google or an email link, we keep your email address and sign-in id so you can come back on any phone. Either
+        way, we keep the dancer name and handle you choose. We use your email only for signing in. We don’t send newsletters or
+        marketing.
       </p>
 
       <h3>Your dancer, studio and what you share</h3>
@@ -109,7 +111,8 @@ export function Privacy() {
       <p>
         We don’t use advertising or tracking cookies. The app stores a few things on your device so it works: your sign-in, a draft of
         your dancer while you make it, and small preferences (like a card you dismissed). The app works offline using your browser’s
-        storage. Clearing your browser data signs you out on that device.
+        storage. Clearing your browser data signs you out on that device. If you never signed in, it also loses your dancer for
+        good: there’s no sign-in to bring it back.
       </p>
 
       <h3>Reports and correspondence</h3>
@@ -198,6 +201,10 @@ export function Privacy() {
         Analytics records stay under your random id, which no longer leads to you once your account is gone.
       </p>
       <p>
+        If you never signed in, we delete your account the same way, automatically, after <b>7 days</b> without you opening the
+        app. Sign in (Settings › Save your progress) to keep it.
+      </p>
+      <p>
         Otherwise we keep your information while your account exists, and only as long as we need it for the purposes above or
         to meet legal obligations.
       </p>
@@ -237,6 +244,10 @@ export function Terms() {
         <li>You need to be 13 or older to make a dancer.</li>
         <li>One account per person. Accounts must belong to a human; ones made by bots or automated methods aren’t allowed.</li>
         <li>You’re responsible for keeping your sign-in (your Google account or email) secure, and for what happens on your account.</li>
+        <li>
+          Signing in is optional. A dancer you haven’t signed in with lives only on your device: we can’t recover it if you lose the
+          device or clear its data, and it’s deleted after 7 days without opening the app (see the Privacy Policy).
+        </li>
         <li>You’re responsible for what you post and share.</li>
       </ul>
 
