@@ -6,7 +6,6 @@ import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { practiceCheer } from './practiceCheer.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen } from '../../ui/Screen.tsx'
-import { ShareAction } from '../../ui/ShareAction.tsx'
 import { calendar, monthStats, plural } from '../ranks/progress.ts'
 import { useDrillCounts } from '../ranks/useSessions.ts'
 import { useToday } from '../ranks/useToday.ts'
@@ -14,7 +13,7 @@ import '../ranks/ranks.css'
 import './training.css'
 
 /**
- * S15. Train, in two parts: Practice (pick drills and circuits, set how long,
+ * S15. Train, in two parts: Practice (pick drills and circuits,
  * and go; or log what you already did) and Library (your drills and circuits,
  * to add to and change). My practice sits below. Training is its own thing:
  * nothing here touches your studio. Everything is a suggestion: nothing is
@@ -29,13 +28,13 @@ export function Train() {
     ? drills + counts.circuit > 0 ? `${plural(drills, 'drill')} · ${plural(counts.circuit, 'collection')}` : 'Nothing yet: add a drill to start'
     : '…'
   return (
-    <Screen name="train" title="Train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
+    <Screen name="train" title="Train">
       <section className="train-part train-part-practice" aria-labelledby="part-practice" data-testid="part-practice">
         <span className="row train-part-head">
           <Icon name="play" size={20} />
           <h2 id="part-practice" className="grow">Practice</h2>
         </span>
-        <span className="muted train-part-meta">Pick drills and collections, set how long, and go.</span>
+        <span className="muted train-part-meta">Pick drills and collections, and go.</span>
         <span className="row train-part-actions">
           <Link to="/train/practice" className="btn btn-primary grow" data-testid="start-practice">Start practice</Link>
           <Link to="/train/play?mode=log" className="btn" data-testid="way-log">Log it</Link>

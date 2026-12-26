@@ -30,7 +30,8 @@ describe('Train (S15)', () => {
     expect(screen.getByTestId('open-library').getAttribute('href')).toBe('/library')
     expect(screen.getByRole('link', { name: '+ Add drill' }).getAttribute('href')).toBe('/library/add?for=train')
     expect(screen.getByRole('link', { name: '+ Add collection' }).getAttribute('href')).toBe('/circuits/new')
-    expect(screen.getByRole('link', { name: 'Share my practice' })).toBeTruthy()
+    // No Share button up top any more.
+    expect(screen.queryByRole('link', { name: 'Share my practice' })).toBeNull()
     // The fake has three drills, a video and a circuit in the library: the video doesn't count.
     await waitFor(() => expect(screen.getByTestId('library-summary').textContent).toBe('3 drills · 1 collection'))
     expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')

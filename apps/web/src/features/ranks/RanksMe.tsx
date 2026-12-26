@@ -8,7 +8,6 @@ import { useToday } from './useToday.ts'
 import { calendar, dayLabel, monthStats } from './progress.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
-import { ShareAction } from '../../ui/ShareAction.tsx'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -27,7 +26,7 @@ export function RanksMe() {
   const month = monthStats(progress.data?.days ?? {}, day, drills)
 
   return (
-    <Screen name="ranks-me" title="History" back="/train" action={<ShareAction to="/share/board?board=me" label="Share my practice" />}>
+    <Screen name="ranks-me" title="History" back="/train">
       <h2 className="sr-only">My progress</h2>
       <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
         <Icon name="ranks" size={20} />
