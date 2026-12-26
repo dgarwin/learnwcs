@@ -40,7 +40,7 @@ export function MakeDancer({ back }: { back?: string }) {
         <span className="onb-group-label" id="choice-i-dance">I dance</span>
         <div className="onb-seg" role="group" aria-labelledby="choice-i-dance" data-choice="I dance">
           {ROLES.map((r) => (
-            <button key={r.value} type="button" className="chip" aria-pressed={d.role === r.value} onClick={() => set({ role: r.value })}>
+            <button key={r.value} type="button" className="chip" aria-pressed={d.role === r.value} onClick={() => set({ role: r.value, starter: undefined })}>
               {r.label}
             </button>
           ))}

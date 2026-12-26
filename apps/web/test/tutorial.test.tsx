@@ -53,14 +53,17 @@ describe('the tutorial drill', () => {
     const row = await screen.findByTestId('starter-tutorial')
     expect(row.tagName).not.toBe('BUTTON')
     expect(row.textContent).toContain('always included')
-    expect(screen.getByTestId('starter-ci_starter_allstar').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('starter-ci_starter_allstar').textContent).toContain('Suggested for you')
-    expect(screen.queryByTestId('starter-ci_starter_p1')).toBeNull()
+    // Dances both: the lead's and the follow's.
+    for (const role of ['lead', 'follow']) {
+      expect(screen.getByTestId(`starter-ci_starter_allstar_${role}`).getAttribute('aria-pressed')).toBe('true')
+      expect(screen.getByTestId(`starter-ci_starter_allstar_${role}`).textContent).toContain('Suggested for you')
+    }
+    expect(screen.queryByTestId('starter-ci_starter_p1_lead')).toBeNull()
     await user.click(screen.getByTestId('starter-more'))
-    expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.dataset.testid?.startsWith('starter-ci_'))).toHaveLength(9)
-    await user.click(screen.getByTestId('starter-ci_starter_p1'))
-    await user.click(screen.getByRole('button', { name: 'Next: add 3 collections' }))
-    expect(readDraft().starter).toEqual(['ci_starter_p1', 'ci_starter_allstar'])
+    expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.dataset.testid?.startsWith('starter-ci_'))).toHaveLength(18)
+    await user.click(screen.getByTestId('starter-ci_starter_p1_lead'))
+    await user.click(screen.getByRole('button', { name: 'Next: add 4 collections' }))
+    expect(readDraft().starter).toEqual(['ci_starter_p1_lead', 'ci_starter_allstar_lead', 'ci_starter_allstar_follow'])
   })
 
   it('a social dancer is asked what they have danced, which picks the suggestion', async () => {

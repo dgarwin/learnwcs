@@ -13,8 +13,8 @@
 // removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { SEED, STARTER_CATALOG, TUTORIAL_CIRCUIT, tutorialCircuit, STARTER_OWNER, StarterReq, levelCircuits, starterCircuitIds, starterCircuits, starterItems, starterPick } from '@8bit/shared'
-import type { CircuitDoc, LibraryDoc, StarterRes } from '@8bit/shared'
+import { SEED, STARTER_CATALOG, STARTER_OWNER, StarterReq, allStarterCircuits, starterCircuitIds, starterItems, starterPick } from '@8bit/shared'
+import type { LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
 
@@ -57,7 +57,7 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     // As they are in git: written whole, whatever an older version left.
     const docs = starterItems()
     for (const ref of itemRefs) tx.set(ref, docs[ref.id])
-    const cdocs: Record<string, CircuitDoc> = { ...starterCircuits(), ...levelCircuits(), [TUTORIAL_CIRCUIT]: tutorialCircuit() }
+    const cdocs = allStarterCircuits()
     for (const ref of circuitRefs) tx.set(ref, cdocs[ref.id])
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))

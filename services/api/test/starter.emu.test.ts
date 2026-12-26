@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, roleCircuits, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -57,8 +57,8 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
 
   it('adds every starter drill and collection to a new library', async () => {
     const d = await dancer(h)
-    expect(await starter(d.idToken)).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length + 1 })
-    expect(await ids(d.uid, 'library')).toEqual([...STARTER.items, ...STARTER.circuits, TUTORIAL_CIRCUIT].sort())
+    expect(await starter(d.idToken)).toEqual({ added: true, items: starterPick(STARTER.circuits).items.length, circuits: STARTER.circuits.length + 1 })
+    expect(await ids(d.uid, 'library')).toEqual([...starterPick(STARTER.circuits).items, ...STARTER.circuits, TUTORIAL_CIRCUIT].sort())
     // Smart drills are gone: no drill states are written any more.
     expect(await ids(d.uid, 'drills')).toEqual([])
     const lib = (await h.db.doc(`users/${d.uid}/library/ci_starter_p1`).get()).data()
@@ -84,19 +84,19 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     await h.db.doc('items/it_starter_p5_partner').delete()
     await h.db.doc('circuits/ci_starter_p5').delete()
     const d = await dancer(h)
-    expect(await starter(d.idToken)).toEqual({ added: true, items: STARTER.items.length, circuits: STARTER.circuits.length + 1 })
+    expect(await starter(d.idToken)).toEqual({ added: true, items: starterPick(STARTER.circuits).items.length, circuits: STARTER.circuits.length + 1 })
     expect((await h.db.doc('items/it_starter_p5_partner').get()).data()).toEqual(starterItems().it_starter_p5_partner)
     expect((await h.db.doc('circuits/ci_starter_p5').get()).data()).toEqual(starterCircuits().ci_starter_p5)
     expect((await h.db.doc('users/u_wren').get()).exists).toBe(true)
   })
 
   it('adds just the picked collections and their drills, written from the code (an edited copy is put back)', async () => {
-    await h.db.doc('circuits/ci_starter_p4').update({ name: 'Old name' })
+    await h.db.doc('circuits/ci_starter_p4_lead').set({ ...roleCircuits().ci_starter_p4_lead, name: 'Old name' })
     const d = await dancer(h)
-    const pick = ['ci_starter_p4']
+    const pick = ['ci_starter_p4_lead']
     expect(await starter(d.idToken, { collections: pick })).toEqual({ added: true, items: 8, circuits: 2 })
     expect(await ids(d.uid, 'library')).toEqual([...starterPick(pick).items, ...starterPick(pick).circuits].sort())
-    expect((await h.db.doc('circuits/ci_starter_p4').get()).data()).toEqual(starterCircuits().ci_starter_p4)
+    expect((await h.db.doc('circuits/ci_starter_p4_lead').get()).data()).toEqual(roleCircuits().ci_starter_p4_lead)
     // None picked: just the tutorial.
     const e = await dancer(h)
     expect(await starter(e.idToken, { collections: [] })).toEqual({ added: true, items: 4, circuits: 1 })

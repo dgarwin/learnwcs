@@ -81,8 +81,14 @@ export const PARTS: readonly {
 ]
 
 const DRILLS = ['notice', 'move', 'dance', 'partner'] as const
+/** The partner drill, one per role: what a lead's and a follow's collections end on. */
+const ROLE_DRILLS = ['partner_lead', 'partner_follow'] as const
 
-function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number]): { title: string; text: string } {
+/** Leads and follows get their own collections. */
+export type StarterRole = 'lead' | 'follow'
+const ROLES: readonly StarterRole[] = ['lead', 'follow']
+
+function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (typeof ROLE_DRILLS)[number]): { title: string; text: string } {
   switch (kind) {
     case 'notice':
       return {
@@ -95,6 +101,10 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number]): { 
       return { title: `${p.title}: now to music`, text: p.soloDance }
     case 'partner':
       return { title: `${p.title}: with a partner`, text: `Leaders: ${p.leaderGame} Followers: ${p.followerGame}` }
+    case 'partner_lead':
+      return { title: `${p.title}: leading`, text: p.leaderGame }
+    case 'partner_follow':
+      return { title: `${p.title}: following`, text: p.followerGame }
   }
 }
 
@@ -190,7 +200,7 @@ export function tutorialCircuit(): CircuitDoc {
 export function starterItems(): Record<string, ItemDoc> {
   const out: Record<string, ItemDoc> = tutorialItems()
   for (const p of PARTS) {
-    for (const kind of DRILLS) {
+    for (const kind of [...DRILLS, ...ROLE_DRILLS]) {
       const { title, text } = drillText(p, kind)
       out[`it_starter_p${p.n}_${kind}`] = {
         type: 'drill',
@@ -265,13 +275,13 @@ export interface StarterCollection {
   blurb: string
   /** Its drills (items/{id}), in order. */
   drills: readonly string[]
-  /** Who it's suggested for: social dancers by experience, or competitors by level. */
-  for: { experience: DanceExperience } | { level: Exclude<DancerLevel, 'social'> }
+  /** Who it's suggested for: social dancers by experience, or competitors by level; leads or follows. */
+  for: ({ experience: DanceExperience } | { level: Exclude<DancerLevel, 'social'> }) & { role: StarterRole }
 }
 
 /**
  * PLACEHOLDER matching until the real collections are written: which Learn
- * WCS collection suits each social dancer's experience.
+ * WCS part suits each social dancer's experience.
  */
 const SOCIAL: readonly { experience: DanceExperience; part: number; blurb: string }[] = [
   { experience: 'none', part: 1, blurb: 'Feel the beat and move on purpose: where everything starts.' },
@@ -281,36 +291,79 @@ const SOCIAL: readonly { experience: DanceExperience; part: number; blurb: strin
 ]
 
 /**
- * The ten collections a new dancer picks from: four for social dancers (by
- * experience) and six for competitors (by WSDC level, placeholders for now),
- * built from the drills above. One is suggested (ticked) for each dancer.
+ * The collections for leads and for follows: each Learn WCS part, and each
+ * WSDC level (PLACEHOLDER), once per role. The solo drills are shared; each
+ * ends on that role's partner drill.
  */
-export const STARTER_CATALOG: readonly StarterCollection[] = [
-  ...DANCE_EXPERIENCES.map(({ id: experience }) => {
-    const m = SOCIAL.find((x) => x.experience === experience)!
-    const id = `ci_starter_p${m.part}`
-    const c = starterCircuits()[id]
-    return { id, name: c.name, blurb: m.blurb, drills: c.steps.map((s) => s.itemId), for: { experience } }
-  }),
-  ...WSDC_LEVELS.map((l) => {
-    const c = levelCircuits()[`ci_starter_${l.id}`]
-    return { id: `ci_starter_${l.id}`, name: c.name, blurb: `For ${l.label} competitors. Real drills coming soon.`, drills: c.steps.map((s) => s.itemId), for: { level: l.id } }
-  }),
-]
+export function roleCircuits(): Record<string, CircuitDoc> {
+  const out: Record<string, CircuitDoc> = {}
+  const make = (name: string, items: string[]): CircuitDoc => {
+    const steps = items.map((itemId) => ({ itemId, seconds: 60 }))
+    return {
+      owner: { kind: 'user', id: STARTER_OWNER },
+      name: name.slice(0, 60),
+      steps,
+      published: true,
+      visibility: 'public',
+      totalSec: steps.reduce((t, x) => t + x.seconds, 0),
+      createdAt: STARTER_AT,
+    }
+  }
+  for (const role of ROLES) {
+    PARTS.forEach((p, i) => {
+      const d = (k: string) => `it_starter_p${p.n}_${k}`
+      out[`ci_starter_p${p.n}_${role}`] = make(`Learn WCS ${i + 1}: ${p.title} (${role})`, [d('notice'), d('move'), d('dance'), d(`partner_${role}`)])
+    })
+    for (const l of WSDC_LEVELS) {
+      out[`ci_starter_${l.id}_${role}`] = make(`${l.label} comp prep, ${role} (placeholder)`, ['it_starter_p1_notice', 'it_starter_p4_dance', 'it_starter_p3_move', `it_starter_p5_partner_${role}`])
+    }
+  }
+  return out
+}
 
-/** The collection suggested (ticked) for a dancer: by level for a competitor, else by experience (none said: the first steps). */
-export function starterSuggest(d: { level?: DancerLevel; experience?: DanceExperience }): string {
-  const c = d.level && d.level !== 'social'
-    ? STARTER_CATALOG.find((x) => 'level' in x.for && x.for.level === d.level)
-    : STARTER_CATALOG.find((x) => 'experience' in x.for && x.for.experience === (d.experience ?? 'none'))
-  return (c ?? STARTER_CATALOG[0]).id
+/** Every starter collection there is (older ones too, which people still have), by id. */
+export function allStarterCircuits(): Record<string, CircuitDoc> {
+  return { ...starterCircuits(), ...levelCircuits(), ...roleCircuits(), [TUTORIAL_CIRCUIT]: tutorialCircuit() }
+}
+
+/**
+ * The twenty collections a new dancer picks from: for social dancers (by
+ * experience) and for competitors (by WSDC level, placeholders for now),
+ * each once for leads and once for follows. Built from the drills above.
+ */
+export const STARTER_CATALOG: readonly StarterCollection[] = (() => {
+  const circuits = roleCircuits()
+  const out: StarterCollection[] = []
+  for (const role of ROLES) {
+    for (const { id: experience } of DANCE_EXPERIENCES) {
+      const m = SOCIAL.find((x) => x.experience === experience)!
+      const id = `ci_starter_p${m.part}_${role}`
+      out.push({ id, name: circuits[id].name, blurb: m.blurb, drills: circuits[id].steps.map((x) => x.itemId), for: { experience, role } })
+    }
+  }
+  for (const role of ROLES) {
+    for (const l of WSDC_LEVELS) {
+      const id = `ci_starter_${l.id}_${role}`
+      out.push({ id, name: circuits[id].name, blurb: `For ${l.label} ${role}s. Real drills coming soon.`, drills: circuits[id].steps.map((x) => x.itemId), for: { level: l.id, role } })
+    }
+  }
+  return out
+})()
+
+/** The collections suggested (ticked) for a dancer: by level for a competitor, else by experience (none said: the first steps); a lead's, a follow's, or both. */
+export function starterSuggest(d: { level?: DancerLevel; experience?: DanceExperience; role?: 'lead' | 'follow' | 'both' }): string[] {
+  const roles = d.role === 'lead' || d.role === 'follow' ? [d.role] : ROLES
+  const fits = (c: StarterCollection) => d.level && d.level !== 'social'
+    ? 'level' in c.for && c.for.level === d.level
+    : 'experience' in c.for && c.for.experience === (d.experience ?? 'none')
+  return roles.map((role) => (STARTER_CATALOG.find((c) => c.for.role === role && fits(c)) ?? STARTER_CATALOG[0]).id)
 }
 
 /** The drills and collections that picking these collections adds: always the tutorial, then theirs. Unknown ids are left out. */
 export function starterPick(collections: readonly string[]): { items: string[]; circuits: string[] } {
-  const picked = STARTER_CATALOG.filter((c) => collections.includes(c.id))
-  const tutorial = tutorialCircuit().steps.map((s) => s.itemId)
-  return { items: [...new Set([...tutorial, ...picked.flatMap((c) => c.drills)])], circuits: [TUTORIAL_CIRCUIT, ...picked.map((c) => c.id)] }
+  const all = allStarterCircuits()
+  const ids = [TUTORIAL_CIRCUIT, ...new Set(collections.filter((id) => id !== TUTORIAL_CIRCUIT && all[id]))]
+  return { items: [...new Set(ids.flatMap((id) => all[id].steps.map((x) => x.itemId)))], circuits: ids }
 }
 
 

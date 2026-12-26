@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, STARTER_CATALOG, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, STARTER_CATALOG, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type { ShareDoc,
@@ -151,7 +151,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
       const picked = starterPick(req.collections ?? starterCircuitIds(req.level))
       // Written from the code, as the api does (the level circuits are placeholder content).
-      const levels = levelCircuits()
+      const levels = allStarterCircuits()
       for (const id of picked.circuits) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])
       const items = picked.items.filter((id) => db.items[id])
       const circuits = picked.circuits.filter((id) => db.circuits[id])

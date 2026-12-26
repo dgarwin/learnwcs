@@ -133,9 +133,9 @@ test.describe('onboarding on the fake client', () => {
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
     // The tutorial (always), and the one suggested for a social dancer who didn't say: the first steps.
     await expect(page.getByTestId('starter-tutorial')).toBeVisible()
-    await expect(page.getByTestId('starter-ci_starter_p1')).toHaveAttribute('aria-pressed', 'true')
+    for (const role of ['lead', 'follow']) await expect(page.getByTestId(`starter-ci_starter_p1_${role}`)).toHaveAttribute('aria-pressed', 'true')
     await page.getByTestId('starter-more').click()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Starter collections', 0], ['For social dancers', 4], ['For competitors', 6]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['Starter collections', 0], ['For social dancers who lead', 4], ['For social dancers who follow', 4], ['For competitors who lead', 6], ['For competitors who follow', 6]])
     await page.getByRole('button', { name: 'Skip: just the tutorial' }).click()
 
     // 3. Sign-in: no skip.
@@ -370,9 +370,10 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await tap(pageA.getByRole('button', { name: 'Intermediate' }))
     await tap(pageA.getByRole('button', { name: 'Next' }))
     // Pick drills: the suggested one, and a second.
-    await expect(pageA.getByTestId('starter-ci_starter_intermediate')).toHaveAttribute('aria-pressed', 'true')
+    await expect(pageA.getByTestId('starter-ci_starter_intermediate_follow')).toHaveAttribute('aria-pressed', 'true')
+    await expect(pageA.getByTestId('starter-ci_starter_intermediate_lead')).toHaveCount(0)
     await tap(pageA.getByTestId('starter-more'))
-    await tap(pageA.getByTestId('starter-ci_starter_p4'))
+    await tap(pageA.getByTestId('starter-ci_starter_p4_follow'))
     await tap(pageA.getByRole('button', { name: 'Next: add 3 collections' }))
     // S5 sign-in with an email link (Auth emulator).
     await expect(pageA.getByTestId('screen-start-save')).toBeVisible()
@@ -417,7 +418,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', level: 'intermediate', studio: { room: 'den' }, move: 'floss', sprite: { crop: true } })
     // The tutorial, the two collections picked, and their drills, and no others.
     const lib = (await db.collection(`users/${aUid}/library`).get()).docs.map((d) => d.id).filter((id) => id.includes('_starter_') || id.includes('_tutorial')).sort()
-    const want = starterPick(['ci_starter_intermediate', 'ci_starter_p4'])
+    const want = starterPick(['ci_starter_intermediate_follow', 'ci_starter_p4_follow'])
     expect(lib).toEqual([...want.items, ...want.circuits].sort())
     aHandle = profile.handle as string
     expect((await db.doc(`handles/${aHandle}`).get()).get('uid')).toBe(aUid)
