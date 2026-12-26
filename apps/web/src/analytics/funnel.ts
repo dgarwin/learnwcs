@@ -24,6 +24,7 @@
 // Privacy: only names, kinds and counts. No email, no coordinates, no free
 // text (the feedback note is the one exception, cleaned by cleanNote). The
 // user is their uid, which the collector reads from the ID token.
+import { firebaseWorthLoading } from '../data/storedSession.ts'
 import { note, type AnalyticsEvent, type Sink } from './analytics.ts'
 import { createCollector, fetchPost, type Collector } from './collect.ts'
 import { accountDay, cleanNote, entryFor, type Entry, type EventName, type EventProps, type FeedbackChoice } from './events.ts'
@@ -153,6 +154,7 @@ export function funnelOutbox() {
 /** Firestore builds: follow sign-in, and check returns and scans on each open. */
 async function connectFirebase(c: Collector) {
   try {
+    await firebaseWorthLoading()
     const [{ getFirebase }, { onAuthStateChanged }, fs] = await Promise.all([
       import('../data/firebase.ts'),
       import('firebase/auth'),

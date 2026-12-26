@@ -12,6 +12,7 @@
 // - only Firestore builds send, and only for a signed-in user. Nothing is
 //   retried forever: a batch the api refuses is dropped, and the queue keeps
 //   at most QUEUE_MAX.
+import { firebaseWorthLoading } from '../data/storedSession.ts'
 import type { PostResult } from './collect.ts'
 import { fetchPost } from './collect.ts'
 
@@ -180,7 +181,7 @@ export function startActivity(opts: { firestore: boolean; replay: boolean }): vo
   }
   document.addEventListener('visibilitychange', hide)
   window.addEventListener('pagehide', () => void a.flush())
-  void Promise.all([import('../data/firebase.ts'), import('firebase/auth')]).then(([{ getFirebase }, { onAuthStateChanged }]) => {
+  void firebaseWorthLoading().then(() => Promise.all([import('../data/firebase.ts'), import('firebase/auth')])).then(([{ getFirebase }, { onAuthStateChanged }]) => {
     let opened = false
     onAuthStateChanged(getFirebase().auth, (u) => {
       a.setUser(u?.uid ?? null, u ? () => u.getIdToken() : undefined)

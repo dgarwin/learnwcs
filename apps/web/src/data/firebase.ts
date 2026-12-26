@@ -6,6 +6,7 @@
 // it talks to the local emulators (npm run emulators) instead, on the ports
 // in firebase.json unless VITE_AUTH_EMULATOR_URL or
 // VITE_FIRESTORE_EMULATOR_HOST say otherwise.
+import { markFirebaseLoaded } from './storedSession.ts'
 import { getApps, initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app'
 import { browserLocalPersistence, connectAuthEmulator, getAuth, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore'
@@ -38,6 +39,9 @@ export function firebaseConfig(env: Env = import.meta.env): FirebaseOptions {
     storageBucket: s('VITE_FIREBASE_STORAGE_BUCKET'),
   }
 }
+
+// Loaded for real now: the background watchers waiting on firebaseWorthLoading() can start.
+markFirebaseLoaded()
 
 let handles: FirebaseHandles | undefined
 

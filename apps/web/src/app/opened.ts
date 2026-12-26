@@ -6,6 +6,7 @@
 //
 // Only the Firestore build sends it, and Firebase is loaded lazily, so the
 // fake build and the first load pay nothing.
+import { firebaseWorthLoading } from '../data/storedSession.ts'
 import { dataKind } from '../data/select.ts'
 
 export const OPENED_EVERY_MS = 3600_000
@@ -61,7 +62,7 @@ function safeStorage(): Storage | null {
 /** Starts the signal for this build (Firestore builds only). */
 export function startOpenedSignal(): void {
   if (dataKind() !== 'firestore') return
-  void Promise.all([import('../data/firebase.ts'), import('firebase/auth'), import('firebase/firestore')]).then(
+  void firebaseWorthLoading().then(() => Promise.all([import('../data/firebase.ts'), import('firebase/auth'), import('firebase/firestore')])).then(
     ([{ getFirebase }, { onAuthStateChanged }, { doc, serverTimestamp, setDoc }]) => {
       const { auth, db } = getFirebase()
       startOpened({

@@ -1,3 +1,4 @@
+import { firebaseWorthLoading, maybeSignedIn } from '../data/storedSession.ts'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { dataKind } from '../data/select.ts'
@@ -24,7 +25,15 @@ export function Providers({ client, queryClient, children }: { client?: DataClie
     if (client || dataKind() !== 'firestore') return
     let stop = () => {}
     let gone = false
-    void Promise.all([import('../data/firebase.ts'), import('firebase/auth')]).then(([{ getFirebase }, { onAuthStateChanged }]) => {
+    void (async () => {
+      // Kept data, but nobody is signed in on this device any more: drop it now, without waiting for Firebase.
+      if (restoredFor && !(await maybeSignedIn())) {
+        qc.clear()
+        forget()
+      }
+      await firebaseWorthLoading()
+      return Promise.all([import('../data/firebase.ts'), import('firebase/auth')])
+    })().then(([{ getFirebase }, { onAuthStateChanged }]) => {
       if (gone) return
       const { auth } = getFirebase()
       let first = true
