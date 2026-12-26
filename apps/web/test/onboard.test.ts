@@ -7,7 +7,7 @@ import { DataError } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, _resetDraftCache, readDraft, resetDraft, writeDraft, type Draft } from '../src/features/onboarding/draft.ts'
 import { afterSave, finishOnboarding, handleBase, handleCandidates, starterItem } from '../src/features/onboarding/finish.ts'
-import { previewItems, shareReady, tourTarget } from '../src/features/onboarding/helpers.ts'
+import { previewShelf, shareReady, tourTarget } from '../src/features/onboarding/helpers.ts'
 import { decodeFrame } from '../src/features/scan/decode.ts'
 import { parseScan } from '../src/features/scan/parse.ts'
 import { qrPath } from '../src/features/share/qr.ts'
@@ -124,16 +124,16 @@ describe('the draft', () => {
 })
 
 describe('studio helpers', () => {
-  it('preview and tour pick the right slots', () => {
-    expect(previewItems({ displayName: 'Maya', counts: { drill: 2 } })).toEqual({ drill: { title: 'Maya’s drill' } })
-    expect(previewItems({ displayName: 'Maya', counts: { drill: 0 } })).toEqual({})
-    const base = { owner: { kind: 'user' as const, id: 'u' }, tags: [], visibility: 'friends' as const, createdAt: SEED.now }
+  it('the preview shelf and the tour pick what’s public', () => {
+    expect(previewShelf({ counts: { drill: 2 } })).toEqual(['drill', 'drill'])
+    expect(previewShelf({ counts: { drill: 0 } })).toEqual([])
+    const base = { owner: { kind: 'user' as const, id: 'u' }, tags: [], visibility: 'public' as const, createdAt: SEED.now }
     const items = [
       { ...base, id: 'n', type: 'note' as const, title: 'n', inStudio: true },
       { ...base, id: 'd', type: 'drill' as const, title: 'd', inStudio: true },
     ]
     expect(tourTarget(items)).toEqual({ slot: 'drill', id: 'd' })
-    const circuit = { id: 'c', owner: base.owner, name: 'c', steps: [], published: true, totalSec: 0, createdAt: SEED.now }
+    const circuit = { id: 'c', owner: base.owner, name: 'c', steps: [], published: true, visibility: 'public' as const, totalSec: 0, createdAt: SEED.now }
     expect(tourTarget([items[0]], [circuit])).toEqual({ slot: 'circuit', id: 'c' })
     expect(tourTarget([])).toBeNull()
   })

@@ -1,20 +1,19 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useCircuits, useItems, useProfile } from '../../data/hooks.ts'
-import type { StudioSlot } from '../../pixel/studio.ts'
 import { Status } from '../../ui/Screen.tsx'
 import { itemHref, possessive } from '../content/format.ts'
 import { StudioRoom } from '../studio/StudioRoom.tsx'
-import { slotHref } from '../studio/slots.ts'
+import { entryHref } from '../studio/slots.ts'
 import { useDraft } from './draft.ts'
 import { tourTarget } from './helpers.ts'
 import { journey, journeyOnce } from './journey.ts'
 import { STARTER_HANDLE } from './steps.ts'
 
 // One thing to do on the first visit: open what they left out for you.
-const TOUR: Record<StudioSlot, { open: string; tell: (name: string) => string }> = {
-  drill: { open: 'Try the drill', tell: (n) => `${n} left a drill on the mat for you.` },
-  circuit: { open: 'Look at the collection', tell: (n) => `${n} put a collection on the board for you.` },
+const TOUR: Record<'drill' | 'circuit', { open: string; tell: (name: string) => string }> = {
+  drill: { open: 'Try the drill', tell: (n) => `${n} has a drill on their shelf for you.` },
+  circuit: { open: 'Look at the collection', tell: (n) => `${n} has a collection on their shelf for you.` },
 }
 
 /** S6. A short tour of the studio of whoever brought you in, ending on their drill (or circuit). */
@@ -52,14 +51,7 @@ export function FirstVisit() {
       </div>
       <Status loading={profile.isPending || (!!p && items.isPending)} error={profile.error} />
       {p && (
-        <div
-          className="onb-tour-room"
-          data-tour-slot={target?.slot}
-          onClickCapture={(e) => {
-            const hot = (e.target as Element).closest('.pixel-hotspot')
-            if (hot) journeyOnce('first_content', { owner: p.handle, slot: hot.getAttribute('data-slot') ?? '' })
-          }}
-        >
+        <div className="onb-tour-room" data-tour-slot={target?.slot}>
           <StudioRoom label={`${possessive(name)} studio`} room={p.studio.room} look={p.sprite} move={p.move} catchphrase={p.catchphrase} items={items.data ?? []} circuits={circuits.data ?? []} />
         </div>
       )}
@@ -77,7 +69,7 @@ export function FirstVisit() {
               onClick={() => {
                 journeyOnce('first_content', { owner: handle, slot: target.slot })
                 // After it, "Done" carries on to your world.
-                void navigate(target.slot === 'drill' ? `${itemHref(target.id)}?next=${home}` : slotHref('circuit', target.id))
+                void navigate(target.slot === 'drill' ? `${itemHref(target.id)}?next=${home}` : entryHref('circuit', target.id))
               }}
             >
               {step.open}

@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
-  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useUser,
+  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useUser,
 } from '../../data/hooks.ts'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
@@ -14,9 +14,9 @@ import '../studio/studio.css'
 import '../training/training.css'
 import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
 import { ownerHref, possessive } from './format.ts'
-import { useDataClient } from '../../data/context.ts'
-import { drillShare, shareThing } from '../shared/links.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
+import { PublicSwitch } from './PublicSwitch.tsx'
+import { isPublicItem } from './publicity.ts'
 
 
 /** /c/:itemId (S7). One shared thing: play it, save it (if it's someone else's), share it. */
@@ -59,7 +59,6 @@ function useNext(): string | null {
 function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const owner = useOwner(item)
   const next = useNext()
-  const client = useDataClient()
   const myId = useMe().data?.id ?? ''
   const back = ownerHref(item.owner)
   const meta = 'Drill'
@@ -69,7 +68,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       name="content"
       title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : `${possessive(owner.name)} drill`}</span>}
       back={back}
-      action={<ShareAction disabled={!myId} onShare={() => shareThing(client, drillShare(item, myId))} />}
+      action={myId ? <ShareAction to={`/share/drill/${encodeURIComponent(item.id)}`} label="Share this drill" /> : undefined}
     >
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
@@ -95,6 +94,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
         </ul>
       )}
+      {owner.mine && <MakePublic item={item} />}
       <MyDrillHistory itemId={item.id} />
       {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name} itemId={item.id} />}
       <div className="grow" />
@@ -136,6 +136,20 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
         {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
       </p>
     </div>
+  )
+}
+
+/** Your own drill: public (anyone, and on your studio's shelf) or only yours. */
+function MakePublic({ item }: { item: WithId<ItemDoc> }) {
+  const set = useSetPublic()
+  const on = set.isPending ? !!set.variables?.pub : isPublicItem(item)
+  return (
+    <PublicSwitch
+      on={on}
+      disabled={set.isPending}
+      error={set.isError ? 'That didn’t save. Please try again.' : null}
+      onChange={(pub) => set.mutate({ kind: 'item', item, pub })}
+    />
   )
 }
 

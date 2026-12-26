@@ -53,7 +53,7 @@ describe('API contract', () => {
     expect(got).toEqual(
       [
         'GET /healthz', 'GET /u/:handle', 'POST /handles/claim', 'POST /friends', 'POST /places', 'POST /checkins',
-        'POST /nearby', 'GET /nearby', 'POST /push/register', 'POST /reports', 'POST /bugs', 'POST /shares', 'GET /world',
+        'POST /nearby', 'GET /nearby', 'POST /push/register', 'POST /reports', 'POST /bugs', 'POST /shares', 'DELETE /shares/:id', 'GET /world',
         'POST /me/starter', 'POST /me/first-friend', 'POST /me/local',
       ].sort(),
     )

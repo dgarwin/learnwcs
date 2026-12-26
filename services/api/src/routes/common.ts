@@ -12,7 +12,7 @@ export async function uidOfHandle(db: Firestore, handle: string): Promise<string
   return typeof uid === 'string' ? uid : undefined
 }
 
-/** Only the fields anyone may see, plus how many drills are in their studio. */
+/** Only the fields anyone may see, plus how many public drills they have. */
 export async function publicProfile(db: Firestore, uid: string): Promise<PublicProfile> {
   const snap = await db.doc(`users/${uid}`).get()
   if (!snap.exists) throw new HttpError('not_found', 'that dancer has not made a profile yet')
@@ -22,7 +22,7 @@ export async function publicProfile(db: Firestore, uid: string): Promise<PublicP
     .collection('items')
     .where('owner.kind', '==', 'user')
     .where('owner.id', '==', uid)
-    .where('inStudio', '==', true)
+    .where('visibility', '==', 'public')
     .select('type')
     .get()
   // Videos, songs and notes saved before they were removed don't count: they no longer show.

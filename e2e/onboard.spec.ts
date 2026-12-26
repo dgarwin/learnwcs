@@ -351,7 +351,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     })
     await db.doc('items/it_bea_drill').set({
       owner: { kind: 'user', id: B.uid }, type: 'drill', text: 'Anchor small, weight back.',
-      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'public', createdAt: SEED.now,
     })
 
     ctxA = await newPhone(browser)

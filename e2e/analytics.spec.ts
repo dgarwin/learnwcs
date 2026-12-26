@@ -138,7 +138,7 @@ test.describe('J1 funnel events reach the collector', () => {
     await dancer(C, 'Cam')
     await db.doc('items/it_bea_drill').set({
       owner: { kind: 'user', id: B.uid }, type: 'drill', text: 'Anchor small, weight back.',
-      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+      title: 'Bea’s anchor demo', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'public', createdAt: SEED.now,
     })
     ctx = await browser.newContext({
       baseURL: stack.web, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block',

@@ -1,9 +1,9 @@
 // Plain data for each picture and page, built from the store. A view holds
 // everything a render depends on, so its hash is the image's ETag.
-import type { DanceMove, EventDoc, Role, SpriteLook } from '@8bit/shared'
+import type { DanceMove, EventDoc, Role, ShareDoc, SpriteLook } from '@8bit/shared'
 import type { Room } from '@8bit/shared'
 import { calendar, monthName, monthStats } from '../../../apps/web/src/features/ranks/progress.ts'
-import type { Board, Dancer, Practice, Slots } from './store.ts'
+import type { Board, Dancer, Practice, Shelf } from './store.ts'
 
 export const BRAND = '8 Bit WCS'
 
@@ -17,7 +17,7 @@ export interface CardView {
   /** Their move, drawn as its still frame (SHARE_POSE). */
   move?: DanceMove
   room: Room
-  slots: Slots
+  shelf: Shelf
   cta: string
   /** The QR code's target, an absolute URL. */
   url: string
@@ -32,7 +32,7 @@ export interface StudioView {
   /** Their move, drawn as its still frame (SHARE_POSE). */
   move?: DanceMove
   room: Room
-  slots: Slots
+  shelf: Shelf
   url: string
 }
 
@@ -63,7 +63,23 @@ export interface MeView {
   url: string
 }
 
-export type View = CardView | StudioView | BoardView | MeView
+/** A shared drill or collection (/shared/:id): what it is, its drills, who shared it, and a code to open it. */
+export interface SharedView {
+  kind: 'shared'
+  what: 'drill' | 'collection'
+  kicker: string
+  title: string
+  /** "5 drills" for a collection; for a drill, the start of how to do it. */
+  lede: string
+  /** A collection's first five drills. */
+  names: string[]
+  /** How many more drills it has after those. */
+  more: number
+  by: { name: string; sprite: SpriteLook; move?: DanceMove }
+  url: string
+}
+
+export type View = CardView | StudioView | BoardView | MeView | SharedView
 
 const ROLE_WORD: Record<Role, string> = { lead: 'Leads', follow: 'Follows', both: 'Leads and follows' }
 
@@ -78,8 +94,29 @@ export const shortUrl = (url: string) => url.replace(/^https?:\/\//, '').replace
 
 export const profileUrl = (origin: string, handle: string) => `${origin}/u/${handle}`
 export const eventUrl = (origin: string, eventId: string) => `${origin}/e/${eventId}`
+export const sharedUrl = (origin: string, shareId: string) => `${origin}/shared/${encodeURIComponent(shareId)}`
 
-export function cardView(d: Dancer, slots: Slots, origin: string): CardView {
+/** How many drill names a collection's picture lists. */
+export const SHARED_NAMES = 5
+
+export function sharedView(shareId: string, s: ShareDoc, origin: string): SharedView {
+  const n = s.drills.length
+  const collection = s.kind === 'collection'
+  const text = (s.drills[0]?.text ?? '').replace(/\s+/g, ' ').trim()
+  return {
+    kind: 'shared',
+    what: s.kind,
+    kicker: `${BRAND.toUpperCase()} · ${collection ? 'A COLLECTION' : 'A DRILL'}`,
+    title: s.title,
+    lede: collection ? `${n} ${n === 1 ? 'drill' : 'drills'}` : text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text,
+    names: collection ? s.drills.slice(0, SHARED_NAMES).map((d) => d.title) : [],
+    more: collection ? Math.max(0, n - SHARED_NAMES) : 0,
+    by: { name: s.by.name, sprite: s.by.sprite, ...(s.by.move ? { move: s.by.move } : {}) },
+    url: sharedUrl(origin, shareId),
+  }
+}
+
+export function cardView(d: Dancer, shelf: Shelf, origin: string): CardView {
   const u = d.user
   return {
     kind: 'card',
@@ -89,13 +126,13 @@ export function cardView(d: Dancer, slots: Slots, origin: string): CardView {
     sprite: u.sprite,
     ...(u.move ? { move: u.move } : {}),
     room: u.studio.room,
-    slots,
+    shelf,
     cta: `Add me on ${BRAND}`,
     url: profileUrl(origin, u.handle),
   }
 }
 
-export function studioView(d: Dancer, slots: Slots, origin: string): StudioView {
+export function studioView(d: Dancer, shelf: Shelf, origin: string): StudioView {
   const u = d.user
   return {
     kind: 'studio',
@@ -105,7 +142,7 @@ export function studioView(d: Dancer, slots: Slots, origin: string): StudioView 
     sprite: u.sprite,
     ...(u.move ? { move: u.move } : {}),
     room: u.studio.room,
-    slots,
+    shelf,
     url: profileUrl(origin, u.handle),
   }
 }
@@ -211,7 +248,7 @@ export function eventCardView(eventId: string, e: EventDoc, origin: string): Car
     bubble: e.venue,
     sprite: e.sprite ?? { skin: '#c68642', hair: '#1b1b1f', hairLong: false, top: '#ffc94a', bottom: '#1d1d22', shoes: '#f5f0e6' },
     room: 'loft',
-    slots: { circuit: true },
+    shelf: ['book'],
     cta: `Add it on ${BRAND}`,
     url: eventUrl(origin, eventId),
   }

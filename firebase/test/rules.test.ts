@@ -303,11 +303,18 @@ describe.skipIf(!host)('firestore.rules', () => {
   // ---------- items and circuits ----------
 
   describe('items', () => {
-    it('lets a friend read an item with visibility friends', async () => {
-      await assertSucceeds(getDoc(doc(as('u_me'), 'items/it_maya_stretch')))
+    it('a private drill is only yours: not even friends read it', async () => {
+      await assertSucceeds(getDoc(doc(as('u_me'), 'items/it_me_frame')))
+      await assertFails(getDoc(doc(as('u_maya'), 'items/it_me_frame')))
+      await assertFails(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
+      // From before there were only the two: 'friends' means private now.
+      await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore() as unknown as Firestore, 'items/it_old'), newItem('u_me', { visibility: 'friends' })))
+      await assertFails(getDoc(doc(as('u_maya'), 'items/it_old')))
     })
-    it('denies a non-friend an item with visibility friends', async () => {
-      await assertFails(getDoc(doc(as('u_omar'), 'items/it_maya_stretch')))
+    it('a drill made public is read by anyone signed in, friend or not', async () => {
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { visibility: 'public', inStudio: true }))
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_p'), newItem('u_me', { visibility: 'private' })))
     })
     it('lets anyone signed in read a public item', async () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_rio_anchor')))
@@ -316,13 +323,13 @@ describe.skipIf(!host)('firestore.rules', () => {
     it('denies a signed-out user even public items', async () => {
       await assertFails(getDoc(doc(anon(), 'items/it_rio_anchor')))
     })
-    it('lets a friend list all of a friend\'s items, and a non-friend only the public ones', async () => {
-      const mayaItems = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
-        getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', 'u_maya'), ...more))
-      const snap = await assertSucceeds(mayaItems(as('u_me')))
-      expect(snap.size).toBe(2)
-      await assertFails(mayaItems(as('u_omar')))
-      await assertSucceeds(mayaItems(as('u_omar'), where('visibility', '==', 'public')))
+    it('others list only someone\'s public drills; the owner lists all of theirs', async () => {
+      const items = (db: Firestore, uid: string, ...more: ReturnType<typeof where>[]) =>
+        getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', uid), ...more))
+      await assertFails(items(as('u_maya'), 'u_me'))
+      expect((await assertSucceeds(items(as('u_maya'), 'u_me', where('visibility', '==', 'public')))).size).toBe(0)
+      expect((await assertSucceeds(items(as('u_me'), 'u_me'))).size).toBeGreaterThan(0)
+      expect((await assertSucceeds(items(as('u_omar'), 'u_maya', where('visibility', '==', 'public')))).size).toBe(2)
     })
     it('allows the owner to create, update and delete their own item', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_new'), newItem('u_me')))
@@ -373,7 +380,9 @@ describe.skipIf(!host)('firestore.rules', () => {
   describe('circuits', () => {
     it('allows the owner to create, update and delete a collection', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me')))
-      await assertSucceeds(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { published: true }))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { published: true, visibility: 'public' }))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { published: false, visibility: 'private' }))
+      await assertFails(updateDoc(doc(as('u_me'), 'circuits/ci_new'), { visibility: 'friends' }))
       await assertSucceeds(deleteDoc(doc(as('u_me'), 'circuits/ci_new')))
     })
     it('denies a collection owned by someone else, or invalid', async () => {
@@ -382,16 +391,19 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_new'), newCircuit('u_me', { steps: [] })))
       await assertFails(updateDoc(doc(as('u_maya'), 'circuits/ci_rio_warmup'), { name: 'Mine' }))
     })
-    it('lets friends read published collections, and not drafts', async () => {
-      await assertSucceeds(getDoc(doc(as('u_me'), 'circuits/ci_rio_warmup')))
+    it('anyone signed in reads a public collection; a private one is only yours', async () => {
+      await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
       await env.withSecurityRulesDisabled(async (ctx) => {
-        await setDoc(doc(ctx.firestore() as unknown as Firestore, 'circuits/ci_maya_draft'), newCircuit('u_maya'))
+        const db = ctx.firestore() as unknown as Firestore
+        await setDoc(doc(db, 'circuits/ci_maya_draft'), newCircuit('u_maya'))
+        // From before: published to friends, with no visibility. That's private now.
+        await setDoc(doc(db, 'circuits/ci_maya_old'), newCircuit('u_maya', { published: true }))
       })
       await assertFails(getDoc(doc(as('u_me'), 'circuits/ci_maya_draft')))
+      await assertFails(getDoc(doc(as('u_me'), 'circuits/ci_maya_old')))
       await assertSucceeds(getDoc(doc(as('u_maya'), 'circuits/ci_maya_draft')))
     })
-    it('denies non-friends and signed-out users', async () => {
-      await assertFails(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
+    it('denies signed-out users', async () => {
       await assertFails(getDoc(doc(anon(), 'circuits/ci_rio_warmup')))
     })
   })

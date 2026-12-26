@@ -1,6 +1,6 @@
 // WS-STUDIO screens over the fake client: a studio (S6), the content view
 // (S7) and the add-content form (S20).
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
@@ -8,22 +8,31 @@ import { createFakeClient } from '../src/data/fake.ts'
 import { SEED } from '@8bit/shared'
 
 describe('studio (S6)', () => {
-  it('shows a friend’s room, catchphrase, slots and list; a slot opens the content view', async () => {
-    const user = userEvent.setup()
+  it('shows a friend’s room, catchphrase, shelf and list: collections first, then drills', async () => {
     const { router } = renderApp('/s/u_maya')
     expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeTruthy()
     expect(screen.getByTestId('studio-bubble').textContent).toContain('Stretch it out!')
     expect(screen.getByTestId('studio-room').getAttribute('data-room')).toBe('loft')
     const list = await screen.findByTestId('studio-items')
     expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/c/it_maya_stretch', '/c/it_maya_bop'])
-    // Her published circuit is on the board and in the list.
-    expect(within(await screen.findByTestId('studio-circuits')).getByRole('link', { name: /Anchor practice/ }).getAttribute('href')).toBe('/circuits/ci_maya_anchors')
+    // Her public collection is on the shelf (a book) and in the list, above her drills.
+    const circuits = await screen.findByTestId('studio-circuits')
+    expect(within(circuits).getByRole('link', { name: /Anchor practice/ }).getAttribute('href')).toBe('/circuits/ci_maya_anchors')
+    expect(circuits.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('studio-room').querySelector('g[data-shelf]')?.getAttribute('data-shelf')).toBe('book drill drill')
+    expect(screen.getByTestId('studio-shelf').textContent).toBe('On the shelf: 1 collection and 2 drills')
+    // The room is a picture: the list opens things.
+    expect(within(screen.getByTestId('studio-room')).queryAllByRole('button')).toEqual([])
     expect(screen.queryByRole('button', { name: 'Edit my studio' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Collection: Anchor practice' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/circuits/ci_maya_anchors'))
-    await act(() => router.navigate('/s/u_maya'))
-    await user.click(await screen.findByRole('button', { name: 'Drill: Stretch and anchor' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/c/it_maya_stretch'))
+    expect(router.state.location.pathname).toBe('/s/u_maya')
+  })
+
+  it('a friend sees only what you made public', async () => {
+    const { client } = renderApp('/s/u_maya')
+    await screen.findByTestId('studio-items')
+    // As Maya would see Dani: her private drill is not there.
+    client.db.items.it_maya_bop.visibility = 'private'
+    expect((await client.items({ kind: 'user', id: 'u_maya' })).map((i) => i.id)).toEqual(['it_maya_stretch'])
   })
 
   it('lists a coach’s published collections with a save toggle', async () => {
@@ -67,7 +76,7 @@ describe('studio (S6)', () => {
     await user.click(screen.getByTestId('chain-2'))
     expect(screen.queryByTestId('chain-3')).toBeNull() // two at most
     expect(screen.getByTestId('chain-2').getAttribute('aria-label')).toBe('Chain 2: silver')
-    await user.click(screen.getByLabelText('Show Keep my frame in my studio'))
+    await user.click(within(screen.getByTestId('studio-public')).getByLabelText('Make Keep my frame public'))
     await user.click(screen.getByRole('button', { name: 'Save my studio' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Your studio' })).toBeTruthy()
@@ -82,7 +91,8 @@ describe('studio (S6)', () => {
     expect(me.sprite.top).toBe('#2a2a31')
     expect(me.sprite.shoes).toBe('#2a2a31')
     expect(me.sprite.chains).toEqual(['gold', 'silver'])
-    expect((await client.item('it_me_frame'))!.inStudio).toBe(false)
+    expect((await client.item('it_me_frame'))!.visibility).toBe('public')
+    expect(screen.getByTestId('studio-shelf').textContent).toContain('1 drill')
     expect(screen.getByTestId('studio-room').getAttribute('data-room')).toBe('rooftop')
     expect(screen.getByTestId('studio-bubble').textContent).toContain('Triples all day')
   })
@@ -213,7 +223,11 @@ describe('add content (S20)', () => {
     const tags = screen.getByLabelText(/^Tags/)
     await user.type(tags, '#Anchor{Enter}musicality{Enter}')
     expect(within(screen.getByTestId('tag-chips')).getAllByRole('button').map((b) => b.textContent)).toEqual(['#anchor ×', '#musicality ×'])
-    await user.click(screen.getByRole('radio', { name: 'Anyone with the link' }))
+    // One choice: Make public (anyone, and your shelf) or not (only you). It starts off.
+    expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
+    const pub = screen.getByRole('switch', { name: 'Make public' })
+    expect(pub.getAttribute('aria-checked')).toBe('false')
+    await user.click(pub)
     await user.click(screen.getByRole('button', { name: 'Add drill' }))
 
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/c\/it_/))
@@ -230,14 +244,13 @@ describe('add content (S20)', () => {
     await user.click(await screen.findByRole('link', { name: '+ Add drill' }))
     await waitFor(() => expect(router.state.location.search).toBe('?for=train'))
     expect(await screen.findByRole('heading', { name: 'Add a drill' })).toBeTruthy()
-    expect(screen.queryByRole('switch', { name: /studio/i })).toBeNull()
-    expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Make public' })).toBeNull()
     await user.type(screen.getByLabelText(/Video link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Kitchen anchors')
     await user.click(screen.getByRole('button', { name: 'Add drill' }))
     await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe('/library'))
     const entry = (await client.library()).find((e) => e.item?.title === 'Kitchen anchors')
-    expect(entry?.item).toMatchObject({ type: 'drill', inStudio: false })
+    expect(entry?.item).toMatchObject({ type: 'drill', visibility: 'private' })
     expect(await screen.findByText('Kitchen anchors')).toBeTruthy()
   })
 
@@ -249,9 +262,12 @@ describe('add content (S20)', () => {
     expect(Object.keys(client.db.items)).toHaveLength(Object.keys(SEED.items).length)
   })
 
-  it('edits an item I shared, reusing the form', async () => {
+  it('edits an item I shared, reusing the form; making it private takes its link down', async () => {
     const user = userEvent.setup()
-    const { client, router } = renderApp('/library/add?edit=it_me_frame')
+    const client = createFakeClient()
+    client.db.items.it_me_frame = { ...client.db.items.it_me_frame, visibility: 'public', inStudio: true }
+    await client.share({ kind: 'drill', title: 'Keep my frame', drills: [{ title: 'Keep my frame' }] }, 'd-u_me-it_me_frame')
+    const { router } = renderApp('/library/add?edit=it_me_frame', client)
     const title = await screen.findByLabelText('Name')
     expect((title as HTMLInputElement).value).toBe('Keep my frame')
     await user.clear(title)
@@ -261,10 +277,13 @@ describe('add content (S20)', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText('That link isn’t a YouTube or Instagram video.')).toBeTruthy()
     await user.clear(screen.getByLabelText(/Video link/))
-    await user.click(screen.getByRole('switch', { name: /Show it in my studio/ }))
+    const pub = screen.getByRole('switch', { name: 'Make public' })
+    expect(pub.getAttribute('aria-checked')).toBe('true')
+    await user.click(pub)
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/it_me_frame'))
-    expect(await client.item('it_me_frame')).toMatchObject({ title: 'Goals for winter', inStudio: false, text: 'Anchors, keeping my frame.' })
+    expect(await client.item('it_me_frame')).toMatchObject({ title: 'Goals for winter', visibility: 'private', inStudio: false, text: 'Anchors, keeping my frame.' })
+    expect(await client.shared('d-u_me-it_me_frame')).toBeNull()
   })
 
   it('won’t edit someone else’s item', async () => {

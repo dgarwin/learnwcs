@@ -3,13 +3,14 @@
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
-import type { Assessment, AssessmentDoc, BugReq, DancerLevel } from '@8bit/shared'
+import type { Assessment, AssessmentDoc, BugReq, CircuitDoc, DancerLevel, ItemDoc, WithId } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
 } from '@8bit/shared'
-import { missingDrills, withExtras, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch } from './client.ts'
+import { DataError, missingDrills, withExtras, type BoardScope, type CircuitInput, type DataClient, type ItemInput, type LibraryEntry, type ProfilePatch, type ShareInput } from './client.ts'
 import { useDataClient } from './context.ts'
 import { track } from '../analytics/activity.ts'
+import { circuitInput, circuitPublicity, isPublicItem, itemInput, itemPublicity, linkId } from '../features/content/publicity.ts'
 
 /** Query keys. The first element is the root that mutations invalidate. */
 export const keys = {
@@ -349,6 +350,48 @@ export function useRemoveFromLibrary() {
     onSuccess: () => invalidate(qc, 'library'),
   })
 }
+/**
+ * Make public, or make private: a drill or one of your collections. Making a
+ * collection public makes its drills of yours public too, so whoever opens it
+ * can see them. Making something private takes its share link down.
+ */
+export function useSetPublic() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (t: { kind: 'item'; item: WithId<ItemDoc>; pub: boolean } | { kind: 'circuit'; circuit: WithId<CircuitDoc>; pub: boolean }) => {
+      const me = await c.me()
+      if (!me) throw new DataError('unauthenticated', 'make your dancer first')
+      if (t.kind === 'item') {
+        await c.saveItem({ ...itemInput(t.item), ...itemPublicity(t.pub) }, t.item.id)
+        if (!t.pub) await c.unshare(linkId('d', me.id, t.item.id)).catch(() => {})
+        return
+      }
+      if (t.pub) {
+        const drills = await Promise.all([...new Set(t.circuit.steps.map((s) => s.itemId))].map((id) => c.item(id).catch(() => null)))
+        for (const it of drills) {
+          if (it && it.owner.kind === 'user' && it.owner.id === me.id && !isPublicItem(it)) await c.saveItem({ ...itemInput(it), ...itemPublicity(true) }, it.id)
+        }
+      }
+      await c.saveCircuit({ ...circuitInput(t.circuit), ...circuitPublicity(t.pub) }, t.circuit.id)
+      if (!t.pub) await c.unshare(linkId('c', me.id, t.circuit.id)).catch(() => {})
+    },
+    onSuccess: () => invalidate(qc, 'items', 'item', 'circuits', 'circuit', 'library', 'profile'),
+  })
+}
+
+/** Saves a share link's copy of a drill or collection (its id is yours alone: features/content/publicity.ts linkId). Returns the id it saved under. */
+export function useShareLink() {
+  const c = useDataClient()
+  return useMutation({ mutationFn: ({ input, id }: { input: ShareInput; id: string }) => c.share(input, id) })
+}
+
+/** Takes your own share link down (a drill or collection was made private). Never fails: there may be no link. */
+export function useUnshare() {
+  const c = useDataClient()
+  return useMutation({ mutationFn: (shareId: string) => c.unshare(shareId).catch(() => {}) })
+}
+
 export function useSaveCircuit() {
   const c = useDataClient()
   const qc = useQueryClient()

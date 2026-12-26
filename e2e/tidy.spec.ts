@@ -62,7 +62,7 @@ test('S7 Content view: someone else\'s drill has Save and Share, no back-to-stud
   await start(page, '/c/it_maya_bop')
   await expect(page.getByTestId('media-drill')).toBeVisible()
   await expect(page.getByTestId('save-to-library')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Share/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Share this drill' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to the studio' })).toHaveCount(0)
   await check(page, errors, 'content-note.png')
   await page.getByRole('link', { name: 'Back', exact: true }).click()

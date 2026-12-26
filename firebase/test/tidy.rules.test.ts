@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc, type Firestore } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { seedDocs } from '../../scripts/seed/paths.ts'
 
@@ -56,11 +56,12 @@ describe.skipIf(!host)('firestore.rules: WS-TIDY', () => {
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), { ...lib('ci_starter_p1'), extra: 1 }))
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_starter_p1'), { ...lib('ci_starter_p2') }))
   })
-  it('other coach collections keep the friends rule', async () => {
+  it('other coach collections follow public or private like anyone’s', async () => {
+    await assertSucceeds(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore() as unknown as Firestore, 'circuits/ci_rio_warmup'), { visibility: 'private', published: false }))
     await assertFails(getDoc(doc(as('u_omar'), 'circuits/ci_rio_warmup')))
-    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_rio_warmup'), lib('ci_rio_warmup')))
   })
-  it('a player’s collection named like a starter one stays private to friends', async () => {
+  it('a player’s collection named like a starter one stays private', async () => {
     await assertFails(getDoc(doc(as('u_jun'), 'circuits/ci_starter_omar')))
     await assertFails(setDoc(doc(as('u_jun'), 'users/u_jun/library/ci_starter_omar'), lib('ci_starter_omar')))
   })

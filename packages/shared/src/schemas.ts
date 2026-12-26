@@ -28,7 +28,11 @@ export const Room = z.enum(['den', 'loft', 'garage', 'rooftop'])
  */
 export const ItemType = z.enum(['video', 'song', 'playlist', 'note', 'drill'])
 export const Provider = z.enum(['youtube', 'spotify', 'apple', 'instagram', 'web'])
-export const Visibility = z.enum(['friends', 'public'])
+/**
+ * Who sees a drill: 'public' is anyone, 'private' only you. 'friends' is from
+ * before there were only the two, and now means private too.
+ */
+export const Visibility = z.enum(['private', 'friends', 'public'])
 export const Via = z.enum(['qr', 'link', 'nearby'])
 /**
  * 'smart' is no longer written (smart drills were removed); it stays so the
@@ -177,7 +181,10 @@ export const CircuitDoc = z
     owner: OwnerRef,
     name: z.string().trim().min(1).max(60),
     steps: z.array(CircuitStep).min(1).max(30),
+    /** Kept in step with `visibility` (public means published); events' collections use it alone. */
     published: z.boolean(),
+    /** 'public': anyone sees it. Missing (older collections) or 'private': only you. */
+    visibility: z.enum(['private', 'public']).optional(),
     totalSec: z.number().int().min(10),
     createdAt: IsoTime,
   })
@@ -187,6 +194,11 @@ export const CircuitDoc = z
   })
 
 /** One drill as a share link shows it: a copy, so the link works for anyone, signed in or not. */
+/** Public, the one thing that decides who sees a drill or a collection: anyone, or only its owner. */
+export const isPublicItem = (it: { visibility: string }) => it.visibility === 'public'
+export const isPublicCircuit = (c: { owner: { kind: string }; published: boolean; visibility?: string }) =>
+  c.visibility === 'public' || (c.owner.kind === 'event' && c.published)
+
 export const SharedDrill = z.strictObject({
   title: z.string().trim().min(1).max(100),
   text: z.string().max(2000).optional(),
@@ -532,6 +544,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/reports', auth: true, req: ReportReq, res: OkRes },
   { method: 'POST', path: '/bugs', auth: true, req: BugReq, res: OkRes },
   { method: 'POST', path: '/shares', auth: true, req: ShareReq, res: ShareRes },
+  { method: 'DELETE', path: '/shares/:id', auth: true, res: OkRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
   { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },

@@ -35,7 +35,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input

@@ -126,6 +126,16 @@ describe.skipIf(!hasEmulator)('WS-LAUNCH api (emulator)', () => {
       expect(theirs.id).not.toBe('c-ci_test')
       expect((await h.db.doc('shares/c-ci_test').get()).data()).toMatchObject({ owner: a.uid, title: 'Warm-up 2' })
 
+      // Making it private takes your own link down; not someone else's.
+      await expectError(await call(h, 'DELETE', `/shares/${theirs.id}`), 401, 'unauthenticated')
+      await expectError(await call(h, 'DELETE', '/shares/..%2Fx', { token: a.idToken }), 400, 'bad_request')
+      expect((await call(h, 'DELETE', `/shares/${theirs.id}`, { token: a.idToken })).status).toBe(200)
+      expect((await h.db.doc(`shares/${theirs.id}`).get()).exists).toBe(true)
+      const extra = (await (await call(h, 'POST', '/shares', { token: a.idToken, body: { ...body, id: 'c-extra' } })).json()) as { id: string }
+      expect((await call(h, 'DELETE', `/shares/${extra.id}`, { token: a.idToken })).status).toBe(200)
+      expect((await h.db.doc(`shares/${extra.id}`).get()).exists).toBe(false)
+      expect((await call(h, 'DELETE', '/shares/c-never', { token: a.idToken })).status).toBe(200)
+
       expect((await call(h, 'DELETE', '/account', { token: a.idToken })).status).toBe(200)
       expect((await h.db.doc('shares/c-ci_test').get()).exists).toBe(false)
       expect((await h.db.doc(`shares/${theirs.id}`).get()).exists).toBe(true)

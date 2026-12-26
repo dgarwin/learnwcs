@@ -5,9 +5,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ICON_NAMES } from '../../pixel/iconArt.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
-import { Studio, type StudioItems } from '../../pixel/Studio.tsx'
+import { Studio } from '../../pixel/Studio.tsx'
 import { ARMS, FACINGS, LEGS, POSES, walkFrames } from '../../pixel/sprite.ts'
-import { ROOMS, type StudioSlot } from '../../pixel/studio.ts'
+import { ROOMS, type ShelfAward } from '../../pixel/studio.ts'
 
 const SAM: SpriteLook = { hair: '#4a2a17', skin: '#c98b62', top: '#3fd6c4', bottom: '#26324f', shoes: '#f5f0e6', hairLong: true }
 const LOOKS: [string, SpriteLook][] = [
@@ -17,10 +17,8 @@ const LOOKS: [string, SpriteLook][] = [
   ['priya', { hair: '#d8b25a', skin: '#f1c9a5', top: '#8a7bff', bottom: '#26324f', shoes: '#f5f0e6', hairLong: true }],
   ['omar', { hair: '#8b8fa3', skin: '#6e4428', top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6', hairLong: false }],
 ]
-const ITEMS: StudioItems = {
-  circuit: { title: 'Morning warm-up' },
-  drill: { title: 'Triple-step ladder' },
-}
+/** Two collections and three drills on the shelf. */
+const SHELF: ShelfAward[] = ['book', 'book', 'drill', 'drill', 'drill']
 
 function Specimen({ id, caption, children }: { id: string; caption: string; children: ReactNode }) {
   return (
@@ -47,7 +45,6 @@ function WalkCycle() {
 }
 
 export function DevPixel() {
-  const [tapped, setTapped] = useState<StudioSlot | null>(null)
   return (
     // Whole-pixel line heights keep every specimen on an integer CSS position, so snapshots stay crisp.
     <main className="screen dev-pixel" data-testid="screen-dev-pixel" style={{ lineHeight: '20px' }}>
@@ -99,23 +96,22 @@ export function DevPixel() {
         </Specimen>
       </div>
 
-      <h2>Studio: rooms, items on and off</h2>
+      <h2>Studio: rooms, shelf full and empty</h2>
       <div style={grid(480)}>
         {ROOMS.flatMap((room: Room) =>
           [true, false].map((on) => {
             const id = `studio-${room}-${on ? 'on' : 'off'}`
             return (
-              <Specimen key={id} id={id} caption={`${room}, items ${on ? 'on' : 'off'}`}>
-                <Studio room={room} items={on ? ITEMS : {}} scale={2} onItemTap={setTapped} aria-label={`${room} studio`} />
+              <Specimen key={id} id={id} caption={`${room}, shelf ${on ? 'full' : 'empty'}`}>
+                <Studio room={room} shelf={on ? SHELF : []} scale={2} aria-label={`${room} studio`} />
               </Specimen>
             )
           }),
         )}
         <Specimen id="studio-den-owner" caption="den with its owner">
-          <Studio room="den" items={{ circuit: ITEMS.circuit }} look={SAM} scale={2} onItemTap={setTapped} aria-label="Sam’s studio" />
+          <Studio room="den" shelf={['book']} look={SAM} scale={2} aria-label="Sam’s studio" />
         </Specimen>
       </div>
-      <p data-testid="studio-tapped" aria-live="polite">{tapped ? `Tapped: ${tapped}` : 'Tap or press Enter on an item.'}</p>
 
       <h2>Icons</h2>
       <div style={grid(80)}>

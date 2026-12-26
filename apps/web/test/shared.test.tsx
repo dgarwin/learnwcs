@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { describe, expect, it, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider } from 'react-router'
@@ -8,7 +8,7 @@ import { createTestRouter } from '../src/app/routes.tsx'
 import { createFakeClient } from '../src/data/fake.ts'
 import { afterSave } from '../src/features/onboarding/finish.ts'
 import { AFTER_LOGIN, takeAfterLogin } from '../src/features/shared/afterLogin.ts'
-import { collectionShare, drillShare, saveSharedCopy, sharedDrill, shareThing } from '../src/features/shared/links.ts'
+import { collectionShare, drillShare, saveSharedCopy, sharedDrill } from '../src/features/shared/links.ts'
 
 function renderAt(path: string, client: ReturnType<typeof createFakeClient>) {
   const queryClient = makeQueryClient()
@@ -50,30 +50,55 @@ describe('what a share link carries', () => {
     c.db.shares['d-it_x'] = { ...c.db.shares.sh_maya_warmup }
     expect(await c.share(mine.input, 'd-it_x')).not.toBe('d-it_x')
   })
-  it('the share sheet opens straight away, without waiting for the link to save', async () => {
+  it('the share page makes your own collection public, saves the link and shows its picture', async () => {
     const c = createFakeClient()
-    let release!: () => void
-    const slow = new Promise<void>((r) => { release = r })
-    const real = c.share.bind(c)
-    c.share = async (input, id) => { await slow; return real(input, id) }
-    const share = vi.fn(async () => {})
-    Object.defineProperty(navigator, 'share', { configurable: true, value: share })
-    const done = shareThing(c, drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' }, 'u_me'))
-    await new Promise((r) => setTimeout(r, 0))
-    // The sheet is open with the link while the save is still on its way.
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringMatching(/\/shared\/d-u_me-it_me_frame$/) }))
-    release()
-    expect(await done).toBe('Shared.')
-    expect(c.db.shares['d-u_me-it_me_frame']).toBeTruthy()
-    Reflect.deleteProperty(navigator, 'share')
+    const id = 'ci_me_new'
+    c.db.circuits[id] = { owner: { kind: 'user', id: 'u_me' }, name: 'Boogie L1 Week 1', steps: [{ itemId: 'it_me_frame', seconds: 60 }], published: false, visibility: 'private', totalSec: 60, createdAt: c.db.items.it_me_frame.createdAt }
+    renderAt(`/share/collection/${id}`, c)
+    expect((await screen.findByTestId('share-public-note')).textContent).toMatch(/Sharing makes this collection public.*To make it private again, go back to the collection/)
+    const pic = await screen.findByRole('img', { name: /Boogie L1 Week 1/ })
+    expect(pic.getAttribute('src')).toBe('/img/shared/c-u_me-ci_me_new.png?size=story')
+    expect(c.db.circuits[id].visibility).toBe('public')
+    // Its own drills too, so the link opens them.
+    expect(c.db.items.it_me_frame.visibility).toBe('public')
+    expect((await c.shared('c-u_me-ci_me_new'))?.drills.map((d) => d.title)).toEqual(['Keep my frame'])
+    expect(screen.getByRole('link', { name: 'the collection' }).getAttribute('href')).toBe(`/circuits/${id}`)
+    expect(screen.getByRole('button', { name: /Save image/ })).toBeTruthy()
   })
 
-  it('a link that didn’t save says so', async () => {
+  it('sharing someone else’s drill shares a link of your own, and says nothing about public', async () => {
     const c = createFakeClient()
-    c.share = async () => { throw new Error('down') }
-    Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} })
-    expect(await shareThing(c, drillShare({ ...c.db.items.it_me_frame, id: 'it_me_frame' }, 'u_me'))).toMatch(/didn’t save/)
-    Reflect.deleteProperty(navigator, 'share')
+    renderAt('/share/drill/it_maya_bop', c)
+    expect((await screen.findByRole('img', { name: /Small anchors/ })).getAttribute('src')).toBe('/img/shared/d-u_me-it_maya_bop.png?size=story')
+    expect(screen.queryByTestId('share-public-note')).toBeNull()
+    expect(c.db.shares['d-u_me-it_maya_bop']).toBeTruthy()
+  })
+
+  it('a link that didn’t save says so, and tries again', async () => {
+    const c = createFakeClient()
+    const real = c.share.bind(c)
+    let fail = true
+    c.share = async (input, id) => { if (fail) throw new Error('down'); return real(input, id) }
+    renderAt('/share/drill/it_me_frame', c)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/didn’t save/)
+    fail = false
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(c.db.shares['d-u_me-it_me_frame']).toBeTruthy()
+  })
+
+  it('making it private again takes the link down', async () => {
+    const c = createFakeClient()
+    const user = userEvent.setup()
+    renderAt('/share/drill/it_me_frame', c)
+    await screen.findByRole('img', { name: /Keep my frame/ })
+    expect(c.db.items.it_me_frame.visibility).toBe('public')
+    renderAt('/c/it_me_frame', c)
+    const sw = await screen.findByRole('switch', { name: 'Make public' })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    await user.click(sw)
+    await waitFor(() => expect(c.db.items.it_me_frame.visibility).toBe('private'))
+    await waitFor(() => expect(c.db.shares['d-u_me-it_me_frame']).toBeUndefined())
   })
 
   it('saving a copy makes your own drills and collection', async () => {

@@ -2,7 +2,8 @@
 // it: each signs in with the Firebase JS SDK, claims a handle through the api,
 // saves a profile and an item directly (under the security rules), then B
 // adds A. Both sides then read the friendship (Admin SDK) and each other's
-// friends-only items (JS SDK, through the rules).
+// profiles (JS SDK, through the rules). A private drill stays private:
+// friends see only what's public.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
@@ -35,9 +36,9 @@ async function client(h: Harness): Promise<Client> {
   return { ...user, idToken, app, db, handle }
 }
 
-const friendsItem = (uid: string): ItemDoc => ({
-  owner: { kind: 'user', id: uid }, type: 'drill', title: 'Only for friends', text: 'anchor!', durationSec: 60, tags: [],
-  inStudio: true, visibility: 'friends', createdAt: SEED.now,
+const privateItem = (uid: string): ItemDoc => ({
+  owner: { kind: 'user', id: uid }, type: 'drill', title: 'Only me', text: 'anchor!', durationSec: 60, tags: [],
+  inStudio: false, visibility: 'private', createdAt: SEED.now,
 })
 
 describe.skipIf(!hasEmulator)('/friends end to end (emulator)', () => {
@@ -47,15 +48,15 @@ describe.skipIf(!hasEmulator)('/friends end to end (emulator)', () => {
   beforeAll(async () => {
     h = harness()
     ;[a, b] = await Promise.all([client(h), client(h)])
-    await setDoc(doc(a.db, `items/it_${a.uid}`), friendsItem(a.uid))
-    await setDoc(doc(b.db, `items/it_${b.uid}`), friendsItem(b.uid))
+    await setDoc(doc(a.db, `items/it_${a.uid}`), privateItem(a.uid))
+    await setDoc(doc(b.db, `items/it_${b.uid}`), privateItem(b.uid))
   })
   afterAll(async () => {
     await Promise.all([a, b].filter(Boolean).map((c) => deleteApp(c.app)))
     await h?.close()
   })
 
-  it('before: neither can read the other\'s profile or friends-only item', async () => {
+  it('before: neither can read the other\'s profile or private drill', async () => {
     await expect(getDoc(doc(b.db, `items/it_${a.uid}`))).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(getDoc(doc(a.db, `users/${b.uid}`))).rejects.toMatchObject({ code: 'permission-denied' })
   })
@@ -74,9 +75,9 @@ describe.skipIf(!hasEmulator)('/friends end to end (emulator)', () => {
     expect((await getDoc(doc(b.db, `friendships/${id}`))).exists()).toBe(true)
   })
 
-  it('after: each reads the other\'s profile and friends-only item', async () => {
-    expect((await getDoc(doc(b.db, `items/it_${a.uid}`))).data()).toMatchObject({ title: 'Only for friends' })
-    expect((await getDoc(doc(a.db, `items/it_${b.uid}`))).data()).toMatchObject({ title: 'Only for friends' })
+  it('after: each reads the other\'s profile, but a private drill is still only theirs', async () => {
+    await expect(getDoc(doc(b.db, `items/it_${a.uid}`))).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(getDoc(doc(a.db, `items/it_${b.uid}`))).rejects.toMatchObject({ code: 'permission-denied' })
     expect((await getDoc(doc(a.db, `users/${b.uid}`))).get('handle')).toBe(b.handle)
     expect((await getDoc(doc(b.db, `users/${a.uid}`))).get('handle')).toBe(a.handle)
   })

@@ -7,7 +7,7 @@ import type { LogEntry, TokenVerifier } from '../src/deps.ts'
 import { RateLimiter } from '../src/ratelimit.ts'
 import { handleFromCode } from '../src/routes/friends.ts'
 
-const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local'])
+const BUILT = new Set(['/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local'])
 const fakeAuth: TokenVerifier = {
   async verifyIdToken(token) {
     if (token.startsWith('good-')) return { uid: token.slice(5) }

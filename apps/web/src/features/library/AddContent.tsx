@@ -1,8 +1,10 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
+import { PublicSwitch } from '../content/PublicSwitch.tsx'
+import { linkId } from '../content/publicity.ts'
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useDeleteItem, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
+import { useDeleteItem, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary, useUnshare } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { itemHref } from '../content/format.ts'
 import '../studio/studio.css'
@@ -41,10 +43,10 @@ export function AddContent() {
     const initial = { ...formFromItem(it), tags: startTags(it.tags, entry?.tags ?? []) }
     if (mine) return <AddContentFormView key={it.id} initial={initial} itemId={it.id} inLibrary={!!entry} />
     // Someone else's: the copy stays out of your studio, like everything you add for training.
-    return <AddContentFormView key={it.id} initial={{ ...initial, inStudio: false, visibility: 'friends' }} copyOf={it} />
+    return <AddContentFormView key={it.id} initial={{ ...initial, isPublic: false }} copyOf={it} />
   }
   // From À la carte: a drill or video for your own training. Training and your studio are separate, so it stays out of the studio.
-  if (params.get('for') === 'train') return <AddContentFormView initial={{ ...emptyForm(), inStudio: false }} forTrain />
+  if (params.get('for') === 'train') return <AddContentFormView initial={emptyForm()} forTrain />
   return <AddContentFormView initial={emptyForm()} />
 }
 
@@ -78,6 +80,8 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const toLibrary = useSaveToLibrary()
   const unLibrary = useRemoveFromLibrary()
   const library = useLibrary()
+  const unshare = useUnshare()
+  const meId = useMe().data?.id
   const ids = { video: useId(), song: useId(), title: useId(), text: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
@@ -133,6 +137,8 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         return void navigate(backOf(backTo), { replace: true })
       }
       const saved = await save.mutateAsync({ input: v.input, itemId })
+      // Made private: its share link stops working.
+      if (itemId && initial.isPublic && !f.isPublic && meId) await unshare.mutateAsync(linkId('d', meId, itemId))
       // My entry's tags follow the item's, so a tag taken off here is gone from the library too.
       if (itemId && inLibrary) await toLibrary.mutateAsync({ kind: 'item', id: itemId, tags: saved.tags })
       if (forTrain) {
@@ -279,38 +285,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         </div>
 
         {!trainOnly && (<>
-        <div className="add-switch-row">
-          <span className="stack" style={{ gap: 0 }} id={`${ids.vis}-studio`}>
-            <b style={{ fontSize: 15 }}>Show it in my studio</b>
-            <span className="muted" style={{ fontSize: 13 }}>Friends see it in your room</span>
-          </span>
-          <button
-            type="button"
-            role="switch"
-            className="add-switch"
-            aria-checked={form.inStudio}
-            aria-labelledby={`${ids.vis}-studio`}
-            onClick={() => set({ inStudio: !form.inStudio })}
-          />
-        </div>
-
-        <fieldset className="studio-fieldset">
-          <legend className="label">Who can see it</legend>
-          <div className="row" role="radiogroup" aria-label="Who can see it" style={{ gap: 8 }}>
-            {(['friends', 'public'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                className="chip grow"
-                aria-checked={form.visibility === v}
-                onClick={() => set({ visibility: v })}
-              >
-                {v === 'friends' ? 'My friends' : 'Anyone with the link'}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <PublicSwitch on={form.isPublic} onChange={(isPublic) => set({ isPublic })} testid="drill-public" />
         </>)}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending || unLibrary.isPending}>

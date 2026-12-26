@@ -40,17 +40,18 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     })
   })
 
-  it('a friend saves a friends-only item; a non-friend cannot', async () => {
-    await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_stretch'), lib('item', 'it_maya_stretch')))
-    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_maya_stretch'), lib('item', 'it_maya_stretch')))
+  it('nobody saves someone else’s private drill, friend or not', async () => {
+    await assertFails(setDoc(doc(as('u_maya'), 'users/u_maya/library/it_me_frame'), lib('item', 'it_me_frame')))
+    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_me_frame'), lib('item', 'it_me_frame')))
+    await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_maya_stretch'), lib('item', 'it_maya_stretch')))
   })
   it('anyone signed in saves a public item; nobody saves a missing one', async () => {
     await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_rio_anchor'), lib('item', 'it_rio_anchor')))
     await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_missing'), lib('item', 'it_missing')))
   })
-  it('saves published collections of friends and my own drafts, not others’ drafts', async () => {
+  it('saves anyone’s public collections and my own private ones, not others’ private ones', async () => {
     await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/ci_rio_warmup'), lib('circuit', 'ci_rio_warmup')))
-    await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_rio_warmup'), lib('circuit', 'ci_rio_warmup')))
+    await assertSucceeds(setDoc(doc(as('u_omar'), 'users/u_omar/library/ci_rio_warmup'), lib('circuit', 'ci_rio_warmup')))
     await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/ci_maya_draft'), lib('circuit', 'ci_maya_draft')))
     await assertSucceeds(setDoc(doc(as('u_maya'), 'users/u_maya/library/ci_maya_draft'), lib('circuit', 'ci_maya_draft')))
   })
@@ -58,19 +59,19 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore() as unknown as Firestore, 'items/it_maya_stretch')))
     await assertSucceeds(deleteDoc(doc(as('u_me'), 'users/u_me/library/it_maya_stretch')))
   })
-  it('a studio lists an owner’s items: all for friends, public only for others', async () => {
+  it('a studio lists an owner’s public items, for friends and others alike', async () => {
     const q = (db: Firestore, ...more: ReturnType<typeof where>[]) =>
       getDocs(query(collection(db, 'items'), where('owner.kind', '==', 'user'), where('owner.id', '==', 'u_rio'), ...more))
-    // Coach Rio's seeded items, starter drills included (SEED has them since WS-TIDY).
-    const rios = Object.values(SEED.items).filter((i) => i.owner.kind === 'user' && i.owner.id === 'u_rio').length
-    expect((await assertSucceeds(q(as('u_me')))).size).toBe(rios)
-    await assertSucceeds(q(as('u_omar'), where('visibility', '==', 'public')))
+    // Coach Rio's seeded items, starter drills included (SEED has them since WS-TIDY): all public.
+    const rios = Object.values(SEED.items).filter((i) => i.owner.kind === 'user' && i.owner.id === 'u_rio' && i.visibility === 'public').length
+    expect((await assertSucceeds(q(as('u_me'), where('visibility', '==', 'public')))).size).toBe(rios)
+    expect((await assertSucceeds(q(as('u_omar'), where('visibility', '==', 'public')))).size).toBe(rios)
     const ev = getDocs(query(collection(as('u_omar'), 'items'), where('owner.kind', '==', 'event'), where('owner.id', '==', 'ev_bop'), where('visibility', '==', 'public')))
     expect((await assertSucceeds(ev)).size).toBe(1)
   })
-  it('the owner toggles "show in my studio"; nobody else can', async () => {
-    await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { inStudio: false }))
-    await assertFails(updateDoc(doc(as('u_maya'), 'items/it_me_frame'), { inStudio: true }))
+  it('the owner makes a drill public; nobody else can', async () => {
+    await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { visibility: 'public', inStudio: true }))
+    await assertFails(updateDoc(doc(as('u_maya'), 'items/it_me_frame'), { visibility: 'private', inStudio: false }))
   })
   it('the owner edits their studio room, catchphrase and look', async () => {
     await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { studio: { room: 'rooftop' }, catchphrase: 'Triples all day', 'sprite.hairLong': true }))

@@ -160,13 +160,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     const run = async (cs: QueryConstraint[]) =>
       (await getDocs(query(collection(db, 'items'), ...cs))).docs
         .flatMap((d) => asDrill({ ...(d.data() as ItemDoc), id: d.id }) ?? [])
-    try {
-      return await run(base)
-    } catch (e) {
-      // Not a friend (or an event): only the public items are readable.
-      if (!denied(e)) throw e
-      return fs(() => run([...base, where('visibility', '==', 'public')]))
-    }
+    // All of your own; only the public ones of anyone else's.
+    const me = (await currentUser())?.uid
+    if (owner.kind === 'user' && owner.id === me) return fs(() => run(base))
+    return fs(() => run([...base, where('visibility', '==', 'public')]))
   }
 
   /** A drill, or null: older songs and notes read as gone (videos read as drills: data/drill.ts). */
@@ -395,7 +392,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     async circuits(owner) {
       const uid = await myUid()
       const cs = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id)]
-      if (!(owner.kind === 'user' && owner.id === uid)) cs.push(where('published', '==', true))
+      // Someone else's: their public ones (an event's: its published ones).
+      if (owner.kind === 'event') cs.push(where('published', '==', true))
+      else if (owner.id !== uid) cs.push(where('visibility', '==', 'public'))
       try {
         const snap = await getDocs(query(collection(db, 'circuits'), ...cs))
         return snap.docs.map((d) => ({ ...(d.data() as CircuitDoc), id: d.id })).sort(newestFirst)
@@ -424,6 +423,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     shared(shareId) {
       return readOrNull<ShareDoc>(doc(db, 'shares', shareId))
+    },
+    async unshare(shareId) {
+      await api<{ ok: true }>('DELETE', `/shares/${encodeURIComponent(shareId)}`)
     },
 
     // ---- training ----

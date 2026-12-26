@@ -41,7 +41,7 @@ describe('content view actions', () => {
     renderApp('/c/it_maya_bop')
     await screen.findByTestId('media-drill')
     expect(await screen.findByTestId('save-to-library')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Share/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Share this drill' }).getAttribute('href')).toBe('/share/drill/it_maya_bop')
     expect(screen.queryByRole('link', { name: 'Back to the studio' })).toBeNull()
     // The back arrow still goes to the owner's studio.
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/s/u_maya')
@@ -49,7 +49,7 @@ describe('content view actions', () => {
   it('your own drill: Share, Edit and Remove, but no Save to my library', async () => {
     renderApp('/c/it_me_frame')
     await screen.findByTestId('media-drill')
-    expect(await screen.findByRole('button', { name: /Share/ })).toBeTruthy()
+    expect((await screen.findByRole('link', { name: 'Share this drill' })).getAttribute('href')).toBe('/share/drill/it_me_frame')
     expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy()
     expect(screen.queryByTestId('save-to-library')).toBeNull()
   })

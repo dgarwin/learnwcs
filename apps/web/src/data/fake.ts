@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, levelCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type { ShareDoc,
@@ -64,23 +64,21 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   const friendIds = (of: string) =>
     Object.values(db.friendships).flatMap((f) => (f.a === of ? [f.b] : f.b === of ? [f.a] : []))
   // Drills only (an old video with a link we can show counts: data/drill.ts); songs and notes are never shown.
-  const canSeeItem = (it: ItemDoc) => !!asDrill(it) && (
-    it.visibility === 'public' || (it.owner.kind === 'user' && (it.owner.id === uid || isFriend(uid, it.owner.id))) ||
-    it.owner.kind === 'event')
+  // As the rules: public ones, and my own.
+  const canSeeItem = (it: ItemDoc) => !!asDrill(it) && (isPublicItem(it) || (it.owner.kind === 'user' && it.owner.id === uid))
 
-  // As the rules: my own circuits, published ones from friends and events,
+  // As the rules: my own circuits, public ones (and events' published ones),
   // and the starter circuits (a coach's, published) for everyone.
   const starterCircuits = new Set<string>(STARTER.circuits)
   const canSeeCircuit = (c: CircuitDoc, id: string) =>
     (c.owner.kind === 'user' && c.owner.id === uid) ||
-    (c.published && (c.owner.kind === 'event' || isFriend(uid, c.owner.id) ||
-      (starterCircuits.has(id) && db.users[c.owner.id]?.coach === true)))
+    isPublicCircuit(c) || (c.published && starterCircuits.has(id) && db.users[c.owner.id]?.coach === true)
   const newestFirst = <T extends { id: string; createdAt: string }>(a: T, b: T) =>
     b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
 
   const publicProfile = (id: string, u: UserDoc): PublicProfile => {
     const counts = { drill: 0 }
-    for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && it.inStudio && it.type === 'drill') counts.drill++
+    for (const it of Object.values(db.items)) if (it.owner.kind === 'user' && it.owner.id === id && isPublicItem(it) && it.type === 'drill') counts.drill++
     const { handle, displayName, role, sprite, catchphrase, studio, homeScene, move } = u
     return { uid: id, handle, displayName, role, sprite, catchphrase, studio, homeScene, ...(move ? { move } : {}), counts }
   }
@@ -583,6 +581,11 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async shared(shareId) {
       return wait(db.shares[shareId] ?? null)
+    },
+    async unshare(shareId) {
+      requireMe()
+      if (db.shares[shareId]?.owner === uid) delete db.shares[shareId]
+      return wait(undefined)
     },
 
     async reportBug(req) {

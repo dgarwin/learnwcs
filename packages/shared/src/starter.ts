@@ -122,6 +122,7 @@ export function starterCircuits(): Record<string, CircuitDoc> {
       name: `Learn WCS ${i + 1}: ${p.title}`.slice(0, 60),
       steps,
       published: true,
+      visibility: 'public',
       totalSec: steps.reduce((t, x) => t + x.seconds, 0),
       createdAt: STARTER_AT,
     }
@@ -163,6 +164,7 @@ export function levelCircuits(): Record<string, CircuitDoc> {
       name: `${l.label} comp prep (placeholder)`.slice(0, 60),
       steps,
       published: true,
+      visibility: 'public',
       totalSec: steps.reduce((t, x) => t + x.seconds, 0),
       createdAt: STARTER_AT,
     }

@@ -5,6 +5,7 @@
 //   GET /img/board/:scope.png     a leaderboard's top 10 (S24): global, scene:<id> or friends-<shareId>
 //                                 (an opaque id from the api's POST /share/ids, never a uid: WS-LAUNCH)
 //   GET /img/event/:eventId.png   an event's card (the /e/ link image)
+//   GET /img/shared/:shareId.png  a shared drill or collection: its drills, who shared it, a code to open it
 //   GET /img/brand.png            the generic picture
 //     ?size=link (1200×630, the default) or ?size=story (1080×1920)
 //   GET /u/:handle, /og/u/:handle  the app's index.html with Open Graph tags
@@ -21,7 +22,7 @@ import { fallbackShell, injectTags, ogTags, type OgTags } from './html.ts'
 import type { Size } from './render/layouts.ts'
 import { renderPng } from './render/render.ts'
 import {
-  boardView, BRAND, cardView, eventCardView, eventMeta, eventUrl, GENERIC_META, meView, profileMeta, profileUrl, studioView,
+  boardView, BRAND, cardView, eventCardView, eventMeta, eventUrl, GENERIC_META, meView, profileMeta, profileUrl, sharedView, studioView,
   type CardView, type View,
 } from './views.ts'
 
@@ -34,7 +35,7 @@ export const IMAGE_CACHE_CONTROL = 'public, no-cache'
 /** Pages are short-lived: the shell names hashed assets that a new deploy replaces. */
 export const PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300'
 
-const KINDS = ['card', 'studio', 'board', 'event', 'me'] as const
+const KINDS = ['card', 'studio', 'board', 'event', 'me', 'shared'] as const
 type Kind = (typeof KINDS)[number]
 
 export function brandView(origin: string): CardView {
@@ -45,7 +46,7 @@ export function brandView(origin: string): CardView {
     bubble: 'Come dance with us!',
     sprite: { skin: '#e0a878', hair: '#4a2a17', hairLong: false, top: '#ff7a66', bottom: '#26324f', shoes: '#f5f0e6' },
     room: 'den',
-    slots: { drill: true, circuit: true },
+    shelf: ['book', 'drill', 'drill'],
     cta: 'Make your own dancer',
     url: `${origin}/`,
   }
@@ -61,12 +62,17 @@ async function viewFor(deps: Deps, kind: Kind, id: string, day?: string): Promis
   }
   if (kind === 'card') {
     const d = await store.dancerByHandle(id)
-    return d && cardView(d, await store.studioSlots(d.uid), origin)
+    return d && cardView(d, await store.studioShelf(d.uid), origin)
   }
   if (kind === 'studio') {
     // WS-LAUNCH: by handle, so uids are not a way in.
     const d = await store.dancerByHandle(id)
-    return d && studioView(d, await store.studioSlots(d.uid), origin)
+    return d && studioView(d, await store.studioShelf(d.uid), origin)
+  }
+  if (kind === 'shared') {
+    // Only what the link page itself shows anyone: the share's own copy.
+    const s = await store.share(id)
+    return s && sharedView(id, s, origin)
   }
   if (kind === 'board') {
     const b = await store.board(id)
@@ -170,7 +176,7 @@ export function createApp(input: DepsInput | string = {}) {
       const handle = c.req.param('handle') ?? ''
       const d = await deps.store.dancerByHandle(handle)
       if (!d) return { tags: genericTags(`${deps.origin}/u/${encodeURIComponent(handle.toLowerCase())}`), status: 404 }
-      const view = cardView(d, await deps.store.studioSlots(d.uid), deps.origin)
+      const view = cardView(d, await deps.store.studioShelf(d.uid), deps.origin)
       const m = profileMeta(d)
       const h = d.user.handle
       return {

@@ -1,6 +1,6 @@
 // Pixel icons from the canvas mockups. Each icon is a small grid and one or
 // more layers; a layer without a fill uses `currentColor` (or the `color` prop).
-// Content-type icons (video, song, playlist, note, drill) keep their mockup colours.
+// Content-type icons (video, song, playlist, note, drill, book) keep their own colours.
 
 export interface IconLayer {
   d: string
@@ -61,12 +61,27 @@ export const PIXEL_ICONS = {
       { d: 'M9 7h8v2H9zM9 11h8v2H9zM9 15h5v2H9z', fill: '#0b0b0d' },
     ],
   },
+  // A drill is a power drill: gold body, grey chuck, cream bit, coral grip, grey battery.
   drill: {
     grid: [24, 24],
     layers: [
-      { d: 'M1 7h22v12H1z', fill: '#1f6f68' },
-      { d: 'M1 7h22v2H1z', fill: '#3fd6c4' },
-      { d: 'M5 11h2v4H5zM10 13h2v4h-2zM15 11h2v4h-2z', fill: '#f5f0e6' },
+      { d: 'M3 5h14v7H3z', fill: '#ffc94a' },
+      { d: 'M5 7h1v3H5zM8 7h1v3H8z', fill: '#a87a1e' },
+      { d: 'M17 6h2v5h-2z', fill: '#b2b2bd' },
+      { d: 'M19 8h4v1h-4z', fill: '#f5f0e6' },
+      { d: 'M7 12h5v7H7z', fill: '#ff7a66' },
+      { d: 'M12 12h1v3h-1z', fill: '#f5f0e6' },
+      { d: 'M5 19h9v3H5z', fill: '#b2b2bd' },
+    ],
+  },
+  // A collection is a book: teal cover, darker spine, cream pages and title lines.
+  book: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M4 2h16v19H4z', fill: '#3fd6c4' },
+      { d: 'M4 2h3v19H4z', fill: '#1f6f68' },
+      { d: 'M9 6h8v2H9zM9 10h6v1H9z', fill: '#0b0b0d' },
+      { d: 'M6 21h14v1H6z', fill: '#f5f0e6' },
     ],
   },
 } satisfies Record<string, IconArt>

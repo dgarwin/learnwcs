@@ -9,7 +9,7 @@ import {
 } from '../src/features/library/addContentForm.ts'
 import { humanDuration, itemMeta, possessive } from '../src/features/content/format.ts'
 import { shareLink } from '../src/features/content/share.ts'
-import { studioFill } from '../src/features/studio/slots.ts'
+import { studioShelf } from '../src/features/studio/slots.ts'
 import { swatches } from '../src/features/studio/look.ts'
 
 /** A made-up video id: tests never point at a real video. */
@@ -29,8 +29,13 @@ describe('validateForm', () => {
   it('always makes a drill, and gives a valid ItemDoc', () => {
     const input = expectValidDoc(form({ title: '  Anchor  ', text: ' Breathe on 5. ', tags: ['anchor'] }))
     expect(input).toEqual({
-      type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'Anchor', text: 'Breathe on 5.', tags: ['anchor'], inStudio: true, visibility: 'friends',
+      type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'Anchor', text: 'Breathe on 5.', tags: ['anchor'], inStudio: false, visibility: 'private',
     })
+  })
+
+  it('Make public: on is anyone (and the shelf); off, the default, is only you', () => {
+    expect(expectValidDoc(form({ title: 'T', isPublic: true }))).toMatchObject({ visibility: 'public', inStudio: true })
+    expect(expectValidDoc(form({ title: 'T' }))).toMatchObject({ visibility: 'private', inStudio: false })
   })
 
   it('needs a name of 1 to 100 characters', () => {
@@ -84,19 +89,23 @@ describe('tags', () => {
 })
 
 describe('studio helpers', () => {
-  it('puts the newest studio drill on the mat and the newest published collection on the board', () => {
+  it('the shelf has a book per public collection, then a drill per public drill, newest first', () => {
     const items = Object.entries(SEED.items).map(([id, it]) => ({ ...it, id }))
     const circuits = Object.entries(SEED.circuits).map(([id, c]) => ({ ...c, id }))
     const maya = items.filter((i) => i.owner.id === 'u_maya')
     const mayaC = circuits.filter((c) => c.owner.id === 'u_maya')
-    expect(studioFill(maya, mayaC).ids).toEqual({ drill: 'it_maya_stretch', circuit: 'ci_maya_anchors' })
-    const hidden = maya.map((i) => ({ ...i, inStudio: false }))
-    expect(studioFill(hidden).items.drill).toBeUndefined()
+    expect(studioShelf(maya, mayaC).map((s) => [s.award, s.id])).toEqual([
+      ['book', 'ci_maya_anchors'], ['drill', 'it_maya_stretch'], ['drill', 'it_maya_bop'],
+    ])
+    // Private ones (and older 'friends' ones) stay off it.
+    expect(studioShelf(maya.map((i) => ({ ...i, visibility: 'private' as const })), mayaC.map((c) => ({ ...c, visibility: 'private' as const })))).toEqual([])
+    expect(studioShelf(maya.map((i) => ({ ...i, visibility: 'friends' as const })))).toEqual([])
+    // A collection published before there was public or private: private.
+    expect(studioShelf([], mayaC.map(({ visibility: _v, ...c }) => c))).toEqual([])
     const newer = [...maya, { ...maya[0], id: 'it_new', title: 'Newer', createdAt: '2026-12-14T23:00:00.000Z' }]
-    expect(studioFill(newer).items.drill).toEqual({ title: 'Newer' })
+    expect(studioShelf(newer)[0]).toMatchObject({ id: 'it_new', title: 'Newer' })
     // A video saved before videos were removed never shows.
-    expect(studioFill([{ ...maya[0], id: 'v', type: 'video' as const }]).ids).toEqual({})
-    expect(studioFill(maya, mayaC.map((c) => ({ ...c, published: false }))).ids.circuit).toBeUndefined()
+    expect(studioShelf([{ ...maya[0], id: 'v', type: 'video' as const }])).toEqual([])
   })
 
   it('formats durations, metas and names', () => {

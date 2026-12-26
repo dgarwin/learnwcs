@@ -1,9 +1,8 @@
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { eventTime, type EventDoc, type ItemDoc, type SpriteLook, type WithId } from '@8bit/shared'
 import { useAddPlace, useCircuits, useEvent, useFriends, useItems, useWorld } from '../../data/hooks.ts'
 import { StudioContents } from '../studio/StudioRoom.tsx'
-import { studioFill } from '../studio/slots.ts'
-import { itemHref } from '../content/format.ts'
+import { shelfAwards, studioShelf } from '../studio/slots.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -16,18 +15,12 @@ const GUEST_SPOTS = ['8%', '30%', '62%']
 
 /** The event's room with its mascot, and friends who are here tonight dancing in it. */
 export function EventStage({ event, guests = [], items = [] }: { event: WithId<EventDoc>; guests?: SpriteLook[]; items?: readonly WithId<ItemDoc>[] }) {
-  const navigate = useNavigate()
-  const fill = studioFill(items)
   return (
     <div className="event-stage">
       <Studio
         room="loft"
         owner={event.sprite ? { look: event.sprite, pose: 'dance' } : undefined}
-        items={fill.items}
-        onItemTap={(slot) => {
-          const id = fill.ids[slot]
-          if (id) void navigate(itemHref(id))
-        }}
+        shelf={shelfAwards(studioShelf(items))}
         aria-label={`${event.name}’s studio`}
       />
       {guests.slice(0, GUEST_SPOTS.length).map((g, i) => (

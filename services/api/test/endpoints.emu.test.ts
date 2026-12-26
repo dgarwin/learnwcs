@@ -22,7 +22,7 @@ describe.skipIf(!hasEmulator)('api endpoints (emulator)', () => {
       const a = await dancer(h)
       await h.db.doc(`users/${a.uid}/private/settings`).set({ ...SEED.settings.u_me, email: a.email, pushTokens: ['secret-token'] })
       await h.db.collection('items').add({
-        owner: { kind: 'user', id: a.uid }, type: 'drill', title: 'd', durationSec: 60, tags: [], inStudio: true, visibility: 'friends', createdAt: SEED.now,
+        owner: { kind: 'user', id: a.uid }, type: 'drill', title: 'd', durationSec: 60, tags: [], inStudio: true, visibility: 'public', createdAt: SEED.now,
       })
       await h.db.collection('items').add({
         owner: { kind: 'user', id: a.uid }, type: 'drill', title: 'off', durationSec: 60, tags: [], inStudio: false, visibility: 'friends', createdAt: SEED.now,

@@ -41,7 +41,7 @@ export function starterItem(share: StarterShare): ItemInput | null {
   const title = share.title?.trim()
   if (!title) return null
   const text = share.text?.trim()
-  return { type: 'drill', title: title.slice(0, 100), ...(text ? { text: text.slice(0, 2000) } : {}), durationSec: 60, tags: [], inStudio: true, visibility: 'friends' }
+  return { type: 'drill', title: title.slice(0, 100), ...(text ? { text: text.slice(0, 2000) } : {}), durationSec: 60, tags: [], inStudio: true, visibility: 'public' }
 }
 
 export interface FinishResult {

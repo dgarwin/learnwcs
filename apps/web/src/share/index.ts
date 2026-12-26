@@ -25,6 +25,8 @@ export const cardImageUrl = (handle: string, size: ShareSize = 'story') => png('
 /** WS-LAUNCH: studios by handle (public, like the card), never by uid. */
 export const studioImageUrl = (handle: string, size: ShareSize = 'story') => png('studio', handle.toLowerCase(), size)
 export const eventImageUrl = (eventId: string, size: ShareSize = 'link') => png('event', eventId, size)
+/** A shared drill or collection's picture, drawn from the link's own copy (shares/{id}). */
+export const sharedImageUrl = (shareId: string, size: ShareSize = 'story') => png('shared', shareId, size)
 
 /**
  * The og service's board id: `friends` becomes `friends-<shareId>`. WS-LAUNCH:

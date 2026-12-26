@@ -3,9 +3,9 @@
 // dance card (S8, DanceCard.dc.html) and the share board (S24, ShareBoard.dc.html).
 import { SHARE_POSE } from '../../../../apps/web/src/pixel/sharePose.ts'
 import { STUDIO_W } from '../../../../apps/web/src/pixel/studio.ts'
-import type { BoardView, CardView, MeView, StudioView, View } from '../views.ts'
+import type { BoardView, CardView, MeView, SharedView, StudioView, View } from '../views.ts'
 import { BRAND, shortUrl } from '../views.ts'
-import { qr, sprite, studio } from './art.ts'
+import { icon, qr, sprite, studio } from './art.ts'
 import { h, type El } from './h.ts'
 
 export type Size = 'link' | 'story'
@@ -70,9 +70,9 @@ const wordmark = (size: number) => pixel(BRAND, { fontFamily: PIXEL, fontWeight:
 /** The studio scene with the owner and their catchphrase, at studio scale `s`. */
 function scene(v: CardView | StudioView, s: number, border = 0) {
   return studio(
-    v.room, v.slots, SHARE_POSE(v.sprite, v.move), s,
+    v.room, v.shelf, SHARE_POSE(v.sprite, v.move), s,
     { borderRadius: s * 2, overflow: 'hidden', ...(border ? { border: `${border}px solid ${C.gold}` } : {}) },
-    bubble(v.bubble, s, 112 * s, 30 * s, (STUDIO_W - 118) * s),
+    bubble(v.bubble, s, 112 * s, 40 * s, (STUDIO_W - 118) * s),
   )
 }
 
@@ -288,7 +288,68 @@ function me(v: MeView, size: Size): El {
   )
 }
 
+// ---------- a shared drill or collection ----------
+
+function sharedPic(v: SharedView, size: Size): El {
+  const kicker = (fs: number) => pixel(v.kicker, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, color: C.gold })
+  const title = (fs: number, lines: number) => pixel(v.title, { fontFamily: PIXEL, fontWeight: 700, fontSize: fs, lineHeight: 1.05, ...clamp(lines) })
+  const what = v.what === 'collection' ? 'book' : 'drill'
+  const lede = (fs: number) => (v.what === 'collection'
+    ? text(v.lede, { fontFamily: HEAD_DIGITS, fontSize: fs, fontWeight: 700, color: C.gold })
+    : text(v.lede, { fontSize: fs, color: C.cream, lineHeight: 1.35, ...clamp(4) }))
+  const names = (fs: number, gap: number) => h('div', { flexDirection: 'column', gap },
+    ...v.names.map((n, i) => h('div', { gap: fs * 0.6, alignItems: 'baseline' },
+      text(String(i + 1), { fontFamily: HEAD_DIGITS, fontWeight: 700, fontSize: fs, color: C.gold, width: fs * 0.9, flexShrink: 0 }),
+      text(n, { fontSize: fs, fontWeight: 600, flexGrow: 1, flexBasis: 0, minWidth: 0, ...clamp(1) }),
+    )),
+    ...(v.more ? [text(`and ${v.more} more`, { fontSize: fs * 0.85, color: C.muted, paddingLeft: fs * 1.5 })] : []),
+  )
+  const by = (scale: number, fs: number) => h('div', { alignItems: 'flex-end', gap: fs * 0.6 },
+    sprite(SHARE_POSE(v.by.sprite, v.by.move), scale),
+    h('div', { flexDirection: 'column', paddingBottom: fs * 0.4 },
+      text('Shared by', { fontSize: fs * 0.8, color: C.muted }),
+      text(v.by.name, { fontSize: fs, fontWeight: 700, ...clamp(1) }),
+    ),
+  )
+  const open = (qrPx: number, fs: number) => h('div', { alignItems: 'center', gap: fs * 0.8 },
+    qr(v.url, qrPx),
+    h('div', { flexDirection: 'column', fontSize: fs, lineHeight: 1.35, flexGrow: 1, flexBasis: 0, minWidth: 0 },
+      text(`Scan to practice it on ${BRAND}`, {}),
+      text(shortUrl(v.url), { fontWeight: 700, color: C.gold, ...clamp(2) }),
+    ),
+  )
+  if (size === 'link') {
+    return h('div', { width: 1200, height: 630, padding: 20, background: C.ink, fontFamily: BODY, color: C.cream },
+      h('div', { flexGrow: 1, gap: 36, padding: '26px 32px', background: C.plum, border: `6px solid ${C.gold}`, borderRadius: 16 },
+        h('div', { flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, gap: 14 },
+          h('div', { alignItems: 'center', gap: 12 }, icon(what, 40), kicker(24)),
+          title(46, 2),
+          lede(26),
+          names(24, 6),
+        ),
+        h('div', { flexDirection: 'column', width: 300, justifyContent: 'space-between', alignItems: 'flex-start' },
+          by(5, 24),
+          qr(v.url, 220),
+          text(shortUrl(v.url), { fontSize: 18, fontWeight: 700, color: C.gold, ...clamp(2) }),
+        ),
+      ),
+    )
+  }
+  return h('div', { width: 1080, height: 1920, alignItems: 'center', justifyContent: 'center', background: C.ink, fontFamily: BODY, color: C.cream },
+    h('div', { width: 1000, height: 1840, flexDirection: 'column', gap: 40, padding: '64px 56px', background: C.plum, border: `10px solid ${C.gold}`, borderRadius: 36 },
+      h('div', { alignItems: 'center', gap: 20 }, icon(what, 72), kicker(46)),
+      title(92, 3),
+      lede(v.what === 'collection' ? 56 : 44),
+      names(46, 18),
+      h('div', { flexGrow: 1 }),
+      by(9, 44),
+      open(260, 40),
+    ),
+  )
+}
+
 export function layout(v: View, size: Size): El {
+  if (v.kind === 'shared') return sharedPic(v, size)
   if (v.kind === 'card') return card(v, size)
   if (v.kind === 'studio') return studioPic(v, size)
   if (v.kind === 'me') return me(v, size)

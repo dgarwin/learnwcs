@@ -1,15 +1,9 @@
-// Studio: rooms, hotspots as real buttons, keyboard access. Sprite: role and scale.
+// Studio: rooms and the shelf of awards. Sprite: role and scale.
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Sprite } from '../src/pixel/Sprite.tsx'
 import { Studio } from '../src/pixel/Studio.tsx'
-import { ROOM_COLORS, ROOMS, studioSvgString } from '../src/pixel/studio.ts'
-
-const ITEMS = {
-  circuit: { title: 'Warm-up' },
-  drill: { title: 'Ladder' },
-}
+import { ROOM_COLORS, ROOMS, shelfFit, studioSvgString } from '../src/pixel/studio.ts'
 
 describe('Studio', () => {
   it('den uses the mockup colours, and every room has a preset', () => {
@@ -18,29 +12,19 @@ describe('Studio', () => {
     expect(new Set(ROOMS.map((r) => ROOM_COLORS[r].wall)).size).toBe(4)
   })
 
-  it('renders a button per filled slot only, named by type and title', () => {
-    render(<Studio room="den" items={{ drill: ITEMS.drill, circuit: null }} onItemTap={() => {}} />)
-    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))
-    expect(names).toEqual(['Drill: Ladder'])
-  })
-
-  it('draws the items but no buttons when nothing opens them (a share preview)', () => {
-    const { container } = render(<Studio room="den" items={ITEMS} />)
+  it('draws a shelf of awards, books then drills, and no buttons: the list below opens them', () => {
+    const { container } = render(<Studio room="den" shelf={['book', 'drill', 'drill']} />)
     expect(screen.queryAllByRole('button')).toEqual([])
-    expect(container.querySelectorAll('g[data-slot]')).toHaveLength(2)
+    expect(container.querySelector('g[data-shelf]')?.getAttribute('data-shelf')).toBe('book drill drill')
+    // An empty shelf is still there, waiting.
+    const empty = render(<Studio room="den" />).container.querySelector('g[data-shelf]')
+    expect(empty?.querySelectorAll('rect, path').length).toBeGreaterThan(0)
   })
 
-  it('Tab reaches each hotspot and Enter calls onItemTap', async () => {
-    const user = userEvent.setup()
-    const onItemTap = vi.fn()
-    render(<Studio room="loft" items={ITEMS} onItemTap={onItemTap} />)
-    for (const [slot, name] of [['circuit', 'Collection: Warm-up'], ['drill', 'Drill: Ladder']]) {
-      await user.tab()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name }))
-      await user.keyboard('{Enter}')
-      expect(onItemTap).toHaveBeenLastCalledWith(slot)
-    }
-    expect(onItemTap).toHaveBeenCalledTimes(2)
+  it('fits what it can on the shelf, in order', () => {
+    expect(shelfFit(['book', 'drill'])).toBe(2)
+    expect(shelfFit(Array(40).fill('book'))).toBeLessThan(40)
+    expect(shelfFit(Array(40).fill('drill'))).toBeLessThan(shelfFit(Array(40).fill('book')))
   })
 
   it('draws the owner when given a look', () => {
@@ -48,8 +32,11 @@ describe('Studio', () => {
     expect(container.querySelector('[data-owner] path[fill="#123456"]')).toBeTruthy()
   })
 
-  it('svg string has the room colours', () => {
+  it('svg string has the room colours, and its shelf', () => {
     expect(studioSvgString({ room: 'rooftop', scale: 2 })).toContain('fill="#1b3a5c"')
+    // A book's teal cover, and a drill's gold body.
+    expect(studioSvgString({ shelf: ['book'] })).toContain('fill="#3fd6c4"')
+    expect(studioSvgString({ shelf: ['drill'] })).toContain('fill="#ffc94a"')
   })
 })
 

@@ -10,7 +10,7 @@
 //    ports: free ones, or pinned with PW_TRAIN_STACK_PORT): pick a drill on
 //    Practice and do it, and session done shows days and minutes while the
 //    session document lands in users/{uid}/sessions; then J6: Ana builds a
-//    4-step circuit and publishes it, Ben finds it in her studio and saves it,
+//    4-step circuit and makes it public, Ben finds it in her studio and saves it,
 //    the total equals the sum of the steps, and editing works under the rules
 //    (Ana's in place, Ben's as his own copy).
 import AxeBuilder from '@axe-core/playwright'
@@ -363,7 +363,7 @@ test.describe('training against the emulators', () => {
     await a.page.getByRole('button', { name: 'Add 3 drills' }).click()
     await a.page.getByRole('button', { name: 'Move Sugar push stretch up' }).click()
     await expect(a.page.getByTestId('circuit-total')).toHaveText('4 drills')
-    await expect(a.page.getByRole('switch', { name: /studio/i })).toHaveCount(0)
+    await expect(a.page.getByRole('switch', { name: /studio|public/i })).toHaveCount(0)
     await a.page.getByRole('button', { name: 'Save collection' }).click()
     await expect(a.page).toHaveURL(/\/library$/)
 
@@ -374,7 +374,14 @@ test.describe('training against the emulators', () => {
     const breathe = steps[0].itemId
     expect((await db.doc(`items/${breathe}`).get()).get('type')).toBe('drill')
     expect(steps.slice(1).map((x) => x.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
-    expect(c.get('published')).toBe(true)
+    // New collections are hers alone; she makes it public on its page, which makes her own drill in it public too.
+    expect(c.get('visibility')).toBe('private')
+    await a.page.goto(`/circuits/${c.id}`)
+    await a.page.getByRole('switch', { name: 'Make public' }).click()
+    await expect(a.page.getByRole('switch', { name: 'Make public' })).toHaveAttribute('aria-checked', 'true')
+    await expect.poll(async () => (await c.ref.get()).get('visibility')).toBe('public')
+    expect((await c.ref.get()).get('published')).toBe(true)
+    await expect.poll(async () => (await db.doc(`items/${breathe}`).get()).get('visibility')).toBe('public')
     expect(c.get('totalSec')).toBe(steps.reduce((s, x) => s + x.seconds, 0))
 
     const b = await phone(browser, ben)
@@ -393,6 +400,7 @@ test.describe('training against the emulators', () => {
     await expect.poll(async () => (await db.doc(`users/${ben.uid}/library/${breathe}`).get()).exists).toBe(true)
 
     // Ana renames hers in place, under the rules.
+    await a.page.goto('/library')
     await a.page.getByRole('link', { name: 'Edit Ana’s warm-up' }).click()
     await a.page.getByRole('textbox', { name: 'Name' }).fill('Ana’s long warm-up')
     await a.page.getByRole('button', { name: 'Save changes' }).click()

@@ -1,7 +1,7 @@
 import type { CircuitDoc, DanceMove, ItemDoc, Room, SpriteLook, UserDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { useSaveItem, useSaveMe } from '../../data/hooks.ts'
+import { useSaveMe, useSetPublic } from '../../data/hooks.ts'
 import { DANCE_MOVES, MOVES } from '../../pixel/moves.ts'
 import { ROOMS } from '../../pixel/studio.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -10,17 +10,14 @@ import { MAX_CATCHPHRASE, MAX_CHAINS, PALETTES, ROOM_LABEL, swatches, type Part 
 import { ChainPicker } from './ChainPicker.tsx'
 import { StudioRoom } from './StudioRoom.tsx'
 import { byNewest } from './slots.ts'
+import { circuitPublicity, isPublicCircuit, isPublicItem, itemPublicity } from '../content/publicity.ts'
+import { plural } from '../ranks/progress.ts'
 
 const MAX_NAME = 40
 
-/** Strips the id and the fields the client doesn't set, for saveItem. */
-function asInput({ id: _id, owner: _o, createdAt: _c, ...rest }: WithId<ItemDoc>) {
-  return rest
-}
-
 /**
- * Edit mode of your own studio: the room, the catchphrase, the look and which
- * items stand in the room. Saves through saveMe and saveItem.
+ * Edit mode of your own studio: the room, the catchphrase, the look and
+ * what's public (on the shelf, for anyone). Saves through saveMe and setPublic.
  */
 export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; circuits?: readonly WithId<CircuitDoc>[]; onDone: () => void
@@ -32,14 +29,18 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
   const [look, setLook] = useState<SpriteLook>(() => (me.sprite.chains && me.sprite.chains.length > MAX_CHAINS ? { ...me.sprite, chains: me.sprite.chains.slice(0, MAX_CHAINS) } : me.sprite))
   const [move, setMove] = useState<DanceMove>(me.move ?? 'floss')
-  const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.inStudio])))
+  // Public or not, by drill or collection id, as switched here (unsaved).
+  const [pub, setPub] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
   const saveMe = useSaveMe()
-  const saveItem = useSaveItem()
-  const busy = saveMe.isPending || saveItem.isPending
+  const setPublic = useSetPublic()
+  const busy = saveMe.isPending || setPublic.isPending
   const ids = { name: useId(), phrase: useId(), count: useId(), long: useId(), crop: useId() }
 
-  const preview = items.map((i) => ({ ...i, inStudio: shown[i.id] ?? i.inStudio }))
+  const itemOn = (it: WithId<ItemDoc>) => pub[it.id] ?? isPublicItem(it)
+  const circuitOn = (c: WithId<CircuitDoc>) => pub[c.id] ?? isPublicCircuit(c)
+  const preview = items.map((i) => ({ ...i, ...itemPublicity(itemOn(i)) }))
+  const previewCircuits = circuits.map((c) => ({ ...c, ...circuitPublicity(circuitOn(c)) }))
   const tooLong = catchphrase.length > MAX_CATCHPHRASE
   const badName = !name.trim()
 
@@ -48,10 +49,12 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
     if (tooLong || badName) return
     try {
       await saveMe.mutateAsync({ displayName: name.trim(), studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move })
+      // Collections first: making one public makes its drills public too.
+      for (const c of circuits) {
+        if (pub[c.id] !== undefined && pub[c.id] !== isPublicCircuit(c)) await setPublic.mutateAsync({ kind: 'circuit', circuit: c, pub: pub[c.id] })
+      }
       for (const it of items) {
-        if (shown[it.id] !== undefined && shown[it.id] !== it.inStudio) {
-          await saveItem.mutateAsync({ input: { ...asInput(it), inStudio: shown[it.id] }, itemId: it.id })
-        }
+        if (pub[it.id] !== undefined && pub[it.id] !== isPublicItem(it)) await setPublic.mutateAsync({ kind: 'item', item: it, pub: pub[it.id] })
       }
       onDone()
     } catch {
@@ -67,7 +70,7 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
         void save()
       }}
     >
-      <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} circuits={circuits} />
+      <StudioRoom label="Preview of your studio" room={room} look={look} move={move} catchphrase={catchphrase.trim()} items={preview} circuits={previewCircuits} />
 
       <div className="field">
         <label className="label" htmlFor={ids.name}>Your name</label>
@@ -166,26 +169,16 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
         <ChainPicker chains={look.chains ?? []} onChange={(chains) => setLook({ ...look, chains })} />
       </fieldset>
 
-      {items.length > 0 && (
-        <fieldset className="studio-fieldset">
-          <legend className="label">In the room</legend>
-          <p className="muted studio-help">Your newest drill ticked here goes on the mat, and your newest collection on the board. Every drill still shows in your list.</p>
+      {(items.length > 0 || circuits.length > 0) && (
+        <fieldset className="studio-fieldset" data-testid="studio-public">
+          <legend className="label">Public</legend>
+          <p className="muted studio-help">Anyone can see what’s public, and it stands on your shelf: a book for a collection, a drill for a drill. The rest is only yours.</p>
           <ul className="list">
+            {[...circuits].sort(byNewest).map((c) => (
+              <PublicRow key={c.id} title={c.name} meta={plural(c.steps.length, 'drill')} on={circuitOn(c)} onChange={(on) => setPub({ ...pub, [c.id]: on })} />
+            ))}
             {[...items].sort(byNewest).map((it) => (
-              <li key={it.id}>
-                <label className="toggle list-row">
-                  <span className="stack grow" style={{ gap: 0 }}>
-                    <b className="studio-row-title">{it.title}</b>
-                    <span className="muted studio-row-meta">{itemMeta(it)}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    aria-label={`Show ${it.title} in my studio`}
-                    checked={shown[it.id] ?? it.inStudio}
-                    onChange={(e) => setShown({ ...shown, [it.id]: e.target.checked })}
-                  />
-                </label>
-              </li>
+              <PublicRow key={it.id} title={it.title} meta={itemMeta(it)} on={itemOn(it)} onChange={(on) => setPub({ ...pub, [it.id]: on })} />
             ))}
           </ul>
         </fieldset>
@@ -198,5 +191,19 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
       </button>
       <button type="button" className="btn btn-block" onClick={onDone} disabled={busy}>Cancel</button>
     </form>
+  )
+}
+
+function PublicRow({ title, meta, on, onChange }: { title: string; meta: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <li>
+      <label className="toggle list-row">
+        <span className="stack grow" style={{ gap: 0 }}>
+          <b className="studio-row-title">{title}</b>
+          <span className="muted studio-row-meta">{meta}</span>
+        </span>
+        <input type="checkbox" aria-label={`Make ${title} public`} checked={on} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+    </li>
   )
 }

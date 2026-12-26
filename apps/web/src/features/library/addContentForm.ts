@@ -2,8 +2,9 @@
 // validation against the shared ItemDoc schema. AddContent.tsx is the view
 // over it; test/studio-add-content.test.ts covers it. Every item is a drill,
 // and a drill can have a video: a YouTube or Instagram link (media/video.ts), or none.
+import { isPublicItem, itemPublicity } from '../content/publicity.ts'
 import { ItemDoc } from '@8bit/shared'
-import type { Visibility, WithId } from '@8bit/shared'
+import type { WithId } from '@8bit/shared'
 import type { ItemInput } from '../../data/client.ts'
 import { parseVideo } from '../../media/video.ts'
 import { parseSong } from '../../media/spotify.ts'
@@ -27,14 +28,14 @@ export interface AddContentForm {
   /** Minutes, as typed. */
   duration: string
   tags: string[]
-  inStudio: boolean
-  visibility: Visibility
+  /** Make public: anyone sees it (and it's on your studio's shelf); otherwise only you. */
+  isPublic: boolean
 }
 
-export type FormField = 'video' | 'song' | 'title' | 'text' | 'duration' | 'tags' | 'visibility'
+export type FormField = 'video' | 'song' | 'title' | 'text' | 'duration' | 'tags'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', song: '', duration: '', tags: [], inStudio: true, visibility: 'friends' })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', song: '', duration: '', tags: [], isPublic: false })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -51,8 +52,7 @@ export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
     song: item.song ?? '',
     duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
     tags: [...item.tags],
-    inStudio: item.inStudio,
-    visibility: item.visibility,
+    isPublic: isPublicItem(item),
   }
 }
 
@@ -76,7 +76,7 @@ export const removeTag = (tags: readonly string[], t: string) => tags.filter((x)
 export function toItemInput(form: AddContentForm): ItemInput {
   const text = form.text.trim()
   const dur = form.duration.trim()
-  const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, inStudio: form.inStudio, visibility: form.visibility }
+  const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, ...itemPublicity(form.isPublic) }
   // Saved as the tidy link (no tracking bits), with where it's from.
   const video = parseVideo(form.video)
   if (video) {
@@ -90,7 +90,7 @@ export function toItemInput(form: AddContentForm): ItemInput {
   return input
 }
 
-const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags', visibility: 'visibility' }
+const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags' }
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's

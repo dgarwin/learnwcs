@@ -1,14 +1,17 @@
 // The studio room as data. A port of the canvas component "Studio"
 // (Studio.dc.html): a 240×150 scene with wall, string lights, a poster, the
-// floor boards and two item slots: a circuit board on the wall and a drill mat. Pure, so share images can reuse it.
+// floor boards and a shelf on the back wall of awards for what the owner made public. Pure, so share images can reuse it.
 import type { Room } from '@8bit/shared'
 
 export const STUDIO_W = 240
 export const STUDIO_H = 150
 
-/** A studio shows drills and circuits, nothing else: a drill mat on the floor and a circuit board on the wall. */
-export type StudioSlot = 'circuit' | 'drill'
-export const STUDIO_SLOTS: readonly StudioSlot[] = ['circuit', 'drill']
+/**
+ * What stands on the shelf on the back wall: a book for each public
+ * collection and a little drill on a stand for each public drill, like
+ * awards. Collections first.
+ */
+export type ShelfAward = 'book' | 'drill'
 export const ROOMS: readonly Room[] = ['den', 'loft', 'garage', 'rooftop']
 
 export interface RoomColors {
@@ -71,35 +74,68 @@ export function roomShapes(c: RoomColors): StudioShape[] {
   ]
 }
 
-/**
- * The art for each slot: a chalkboard with a numbered list on the wall (a
- * circuit is drills in order) and the drill mat on the floor.
- */
-export const SLOT_SHAPES: Record<StudioSlot, StudioShape[]> = {
-  circuit: [
-    { rect: [58, 22, 40, 30], fill: '#8d6b47' },
-    { rect: [60, 24, 36, 25], fill: '#1f3a2e' },
-    { d: 'M63 28h2v3h-2zM63 34h2v3h-2zM63 40h2v3h-2z', fill: '#ffc94a' },
-    { d: 'M68 29h22v1H68zM68 35h17v1H68zM68 41h20v1H68z', fill: '#f5f0e6', opacity: 0.85 },
-    { rect: [60, 49, 36, 3], fill: '#5a3f27' },
-    { rect: [86, 49, 6, 2], fill: '#f5f0e6' },
-  ],
-  drill: [
-    { rect: [150, 118, 68, 24], fill: '#1f6f68' },
-    { rect: [150, 118, 68, 2], fill: '#3fd6c4' },
-    { d: 'M160 124h4v6h-4zM170 129h4v6h-4zM184 124h4v6h-4zM194 129h4v6h-4zM206 124h4v6h-4z', fill: '#f5f0e6', opacity: 0.85 },
-  ],
+// ---------- the shelf ----------
+
+/** The shelf plank, in studio units: awards stand on its top edge. */
+export const SHELF = { x: 54, y: 32, w: 180 } as const
+/** Each award's width and the gap after it. */
+const AWARD_W: Record<ShelfAward, number> = { book: 5, drill: 9 }
+const AWARD_GAP = 2
+const BOOK_COLORS = ['#3fd6c4', '#ffc94a', '#8a7bff', '#f5f0e6'] as const
+const BOOK_H = [13, 11, 14, 12] as const
+
+/** How many of `awards` fit on the shelf, in order (the rest stay in the list below the room). */
+export function shelfFit(awards: readonly ShelfAward[]): number {
+  let x = SHELF.x + 4
+  let n = 0
+  for (const a of awards) {
+    if (x + AWARD_W[a] > SHELF.x + SHELF.w - 4) break
+    x += AWARD_W[a] + AWARD_GAP
+    n++
+  }
+  return n
 }
 
-/** Where each slot's art sits (studio units): the tap target covers it. */
-export const SLOT_BOUNDS: Record<StudioSlot, [x: number, y: number, w: number, h: number]> = {
-  circuit: [58, 22, 40, 30],
-  drill: [150, 118, 68, 24],
+/** The shelf on the back wall and what stands on it: books for collections, drills on stands for drills. */
+export function shelfShapes(awards: readonly ShelfAward[], c: RoomColors): StudioShape[] {
+  const top = SHELF.y
+  const out: StudioShape[] = [
+    // brackets, the plank and its shadow
+    { d: `${R(SHELF.x + 6, top + 3, 2, 4)}${R(SHELF.x + SHELF.w - 8, top + 3, 2, 4)}`, fill: '#5a3f27' },
+    { rect: [SHELF.x, top, SHELF.w, 3], fill: '#8d6b47' },
+    { rect: [SHELF.x, top, SHELF.w, 1], fill: '#b08a5e' },
+    { rect: [SHELF.x + 2, top + 3, SHELF.w - 4, 1], fill: '#000000', opacity: 0.3 },
+  ]
+  let x = SHELF.x + 4
+  let book = 0
+  for (const a of awards.slice(0, shelfFit(awards))) {
+    if (a === 'book') {
+      const h = BOOK_H[book % BOOK_H.length]
+      const fill = book % 5 === 4 ? c.accent : BOOK_COLORS[book % BOOK_COLORS.length]
+      out.push(
+        { rect: [x, top - h, 5, h], fill },
+        { rect: [x, top - h, 1, h], fill: '#000000', opacity: 0.25 },
+        { d: `${R(x + 1, top - h + 2, 3, 1)}${R(x + 1, top - 4, 3, 1)}`, fill: '#0b0b0d', opacity: 0.45 },
+      )
+      book++
+    } else {
+      // A drill on a little stand: gold body, grey chuck, cream bit, coral grip.
+      out.push(
+        { rect: [x, top - 2, 9, 2], fill: '#5a3f27' },
+        { rect: [x + 1, top - 3, 7, 1], fill: '#b08a5e' },
+        { rect: [x + 1, top - 10, 5, 3], fill: '#ffc94a' },
+        { rect: [x + 2, top - 9, 1, 1], fill: '#a87a1e' },
+        { rect: [x + 6, top - 10, 1, 3], fill: '#b2b2bd' },
+        { rect: [x + 7, top - 9, 2, 1], fill: '#f5f0e6' },
+        { rect: [x + 2, top - 7, 2, 4], fill: '#ff7a66' },
+      )
+    }
+    x += AWARD_W[a] + AWARD_GAP
+  }
+  return out
 }
 
-export const SLOT_LABEL: Record<StudioSlot, string> = { circuit: 'Collection', drill: 'Drill' }
-
-/** Where the owner stands: sprite scale 2 in studio units, feet on the boards between the TV and the mat. */
+/** Where the owner stands: sprite scale 2 in studio units, feet on the boards under the shelf. */
 export const OWNER_SPOT = { x: 98, y: 80, scale: 2 } as const
 
 export function shapeSvg(s: StudioShape): string {
@@ -108,11 +144,10 @@ export function shapeSvg(s: StudioShape): string {
   return `<path d="${s.d}" fill="${s.fill}"${op}/>`
 }
 
-/** A standalone SVG of a studio (no hotspots), for share images. */
-export function studioSvgString(opts: { room?: Room; colors?: RoomColors; slots?: Partial<Record<StudioSlot, boolean>>; scale?: number }): string {
+/** A standalone SVG of a studio (no owner), for share images. */
+export function studioSvgString(opts: { room?: Room; colors?: RoomColors; shelf?: readonly ShelfAward[]; scale?: number }): string {
   const c = opts.colors ?? ROOM_COLORS[opts.room ?? 'den']
   const s = Math.max(1, Math.round(opts.scale ?? 1))
-  let body = roomShapes(c).map(shapeSvg).join('')
-  for (const slot of STUDIO_SLOTS) if (opts.slots?.[slot]) body += SLOT_SHAPES[slot].map(shapeSvg).join('')
+  const body = [...roomShapes(c), ...shelfShapes(opts.shelf ?? [], c)].map(shapeSvg).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${STUDIO_W * s}" height="${STUDIO_H * s}" viewBox="0 0 ${STUDIO_W} ${STUDIO_H}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`
 }

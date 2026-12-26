@@ -81,12 +81,13 @@ test('a friend’s studio: tap the mat, see the drill, save it to the library', 
   await page.goto('/s/u_maya')
   await expect(page.getByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeVisible()
   await expect(page.getByTestId('studio-bubble')).toContainText('Stretch it out!')
-  // Drills, then her published circuit: nothing else lives in a studio.
+  // Her public collection, then her public drills: a book and two drills on the shelf.
   await expect(page.getByTestId('studio-items').getByRole('link')).toHaveCount(2)
   await expect(page.getByTestId('studio-circuits')).toContainText('Anchor practice')
+  await expect(page.locator('g[data-shelf]')).toHaveAttribute('data-shelf', 'book drill drill')
   await checkScreen(page, 'S6-studio-maya.png')
 
-  await page.getByRole('button', { name: 'Drill: Stretch and anchor' }).click()
+  await page.getByTestId('studio-items').getByRole('link', { name: /Stretch and anchor/ }).click()
   await expect(page).toHaveURL('/c/it_maya_stretch')
   await expect(page.getByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeVisible()
   await expect(page.getByTestId('content-title')).toHaveText('Stretch and anchor')
@@ -108,10 +109,10 @@ test('a friend’s studio: tap the mat, see the drill, save it to the library', 
   expect(errors).toEqual([])
 })
 
-test('a friend’s collection on the board, a report, and an event’s studio', async ({ page }) => {
+test('a friend’s collection in her studio, a report, and an event’s studio', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')
-  await page.getByRole('button', { name: 'Collection: Anchor practice' }).click()
+  await page.getByTestId('studio-circuits').getByRole('link', { name: /Anchor practice/ }).click()
   await expect(page).toHaveURL('/circuits/ci_maya_anchors')
   await expect(page.getByTestId('circuit-drills')).toContainText('Small anchors from Bop Night')
 
@@ -124,13 +125,13 @@ test('a friend’s collection on the board, a report, and an event’s studio', 
 
   await page.goto('/e/ev_bop')
   await expect(page.getByRole('group', { name: 'Bop Night’s studio' })).toBeVisible()
-  await page.getByRole('button', { name: 'Drill: Bop Night warm-up' }).click()
+  await page.getByTestId('studio-items').getByRole('link', { name: /Bop Night warm-up/ }).click()
   await expect(page).toHaveURL('/c/it_bop_warmup')
   await expect(page.getByRole('heading', { level: 1, name: 'Bop Night’s drill' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
-test('add a drill with tags; it appears in my studio', async ({ page }) => {
+test('add a public drill with tags; it appears on my shelf', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/library/add')
   await expect(page.getByRole('heading', { level: 1, name: 'Add a drill' })).toBeVisible()
@@ -141,6 +142,9 @@ test('add a drill with tags; it appears in my studio', async ({ page }) => {
   await page.getByLabel('Video link').fill('https://youtu.be/TESTVIDEO01')
   await page.getByLabel('Name').fill('Anchor study')
   await page.getByLabel('How to do it').fill('Triple, triple, settle on 5&6.')
+  // Only you, until you make it public.
+  await expect(page.getByRole('switch', { name: 'Make public' })).toHaveAttribute('aria-checked', 'false')
+  await page.getByRole('switch', { name: 'Make public' }).click()
   await page.getByRole('textbox', { name: /^Tags/ }).fill('anchor')
   await page.keyboard.press('Enter')
   await page.getByRole('textbox', { name: /^Tags/ }).fill('#Musicality')
@@ -160,7 +164,7 @@ test('add a drill with tags; it appears in my studio', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL('/s/u_me')
-  await expect(page.getByRole('button', { name: 'Drill: Anchor study' })).toBeVisible()
+  await expect(page.locator('g[data-shelf]')).toHaveAttribute('data-shelf', /drill/)
   await expect(page.getByTestId('studio-items')).toContainText('Anchor study')
   expect(errors).toEqual([])
 })

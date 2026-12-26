@@ -140,3 +140,14 @@ svg.qr {
   margin: 0;
   font-size: 17px;
 }
+
+/* Share a drill or collection: sharing your own makes it public, and here's where to undo that. */
+.share-public-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.share-public-note a {
+  color: var(--gold);
+  font-weight: 700;
+}

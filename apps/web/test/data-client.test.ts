@@ -223,6 +223,11 @@ describe('fake DataClient against the schemas', async () => {
     const link = await c.share({ kind: 'drill', title: 'Frame', drills: [{ title: 'Frame' }] }, 'd-it_me_frame')
     expect((await c.shared(link))?.title).toBe('Frame')
     expect(await c.shared('gone')).toBeNull()
+    // Made private: your own link comes down; someone else's stays.
+    await c.unshare(link)
+    expect(await c.shared(link)).toBeNull()
+    await c.unshare('sh_maya_warmup')
+    expect(await c.shared('sh_maya_warmup')).toBeTruthy()
 
     // The admin portal: dances and coaches.
     await expect(c.adminEvents()).rejects.toMatchObject({ code: 'forbidden' })

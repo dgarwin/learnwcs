@@ -1,0 +1,32 @@
+import { useId } from 'react'
+import { PUBLIC_HINT } from './publicity.ts'
+import '../studio/studio.css'
+
+/** "Make public": the one switch for who sees a drill or a collection. On is anyone; off is only you. */
+export function PublicSwitch({ on, onChange, disabled, testid = 'make-public', error }: {
+  on: boolean
+  onChange: (on: boolean) => void
+  disabled?: boolean
+  testid?: string
+  error?: string | null
+}) {
+  const id = useId()
+  return (
+    <div className="add-switch-row" data-testid={`${testid}-row`}>
+      <span className="stack" style={{ gap: 0 }}>
+        <b style={{ fontSize: 15 }} id={id}>Make public</b>
+        <span className="muted" style={{ fontSize: 13 }} aria-live="polite" data-testid={`${testid}-hint`}>{error ?? (on ? PUBLIC_HINT.on : PUBLIC_HINT.off)}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        className="add-switch"
+        aria-checked={on}
+        aria-labelledby={id}
+        disabled={disabled}
+        data-testid={testid}
+        onClick={() => onChange(!on)}
+      />
+    </div>
+  )
+}

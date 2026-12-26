@@ -80,30 +80,30 @@ const places: Record<string, PlaceDoc> = {
 const item = (
   ownerId: string, type: ItemDoc['type'], title: string, extra: Partial<ItemDoc> = {}, kind: 'user' | 'event' = 'user',
 ): ItemDoc => ({
-  owner: { kind, id: ownerId }, type, title, tags: [], inStudio: true, visibility: 'friends', createdAt: T0, ...extra,
+  owner: { kind, id: ownerId }, type, title, tags: [], inStudio: false, visibility: 'private', createdAt: T0, ...extra,
 })
 
 const items: Record<string, ItemDoc> = {
   it_maya_stretch: item('u_maya', 'drill', 'Stretch and anchor', {
-    text: 'Stretch into the anchor, then settle into it. Breathe on 5.', durationSec: 120, tags: ['anchor', 'stretch'],
+    text: 'Stretch into the anchor, then settle into it. Breathe on 5.', durationSec: 120, tags: ['anchor', 'stretch'], inStudio: true, visibility: 'public',
     createdAt: '2026-12-13T22:00:00.000Z',
   }),
-  it_maya_bop: item('u_maya', 'drill', 'Small anchors from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', durationSec: 60, tags: ['anchor'] }),
+  it_maya_bop: item('u_maya', 'drill', 'Small anchors from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'public' }),
   it_rio_anchor: item('u_rio', 'drill', 'Anchor triple, 8 counts', {
-    text: 'Triple in place on 5&6, keep your weight back.', durationSec: 60, tags: ['anchor', 'footwork'], visibility: 'public',
+    text: 'Triple in place on 5&6, keep your weight back.', durationSec: 60, tags: ['anchor', 'footwork'], inStudio: true, visibility: 'public',
   }),
   it_rio_sugar: item('u_rio', 'drill', 'Sugar push stretch', {
-    text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], visibility: 'public',
+    text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], inStudio: true, visibility: 'public',
   }),
   it_rio_lead: item('u_rio', 'drill', 'Leading from the body', {
-    text: 'Walk your partner down the slot with your torso, not your arms.', durationSec: 120, tags: ['lead'], visibility: 'public',
+    text: 'Walk your partner down the slot with your torso, not your arms.', durationSec: 120, tags: ['lead'], inStudio: true, visibility: 'public',
   }),
   it_wren_walk: item('u_wren', 'drill', 'Walk-walk on the line', {
-    text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], visibility: 'public',
+    text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], inStudio: true, visibility: 'public',
   }),
   // Bop Night's organizers share a warm-up on the event page.
   it_bop_warmup: item('ev_bop', 'drill', 'Bop Night warm-up', {
-    text: 'Before the lesson at 8: two minutes of walks and triples on the slot.', durationSec: 120, tags: ['warmup'], visibility: 'public',
+    text: 'Before the lesson at 8: two minutes of walks and triples on the slot.', durationSec: 120, tags: ['warmup'], inStudio: true, visibility: 'public',
   }, 'event'),
   it_me_frame: item('u_me', 'drill', 'Keep my frame', { text: 'Anchors, keeping my frame.', durationSec: 60, tags: ['goals'] }),
   // Every new player's starter drills (starter.ts), as the emulator seed and the api have them.
@@ -114,12 +114,12 @@ const circuits: Record<string, CircuitDoc> = {
   ci_rio_warmup: {
     owner: { kind: 'user', id: 'u_rio' }, name: 'Ten-minute warm-up',
     steps: [{ itemId: 'it_wren_walk', seconds: 120 }, { itemId: 'it_rio_anchor', seconds: 180 }, { itemId: 'it_rio_sugar', seconds: 300 }],
-    published: true, totalSec: 600, createdAt: T0,
+    published: true, visibility: 'public', totalSec: 600, createdAt: T0,
   },
   ci_maya_anchors: {
     owner: { kind: 'user', id: 'u_maya' }, name: 'Anchor practice',
     steps: [{ itemId: 'it_maya_stretch', seconds: 120 }, { itemId: 'it_maya_bop', seconds: 60 }],
-    published: true, totalSec: 180, createdAt: '2026-12-13T22:30:00.000Z',
+    published: true, visibility: 'public', totalSec: 180, createdAt: '2026-12-13T22:30:00.000Z',
   },
   ...starterCircuits(),
 }

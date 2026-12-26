@@ -56,12 +56,12 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await b.client.saveMe({ handle: hb, displayName: 'Bo' })
     expect((await a.client.saveMe({ catchphrase: 'Stretch' })).catchphrase).toBe('Stretch')
 
-    const note = await a.client.saveItem({ type: 'drill', title: 'Friends only', text: 'hi', durationSec: 60, tags: [], inStudio: true, visibility: 'friends' })
+    const note = await a.client.saveItem({ type: 'drill', title: 'Only me', text: 'hi', durationSec: 60, tags: [], inStudio: false, visibility: 'private' })
     const { id: _n, ...itemDoc } = note
     expect(ItemDoc.parse(itemDoc).owner).toEqual({ kind: 'user', id: a.uid })
     const pub = await a.client.saveItem({ type: 'drill', title: 'Public drill', durationSec: 60, tags: [], inStudio: true, visibility: 'public' })
 
-    expect(PublicProfile.parse(await b.client.profile(ha))).toMatchObject({ handle: ha, counts: { drill: 2 } })
+    expect(PublicProfile.parse(await b.client.profile(ha))).toMatchObject({ handle: ha, counts: { drill: 1 } })
     expect(await b.client.profile(uniqueHandle('none'))).toBeNull()
 
     // Not friends yet: only the public item, and no profile.
@@ -71,13 +71,17 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
 
     const res = AddFriendRes.parse(await b.client.addFriend({ handle: ha, via: 'qr' }))
     expect(res.created).toBe(true)
-    expect((await b.client.items({ kind: 'user', id: a.uid })).map((i) => i.id).sort()).toEqual([note.id, pub.id].sort())
+    // Friends see what anyone sees: the public one. Private is only you.
+    expect((await b.client.items({ kind: 'user', id: a.uid })).map((i) => i.id)).toEqual([pub.id])
+    expect(await b.client.item(note.id)).toBeNull()
+    // A sees both of her own.
+    expect((await a.client.items({ kind: 'user', id: a.uid })).map((i) => i.id).sort()).toEqual([note.id, pub.id].sort())
     expect((await b.client.friends()).map((f) => f.id)).toEqual([a.uid])
     expect((await a.client.friends()).map((f) => f.id)).toEqual([b.uid])
     const world = await b.client.world()
     expect(world.nodes.map((n) => n.kind).sort()).toEqual(['friend', 'me'])
     const feed = await b.client.sinceLastTime()
-    expect(feed.map((f) => f.id).sort()).toEqual([note.id, pub.id].sort())
+    expect(feed.map((f) => f.id)).toEqual([pub.id])
 
     // Library, sessions, circuits, settings: owner writes.
     await b.client.saveToLibrary('item', pub.id, ['anchor'])

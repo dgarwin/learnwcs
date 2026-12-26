@@ -54,7 +54,11 @@ export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
     const docs = starterItems()
     for (const s of items) if (!s.exists) tx.create(s.ref, docs[s.id])
     const cdocs = { ...starterCircuits(), ...levelCircuits() }
-    for (const s of circuits) if (!s.exists) tx.create(s.ref, cdocs[s.id])
+    for (const s of circuits) {
+      if (!s.exists) tx.create(s.ref, cdocs[s.id])
+      // Written before collections were public or private: these are public.
+      else if (s.get('visibility') === undefined) tx.update(s.ref, { visibility: 'public' })
+    }
     const at = now().toISOString()
     const haveLib = new Set(libs.filter((s) => s.exists).map((s) => s.id))
     for (const [kind, list] of [['item', itemIds], ['circuit', circuitIds]] as const) {

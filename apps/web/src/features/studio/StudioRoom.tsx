@@ -1,10 +1,12 @@
 import type { CircuitDoc, ItemDoc, Room, SpriteLook, WithId, DanceMove } from '@8bit/shared'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useLibrary, useRemoveFromLibrary, useSaveToLibrary } from '../../data/hooks.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
 import { itemHref, itemMeta } from '../content/format.ts'
-import { byNewest, slotHref, studioFill } from './slots.ts'
+import { byNewest, entryHref, shelfAwards, studioShelf } from './slots.ts'
+import { isPublicCircuit, isPublicItem } from '../content/publicity.ts'
+import { plural } from '../ranks/progress.ts'
 import { SHARE_POSE } from '../../pixel/sharePose.ts'
 import './studio.css'
 
@@ -17,7 +19,7 @@ export interface StudioRoomProps {
   move?: DanceMove
   catchphrase?: string
   items: readonly WithId<ItemDoc>[]
-  /** Their circuits: the newest published one goes on the board. */
+  /** Their collections: the public ones stand on the shelf as books. */
   circuits?: readonly WithId<CircuitDoc>[]
   /** Makes the whole room one link (Home: tap your studio to open it). */
   href?: string
@@ -27,12 +29,14 @@ export interface StudioRoomProps {
 
 /**
  * The owner's pixel room (S6): their sprite dancing, their catchphrase in a
- * speech bubble, their newest drill on the mat and their newest circuit on the
- * board. That's all a studio shows. Tapping one opens it.
+ * speech bubble, and a shelf on the back wall with an award for everything
+ * they made public: a book for each collection, a drill for each drill. The
+ * list under the room opens them.
  */
 export function StudioRoom({ label, room, look, move, catchphrase, items, circuits = [], href, still }: StudioRoomProps) {
-  const navigate = useNavigate()
-  const fill = studioFill(items, circuits)
+  const shelf = studioShelf(items, circuits)
+  const books = shelf.filter((s) => s.award === 'book').length
+  const drills = shelf.length - books
   return (
     <div className="studio-frame" data-testid="studio-room" data-room={room}>
       <Studio
@@ -40,14 +44,12 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, circui
         look={look}
         owner={still && look ? SHARE_POSE(look, move) : undefined}
         move={move}
-        items={fill.items}
+        shelf={shelfAwards(shelf)}
         aria-label={label}
-        onItemTap={(slot) => {
-          const id = fill.ids[slot]
-          if (href) void navigate(href)
-          else if (id) void navigate(slotHref(slot, id))
-        }}
       />
+      <span className="sr-only" data-testid="studio-shelf">
+        {shelf.length ? `On the shelf: ${[books && plural(books, 'collection'), drills && plural(drills, 'drill')].filter(Boolean).join(' and ')}` : 'The shelf is empty'}
+      </span>
       {href && <Link to={href} className="studio-frame-link" aria-label={`Open ${label.toLowerCase()}`} data-testid="studio-room-link" />}
       {catchphrase && (
         <p className="studio-bubble" data-testid="studio-bubble">
@@ -59,20 +61,24 @@ export function StudioRoom({ label, room, look, move, catchphrase, items, circui
   )
 }
 
-/** Everything an owner shares that you can see: their drills (newest first), then their published circuits. */
+/**
+ * What's in a studio, as a list: collections first, then drills, newest
+ * first. Others see what's public; you see all of yours, private ones marked.
+ */
 export function StudioContents({ items, circuits, mine, empty, addHref }: {
   items: readonly WithId<ItemDoc>[]
   circuits: readonly WithId<CircuitDoc>[]
   mine: boolean
   empty: string
-  /** Shows a + button by the heading that goes here (your own studio). */
+  /** Shows a + button by the Drills heading that goes here (your own studio). */
   addHref?: string
 }) {
-  const shown = mine ? circuits : circuits.filter((c) => c.published)
+  const shown = mine ? circuits : circuits.filter(isPublicCircuit)
   // Drills only: videos, songs and notes saved before they were removed don't show.
-  const drills = items.filter((it) => it.type === 'drill')
+  const drills = items.filter((it) => it.type === 'drill' && (mine || isPublicItem(it)))
   return (
     <>
+      {shown.length > 0 && <CircuitList circuits={shown} mine={mine} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>Drills</h2>
         {addHref && (
@@ -90,8 +96,7 @@ export function StudioContents({ items, circuits, mine, empty, addHref }: {
                 <b className="studio-row-title">{it.title}</b>
                 <span className="muted studio-row-meta">
                   {itemMeta(it)}
-                  {mine && !it.inStudio ? ' · not in the room' : ''}
-                  {mine && it.visibility === 'public' ? ' · public' : ''}
+                  {mine ? (isPublicItem(it) ? ' · public' : ' · private') : ''}
                 </span>
               </span>
             </Link>
@@ -99,12 +104,11 @@ export function StudioContents({ items, circuits, mine, empty, addHref }: {
         ))}
         {drills.length === 0 && <li className="list-row muted">{empty}</li>}
       </ul>
-      {shown.length > 0 && <CircuitList circuits={shown} />}
     </>
   )
 }
 
-function CircuitList({ circuits }: { circuits: readonly WithId<CircuitDoc>[] }) {
+function CircuitList({ circuits, mine }: { circuits: readonly WithId<CircuitDoc>[]; mine: boolean }) {
   const library = useLibrary()
   const save = useSaveToLibrary()
   const remove = useRemoveFromLibrary()
@@ -118,24 +122,26 @@ function CircuitList({ circuits }: { circuits: readonly WithId<CircuitDoc>[] }) 
           const busy = (save.isPending && save.variables?.id === c.id) || (remove.isPending && remove.variables === c.id)
           return (
             <li key={c.id} className="list-row">
-              <span className="studio-row-icon"><Icon name="train" size={24} /></span>
-              <Link to={slotHref('circuit', c.id)} className="stack grow studio-circuit-link" style={{ gap: 0 }}>
+              <span className="studio-row-icon"><Icon name="book" size={24} /></span>
+              <Link to={entryHref('circuit', c.id)} className="stack grow studio-circuit-link" style={{ gap: 0 }}>
                 <b className="studio-row-title">{c.name}</b>
                 <span className="muted studio-row-meta">
-                  {c.steps.length} {c.steps.length === 1 ? 'drill' : 'drills'}
-                  {!c.published ? ' · draft' : ''}
+                  {plural(c.steps.length, 'drill')}
+                  {mine ? (isPublicCircuit(c) ? ' · public' : ' · private') : ''}
                 </span>
               </Link>
-              <button
-                type="button"
-                className="btn"
-                aria-pressed={isSaved}
-                aria-label={isSaved ? `${c.name}: saved to your library` : `Save ${c.name} to your library`}
-                disabled={busy || library.isPending}
-                onClick={() => (isSaved ? remove.mutate(c.id) : save.mutate({ kind: 'circuit', id: c.id }))}
-              >
-                {isSaved ? 'Saved' : 'Save'}
-              </button>
+              {!mine && (
+                <button
+                  type="button"
+                  className="btn"
+                  aria-pressed={isSaved}
+                  aria-label={isSaved ? `${c.name}: saved to your library` : `Save ${c.name} to your library`}
+                  disabled={busy || library.isPending}
+                  onClick={() => (isSaved ? remove.mutate(c.id) : save.mutate({ kind: 'circuit', id: c.id }))}
+                >
+                  {isSaved ? 'Saved' : 'Save'}
+                </button>
+              )}
             </li>
           )
         })}

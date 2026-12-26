@@ -305,7 +305,9 @@ describe('collection editor (S21)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
 
     const [id, c] = Object.entries(client.db.circuits).find(([, x]) => x.name === 'Morning triples')!
-    expect(c.published).toBe(true)
+    // A new collection is yours alone until you make it public.
+    expect(c.visibility).toBe('private')
+    expect(c.published).toBe(false)
     expect(c.steps.map((s) => s.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
     expect(c.totalSec).toBe(c.steps.reduce((s, x) => s + x.seconds, 0))
     expect(client.db.library[`u_me/${id}`].tags).toEqual(['warmup'])

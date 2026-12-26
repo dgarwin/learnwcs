@@ -5,7 +5,7 @@ import { Studio } from '../../pixel/Studio.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { possessive } from '../content/format.ts'
 import { writeDraft } from './draft.ts'
-import { previewItems } from './helpers.ts'
+import { previewShelf } from './helpers.ts'
 import { journey } from './journey.ts'
 import '../studio/studio.css'
 import './onboarding.css'
@@ -60,12 +60,8 @@ export function Landing() {
           room={p.studio.room}
           look={p.sprite}
           move={p.move}
-          items={previewItems(p)}
+          shelf={previewShelf(p)}
           aria-label={`${possessive(p.displayName)} studio`}
-          onItemTap={() => {
-            remember()
-            void navigate(signedIn || mine ? `/s/${p.uid}` : startHref)
-          }}
         />
         {p.catchphrase && <p className="studio-bubble" data-testid="catchphrase">{p.catchphrase}</p>}
       </div>

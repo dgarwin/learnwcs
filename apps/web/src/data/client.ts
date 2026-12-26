@@ -214,6 +214,8 @@ export interface DataClient {
   share(input: ShareInput, id: string): Promise<string>
   /** A share link's drill or collection. Needs no sign-in. Null when it's gone. */
   shared(shareId: string): Promise<ShareDoc | null>
+  /** Takes your own share link down (its drill or collection was made private). Someone else's, or none, is left alone. */
+  unshare(shareId: string): Promise<void>
 
   // ---- training ----
   /** Saves a session; returns the local day it counted toward and that day's credit. */

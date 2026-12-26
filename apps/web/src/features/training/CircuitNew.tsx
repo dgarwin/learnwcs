@@ -1,4 +1,5 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
+import { circuitPublicity, isPublicCircuit } from '../content/publicity.ts'
 import { useGoBack } from '../../ui/back.ts'
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import { useState } from 'react'
@@ -103,7 +104,8 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
     if (!name.trim()) return setError('Give it a name first.')
     if (steps.length === 0) return setError('Add at least one drill.')
     const allTags = tagDraft.trim() ? addTag(tags, tagDraft).tags : tags
-    const input = { name: name.trim(), published: circuit?.published ?? true, steps: steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })) }
+    // Yours keeps whether it's public; a new one, or your copy of someone else's, starts private.
+    const input = { name: name.trim(), ...circuitPublicity(!!circuit && mine && isPublicCircuit(circuit)), steps: steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })) }
     try {
       if (circuit && !mine) {
         // Someone else's: only tags changed keeps theirs; anything else is my own copy in its place.
@@ -112,7 +114,7 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
         if (entryTags) {
           await saveToLibrary.mutateAsync({ kind: 'circuit', id: circuit.id, tags: entryTags })
         } else {
-          const copy = await saveCircuit.mutateAsync({ input: { ...input, published: true } })
+          const copy = await saveCircuit.mutateAsync({ input })
           await saveToLibrary.mutateAsync({ kind: 'circuit', id: copy.id, tags: allTags })
           await removeFromLibrary.mutateAsync(circuit.id)
         }
@@ -323,7 +325,7 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
     try {
       // Training stays out of your studio until you put it there.
       const d = await saveItem.mutateAsync({
-        input: { type: 'drill', ...(video ? { url: video.url, provider: video.provider } : {}), title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), tags: [], inStudio: false, visibility: 'friends' },
+        input: { type: 'drill', ...(video ? { url: video.url, provider: video.provider } : {}), title: title.trim(), ...(text.trim() ? { text: text.trim() } : {}), tags: [], inStudio: false, visibility: 'private' },
       })
       await toLibrary.mutateAsync({ kind: 'item', id: d.id, tags: [] })
       onMade(d)

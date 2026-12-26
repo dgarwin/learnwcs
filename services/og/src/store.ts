@@ -3,17 +3,18 @@
 // production); `memoryStore` serves the SEED world for unit tests and e2e.
 // Every lookup answers undefined for "no such thing", never throws for it.
 import { FieldPath, type Firestore } from 'firebase-admin/firestore'
-import { Handle, Id, scoring, SEED } from '@8bit/shared'
-import type { BoardRow, DayDoc, EventDoc, ItemDoc, LeaderboardDoc, SessionDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import { Handle, Id, isPublicCircuit, isPublicItem, scoring, SEED } from '@8bit/shared'
+import type { BoardRow, DayDoc, EventDoc, LeaderboardDoc, SessionDoc, ShareDoc, StatsDoc, UserDoc } from '@8bit/shared'
 import { drillsByDay } from '../../../apps/web/src/features/ranks/progress.ts'
-import type { StudioSlot } from '../../../apps/web/src/pixel/studio.ts'
+import type { ShelfAward } from '../../../apps/web/src/pixel/studio.ts'
 
 export interface Dancer {
   uid: string
   user: UserDoc
 }
 
-export type Slots = Partial<Record<StudioSlot, boolean>>
+/** The awards on a studio's shelf: a book per public collection, then a drill per public drill. */
+export type Shelf = ShelfAward[]
 
 /** A board as the share image needs it: rows in board order (most days first). */
 export interface Board {
@@ -27,8 +28,10 @@ export interface Board {
 export interface Store {
   dancerByHandle(handle: string): Promise<Dancer | undefined>
   dancer(uid: string): Promise<Dancer | undefined>
-  /** Which studio slots have something in them (items with inStudio). */
-  studioSlots(uid: string): Promise<Slots>
+  /** What stands on their shelf: their public collections and drills. */
+  studioShelf(uid: string): Promise<Shelf>
+  /** A share link's drill or collection (shares/{id}), as anyone may read it. */
+  share(shareId: string): Promise<ShareDoc | undefined>
   /**
    * `global`, `scene:<id>` (the jobs' leaderboards), `friends-<shareId>`
    * or `local-<shareId>` (that person's Local board: the people within 100 miles)
@@ -65,13 +68,16 @@ export const SCOPE_RE = /^(global|scene:[a-z0-9-]{2,20}|friends-[A-Za-z0-9_:-]{1
 export const validHandle = (h: string) => Handle.safeParse(h).success
 export const validId = (id: string) => Id.safeParse(id).success
 
-/** A studio shows a drill on the mat and a circuit on the board; nothing else (older videos, songs and notes don't count). */
-function slotsOf(items: Pick<ItemDoc, 'type'>[], circuits: number): Slots {
-  const slots: Slots = {}
-  if (items.some((it) => it.type === 'drill')) slots.drill = true
-  if (circuits > 0) slots.circuit = true
-  return slots
+/** More than this many don't fit on a shelf anyway. */
+const MAX_SHELF = 20
+
+/** Books, then drills (older videos, songs and notes don't count). */
+function shelfOf(collections: number, drills: number): Shelf {
+  return [...Array<ShelfAward>(Math.min(collections, MAX_SHELF)).fill('book'), ...Array<ShelfAward>(Math.min(drills, MAX_SHELF)).fill('drill')].slice(0, MAX_SHELF)
 }
+
+/** Share link ids: d-…, c-… (made by the app) or older random ones. */
+export const SHARE_LINK_RE = /^[A-Za-z0-9_-]{1,100}$/
 
 const rowOf = (d: Dancer, s: Pick<StatsDoc, 'days28' | 'minutes28'> | undefined): BoardRow => ({
   uid: d.uid, handle: d.user.handle, displayName: d.user.displayName, sprite: d.user.sprite,
@@ -94,24 +100,21 @@ export function firestoreStore(db: Firestore): Store {
       const uid = snap.exists ? (snap.get('uid') as unknown) : undefined
       return typeof uid === 'string' ? dancer(uid) : undefined
     },
-    async studioSlots(uid) {
-      if (!validId(uid)) return {}
+    async studioShelf(uid) {
+      if (!validId(uid)) return []
       // The same query as the api's public profile counts.
-      const items = await db
-        .collection('items')
-        .where('owner.kind', '==', 'user')
-        .where('owner.id', '==', uid)
-        .where('inStudio', '==', true)
-        .select('type')
-        .get()
-      const circuits = await db
-        .collection('circuits')
-        .where('owner.kind', '==', 'user')
-        .where('owner.id', '==', uid)
-        .where('published', '==', true)
-        .limit(1)
-        .get()
-      return slotsOf(items.docs.map((d) => ({ type: d.get('type') as ItemDoc['type'] })), circuits.size)
+      const [items, circuits] = await Promise.all([
+        db.collection('items').where('owner.kind', '==', 'user').where('owner.id', '==', uid).where('visibility', '==', 'public')
+          .select('type').limit(MAX_SHELF * 2).get(),
+        db.collection('circuits').where('owner.kind', '==', 'user').where('owner.id', '==', uid).where('visibility', '==', 'public')
+          .select('name').limit(MAX_SHELF).get(),
+      ])
+      return shelfOf(circuits.size, items.docs.filter((d) => d.get('type') === 'drill').length)
+    },
+    async share(shareId) {
+      if (!SHARE_LINK_RE.test(shareId)) return undefined
+      const snap = await db.doc(`shares/${shareId}`).get()
+      return snap.exists ? (snap.data() as ShareDoc) : undefined
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined
@@ -191,9 +194,13 @@ export function memoryStore(seed: typeof SEED = SEED, shareIds: Record<string, s
       const uid = seed.handles[handle.toLowerCase()]?.uid
       return uid ? dancer(uid) : undefined
     },
-    async studioSlots(uid) {
-      const circuits = Object.values(seed.circuits).filter((c) => c.owner.kind === 'user' && c.owner.id === uid && c.published).length
-      return slotsOf(Object.values(seed.items).filter((i) => i.owner.kind === 'user' && i.owner.id === uid && i.inStudio), circuits)
+    async studioShelf(uid) {
+      const circuits = Object.values(seed.circuits).filter((c) => c.owner.kind === 'user' && c.owner.id === uid && isPublicCircuit(c)).length
+      const drills = Object.values(seed.items).filter((i) => i.owner.kind === 'user' && i.owner.id === uid && i.type === 'drill' && isPublicItem(i)).length
+      return shelfOf(circuits, drills)
+    },
+    async share(shareId) {
+      return seed.shares[shareId]
     },
     async board(scope) {
       if (!SCOPE_RE.test(scope)) return undefined

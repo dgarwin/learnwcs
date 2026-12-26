@@ -73,6 +73,8 @@ export const routes: RouteObject[] = [
           // WS-RANKS: S24 share board, loaded on demand.
           { path: 'share/board', lazy: () => import('../features/ranks/ShareBoard.tsx').then((m) => ({ Component: m.ShareBoard })) },
           { path: 'share/:kind', lazy: () => import('../features/share/Share.tsx').then((m) => ({ Component: m.Share })) },
+          // Share a drill or a collection: its picture, Share and Save image. Sharing your own makes it public.
+          { path: 'share/:kind/:id', lazy: () => import('../features/share/ShareThing.tsx').then((m) => ({ Component: m.ShareThing })) },
           { path: 'settings/reminders', element: <Reminders /> },
           // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },

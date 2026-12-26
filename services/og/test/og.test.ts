@@ -240,7 +240,7 @@ describe('share pictures', () => {
 
   it('a warm card renders in well under 500 ms', async () => {
     const d = (await memoryStore().dancerByHandle('maya'))!
-    const view = cardView(d, await memoryStore().studioSlots(d.uid), ORIGIN)
+    const view = cardView(d, await memoryStore().studioShelf(d.uid), ORIGIN)
     await renderPng(view, 'link') // warm up fonts and code paths
     const times: number[] = []
     for (let i = 0; i < 5; i++) {
@@ -356,7 +356,7 @@ describe('your move in the pictures', () => {
   it("card, studio and Me pictures carry the dancer's move, so a twerker is drawn twerking", async () => {
     const store = memoryStore(seedWith((s) => { s.users.u_me.move = 'twerk' }))
     const owner = (await store.dancer('u_me'))!
-    expect(cardView(owner, {}, ORIGIN).move).toBe('twerk')
+    expect(cardView(owner, [], ORIGIN).move).toBe('twerk')
     expect(meView({ owner, days: {}, drills: {} }, '2026-12-15', ORIGIN).move).toBe('twerk')
     // The move changes the picture (and its ETag).
     const tag = async (st: Store, path: string) => (await make(st).request(path)).headers.get('etag')

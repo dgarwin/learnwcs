@@ -119,30 +119,13 @@ test.describe('no blur', () => {
   })
 })
 
-test('Studio hotspots: Tab reaches each, Enter opens it, each has a name and a focus ring', async ({ page }) => {
+test('Studio shelf: awards are a picture, not buttons; the room has no tab stops', async ({ page }) => {
   const errors = watchErrors(page)
   await openKit(page)
   const studio = page.getByTestId('studio-den-on')
-  const expected = [
-    ['circuit', 'Collection: Morning warm-up'],
-    ['drill', 'Drill: Triple-step ladder'],
-  ]
-  await expect(studio.getByRole('button')).toHaveCount(2)
-  await expect(page.getByTestId('studio-loft-off').getByRole('button')).toHaveCount(0)
-  // Start from the top of the page: the den's hotspots are the first tab stops.
-  await page.locator('body').focus()
-  for (const [slot, name] of expected) {
-    await page.keyboard.press('Tab')
-    const button = studio.getByRole('button', { name })
-    await expect(button).toBeFocused()
-    const ring = await button.evaluate((b) => {
-      const s = getComputedStyle(b)
-      return { style: s.outlineStyle, width: s.outlineWidth }
-    })
-    expect(ring).toEqual({ style: 'solid', width: '3px' })
-    await page.keyboard.press('Enter')
-    await expect(page.getByTestId('studio-tapped')).toHaveText(`Tapped: ${slot}`)
-  }
+  await expect(studio.locator('g[data-shelf]')).toHaveAttribute('data-shelf', 'book book drill drill drill')
+  await expect(studio.getByRole('button')).toHaveCount(0)
+  await expect(page.getByTestId('studio-loft-off').locator('g[data-shelf]')).toHaveAttribute('data-shelf', '')
   expect(errors).toEqual([])
 })
 

@@ -1,11 +1,12 @@
 import { DeleteCollection } from './CircuitNew.tsx'
 import { Link, useParams } from 'react-router'
-import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useUser } from '../../data/hooks.ts'
-import type { ItemDoc } from '@8bit/shared'
-import { useDataClient } from '../../data/context.ts'
+import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useSetPublic, useUser } from '../../data/hooks.ts'
+import type { CircuitDoc, WithId } from '@8bit/shared'
 import { Screen, Status } from '../../ui/Screen.tsx'
+import { Icon } from '../../pixel/icons.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
-import { collectionShare, shareThing } from '../shared/links.ts'
+import { PublicSwitch } from '../content/PublicSwitch.tsx'
+import { isPublicCircuit } from '../content/publicity.ts'
 import { plural } from '../ranks/progress.ts'
 import './training.css'
 
@@ -22,11 +23,10 @@ export function CircuitView() {
   const library = useLibrary()
   const me = useMe()
   const save = useSaveToLibrary()
-  const client = useDataClient()
   const c = circuit.data
   const owner = useUser(c?.owner.kind === 'user' ? c.owner.id : '')
-  // Its drills, loaded with the page, so Share has them at hand.
-  const drills = useItemsById(c?.steps.map((s) => s.itemId) ?? [])
+  // Its drills, loaded with the page, so the share page has them at hand.
+  useItemsById(c?.steps.map((s) => s.itemId) ?? [])
 
   if (!c) {
     return (
@@ -43,20 +43,9 @@ export function CircuitView() {
   return (
     <Screen
       name="circuit"
-      title={c.name}
+      title={<span className="content-head"><Icon name="book" size={24} />{c.name}</span>}
       back="/library"
-      action={(
-        <ShareAction
-          testid="circuit-share"
-          disabled={!me.data || drills.some((d) => d.isPending)}
-          onShare={() => {
-            // Each drill as it is now (loaded with the page): the link keeps a copy, for anyone to open.
-            const items = new Map<string, ItemDoc>()
-            drills.forEach((d, i) => d.data && items.set(c.steps[i].itemId, d.data))
-            return shareThing(client, collectionShare(c, items, me.data!.id))
-          }}
-        />
-      )}
+      action={me.data ? <ShareAction testid="circuit-share" to={`/share/collection/${encodeURIComponent(c.id)}`} label="Share this collection" /> : undefined}
     >
       <p className="muted circuit-sum" data-testid="circuit-summary">
         {plural(c.steps.length, 'drill')}{by ? ` · ${by}` : ''}
@@ -64,6 +53,7 @@ export function CircuitView() {
       <ol className="stack circuit-drills" data-testid="circuit-drills" aria-label="Drills, in order">
         {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} />)}
       </ol>
+      {mine && <MakePublic circuit={c} />}
       {mine && <DeleteCollection id={c.id} name={c.name} />}
       <div className="grow" />
       <div className="practice-bar row" style={{ gap: 8 }}>
@@ -97,5 +87,19 @@ function DrillLine({ n, itemId }: { n: number; itemId: string }) {
         <p className="content-text circuit-drill-text">{it?.text || 'No steps written for this one yet.'}</p>
       </details>
     </li>
+  )
+}
+
+/** Your own collection: public (anyone, with its drills, and on your studio's shelf) or only yours. */
+function MakePublic({ circuit }: { circuit: WithId<CircuitDoc> }) {
+  const set = useSetPublic()
+  const on = set.isPending ? !!set.variables?.pub : isPublicCircuit(circuit)
+  return (
+    <PublicSwitch
+      on={on}
+      disabled={set.isPending}
+      error={set.isError ? 'That didn’t save. Please try again.' : null}
+      onChange={(pub) => set.mutate({ kind: 'circuit', circuit, pub })}
+    />
   )
 }

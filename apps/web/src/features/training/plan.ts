@@ -63,7 +63,7 @@ export function sharedPlan(shareId: string, s: ShareDoc): Plan {
     const item: WithId<ItemDoc> = {
       id: `${shareId}~${i}`, owner: { kind: 'user', id: '' }, type: 'drill', title: d.title,
       ...(d.text ? { text: d.text } : {}), ...(d.url ? { url: d.url } : {}), ...(d.provider ? { provider: d.provider } : {}), ...(d.song ? { song: d.song } : {}),
-      tags: [], inStudio: false, visibility: 'friends', createdAt: s.updatedAt,
+      tags: [], inStudio: false, visibility: 'private', createdAt: s.updatedAt,
     }
     return { itemId: item.id, item, seconds: clampStep(d.seconds ?? DEFAULT_STEP_SEC), ...(s.kind === 'collection' ? { circuit: s.title } : {}) }
   })

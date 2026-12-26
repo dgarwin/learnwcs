@@ -8,9 +8,10 @@ rules_version = '2';
 //   same shape as the zod schemas in packages/shared (exact keys, types,
 //   lengths).
 // - Friends (a friendships/{a_b} document exists for the sorted pair) read
-//   each other's profiles, items with visibility 'friends', and published
-//   circuits.
-// - Anyone signed in reads public items, events, leaderboards and public stats.
+//   each other's profiles.
+// - Drills and collections are public or private: anyone signed in reads
+//   public ones, and only the owner reads private ones.
+// - Anyone signed in reads events, leaderboards and public stats.
 // - Cross-user and derived data (friendships, handles, stats, reminder state,
 //   leaderboards, days, check-ins, nearby, old pokes, reports, blocks, places,
 //   unfurlCache) is written only by the api and jobs, through the Admin SDK,
@@ -376,23 +377,30 @@ service cloud.firestore {
           && optional(d, 'durationSec', d.durationSec is int && d.durationSec >= 0 && d.durationSec <= 86400)
           && isTags(d.tags)
           && d.inStudio is bool
-          && d.visibility in ['friends', 'public']
+          // 'public': anyone; 'private' (and the older 'friends'): only you.
+          && d.visibility in ['private', 'friends', 'public']
           && isIso(d.createdAt);
       }
+      // Public or only yours: there is no friends-only any more.
       allow read: if signedIn() && (
         resource.data.visibility == 'public'
-        || (resource.data.owner.kind == 'user'
-            && (resource.data.owner.id == request.auth.uid || isFriend(resource.data.owner.id))));
+        || (resource.data.owner.kind == 'user' && resource.data.owner.id == request.auth.uid));
       allow create: if ownsNew() && validItem(request.resource.data);
       allow update: if ownsExisting() && ownsNew() && validItem(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if ownsExisting();
     }
 
-    // Circuits have no visibility field: published circuits are what friends see.
+    // A collection is public (visibility 'public', anyone sees it) or only yours.
+    // An event's collections are public when published. Older collections with
+    // no visibility are private.
+    function publicCircuit(d) {
+      return d.get('visibility', 'private') == 'public' || (d.owner.kind == 'event' && d.published == true);
+    }
     match /circuits/{circuitId} {
       function validCircuit(d) {
-        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], [])
+        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], ['visibility'])
+          && optional(d, 'visibility', d.visibility in ['private', 'public'])
           && validOwner(d.owner)
           && strLen(d.name, 1, 60) && d.name.matches('.*[^ ].*')
           && d.steps is list && d.steps.size() >= 1 && d.steps.size() <= 30
@@ -402,8 +410,7 @@ service cloud.firestore {
       }
       allow read: if signedIn() && (
         (resource.data.owner.kind == 'user' && resource.data.owner.id == request.auth.uid)
-        || (resource.data.published == true
-            && (resource.data.owner.kind == 'event' || isFriend(resource.data.owner.id))));
+        || publicCircuit(resource.data));
       allow create: if ownsNew() && validCircuit(request.resource.data);
       allow update: if ownsExisting() && ownsNew() && validCircuit(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
@@ -421,16 +428,14 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/items/$(id);
       return exists(path) && (
         get(path).data.visibility == 'public'
-        || (get(path).data.owner.kind == 'user'
-            && (get(path).data.owner.id == request.auth.uid || isFriend(get(path).data.owner.id))));
+        || (get(path).data.owner.kind == 'user' && get(path).data.owner.id == request.auth.uid));
     }
 
     function studioCanSeeCircuit(id) {
       let path = /databases/$(database)/documents/circuits/$(id);
       return exists(path) && (
         (get(path).data.owner.kind == 'user' && get(path).data.owner.id == request.auth.uid)
-        || (get(path).data.published == true
-            && (get(path).data.owner.kind == 'event' || isFriend(get(path).data.owner.id))));
+        || publicCircuit(get(path).data));
     }
 
     function studioCanSee(kind, id) {
