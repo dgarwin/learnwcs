@@ -25,6 +25,7 @@ export const ROUTES: RouteCase[] = [
   { path: '/e/code/BOPNIGHT', testid: 'screen-event-added', tabbar: false },
   { path: '/find', testid: 'screen-find', tabbar: true },
   { path: '/scan', testid: 'screen-scan', tabbar: false },
+  { path: '/discover', testid: 'screen-discover', tabbar: true },
   { path: '/train', testid: 'screen-train', tabbar: true },
   { path: '/train/play', testid: 'screen-train-play', tabbar: false },
   { path: '/library', testid: 'screen-library', tabbar: true },

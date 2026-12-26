@@ -36,7 +36,7 @@ export function StarterDrills() {
           <Icon name="book" size={24} />
           <span className="onb-collection-text">
             <b>The tutorial</b>
-            <small>{tutorial.steps.length} drills · always included: practice, collections, sharing, friends</small>
+            <small>{tutorial.steps.length} drills · always included: practice, collections, sharing, discover, friends</small>
           </span>
           <span className="onb-check" aria-hidden="true">✓</span>
         </div>

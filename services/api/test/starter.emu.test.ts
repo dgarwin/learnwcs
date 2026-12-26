@@ -94,12 +94,12 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     await h.db.doc('circuits/ci_starter_p4_lead').set({ ...roleCircuits().ci_starter_p4_lead, name: 'Old name' })
     const d = await dancer(h)
     const pick = ['ci_starter_p4_lead']
-    expect(await starter(d.idToken, { collections: pick })).toEqual({ added: true, items: 8, circuits: 2 })
+    expect(await starter(d.idToken, { collections: pick })).toEqual({ added: true, items: 9, circuits: 2 })
     expect(await ids(d.uid, 'library')).toEqual([...starterPick(pick).items, ...starterPick(pick).circuits].sort())
     expect((await h.db.doc('circuits/ci_starter_p4_lead').get()).data()).toEqual(roleCircuits().ci_starter_p4_lead)
     // None picked: just the tutorial.
     const e = await dancer(h)
-    expect(await starter(e.idToken, { collections: [] })).toEqual({ added: true, items: 4, circuits: 1 })
+    expect(await starter(e.idToken, { collections: [] })).toEqual({ added: true, items: 5, circuits: 1 })
     expect(await ids(e.uid, 'library')).toEqual([...starterPick([]).items, TUTORIAL_CIRCUIT].sort())
     expect((await h.db.doc(`items/${TUTORIAL_ITEM}`).get()).data()).toEqual(tutorialItems()[TUTORIAL_ITEM])
     expect((await h.db.doc(`circuits/${TUTORIAL_CIRCUIT}`).get()).data()).toEqual(tutorialCircuit())

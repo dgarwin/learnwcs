@@ -27,13 +27,13 @@ describe('starter content at sign-up (fake client)', () => {
     const c = createFakeClient({ newUser: true })
     const pick = ['ci_starter_p3_lead', 'ci_starter_p5_follow']
     const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', starter: pick }, { random: () => 0.1 })
-    expect(res.starter).toEqual({ added: true, items: 12, circuits: 3 })
+    expect(res.starter).toEqual({ added: true, items: 13, circuits: 3 })
     const lib = (await c.library()).map((l) => l.id).filter((id) => id.includes('_starter_')).sort()
     expect(lib).toEqual([...starterPick(pick).items.filter((id) => id.includes('_starter_')), ...pick].sort())
     for (const id of [TUTORIAL_ITEM, TUTORIAL_CIRCUIT]) expect((await c.library()).some((l) => l.id === id)).toBe(true)
     // None picked: just the tutorial.
     const none = createFakeClient({ newUser: true })
-    expect((await finishOnboarding(none, { ...DEFAULT_DRAFT, name: 'Ana', starter: [] }, { random: () => 0.1 })).starter).toEqual({ added: true, items: 4, circuits: 1 })
+    expect((await finishOnboarding(none, { ...DEFAULT_DRAFT, name: 'Ana', starter: [] }, { random: () => 0.1 })).starter).toEqual({ added: true, items: 5, circuits: 1 })
     await expect(createFakeClient().addStarter({ collections: ['ci_maya_bops'] })).rejects.toMatchObject({ code: 'bad_request' })
   })
   it('the catalog (packages/shared starter.ts): ten collections, at most 40 drills, each suggested for someone', () => {

@@ -108,7 +108,7 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (t
   }
 }
 
-/** The tutorial collection: how the app works, in four drills. Every new dancer gets it, whatever else they pick. */
+/** The tutorial collection: how the app works, in five drills. Every new dancer gets it, whatever else they pick. */
 export const TUTORIAL_CIRCUIT = 'ci_tutorial'
 /** Its first drill: complete a drill. */
 export const TUTORIAL_ITEM = 'it_tutorial'
@@ -145,7 +145,7 @@ Tap ✓ Mark completed when you've read this.`,
     title: 'Tutorial 3: share your drills',
     text: `Learned something in class? Make it a drill and share it with your dance friends.
 
-1. In your Library, tap + Add drill: a name, and how to do it.
+1. In your Library, tap + Add drill: a name, how to do it, and a link (a video, a photo, a doc) if you have one.
 2. Open any drill or collection and tap Share. You get a link to send in any chat.
 3. Anyone with the link can try it, even without the app, and save it to theirs.
 
@@ -154,8 +154,19 @@ Sharing makes a drill public. You can make it private again from the drill.
 Tap ✓ Mark completed when you've read this.`,
   },
   {
+    id: 'it_tutorial_discover',
+    title: 'Tutorial 4: discover drills',
+    text: `Other dancers make drills and collections public. Find them, and copy the ones you like.
+
+1. Open Discover (at the bottom of the screen).
+2. Top drills, the ones most dancers saved, come first. Below them, the newest. Search by name or #tag.
+3. Open one to read it or try it, then tap Save to my library: a copy, ready to practice.
+
+Tap ✓ Mark completed when you've read this.`,
+  },
+  {
     id: 'it_tutorial_friend',
-    title: 'Tutorial 4: add a friend',
+    title: 'Tutorial 5: add a friend',
     text: `Practice is more fun with friends: you see each other's studios, drills and practice days.
 
 1. Open Friends and tap Share my dance card. Send the link, or show the QR code at a social.

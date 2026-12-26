@@ -4,8 +4,8 @@ import { useId, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
-  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useUser,
-} from '../../data/hooks.ts'
+  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useTopDrills, useUser, } from '../../data/hooks.ts'
+import { TopDrillMark } from '../discover/TopDrillMark.tsx'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -62,6 +62,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const myId = useMe().data?.id ?? ''
   const back = ownerHref(item.owner)
   const meta = 'Drill'
+  const top = useTopDrills().data?.find((t) => t.id === item.id)
 
   return (
     <Screen
@@ -73,6 +74,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
         <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
+        {top && <span><TopDrillMark copies={top.copies} /></span>}
       </div>
       <DrillVideoView video={videoOf(item)} title={item.title} editHref={owner.mine ? `/library/add?edit=${encodeURIComponent(item.id)}` : null} />
       {item.text && (

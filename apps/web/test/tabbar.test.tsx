@@ -8,11 +8,12 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Train, Friends and Settings, in order, pointing at their areas (Ranks opens from Train)', async () => {
+  it('has Train, Discover, Friends and Settings, in order, pointing at their areas (Ranks opens from Train)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Train', '/train'],
+      ['Discover', '/discover'],
       ['Friends', '/friends'],
       ['Settings', '/settings'],
     ])

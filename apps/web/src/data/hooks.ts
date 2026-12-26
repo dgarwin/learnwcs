@@ -83,6 +83,19 @@ export function useItems(owner: OwnerRef) {
   const c = useDataClient()
   return useQuery({ queryKey: keys.items(owner), queryFn: () => c.items(owner), enabled: !!owner.id })
 }
+/** Discover: the newest public drills and collections of other dancers, and the most copied drills. */
+export function useDiscoverDrills() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['discover', 'drills'], queryFn: () => c.discoverDrills(), staleTime: 5 * 60_000 })
+}
+export function useDiscoverCollections() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['discover', 'collections'], queryFn: () => c.discoverCollections(), staleTime: 5 * 60_000 })
+}
+export function useTopDrills() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['discover', 'top'], queryFn: () => c.topDrills(), staleTime: 60 * 60_000 })
+}
 export function useItem(itemId: string) {
   const c = useDataClient()
   return useQuery({ queryKey: keys.item(itemId), queryFn: () => c.item(itemId), enabled: !!itemId })

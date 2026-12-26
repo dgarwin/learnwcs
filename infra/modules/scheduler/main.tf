@@ -47,6 +47,18 @@ variable "ranks_uri" {
   default = ""
 }
 
+# The discoverRun Cloud Function (services/jobs, 2nd gen, HTTP, private).
+variable "discover_uri" {
+  type    = string
+  default = ""
+}
+
+# On: Top drills are only counted by this job.
+variable "discover_paused" {
+  type    = bool
+  default = false
+}
+
 # The guestsRun Cloud Function (services/jobs, 2nd gen, HTTP, private).
 variable "guests_uri" {
   type    = string
@@ -68,6 +80,16 @@ variable "ranks_paused" {
 
 locals {
   builtin_jobs = {
+    # ---- Discover ----
+    "discover-daily" = {
+      schedule    = "41 7 * * *"
+      uri         = var.discover_uri != "" ? var.discover_uri : "https://${var.region}-${var.project_id}.cloudfunctions.net/discoverRun"
+      description = "Discover: counts the 20 most copied public drills into discover/top (services/jobs discoverRun)."
+      http_method = "POST"
+      body        = "{}"
+      time_zone   = "Etc/UTC"
+      paused      = var.discover_paused
+    }
     # ---- guests ----
     "guests-daily" = {
       schedule    = "17 9 * * *"

@@ -39,6 +39,7 @@ export const routes: RouteObject[] = [
           { path: 'e/:eventId', element: <EventScreen />, handle: tab('friends') },
           { path: 'train', element: <Train />, handle: members('train') },
           { path: 'library', element: <Library />, handle: members('train') },
+          { path: 'discover', lazy: () => import('../features/discover/Discover.tsx').then((m) => ({ Component: m.Discover })), handle: members('discover') },
           { path: 'ranks', element: <RanksIndex />, handle: members('train') },
           { path: 'ranks/me', element: <Navigate to="/ranks" replace />, handle: members('train') },
           { path: 'leaderboards', element: <Leaderboards />, handle: members('train') },

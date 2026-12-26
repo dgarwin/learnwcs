@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, SEED, STARTER, STARTER_CATALOG, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_CATALOG, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type { ShareDoc,
@@ -376,6 +376,31 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         .map(([id, c]) => withId(id, c))
         .sort(newestFirst)
       return wait(out)
+    },
+    async discoverDrills() {
+      requireMe()
+      const out = Object.entries(db.items)
+        .filter(([, it]) => it.visibility === 'public' && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+        .map(([id, it]) => asDrill(withId(id, it)))
+        .filter((it): it is WithId<ItemDoc> => !!it)
+        .sort(newestFirst)
+      return wait(out.slice(0, DISCOVER_LIMIT))
+    },
+    async discoverCollections() {
+      requireMe()
+      const out = Object.entries(db.circuits)
+        .filter(([, c]) => c.visibility === 'public' && c.owner.id !== uid && c.owner.id !== STARTER_OWNER)
+        .map(([id, c]) => withId(id, c))
+        .sort(newestFirst)
+      return wait(out.slice(0, DISCOVER_LIMIT))
+    },
+    async topDrills() {
+      requireMe()
+      // As the daily count would have it: the friends' public drills, made-up counts.
+      const ids = Object.entries(db.items)
+        .filter(([, it]) => it.visibility === 'public' && it.owner.id !== STARTER_OWNER && it.owner.kind === 'user' && it.owner.id !== uid)
+        .map(([id]) => id).sort()
+      return wait(ids.slice(0, TOP_DRILLS).map((id, i) => ({ id, copies: 40 - i * 3 })))
     },
     async circuit(id) {
       const c = db.circuits[id]

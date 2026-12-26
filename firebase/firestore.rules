@@ -288,6 +288,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Discover's Top drills (discover/top): counted daily by the jobs service, read by anyone signed in.
+    match /discover/{doc} {
+      allow read: if signedIn() && doc == 'top';
+      allow write: if false;
+    }
+
     // Where you are for the Local board, opt in: a 4-character geohash (a
     // cell about 20 by 40 km), never coordinates. Yours alone; the ranks job
     // reads it with the Admin SDK.

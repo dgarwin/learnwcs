@@ -7,7 +7,7 @@ import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, ShareDoc
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
-  ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterReq, StarterRes, StatsDoc, UserDoc, WithId,
+  DiscoverTopDoc, ReportReq, SessionDoc, SettingsDoc, SpriteLook, StarterReq, StarterRes, StatsDoc, UserDoc, WithId,
 } from '@8bit/shared'
 
 export interface Account {
@@ -203,6 +203,12 @@ export interface DataClient {
   library(): Promise<LibraryEntry[]>
   saveToLibrary(kind: LibraryDoc['kind'], id: string, tags?: string[]): Promise<LibraryEntry>
   removeFromLibrary(refId: string): Promise<void>
+  /** Discover: the newest public drills of other dancers (not the house coach's starter drills). */
+  discoverDrills(): Promise<WithId<ItemDoc>[]>
+  /** Discover: the newest public collections of other dancers. */
+  discoverCollections(): Promise<WithId<CircuitDoc>[]>
+  /** The 20 most copied drills (discover/top, counted daily), most copied first. Empty before the first count. */
+  topDrills(): Promise<DiscoverTopDoc['drills']>
   circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
   circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
   saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>

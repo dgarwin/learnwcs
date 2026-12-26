@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { SEED } from '@8bit/shared'
 import { seedDocs } from '../../scripts/seed/paths.ts'
@@ -40,6 +40,21 @@ describe.skipIf(!host)('firestore.rules: WS-STUDIO', () => {
     })
   })
 
+  it('Discover: anyone signed in lists public drills and collections, never private ones; reads discover/top, writes nothing there', async () => {
+    const pub = (kind: string) => query(collection(as('u_omar'), kind), where('visibility', '==', 'public'), orderBy('createdAt', 'desc'), limit(60))
+    const items = await assertSucceeds(getDocs(pub('items')))
+    expect(items.docs.length).toBeGreaterThan(0)
+    expect(items.docs.every((d) => d.get('visibility') === 'public')).toBe(true)
+    await assertSucceeds(getDocs(pub('circuits')))
+    // Without the filter it could include private ones: refused.
+    await assertFails(getDocs(query(collection(as('u_omar'), 'items'), orderBy('createdAt', 'desc'), limit(60))))
+    // Signed out: nothing.
+    await assertFails(getDocs(query(collection(env.unauthenticatedContext().firestore() as unknown as Firestore, 'items'), where('visibility', '==', 'public'))))
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore() as unknown as Firestore, 'discover/top'), { at: NOW, drills: [{ id: 'it_rio_anchor', copies: 3 }] }))
+    await assertSucceeds(getDoc(doc(as('u_omar'), 'discover/top')))
+    await assertFails(setDoc(doc(as('u_omar'), 'discover/top'), { at: NOW, drills: [] }))
+    await assertFails(getDoc(doc(as('u_omar'), 'discover/other')))
+  })
   it('nobody saves someone else’s private drill, friend or not', async () => {
     await assertFails(setDoc(doc(as('u_maya'), 'users/u_maya/library/it_me_frame'), lib('item', 'it_me_frame')))
     await assertFails(setDoc(doc(as('u_omar'), 'users/u_omar/library/it_me_frame'), lib('item', 'it_me_frame')))

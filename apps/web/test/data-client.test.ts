@@ -97,6 +97,20 @@ describe('fake DataClient against the schemas', async () => {
     expect((await c.library()).some((l) => l.id === 'it_rio_lead')).toBe(false)
     for (const ci of await c.circuits({ kind: 'user', id: 'u_rio' })) ok(withId(S.CircuitDoc), ci)
     ok(withId(S.CircuitDoc), await c.circuit('ci_rio_warmup'))
+    // Discover: others' public drills and collections (not mine, not the house coach's), and the top drills.
+    const found = await c.discoverDrills()
+    expect(found.length).toBeGreaterThan(0)
+    for (const it of found) {
+      ok(withId(S.ItemDoc), it)
+      expect(it.visibility).toBe('public')
+      expect(it.owner.id).not.toBe('u_wren')
+      expect(it.owner.id).not.toBe(SEED.me)
+    }
+    for (const ci of await c.discoverCollections()) {
+      ok(withId(S.CircuitDoc), ci)
+      expect(ci.visibility).toBe('public')
+    }
+    ok(S.DiscoverTopDoc, { at: SEED.now, drills: await c.topDrills() })
     const ci = await c.saveCircuit({
       name: 'Mine', published: false,
       steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 90 }],

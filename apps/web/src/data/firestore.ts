@@ -12,7 +12,7 @@ import {
 import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
 import type { AdminBug, ShareDoc } from '@8bit/shared'
-import { ApiError, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type HistoryShareDoc } from '@8bit/shared'
+import { ApiError, DISCOVER_LIMIT, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
@@ -405,6 +405,25 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     circuit(circuitId) {
       return readOrNull<CircuitDoc>(doc(db, 'circuits', circuitId))
+    },
+    async discoverDrills() {
+      const uid = await myUid()
+      const snap = await fs(() => getDocs(query(collection(db, 'items'), where('visibility', '==', 'public'), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
+      return snap.docs
+        .map((d) => drillOnly({ ...(d.data() as ItemDoc), id: d.id }))
+        .filter((it): it is WithId<ItemDoc> => !!it && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+    },
+    async discoverCollections() {
+      const uid = await myUid()
+      const snap = await fs(() => getDocs(query(collection(db, 'circuits'), where('visibility', '==', 'public'), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
+      return snap.docs
+        .map((d) => ({ ...(d.data() as CircuitDoc), id: d.id }))
+        .filter((c) => c.owner.id !== uid && c.owner.id !== STARTER_OWNER)
+    },
+    async topDrills() {
+      await requireUser()
+      const top = await readOrNull<DiscoverTopDoc>(doc(db, 'discover', 'top'))
+      return top?.drills ?? []
     },
     async saveCircuit(input: CircuitInput, circuitId?: string) {
       const uid = await myUid()

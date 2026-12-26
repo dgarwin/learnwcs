@@ -1,0 +1,26 @@
+.discover-lede {
+  margin: 0;
+  font-size: 14px;
+}
+.discover-head {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.top-drill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.top-drill-n {
+  font-weight: 500;
+}
+.discover-saved {
+  font-size: 12px;
+  color: var(--teal);
+}
