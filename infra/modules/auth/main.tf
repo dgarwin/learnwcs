@@ -26,8 +26,9 @@ resource "google_identity_platform_config" "this" {
   project            = var.project_id
   authorized_domains = var.authorized_domains
 
-  # Anonymous users who never upgrade are cleaned up after 30 days.
-  autodelete_anonymous_users = true
+  # Kept: signing in is optional. A dancer saved with Not now is an anonymous
+  # account, and deleting it after 30 days would wipe their progress.
+  autodelete_anonymous_users = false
 
   sign_in {
     allow_duplicate_emails = false

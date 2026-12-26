@@ -21,11 +21,22 @@ export function Settings() {
   const me = useMe()
   const account = useAccount()
   const location = useMyLocation()
+  // Not signed in (Not now, at the end of onboarding): it's all on this phone. Logging out would lose it.
+  const guest = account.data?.via === 'guest'
   return (
-    <Screen name="settings" title="Settings" action={me.data ? <LogOut /> : undefined}>
+    <Screen name="settings" title="Settings" action={me.data && account.data && !guest ? <LogOut /> : undefined}>
+      {me.data && guest && (
+        <Link to="/settings/save" className="card list-row settings-save" data-testid="settings-save">
+          <span className="grow stack" style={{ gap: 2 }}>
+            <b>Save your progress</b>
+            <small className="muted">It’s only on this phone for now. Sign in to keep it on any phone.</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
       <nav aria-label="Settings">
         <ul className="list lx-menu">
-          {me.data && (
+          {me.data && !guest && (
             <li>
               <Link to="/settings/email" className="list-row" data-testid="settings-email">
                 <span className="grow stack" style={{ gap: 2, minWidth: 0 }}>

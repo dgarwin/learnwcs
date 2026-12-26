@@ -80,6 +80,8 @@ export const routes: RouteObject[] = [
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
           { path: 'settings/location', lazy: () => import('../features/settings/Location.tsx').then((m) => ({ Component: m.Location })) },
           { path: 'settings/bug', lazy: () => import('../features/bugs/ReportBug.tsx').then((m) => ({ Component: m.ReportBug })) },
+          // A dancer kept only on this phone signs in to keep it (the same account, linked).
+          { path: 'settings/save', lazy: () => import('../features/settings/SaveProgress.tsx').then((m) => ({ Component: m.SaveProgress })) },
           { path: 'settings/email', lazy: () => import('../features/settings/ChangeEmail.tsx').then((m) => ({ Component: m.ChangeEmail })) },
           { path: 'settings/delete', lazy: () => import('../features/settings/DeleteAccount.tsx').then((m) => ({ Component: m.DeleteAccount })) },
           { path: 'privacy', lazy: () => import('../features/legal/Legal.tsx').then((m) => ({ Component: m.Privacy })) },

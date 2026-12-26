@@ -411,7 +411,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await tap(pageA.getByRole('button', { name: 'Next' }))
     // S5 sign-in with an email link (Auth emulator).
     await expect(pageA.getByTestId('screen-start-save')).toBeVisible()
-    await expect(pageA.getByText('So Bea shows up as your friend', { exact: false })).toBeVisible()
+    await expect(pageA.getByText('Sign in so Bea’s friendship and your studio are there on any phone', { exact: false })).toBeVisible()
     const email = `sam-${Date.now()}@example.test`
     await type(pageA.getByRole('textbox', { name: 'Your dancer name' }), 'Sam')
     await type(pageA.getByRole('textbox', { name: 'Email me a sign-in link' }), email)
@@ -485,6 +485,63 @@ test.describe('J1 and J2 against the api and the emulators', () => {
 
     expect(errorsA).toEqual([])
     expect(errorsB).toEqual([])
+  })
+
+  test('Not now: a dancer with no sign-in, on this phone; saving it later from Settings keeps the same account', async ({ browser }) => {
+    const ctx = await newPhone(browser)
+    const page = await ctx.newPage()
+    const errors = watchErrors(page)
+    try {
+      await page.goto('/start')
+      await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
+      await page.getByRole('link', { name: 'Next' }).click()
+      await page.goto('/start/save')
+      await page.getByRole('textbox', { name: 'Your dancer name' }).fill('Gus')
+      await page.getByTestId('save-later').click()
+      await expect(page.getByTestId('screen-start-visit')).toBeVisible({ timeout: 30_000 })
+
+      // Saved, under the rules and the api, as an anonymous account: no email anywhere.
+      const mine = await db.collection('users').where('displayName', '==', 'Gus').get()
+      expect(mine.size).toBe(1)
+      const uid = mine.docs[0].id
+      expect((await db.doc(`handles/${mine.docs[0].get('handle')}`).get()).get('uid')).toBe(uid)
+
+      // It works like any dancer: add a drill of their own.
+      await page.goto('/library/add')
+      await page.getByLabel('Name').fill('Gus’s anchors')
+      await page.getByRole('button', { name: 'Add drill' }).click()
+      await expect(page).toHaveURL(/\/c\/it_|\/library/)
+      await expect.poll(async () => (await db.collection('items').where('owner.id', '==', uid).get()).size).toBe(1)
+
+      // Settings offers to save it, and hides Log out (that would lose it).
+      await page.goto('/settings')
+      await expect(page.getByTestId('settings-save')).toBeVisible()
+      await expect(page.getByTestId('log-out')).toHaveCount(0)
+      await page.getByTestId('settings-save').click()
+      await expect(page.getByTestId('screen-settings-save')).toBeVisible()
+      const email = `gus-${Date.now()}@example.test`
+      await page.getByRole('textbox', { name: /email me a sign-in link/i }).fill(email)
+      await page.getByRole('button', { name: 'Send' }).click()
+      await expect(page.getByTestId('email-sent')).toContainText(email)
+      const codes = (await (await fetch(`http://${stack.authHost}/emulator/v1/projects/${PROJECT}/oobCodes`)).json()) as { oobCodes: { email: string; oobLink: string; requestType: string }[] }
+      const link = codes.oobCodes.find((c) => c.email === email && c.requestType === 'EMAIL_SIGNIN')
+      expect(link).toBeTruthy()
+      await page.goto(`/settings/save${new URL(link!.oobLink).search}`)
+      await expect(page.getByTestId('save-progress-done')).toContainText('Saved.', { timeout: 30_000 })
+
+      // The same account, now with the email: nothing moved.
+      const accounts = (await (await fetch(`http://${stack.authHost}/identitytoolkit.googleapis.com/v1/accounts:lookup?key=demo-api-key`, {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ email: [email] }),
+      })).json()) as { users?: { localId: string }[] }
+      expect(accounts.users?.[0]?.localId).toBe(uid)
+      await page.getByRole('link', { name: 'Done' }).click()
+      await expect(page.getByTestId('log-out')).toBeVisible()
+      await expect(page.getByTestId('settings-save')).toHaveCount(0)
+      await expect(page.getByTestId('settings-email')).toContainText(email)
+      expect(errors).toEqual([])
+    } finally {
+      await ctx.close()
+    }
   })
 
   test('J2: scanning an event poster adds the place; it shows on the map and in search', async () => {

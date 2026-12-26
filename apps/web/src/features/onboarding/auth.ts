@@ -33,26 +33,34 @@ export function fakeAuth(): OnboardAuth {
   return {
     kind: 'fake',
     async ensureAnonymous() {
-      if (!s.signedIn) s = { signedIn: true, anonymous: true }
+      if (!s.signedIn) {
+        // No sign-in yet: a guest, with no email, until they save their progress.
+        s = { signedIn: true, anonymous: true }
+        fakeSession.signedOut = false
+        fakeSession.email = null
+      }
     },
     async state() {
       return s
     },
     async google() {
       fakeSession.signedOut = false
+      fakeSession.email ??= 'you@example.com'
       s = { signedIn: true, anonymous: false, displayName: null }
       return s
     },
-    async sendEmailLink() {
+    async sendEmailLink(email) {
       fakeSession.signedOut = false
+      fakeSession.email = email
       s = { signedIn: true, anonymous: false }
       return 'done'
     },
     async isEmailLink() {
       return false
     },
-    async completeEmailLink() {
+    async completeEmailLink(email) {
       fakeSession.signedOut = false
+      fakeSession.email = email
       s = { signedIn: true, anonymous: false }
       return s
     },

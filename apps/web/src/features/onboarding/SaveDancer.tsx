@@ -17,9 +17,12 @@ type Phase = { kind: 'idle' } | { kind: 'busy'; what: string } | { kind: 'sent';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * S5. Save your dancer: a name, then Google or an email link. The anonymous
- * account made when onboarding began is linked, then the handle is claimed,
- * the profile written and the friendship made (finish.ts).
+ * S5. Save your dancer: a name, then Google, an email link, or Not now.
+ * Signing in links the anonymous account made when onboarding began; Not now
+ * keeps that anonymous account, on this phone only, and Settings offers to
+ * save it later (SaveProgress.tsx, same account, nothing moves). Either way
+ * the handle is claimed, the profile written and the friendship made
+ * (finish.ts).
  */
 export function SaveDancer() {
   const [d, set] = useDraft()
@@ -35,7 +38,7 @@ export function SaveDancer() {
   const friend = inviter.data
   const busy = phase.kind === 'busy'
 
-  async function finish(method: 'google' | 'email') {
+  async function finish(method: 'google' | 'email' | 'guest') {
     setPhase({ kind: 'busy', what: 'Saving your dancer…' })
     const draft = readDraft()
     const res = await finishOnboarding(client, draft)
@@ -89,6 +92,19 @@ export function SaveDancer() {
     const ok = !!readDraft().name?.trim()
     setNameError(!ok)
     return ok
+  }
+
+  // Not now: no sign-in. Everything stays on this phone until they save it in Settings.
+  async function later() {
+    if (!nameOk()) return
+    setPhase({ kind: 'busy', what: 'Saving your dancer…' })
+    try {
+      await auth.ensureAnonymous()
+      if (!(await auth.state()).signedIn) throw new Error('offline')
+      await finish('guest')
+    } catch (e) {
+      fail(e)
+    }
   }
 
   async function google() {
@@ -146,8 +162,8 @@ export function SaveDancer() {
       <h1>Save your dancer</h1>
       <p className="onb-lede">
         {friend
-          ? `So ${friend.displayName} shows up as your friend, and your studio is here next time, on any phone.`
-          : 'So your studio is here next time, on any phone.'}
+          ? `Sign in so ${friend.displayName}’s friendship and your studio are there on any phone. Or skip it: it all stays on this phone, and you can save it later in Settings.`
+          : 'Sign in so your studio is there on any phone. Or skip it: it all stays on this phone, and you can save it later in Settings.'}
       </p>
       <label className="field">
         <span className="onb-group-label">Your dancer name</span>
@@ -192,6 +208,9 @@ export function SaveDancer() {
               <button type="submit" className="btn" disabled={busy}>Send</button>
             </div>
           </form>
+          <button type="button" className="btn btn-block" disabled={busy} onClick={() => void later()} data-testid="save-later">
+            Not now: keep it on this phone
+          </button>
         </div>
       )}
       {phase.kind === 'busy' && <p className="muted" aria-live="polite">{phase.what}</p>}

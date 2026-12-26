@@ -1,7 +1,9 @@
 // Signed out: a front door with "Make my dancer" and "Log in", and no tab bar.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '../src/data/fakeSession.ts'
+import { fakeAuth, setOnboardAuth } from '../src/features/onboarding/auth.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
@@ -63,6 +65,44 @@ describe('log out', () => {
     await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
     await screen.findByTestId('tabbar')
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
+  })
+})
+
+describe('a dancer kept only on this phone', () => {
+  afterEach(() => {
+    fakeSession.email = 'you@example.com'
+  })
+  it('Not now saves the dancer with no sign-in', async () => {
+    const user = userEvent.setup()
+    setOnboardAuth(fakeAuth())
+    const client = createFakeClient({ newUser: true })
+    const { router } = renderApp('/start/save', client)
+    expect((await screen.findByTestId('screen-start-save')).textContent).toMatch(/Or skip it: it all stays on this phone/)
+    await user.type(screen.getByRole('textbox', { name: 'Your dancer name' }), 'Gus')
+    await user.click(screen.getByTestId('save-later'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/start/visit'))
+    expect((await client.me())?.displayName).toBe('Gus')
+    expect(fakeSession.email).toBeNull()
+    setOnboardAuth(undefined)
+  })
+
+  it('Settings offers Save your progress instead of Email and Log out, and saving keeps it all', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    fakeSession.email = null
+    const { router } = renderApp('/settings', client)
+    await user.click(await screen.findByTestId('settings-save'))
+    expect(screen.queryByTestId('log-out')).toBeNull()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/save'))
+    expect((await screen.findByTestId('screen-settings-save')).textContent).toMatch(/only on this phone/)
+    const before = Object.keys(client.db.items).length
+    await user.type(screen.getByRole('textbox', { name: /email me a sign-in link/i }), 'gus@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect((await screen.findByTestId('save-progress-done')).textContent).toMatch(/Saved/)
+    expect(Object.keys(client.db.items)).toHaveLength(before)
+    await user.click(screen.getByRole('link', { name: 'Done' }))
+    expect(await screen.findByTestId('log-out')).toBeTruthy()
+    expect(screen.queryByTestId('settings-save')).toBeNull()
   })
 })
 
