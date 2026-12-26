@@ -364,10 +364,11 @@ service cloud.firestore {
         // Drills only, and drills are video-based: a YouTube or Instagram link (web/src/media/video.ts).
         // Old videos, songs and notes can still be read and deleted; an old video saved again becomes a drill.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
-                            ['text', 'durationSec', 'url', 'provider'])
+                            ['text', 'durationSec', 'url', 'provider', 'song'])
           && optional(d, 'url', d.url is string && d.url.size() <= 2048
                && d.url.matches('^https://(www[.]youtube[.]com|www[.]instagram[.]com)/.+'))
           && optional(d, 'provider', d.provider in ['youtube', 'instagram'])
+          && optional(d, 'song', d.song is string && d.song.matches('^https://open[.]spotify[.]com/(track|album|playlist)/[A-Za-z0-9]{22}$'))
           && validOwner(d.owner)
           && d.type == 'drill'
           && strLen(d.title, 1, 100) && d.title.matches('.*[^ ].*')

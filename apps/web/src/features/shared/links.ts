@@ -3,15 +3,17 @@
 import type { CircuitDoc, ItemDoc, ShareDoc, SharedDrill, WithId } from '@8bit/shared'
 import type { DataClient, ShareInput } from '../../data/client.ts'
 import { shareLink, type ShareOutcome } from '../content/share.ts'
+import { SONG_URL } from '../../media/spotify.ts'
 
 const VIDEO = /^https:\/\/(www\.youtube\.com|www\.instagram\.com)\/.+/
 
 /** A drill as a link shows it: its name, how to do it and its video. */
-export function sharedDrill(item: Pick<ItemDoc, 'title' | 'text' | 'url' | 'provider'>, seconds?: number): SharedDrill {
+export function sharedDrill(item: Pick<ItemDoc, 'title' | 'text' | 'url' | 'provider' | 'song'>, seconds?: number): SharedDrill {
   return {
     title: item.title.slice(0, 100),
     ...(item.text ? { text: item.text.slice(0, 2000) } : {}),
     ...(item.url && VIDEO.test(item.url) ? { url: item.url, ...(item.provider ? { provider: item.provider } : {}) } : {}),
+    ...(item.song && SONG_URL.test(item.song) ? { song: item.song } : {}),
     ...(seconds !== undefined ? { seconds } : {}),
   }
 }
@@ -74,6 +76,7 @@ export async function saveSharedCopy(client: DataClient, s: ShareDoc): Promise<s
       type: 'drill', title: d.title, tags: [], inStudio: false, visibility: 'friends',
       ...(d.text ? { text: d.text } : {}),
       ...(d.url ? { url: d.url, ...(d.provider ? { provider: d.provider } : {}) } : {}),
+      ...(d.song ? { song: d.song } : {}),
     })
     await client.saveToLibrary('item', it.id)
     ids.push(it.id)

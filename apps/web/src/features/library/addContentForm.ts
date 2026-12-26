@@ -6,6 +6,7 @@ import { ItemDoc } from '@8bit/shared'
 import type { Visibility, WithId } from '@8bit/shared'
 import type { ItemInput } from '../../data/client.ts'
 import { parseVideo } from '../../media/video.ts'
+import { parseSong } from '../../media/spotify.ts'
 
 export const MAX_TAGS = 10
 export const MAX_TAG_LEN = 24
@@ -21,6 +22,8 @@ export interface AddContentForm {
   title: string
   /** How to do it. */
   text: string
+  /** A Spotify link to practice it to, as pasted. */
+  song: string
   /** Minutes, as typed. */
   duration: string
   tags: string[]
@@ -28,10 +31,10 @@ export interface AddContentForm {
   visibility: Visibility
 }
 
-export type FormField = 'video' | 'title' | 'text' | 'duration' | 'tags' | 'visibility'
+export type FormField = 'video' | 'song' | 'title' | 'text' | 'duration' | 'tags' | 'visibility'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', duration: '', tags: [], inStudio: true, visibility: 'friends' })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', song: '', duration: '', tags: [], inStudio: true, visibility: 'friends' })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -45,6 +48,7 @@ export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
     video: item.url ?? '',
     title: item.title,
     text: item.text ?? '',
+    song: item.song ?? '',
     duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
     tags: [...item.tags],
     inStudio: item.inStudio,
@@ -80,11 +84,13 @@ export function toItemInput(form: AddContentForm): ItemInput {
     input.provider = video.provider
   }
   if (text) input.text = text
+  const song = parseSong(form.song)
+  if (song) input.song = song.url
   if (dur && MINUTES.test(dur)) input.durationSec = Math.round(Number(dur) * 60)
   return input
 }
 
-const FIELD_OF: Record<string, FormField> = { url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags', visibility: 'visibility' }
+const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags', visibility: 'visibility' }
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's
@@ -95,6 +101,7 @@ export function validateForm(form: AddContentForm): { ok: true; input: ItemInput
   const input = toItemInput(form)
 
   if (form.video.trim() && !input.url) errors.video = 'That link isn’t a YouTube or Instagram video.'
+  if (form.song.trim() && !input.song) errors.song = 'That isn’t a Spotify song, album or playlist link. In Spotify, tap Share, then Copy link.'
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`

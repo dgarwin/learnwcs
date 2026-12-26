@@ -941,3 +941,19 @@
 .player-actions .player-done {
   font-size: 17px;
 }
+
+/* The drill's song (or Spotify itself) in the player. */
+.spotify-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #1ed760;
+  text-decoration: none;
+}
+.spotify-song {
+  display: flex;
+  justify-content: center;
+  text-decoration: none;
+}

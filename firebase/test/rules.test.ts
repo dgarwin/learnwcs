@@ -346,6 +346,10 @@ describe.skipIf(!host)('firestore.rules', () => {
       }
       await assertFails(setDoc(doc(as('u_me'), 'items/it_v'), newItem('u_me', { type: 'video', url: 'https://youtu.be/x', provider: 'youtube' })))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me')))
+      // A song to practice it to: a Spotify track, album or playlist, nothing else.
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_s1'), newItem('u_me', { song: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_s2'), newItem('u_me', { song: 'https://evil.example/track/4uLU6hMCjMI75M1A2tKUQC' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_s3'), newItem('u_me', { song: 42 as unknown as string })))
       await assertFails(updateDoc(doc(as('u_me'), 'items/it_d1'), { type: 'note' }))
     })
     it('a drill carries its video: a YouTube or Instagram link, nothing else', async () => {

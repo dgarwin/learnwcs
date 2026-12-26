@@ -271,6 +271,7 @@ function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }
         where={<>Drill {at + 1} of {steps}{step.circuit ? <> · <b>{step.circuit}</b></> : null}</>}
         text={item?.text ?? (fetched.data === null && !step.item ? 'This drill isn’t available to you any more. Skip it whenever you like.' : undefined)}
         video={video}
+        song={item?.song}
         takes={cam.takes.filter((t) => t.step === at)}
         onWatch={setWatching}
         compact={live}

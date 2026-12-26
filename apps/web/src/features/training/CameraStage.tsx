@@ -7,6 +7,7 @@ import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
 import { saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
 import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
+import { SPOTIFY_HOME } from '../../media/spotify.ts'
 
 /** The screen: as big as the player can make it. */
 export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watching: Take | null; onBack: () => void }) {
@@ -128,8 +129,10 @@ export function ScreenButton({ cam }: { cam: RunCamera }) {
 type Tab = 'video' | 'instructions' | 'takes'
 
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
-export function InfoPanel({ title, owner, where, text, video, takes, onWatch, compact }: {
+export function InfoPanel({ title, owner, where, text, video, song, takes, onWatch, compact }: {
   title: string; owner?: string; where: ReactNode; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
+  /** The drill's Spotify song, if it has one. */
+  song?: string
   /** Squeezed under the screen while the camera runs; otherwise it has the room. */
   compact?: boolean
 }) {
@@ -143,6 +146,7 @@ export function InfoPanel({ title, owner, where, text, video, takes, onWatch, co
           <h2 className="drill-title">{title}</h2>
           <span className="muted"><span className="player-where" data-testid="player-where">{where}</span>{owner ? <> · <span className="owner-name">{owner}</span></> : null}</span>
         </span>
+        <SpotifyButton song={song} />
       </div>
         {tabs.length > 1 && (
           <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>
@@ -186,5 +190,28 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
       {msg && <li className="muted" role="status">{msg}</li>}
       <li className="muted" style={{ fontSize: 13 }}>Takes stay on this phone until you save them.</li>
     </ul>
+  )
+}
+
+/**
+ * The drill's song in Spotify, or Spotify itself when it has none. A plain
+ * link in a new tab: on a phone it opens the Spotify app, and the music keeps
+ * playing when you come back here.
+ */
+export function SpotifyButton({ song }: { song?: string }) {
+  return (
+    <a
+      className="chip spotify-btn"
+      href={song ?? SPOTIFY_HOME}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={song ? 'Play the song in Spotify' : 'Open Spotify'}
+      data-testid="spotify-open"
+    >
+      <svg viewBox="0 0 7 7" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
+        <path d="M3 0h3v4H5V2H4v4H1V4h2z" fill="currentColor" />
+      </svg>
+      {song ? 'Song' : 'Spotify'}
+    </a>
   )
 }

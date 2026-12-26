@@ -81,6 +81,11 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
           <p className="media-body">{item.text}</p>
         </div>
       )}
+      {item.song && (
+        <a className="btn spotify-song" href={item.song} target="_blank" rel="noopener noreferrer" data-testid="drill-song">
+          Practice it to its song · Open in Spotify
+        </a>
+      )}
       <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>

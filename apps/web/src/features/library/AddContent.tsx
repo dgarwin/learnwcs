@@ -78,7 +78,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const toLibrary = useSaveToLibrary()
   const unLibrary = useRemoveFromLibrary()
   const library = useLibrary()
-  const ids = { video: useId(), title: useId(), text: useId(), tag: useId(), vis: useId() }
+  const ids = { video: useId(), song: useId(), title: useId(), text: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
   const trainOnly = forTrain || !!copyOf
@@ -198,6 +198,26 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
             onChange={(e) => set({ title: e.target.value })}
           />
           {errors.title && <span id={`${ids.title}-err`} className="field-error">{errors.title}</span>}
+        </div>
+
+        <div className="field">
+          <label htmlFor={ids.song} className="label">Song (optional)</label>
+          <input
+            id={ids.song}
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={form.song}
+            placeholder="https://open.spotify.com/track/…"
+            aria-invalid={!!errors.song}
+            aria-describedby={errors.song ? `${ids.song}-err` : `${ids.song}-hint`}
+            onChange={(e) => set({ song: e.target.value })}
+            data-testid="drill-song-url"
+          />
+          {errors.song
+            ? <span id={`${ids.song}-err`} className="field-error">{errors.song}</span>
+            : <span id={`${ids.song}-hint`} className="muted content-hint">A Spotify song, album or playlist to practice it to. In Spotify, tap Share, then Copy link.</span>}
         </div>
 
         <div className="field">

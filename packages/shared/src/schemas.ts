@@ -146,6 +146,9 @@ export const EventDoc = z.strictObject({
 export const PlaceDoc = z.strictObject({ addedAt: IsoTime, via: Via })
 
 /** items/{itemId} */
+/** A Spotify track, album or playlist, as open.spotify.com/<kind>/<id> (web/src/media/spotify.ts). */
+export const SongUrl = z.string().regex(/^https:\/\/open\.spotify\.com\/(track|album|playlist)\/[A-Za-z0-9]{22}$/)
+
 export const ItemDoc = z.strictObject({
   owner: OwnerRef,
   type: ItemType,
@@ -155,6 +158,8 @@ export const ItemDoc = z.strictObject({
   thumb: Url.optional(),
   text: z.string().max(2000).optional(),
   durationSec: z.number().int().min(0).max(86400).optional(),
+  /** A song to practice it to: a Spotify track, album or playlist. */
+  song: SongUrl.optional(),
   tags: z.array(z.string().min(1).max(24)).max(10),
   inStudio: z.boolean(),
   visibility: Visibility,
@@ -187,6 +192,7 @@ export const SharedDrill = z.strictObject({
   text: z.string().max(2000).optional(),
   url: z.string().max(2048).regex(/^https:\/\/(www\.youtube\.com|www\.instagram\.com)\/.+/).optional(),
   provider: Provider.optional(),
+  song: SongUrl.optional(),
   /** In a collection: how long this step runs. */
   seconds: z.number().int().min(10).max(3600).optional(),
 })
