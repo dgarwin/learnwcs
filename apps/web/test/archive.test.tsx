@@ -35,9 +35,9 @@ describe('archiving', () => {
     // Under Archived, with Restore and no Edit.
     await router.navigate('/library')
     await user.click(await screen.findByTestId('library-archived'))
+    expect(await screen.findByTestId('library-archived-note')).toBeTruthy()
     expect(screen.getByTestId('library-archived').textContent).toBe('Archived 1')
-    expect(screen.getByTestId('library-archived-note')).toBeTruthy()
-    const row = within(screen.getByTestId('library-list')).getByTestId('lib-it_rio_anchor')
+    const row = await within(screen.getByTestId('library-list')).findByTestId('lib-it_rio_anchor')
     expect(within(row).queryByText('Edit')).toBeNull()
     await user.click(within(row).getByRole('button', { name: /^Restore/ }))
     // Nothing left archived: back to the whole library, with it in.
