@@ -7,6 +7,7 @@ import { practiceCheer } from './practiceCheer.ts'
 import { useTutorialPending } from './tutorial.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { SaveProgressCard } from '../settings/SaveProgressCard.tsx'
 import { calendar, monthStats, plural } from '../ranks/progress.ts'
 import { useDrillCounts } from '../ranks/useSessions.ts'
 import { useToday } from '../ranks/useToday.ts'
@@ -57,6 +58,7 @@ export function Train() {
         </span>
       </section>
       <BoardCard />
+      <SaveProgressCard testid="train-save" className="is-last" />
     </Screen>
   )
 }

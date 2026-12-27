@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { useAccount, useHistoryShared, useMe, useMyLocation, useSetHistoryShared } from '../../data/hooks.ts'
 import { Screen } from '../../ui/Screen.tsx'
+import { SaveProgressCard } from './SaveProgressCard.tsx'
 import '../block/block.css'
 import '../social/social.css'
 
@@ -25,15 +26,7 @@ export function Settings() {
   const guest = account.data?.via === 'guest'
   return (
     <Screen name="settings" title="Settings" action={me.data && account.data && !guest ? <LogOut /> : undefined}>
-      {me.data && guest && (
-        <Link to="/settings/save" className="card list-row settings-save" data-testid="settings-save">
-          <span className="grow stack" style={{ gap: 2 }}>
-            <b>Save your progress</b>
-            <small className="muted">Only on this phone, and gone after a week without opening the app. Sign in to keep it.</small>
-          </span>
-          <span aria-hidden="true">›</span>
-        </Link>
-      )}
+      <SaveProgressCard />
       <nav aria-label="Settings">
         <ul className="list lx-menu">
           {me.data && !guest && (

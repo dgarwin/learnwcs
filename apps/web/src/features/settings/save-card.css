@@ -1,0 +1,10 @@
+/* A dancer kept only on this phone is offered a sign-in to keep it. */
+.settings-save {
+  margin-bottom: 16px;
+  border: 2px solid var(--gold);
+  text-decoration: none;
+  color: inherit;
+}
+.settings-save.is-last {
+  margin-bottom: 0;
+}

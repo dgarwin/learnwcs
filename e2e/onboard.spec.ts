@@ -470,6 +470,9 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       await page.getByTestId('save-later').click()
       // Nobody brought Gus: straight to Train, where the tutorial waits.
       await expect(page.getByTestId('tutorial-hint')).toHaveText('Click Start practice for your tutorial.', { timeout: 30_000 })
+      // And at the bottom of Train, the offer to save it.
+      await expect(page.getByTestId('train-save')).toBeVisible()
+      await page.getByTestId('train-save').scrollIntoViewIfNeeded()
 
       // Saved, under the rules and the api, as an anonymous account: no email anywhere.
       const mine = await db.collection('users').where('displayName', '==', 'Gus').get()
@@ -509,6 +512,9 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       await expect(page.getByTestId('log-out')).toBeVisible()
       await expect(page.getByTestId('settings-save')).toHaveCount(0)
       await expect(page.getByTestId('settings-email')).toContainText(email)
+      await page.goto('/train')
+      await expect(page.getByTestId('train-board')).toBeVisible()
+      await expect(page.getByTestId('train-save')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {
       await ctx.close()

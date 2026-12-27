@@ -1,14 +1,15 @@
 // /settings/location: where you are for the Local board (everyone within 100
 // miles). Opt in: use the phone's location once, or pick a dance near you.
+// Either also puts your local dance on the Friends map (here.ts), so the app
+// doesn't ask again there.
 // Only a 4-character geohash is kept (a cell about 20 by 40 km), never where
 // you are exactly, and only you can see it.
 import { useEffect, useState } from 'react'
-import { geohash } from '@8bit/shared'
-import { areaLabel, shownLabel, UNNAMED } from './area.ts'
+import { shownLabel, UNNAMED } from './area.ts'
+import { useGiveLocation } from './here.ts'
 import { useDances, useMe, useMyLocation, useSaveMe, useSetLocation } from '../../data/hooks.ts'
 import type { Dance } from '../../data/client.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { currentPosition } from '../social/data.ts'
 import '../block/block.css'
 
 export function Location() {
@@ -16,20 +17,18 @@ export function Location() {
   const loc = useMyLocation()
   const dances = useDances()
   const set = useSetLocation()
+  const give = useGiveLocation()
   const saveMe = useSaveMe()
   const [note, setNote] = useState<string | null>(null)
   const [looking, setLooking] = useState(false)
-  const busy = set.isPending || looking
+  const busy = set.isPending || give.busy || looking
 
   const done = (label: string) => setNote(`Saved: ${label}. Your Local board fills in within the hour.`)
   const nearMe = async () => {
     setNote(null)
     setLooking(true)
     try {
-      const at = await currentPosition()
-      const cell = geohash.encode(at.lat, at.lng, 4)
-      const label = areaLabel(cell, dances.data ?? [])
-      await set.mutateAsync({ geohash4: cell, label })
+      const { label } = await give.fromPhone()
       done(label)
     } catch (e) {
       setNote(e instanceof Error && e.message ? e.message : 'We couldn’t find your location just now. Try again in a moment.')
@@ -41,7 +40,7 @@ export function Location() {
     setNote(null)
     try {
       const label = `Near ${d.name}`
-      await set.mutateAsync({ geohash4: d.geohash4, label })
+      await give.fromCell(d.geohash4, label)
       // Your studio's scene follows the dance you picked.
       if (me.data && me.data.homeScene !== d.scene) saveMe.mutate({ homeScene: d.scene })
       done(label)
