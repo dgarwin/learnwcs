@@ -146,14 +146,10 @@ export function Privacy() {
           processing terms.
         </li>
         <li>
-          <b>When you view shared media.</b> A drill’s link is shown from the site it is on: videos and songs in that site’s own
+          <b>When you open a link.</b> A drill’s link is shown from the site it is on: videos and songs in that site’s own
           player (for example YouTube, Instagram, TikTok, Vimeo, Google Drive or Spotify), and photos and files straight from
-          where they are stored. When it loads or plays, that site receives information such as your IP address, under its own
+          where they are stored. When it loads, plays or is imported, that site receives information such as your IP address, under its own
           privacy policy.
-        </li>
-        <li>
-          <b>When you import drills from a Google Sheets link.</b> Your phone fetches that sheet from Google, which receives
-          information such as your IP address. What you paste or pick from a file stays on your phone until you import it.
         </li>
         <li><b>To share what you choose to share,</b> with the people you chose, as described above.</li>
         <li>
