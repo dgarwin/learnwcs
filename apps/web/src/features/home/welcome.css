@@ -1,0 +1,63 @@
+/* The front door: a scrolling page, what it does with a screenshot for each. */
+.welcome {
+  overflow-y: auto;
+}
+.welcome-jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+}
+.welcome-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line, #2a2a33);
+  border-radius: 999px;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+.welcome-features {
+  display: grid;
+  gap: 36px;
+  margin-top: 12px;
+}
+.welcome-feature {
+  display: grid;
+  gap: 10px;
+  scroll-margin-top: 16px;
+}
+.welcome-feature-title {
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+}
+.welcome-feature-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.welcome-phone {
+  margin: 4px auto 0;
+  width: min(260px, 80%);
+  padding: 8px;
+  border: 2px solid var(--line, #2a2a33);
+  border-radius: 28px;
+  background: #050507;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.welcome-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+}
+.welcome-end {
+  gap: 10px;
+  margin-top: 24px;
+  padding: 18px 16px;
+  border: 2px solid var(--gold, #ffc94a);
+  border-radius: var(--r-md, 10px);
+}

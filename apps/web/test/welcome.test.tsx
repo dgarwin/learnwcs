@@ -16,6 +16,20 @@ describe('welcome (signed out)', () => {
     expect(screen.queryByTestId('tabbar')).toBeNull()
   })
 
+  it('shows what the app does, each with a screenshot, and a second way in at the end', async () => {
+    renderApp('/', createFakeClient({ newUser: true }))
+    const points = await screen.findByTestId('welcome-points')
+    const titles = within(points).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles).toEqual(['Organize your drills', 'Do your drills', 'Share your drills', 'Track your progress'])
+    const shots = within(points).getAllByRole('img')
+    expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/organize.webp', '/landing/practice.webp', '/landing/share.webp', '/landing/progress.webp'])
+    for (const i of shots) {
+      expect(i.getAttribute('alt')!.length).toBeGreaterThan(20)
+      expect(i.getAttribute('loading')).toBe('lazy')
+    }
+    expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
+  })
+
   it('sends signed-out visitors from member-only tabs to the landing page', async () => {
     for (const path of ['/train', '/friends', '/ranks', '/library']) {
       const { router, unmount } = renderApp(path, createFakeClient({ newUser: true }))
