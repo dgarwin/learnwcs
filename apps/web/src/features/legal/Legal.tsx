@@ -151,6 +151,10 @@ export function Privacy() {
           where they are stored. When it loads or plays, that site receives information such as your IP address, under its own
           privacy policy.
         </li>
+        <li>
+          <b>When you import drills from a Google Sheets link.</b> Your phone fetches that sheet from Google, which receives
+          information such as your IP address. What you paste or pick from a file stays on your phone until you import it.
+        </li>
         <li><b>To share what you choose to share,</b> with the people you chose, as described above.</li>
         <li>
           <b>To keep the app safe.</b> Moderators see reports and what they point at. We look at an account only to investigate

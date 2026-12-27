@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, roleCircuits, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, roleCircuits, skillItems, STARTER_DRILLS, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -103,9 +103,22 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect(await ids(e.uid, 'library')).toEqual([...starterPick([]).items, TUTORIAL_CIRCUIT].sort())
     expect((await h.db.doc(`items/${TUTORIAL_ITEM}`).get()).data()).toEqual(tutorialItems()[TUTORIAL_ITEM])
     expect((await h.db.doc(`circuits/${TUTORIAL_CIRCUIT}`).get()).data()).toEqual(tutorialCircuit())
-    // Only catalog collections.
+    // Only starter collections.
     const f = await dancer(h)
     await expectError(await call(h, 'POST', '/me/starter', { token: f.idToken, body: { collections: ['ci_maya_bops'] } }), 400, 'bad_request')
+  })
+
+  it('adds the tutorial and just the starter drills picked, written from the code', async () => {
+    await h.db.doc('items/it_skill_frame_stretch').set({ ...skillItems().it_skill_frame_stretch, title: 'Old title' })
+    const d = await dancer(h)
+    const pick = ['it_skill_frame_stretch', 'it_skill_music_patterns']
+    expect(await starter(d.idToken, { drills: pick })).toEqual({ added: true, items: 7, circuits: 1 })
+    expect(await ids(d.uid, 'library')).toEqual([...starterPick([], pick).items, TUTORIAL_CIRCUIT].sort())
+    for (const id of pick) expect((await h.db.doc(`items/${id}`).get()).data()).toEqual(skillItems()[id])
+    // Only starter drills.
+    const f = await dancer(h)
+    await expectError(await call(h, 'POST', '/me/starter', { token: f.idToken, body: { drills: ['it_maya_bop'] } }), 400, 'bad_request')
+    expect(STARTER_DRILLS).toHaveLength(10)
   })
 
   it('a competitor starts with their WSDC level’s collection (placeholder), written where missing', async () => {

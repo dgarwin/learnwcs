@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { TUTORIAL_CIRCUIT, TUTORIAL_ITEM } from '@8bit/shared'
+import { SKILLS, STARTER_DRILLS, TUTORIAL_CIRCUIT, TUTORIAL_ITEM } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, readDraft, resetDraft, writeDraft } from '../src/features/onboarding/draft.ts'
 import { finishOnboarding } from '../src/features/onboarding/finish.ts'
@@ -46,27 +46,29 @@ describe('the tutorial drill', () => {
     expect(screen.queryByTestId('tutorial-hint')).toBeNull()
   })
 
-  it('is listed on Pick drills to start, ticked, and not a button; the suggestion follows step 1', async () => {
+  it('is listed on Pick drills to start, ticked, and not a button; then the ten drills, the same for every level', async () => {
     const user = userEvent.setup()
     writeDraft({ ...DEFAULT_DRAFT, competitor: true, level: 'allstar' })
     renderApp('/start/drills', createFakeClient({ newUser: true }))
     const row = await screen.findByTestId('starter-tutorial')
     expect(row.tagName).not.toBe('BUTTON')
     expect(row.textContent).toContain('always included')
-    // Dances both: the lead's and the follow's.
-    for (const role of ['lead', 'follow']) {
-      expect(screen.getByTestId(`starter-ci_starter_allstar_${role}`).getAttribute('aria-pressed')).toBe('true')
-      expect(screen.getByTestId(`starter-ci_starter_allstar_${role}`).textContent).toContain('Suggested for you')
+    // Five skills, two drills each; none picked to begin with.
+    for (const s of SKILLS) {
+      const group = screen.getByRole('group', { name: s.label })
+      expect(within(group).getAllByRole('button')).toHaveLength(2)
     }
-    expect(screen.queryByTestId('starter-ci_starter_p1_lead')).toBeNull()
-    await user.click(screen.getByTestId('starter-more'))
-    expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.dataset.testid?.startsWith('starter-ci_'))).toHaveLength(18)
-    await user.click(screen.getByTestId('starter-ci_starter_p1_lead'))
-    await user.click(screen.getByRole('button', { name: 'Next: add 4 collections' }))
-    expect(readDraft().starter).toEqual(['ci_starter_p1_lead', 'ci_starter_allstar_lead', 'ci_starter_allstar_follow'])
+    const drills = STARTER_DRILLS.map((d) => screen.getByTestId(`starter-${d.id}`))
+    expect(drills.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
+    // Tapping one adds it and says what it is.
+    await user.click(screen.getByRole('button', { name: 'Character: triple steps' }))
+    await user.click(screen.getByRole('button', { name: 'Frame: stretch' }))
+    expect(screen.getByTestId('starter-about').textContent).toBe(STARTER_DRILLS[0].blurb)
+    await user.click(screen.getByRole('button', { name: 'Next: add 2 drills' }))
+    expect(readDraft().starter).toEqual(['it_skill_frame_stretch', 'it_skill_char_triples'])
   })
 
-  it('a social dancer is asked what they have danced, which picks the suggestion', async () => {
+  it('a social dancer is asked what they have danced', async () => {
     const user = userEvent.setup()
     renderApp('/start', createFakeClient({ newUser: true }))
     const group = await screen.findByRole('group', { name: 'Danced' })

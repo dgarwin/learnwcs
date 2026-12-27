@@ -2,7 +2,7 @@
 // account. It lives in localStorage so it survives a reload and the trip out
 // to an email sign-in link and back. Nothing here is sent anywhere until the
 // save step.
-import type { DanceExperience, DanceMove, DancerLevel, Focus, Role, Room, SpriteLook } from '@8bit/shared'
+import { STARTER_DRILLS, type DanceExperience, type DanceMove, type DancerLevel, type Focus, type Role, type Room, type SpriteLook } from '@8bit/shared'
 import { useCallback, useSyncExternalStore } from 'react'
 import { PALETTES } from '../studio/look.ts'
 
@@ -44,7 +44,7 @@ export interface Draft {
   focus?: Focus
   /** "Teach me West Coast Swing" (a step since removed). */
   learn?: boolean
-  /** The starter collections picked (STARTER_CATALOG ids), added at the save step. Unset: never picked (an older draft). */
+  /** The starter drills picked (STARTER_DRILLS ids), added at the save step. Older drafts may hold collection ids: they're ignored. */
   starter?: readonly string[]
   /** The name on the save step. */
   name?: string
@@ -138,4 +138,11 @@ export function useDraft(): [Draft, (patch: Partial<Draft>) => void] {
 /** For tests: forget the in-memory copy so the next read comes from storage. */
 export function _resetDraftCache() {
   cache = undefined
+}
+
+const KNOWN_DRILLS = new Set(STARTER_DRILLS.map((d) => d.id))
+
+/** The starter drills picked so far: drill ids only (an older draft held collection ids). */
+export function pickedDrills(starter: readonly string[] | undefined): string[] {
+  return (starter ?? []).filter((id) => KNOWN_DRILLS.has(id))
 }

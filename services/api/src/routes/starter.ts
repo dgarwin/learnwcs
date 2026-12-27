@@ -1,6 +1,7 @@
-// POST /me/starter (WS-TIDY): gives a new dancer the starter collections
-// they picked at sign-up, and their drills (packages/shared starter.ts,
-// STARTER_CATALOG). It runs once, after the profile is made. Those
+// POST /me/starter (WS-TIDY): gives a new dancer the tutorial collection and
+// the starter drills they picked at sign-up (packages/shared starter.ts,
+// STARTER_DRILLS), or, from an older app, the older starter collections it
+// asks for. It runs once, after the profile is made. Those
 // collections and drills are written from the code each time, as they are
 // in git (the house coach owns them, written too if missing), so a change to
 // starter.ts is what the next dancer gets. Then each goes into
@@ -13,16 +14,18 @@
 // removed. Entries the player already has
 // (saved before this ran) keep their tags and dates.
 import { Hono } from 'hono'
-import { SEED, STARTER_CATALOG, STARTER_OWNER, StarterReq, allStarterCircuits, starterCircuitIds, starterItems, starterPick } from '@8bit/shared'
+import { SEED, STARTER_DRILLS, STARTER_OWNER, StarterReq, allStarterCircuits, starterCircuitIds, starterItems, starterPick } from '@8bit/shared'
 import type { LibraryDoc, StarterRes } from '@8bit/shared'
 import { HttpError } from '../errors.ts'
 import { body, type Env } from '../http.ts'
 
 export const starterRoutes = new Hono<Env>().post('/me/starter', async (c) => {
-  const { level, collections } = await body(c, StarterReq)
-  if (collections?.some((id) => !STARTER_CATALOG.some((s) => s.id === id))) throw new HttpError('bad_request', 'not a starter collection')
-  // Picked at sign-up; or, from an older app, the level's collection or all of them.
-  const picked = starterPick(collections ?? starterCircuitIds(level))
+  const { level, collections, drills } = await body(c, StarterReq)
+  const all = allStarterCircuits()
+  if (collections?.some((id) => !all[id])) throw new HttpError('bad_request', 'not a starter collection')
+  if (drills?.some((id) => !STARTER_DRILLS.some((d) => d.id === id))) throw new HttpError('bad_request', 'not a starter drill')
+  // Drills picked at sign-up; or, from an older app, the collections it picked, or the level's, or all of them.
+  const picked = drills ? starterPick(collections ?? [], drills) : starterPick(collections ?? starterCircuitIds(level))
   const circuitIdList = picked.circuits
   const itemIdList = picked.items
   const uid = c.get('uid')

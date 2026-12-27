@@ -40,7 +40,7 @@ export function MakeDancer({ back }: { back?: string }) {
         <span className="onb-group-label" id="choice-i-dance">I dance</span>
         <div className="onb-seg" role="group" aria-labelledby="choice-i-dance" data-choice="I dance">
           {ROLES.map((r) => (
-            <button key={r.value} type="button" className="chip" aria-pressed={d.role === r.value} onClick={() => set({ role: r.value, starter: undefined })}>
+            <button key={r.value} type="button" className="chip" aria-pressed={d.role === r.value} onClick={() => set({ role: r.value })}>
               {r.label}
             </button>
           ))}
@@ -49,8 +49,8 @@ export function MakeDancer({ back }: { back?: string }) {
       <div className="onb-group-row">
         <span className="onb-group-label" id="choice-i-am">I’m a</span>
         <div className="onb-seg" role="group" aria-labelledby="choice-i-am" data-choice="I’m a">
-          <button type="button" className="chip" aria-pressed={!competitor} onClick={() => set({ competitor: false, level: 'social', starter: undefined })}>Social dancer</button>
-          <button type="button" className="chip" aria-pressed={competitor} onClick={() => set({ competitor: true, level: undefined, starter: undefined })}>Competitor</button>
+          <button type="button" className="chip" aria-pressed={!competitor} onClick={() => set({ competitor: false, level: 'social' })}>Social dancer</button>
+          <button type="button" className="chip" aria-pressed={competitor} onClick={() => set({ competitor: true, level: undefined })}>Competitor</button>
         </div>
       </div>
       {!competitor && (
@@ -58,7 +58,7 @@ export function MakeDancer({ back }: { back?: string }) {
           <span className="onb-group-label" id="choice-experience">Danced</span>
           <div className="onb-seg onb-experience" role="group" aria-labelledby="choice-experience" data-choice="Danced">
             {DANCE_EXPERIENCES.map((x) => (
-              <button key={x.id} type="button" className="chip" aria-pressed={d.experience === x.id} title={x.label} onClick={() => set({ experience: x.id, starter: undefined })}>{x.short}</button>
+              <button key={x.id} type="button" className="chip" aria-pressed={d.experience === x.id} title={x.label} onClick={() => set({ experience: x.id })}>{x.short}</button>
             ))}
           </div>
         </div>
@@ -68,7 +68,7 @@ export function MakeDancer({ back }: { back?: string }) {
           <span className="onb-group-label" id="choice-level">My level</span>
           <div className="onb-levels" role="group" aria-labelledby="choice-level" data-choice="My level">
             {WSDC_LEVELS.map((l) => (
-              <button key={l.id} type="button" className="chip" aria-pressed={d.level === l.id} onClick={() => set({ level: l.id, starter: undefined })}>{l.label}</button>
+              <button key={l.id} type="button" className="chip" aria-pressed={d.level === l.id} onClick={() => set({ level: l.id })}>{l.label}</button>
             ))}
           </div>
         </div>

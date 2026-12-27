@@ -4,7 +4,7 @@
 // It can run again after a failure: each part is idempotent.
 import { Handle, type AddFriendRes, type ItemDoc, type PublicProfile, type StarterRes } from '@8bit/shared'
 import { DataError, type DataClient, type ItemInput } from '../../data/client.ts'
-import type { Draft, StarterShare } from './draft.ts'
+import { pickedDrills, type Draft, type StarterShare } from './draft.ts'
 
 const MAX_HANDLE = 20
 
@@ -98,15 +98,13 @@ export async function finishOnboarding(client: DataClient, draft: Draft, opts: F
   })
   const out: FinishResult = { handle }
 
-  // The tutorial drill, and the starter collections they picked (Pick drills
-  // to start) with their drills, go into the new library, once (the api adds
-  // nothing on a re-run). A draft from before that step has no pick: it gets
-  // what it asked for then (a level, or all of them). A nicety: the dancer
-  // is saved either way.
-  const pick = draft.starter
+  // The tutorial collection, and the starter drills they picked (Pick drills
+  // to start), go into the new library, once (the api adds nothing on a
+  // re-run). Not picked yet (skipped the step): just the tutorial. A nicety:
+  // the dancer is saved either way.
   {
     try {
-      out.starter = await client.addStarter(pick ? { collections: [...pick] } : draft.level ? { level: draft.level } : {})
+      out.starter = await client.addStarter({ drills: pickedDrills(draft.starter) })
     } catch {
       // Offline or an older server: the player can still find them in Coach Wren's studio.
     }

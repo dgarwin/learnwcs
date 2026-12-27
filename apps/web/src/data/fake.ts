@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_CATALOG, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
 import type { ShareDoc,
@@ -147,9 +147,11 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     // As the api: once, after the profile exists; only what is there.
     async addStarter(req: StarterReq = {}) {
       requireMe()
-      if (req.collections?.some((id) => !STARTER_CATALOG.some((s) => s.id === id))) throw new DataError('bad_request', 'not a starter collection')
+      const all = allStarterCircuits()
+      if (req.collections?.some((id) => !all[id])) throw new DataError('bad_request', 'not a starter collection')
+      if (req.drills?.some((id) => !STARTER_DRILLS.some((d) => d.id === id))) throw new DataError('bad_request', 'not a starter drill')
       if (starterDone) return wait({ added: false, items: 0, circuits: 0 })
-      const picked = starterPick(req.collections ?? starterCircuitIds(req.level))
+      const picked = req.drills ? starterPick(req.collections ?? [], req.drills) : starterPick(req.collections ?? starterCircuitIds(req.level))
       // Written from the code, as the api does (the level circuits are placeholder content).
       const levels = allStarterCircuits()
       for (const id of picked.circuits) if (!db.circuits[id] && levels[id]) (db.circuits as Record<string, CircuitDoc>)[id] = structuredClone(levels[id])

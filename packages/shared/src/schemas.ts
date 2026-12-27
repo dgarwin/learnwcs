@@ -526,7 +526,10 @@ export const FirstFriendReq = z.strictObject({})
  */
 export const StarterReq = z.strictObject({
   level: DancerLevel.optional(),
+  /** Older apps: starter collections. */
   collections: z.array(z.string().min(1).max(60)).max(20).optional(),
+  /** The starter drills picked at sign-up (STARTER_DRILLS ids). */
+  drills: z.array(z.string().min(1).max(60)).max(20).optional(),
 })
 /**
  * POST /me/starter: the starter drills and circuits added to a new player's

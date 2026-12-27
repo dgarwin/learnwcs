@@ -962,3 +962,11 @@
 .train-tutorial {
   color: var(--gold);
 }
+.lib-import {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}

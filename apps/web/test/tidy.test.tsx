@@ -3,7 +3,7 @@
 // its title once.
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SEED, STARTER, STARTER_CATALOG, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, friendshipId, starterPick, starterSuggest } from '@8bit/shared'
+import { SEED, SKILLS, STARTER, STARTER_DRILLS, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, friendshipId, starterPick } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT } from '../src/features/onboarding/draft.ts'
 import { finishOnboarding } from '../src/features/onboarding/finish.ts'
@@ -11,49 +11,45 @@ import { cardNudgeDone, cardNudgePending, showCardNudge } from '../src/features/
 import { renderApp } from './render.tsx'
 
 describe('starter content at sign-up (fake client)', () => {
-  it('every new dancer starts with the four starter collections and their drills, once', async () => {
+  it('a new dancer who picks nothing gets the tutorial, once', async () => {
     const c = createFakeClient({ newUser: true })
-    // A player who knows no coach still sees the starter circuits.
+    // A player who knows no coach still gets it.
     for (const id of Object.keys(c.db.friendships)) delete c.db.friendships[id]
     const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera' }, { random: () => 0.1 })
-    expect(res.starter).toEqual({ added: true, items: starterPick(STARTER.circuits).items.length, circuits: STARTER.circuits.length + 1 })
+    expect(res.starter).toEqual({ added: true, items: 5, circuits: 1 })
     const lib = await c.library()
-    for (const id of STARTER.circuits) expect(lib.find((l) => l.id === id)?.circuit?.id).toBe(id)
-    for (const id of starterPick(STARTER.circuits).items) expect(lib.find((l) => l.id === id)?.item?.type).toBe('drill')
+    expect(lib.find((l) => l.id === TUTORIAL_CIRCUIT)?.circuit?.id).toBe(TUTORIAL_CIRCUIT)
     expect(await c.addStarter()).toEqual({ added: false, items: 0, circuits: 0 })
     expect(c.db.friendships[friendshipId(c.uid, 'u_wren')]).toBeUndefined()
   })
-  it('adds the tutorial, and only the collections picked at sign-up with their drills', async () => {
+  it('adds the tutorial, and only the starter drills picked at sign-up', async () => {
     const c = createFakeClient({ newUser: true })
-    const pick = ['ci_starter_p3_lead', 'ci_starter_p5_follow']
-    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', starter: pick }, { random: () => 0.1 })
-    expect(res.starter).toEqual({ added: true, items: 13, circuits: 3 })
-    const lib = (await c.library()).map((l) => l.id).filter((id) => id.includes('_starter_')).sort()
-    expect(lib).toEqual([...starterPick(pick).items.filter((id) => id.includes('_starter_')), ...pick].sort())
-    for (const id of [TUTORIAL_ITEM, TUTORIAL_CIRCUIT]) expect((await c.library()).some((l) => l.id === id)).toBe(true)
-    // None picked: just the tutorial.
-    const none = createFakeClient({ newUser: true })
-    expect((await finishOnboarding(none, { ...DEFAULT_DRAFT, name: 'Ana', starter: [] }, { random: () => 0.1 })).starter).toEqual({ added: true, items: 5, circuits: 1 })
+    const pick = ['it_skill_frame_stretch', 'it_skill_char_triples']
+    // An older draft's collection ids are left out.
+    const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', starter: [...pick, 'ci_starter_p3_lead'] }, { random: () => 0.1 })
+    expect(res.starter).toEqual({ added: true, items: 7, circuits: 1 })
+    const lib = (await c.library()).map((l) => l.id)
+    for (const id of [...pick, TUTORIAL_ITEM, TUTORIAL_CIRCUIT]) expect(lib).toContain(id)
+    for (const d of STARTER_DRILLS) if (!pick.includes(d.id)) expect(lib).not.toContain(d.id)
+    expect(lib.some((id) => id.startsWith('ci_starter_'))).toBe(false)
+    await expect(createFakeClient().addStarter({ drills: ['it_maya_bop'] })).rejects.toMatchObject({ code: 'bad_request' })
     await expect(createFakeClient().addStarter({ collections: ['ci_maya_bops'] })).rejects.toMatchObject({ code: 'bad_request' })
   })
-  it('the catalog (packages/shared starter.ts): ten collections, at most 40 drills, each suggested for someone', () => {
-    // Ten for leads, ten for follows; drills shared where they can be.
-    expect(STARTER_CATALOG).toHaveLength(20)
-    expect(new Set(STARTER_CATALOG.map((c) => c.id)).size).toBe(20)
-    expect(STARTER_CATALOG.filter((c) => c.for.role === 'lead')).toHaveLength(10)
-    expect(STARTER.items.length).toBeLessThanOrEqual(80)
-    for (const c of STARTER_CATALOG) expect(c.drills.at(-1)).toMatch(new RegExp(`_partner_${c.for.role}$`))
-    for (const c of STARTER_CATALOG) {
-      expect(c.blurb.length).toBeGreaterThan(10)
-      expect(c.drills).toHaveLength(4)
-      for (const id of c.drills) expect(STARTER.items).toContain(id)
+  it('the starter drills (packages/shared starter.ts): two for each of five skills, for every level', () => {
+    expect(STARTER_DRILLS).toHaveLength(10)
+    expect(new Set(STARTER_DRILLS.map((d) => d.id)).size).toBe(10)
+    for (const s of SKILLS) expect(STARTER_DRILLS.filter((d) => d.skill === s.id)).toHaveLength(2)
+    for (const d of STARTER_DRILLS) {
+      expect(STARTER.items).toContain(d.id)
+      expect(SEED.items[d.id]).toMatchObject({ type: 'drill', visibility: 'public', title: d.title, tags: ['starter', d.skill] })
+      expect(d.blurb.length).toBeGreaterThan(20)
+      expect(d.blurb.length).toBeLessThanOrEqual(80)
+      expect(d.text.length).toBeLessThanOrEqual(2000)
+      // Solo first, then with a partner: leads and follows both told their part.
+      expect(d.text).toMatch(/[Ss]olo|Leads|Together/)
+      expect(d.text).toMatch(/[Ff]ollow/)
     }
-    // Social dancers by experience; competitors by level.
-    expect(starterSuggest({ level: 'social', experience: 'none', role: 'lead' })).toEqual(['ci_starter_p1_lead'])
-    expect(starterSuggest({})).toEqual(['ci_starter_p1_lead', 'ci_starter_p1_follow'])
-    expect(starterSuggest({ level: 'social', experience: 'wcs', role: 'follow' })).toEqual(['ci_starter_p5_follow'])
-    expect(starterSuggest({ level: 'novice', experience: 'wcs', role: 'both' })).toEqual(['ci_starter_novice_lead', 'ci_starter_novice_follow'])
-    expect(new Set(['social', 'wcs', 'solo', 'none'].map((experience) => starterSuggest({ experience: experience as 'wcs', role: 'lead' })[0])).size).toBe(4)
+    expect(starterPick([], ['it_skill_timing_prep', 'nope'])).toEqual({ items: [...starterPick([]).items, 'it_skill_timing_prep'], circuits: [TUTORIAL_CIRCUIT] })
   })
   it('SEED has the starter content, so the fake build looks like the real one', () => {
     for (const id of STARTER.items) expect(SEED.items[id]?.owner.id).toMatch(/^u_(rio|wren)$/)

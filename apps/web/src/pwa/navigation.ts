@@ -17,7 +17,7 @@ const APP_ROUTES: RegExp[] = [
   /^\/find$/,
   /^\/scan$/,
   /^\/train(\/(play|practice))?$/,
-  /^\/library(\/add)?$/,
+  /^\/library(\/add|\/import)?$/,
   /^\/discover$/,
   /^\/circuits\/new$/,
   /^\/ranks(\/me|\/log)?$/,

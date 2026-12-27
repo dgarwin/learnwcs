@@ -1,0 +1,28 @@
+.imp-how { gap: 6px; }
+.imp-template {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.imp-template th,
+.imp-template td {
+  border: 1px solid var(--line);
+  padding: 3px 4px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.imp-template th { color: var(--gold); }
+.imp-group { gap: 6px; }
+.imp-drills {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.imp-drills li > * { display: block; }
+.imp-notes ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.imp-running progress { width: 100%; }
