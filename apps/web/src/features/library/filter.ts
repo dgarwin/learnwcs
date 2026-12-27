@@ -18,7 +18,12 @@ export function kindOf(e: LibraryEntry): Exclude<KindFilter, 'all'> | null {
 
 /** Only drills and circuits: what the library, Practice and Log it list. */
 export function practiceOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
-  return entries.filter((e) => kindOf(e) !== null)
+  return entries.filter((e) => kindOf(e) !== null && !e.archivedAt)
+}
+
+/** What you archived: kept, out of the list and practice until restored. Newest first. */
+export function archivedOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  return entries.filter((e) => kindOf(e) !== null && !!e.archivedAt).sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''))
 }
 
 /** A drill can be in a circuit; nothing else can. */

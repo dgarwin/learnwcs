@@ -188,9 +188,10 @@ service cloud.firestore {
 
       match /library/{refId} {
         function validLibrary(d) {
-          return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], [])
+          return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], ['archivedAt'])
             && d.kind in ['item', 'circuit'] && isId(d.id) && d.id == refId
-            && isTags(d.tags) && isIso(d.savedAt);
+            && isTags(d.tags) && isIso(d.savedAt)
+            && (!('archivedAt' in d) || isIso(d.archivedAt));
         }
         allow read: if isMe(uid);
         allow create, update: if isMe(uid) && validLibrary(request.resource.data)

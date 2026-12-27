@@ -190,6 +190,11 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertFails(setDoc(doc(as('u_maya'), 'users/u_me/library/it_maya_bop'), lib))
       await assertFails(getDoc(doc(as('u_maya'), 'users/u_me/library/it_rio_anchor')))
     })
+    it('allows archiving a library entry, with an archived time and nothing else', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_bop'), { ...lib, archivedAt: NOW }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_bop'), { ...lib, archivedAt: 'yesterday' }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_maya_bop'), { ...lib, archived: true }))
+    })
     it('denies a library entry whose id does not match its document', async () => {
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/other'), lib))
     })

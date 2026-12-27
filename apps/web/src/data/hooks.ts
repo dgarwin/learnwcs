@@ -355,6 +355,16 @@ export function useCircuitDrillsInLibrary() {
   }, [c, qc, library.data])
 }
 
+/** Archives a library entry, or restores it. */
+export function useArchive() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) => c.archiveInLibrary(id, archived),
+    onSuccess: () => invalidate(qc, 'library'),
+  })
+}
+
 export function useRemoveFromLibrary() {
   const c = useDataClient()
   const qc = useQueryClient()

@@ -372,6 +372,14 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       delete db.library[`${uid}/${refId}`]
       return wait(undefined)
     },
+    async archiveInLibrary(refId, archived) {
+      requireMe()
+      const entry = db.library[`${uid}/${refId}`]
+      if (!entry) throw new DataError('not_found', `no library entry ${refId}`)
+      const { archivedAt: _was, ...rest } = entry
+      db.library[`${uid}/${refId}`] = archived ? { ...rest, archivedAt: iso() } : rest
+      return wait(undefined)
+    },
     async circuits(owner) {
       const out = Object.entries(db.circuits)
         .filter(([cid, c]) => c.owner.kind === owner.kind && c.owner.id === owner.id && canSeeCircuit(c, cid))

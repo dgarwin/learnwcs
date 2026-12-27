@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { scoring } from '@8bit/shared'
 import { useCircuitDrillsInLibrary, useLibrary, useMe, useMyStats } from '../../data/hooks.ts'
-import { kindCounts } from '../library/filter.ts'
+import { kindCounts, practiceOnly } from '../library/filter.ts'
 import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { practiceCheer } from './practiceCheer.ts'
 import { useTutorialPending } from './tutorial.ts'
@@ -25,7 +25,7 @@ export function Train() {
   const library = useLibrary()
   useCircuitDrillsInLibrary()
   const tutorial = useTutorialPending()
-  const counts = kindCounts(library.data ?? [])
+  const counts = kindCounts(practiceOnly(library.data ?? []))
   const drills = counts.drill
   const summary = library.data
     ? drills + counts.circuit > 0 ? `${plural(drills, 'drill')} · ${plural(counts.circuit, 'collection')}` : 'Nothing yet: add a drill to start'

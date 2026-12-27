@@ -389,6 +389,15 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const uid = await myUid()
       await fs(() => deleteDoc(mine(uid, 'library', refId)))
     },
+    async archiveInLibrary(refId, archived) {
+      const uid = await myUid()
+      const ref = mine(uid, 'library', refId)
+      const entry = await readOrNull<LibraryDoc>(ref)
+      if (!entry) throw new DataError('not_found', `no library entry ${refId}`)
+      const rest: LibraryDoc = { kind: entry.kind, id: refId, tags: entry.tags, savedAt: entry.savedAt }
+      const next: LibraryDoc = archived ? { ...rest, archivedAt: iso() } : rest
+      await fs(() => setDoc(ref, next))
+    },
     async circuits(owner) {
       const uid = await myUid()
       const cs = [where('owner.kind', '==', owner.kind), where('owner.id', '==', owner.id)]

@@ -970,3 +970,19 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+.lib-archived-note {
+  margin: 0;
+  font-size: 14px;
+}
+
+.lib-archived-btns {
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.lib-confirm {
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+}
