@@ -65,7 +65,7 @@ export function FeedbackPrompt({ store, sessionKey, saved }: { store: FeedbackSt
   return (
     <form className="card card-outline feedback" aria-labelledby={`${id}-q`} onSubmit={send} data-testid="feedback-prompt">
       <div className="feedback-head">
-        <h2 id={`${id}-q`}>How’s 8 Bit WCS feeling?</h2>
+        <h2 id={`${id}-q`}>How’s WCS Trainer feeling?</h2>
         <button type="button" className="btn feedback-close" aria-label="Close, not now" onClick={dismiss}>✕</button>
       </div>
       <p className="muted feedback-sub">One tap, only if you feel like it.</p>

@@ -205,17 +205,17 @@ export const SHARE_OUTCOME_TEXT: Record<ShareOutcome, string> = {
 export const cardRequest = (handle: string): ShareRequest => ({
   image: cardImageUrl(handle, 'story'),
   url: profileLink(handle),
-  title: '8 Bit WCS',
-  text: 'Add me on 8 Bit WCS',
+  title: 'WCS Trainer',
+  text: 'Add me on WCS Trainer',
   filename: `8bitwcs-${handle.toLowerCase()}.png`,
 })
 export const prefetchCard = (handle: string) => prefetchImage(cardImageUrl(handle, 'story'), cardRequest(handle).filename)
 
 /** Your studio with your /u/ link; `text` overrides the line (after a practice session). */
-export const studioRequest = (handle: string, text = 'Come visit my studio on 8 Bit WCS'): ShareRequest => ({
+export const studioRequest = (handle: string, text = 'Come visit my studio on WCS Trainer'): ShareRequest => ({
   image: studioImageUrl(handle, 'story'),
   url: profileLink(handle),
-  title: '8 Bit WCS',
+  title: 'WCS Trainer',
   text,
   filename: `8bitwcs-${handle.toLowerCase()}-studio.png`,
 })
@@ -225,17 +225,17 @@ export const prefetchStudio = (handle: string) => prefetchImage(studioImageUrl(h
 export const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: string; size?: ShareSize } = {}): ShareRequest => ({
   image: boardImageUrl(scope, { uid: opts.uid, size: opts.size ?? 'story' }),
   url: opts.handle ? profileLink(opts.handle) : `${PUBLIC_ORIGIN}/`,
-  title: '8 Bit WCS',
-  text: 'Our training days on 8 Bit WCS. Join our crew!',
+  title: 'WCS Trainer',
+  text: 'Our training days on WCS Trainer. Join our crew!',
   filename: `8bitwcs-board-${boardImageId(scope, opts.uid).replace(/[^a-z0-9_-]/gi, '-')}.png`,
 })
 export const ME_FILENAME = '8bitwcs-my-practice.png'
 
 /** Your practice picture (Share your board, Me) with your /u/ link. */
-export const meRequest = (shareId: string, handle: string, day: string, text = 'My practice on 8 Bit WCS. Practice with me!'): ShareRequest => ({
+export const meRequest = (shareId: string, handle: string, day: string, text = 'My practice on WCS Trainer. Practice with me!'): ShareRequest => ({
   image: meImageUrl(shareId, day),
   url: profileLink(handle),
-  title: '8 Bit WCS',
+  title: 'WCS Trainer',
   text,
   filename: ME_FILENAME,
 })

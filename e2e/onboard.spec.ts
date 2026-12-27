@@ -220,7 +220,7 @@ test.describe('onboarding on the fake client', () => {
     await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toContainText('shared')
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
-      { title: '8 Bit WCS', text: 'Add me on 8 Bit WCS', url: 'https://8bitwcs.com/u/dani', files: 0 },
+      { title: 'WCS Trainer', text: 'Add me on WCS Trainer', url: 'https://8bitwcs.com/u/dani', files: 0 },
     ])
   })
 

@@ -21,7 +21,7 @@ export function openapi() {
   }
   return {
     openapi: '3.1.0',
-    info: { title: '8 Bit WCS api', version: '0.1.0' },
+    info: { title: 'WCS Trainer api', version: '0.1.0' },
     components: { securitySchemes: { firebase: { type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token' } } },
     paths,
   }

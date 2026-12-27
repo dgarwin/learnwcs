@@ -271,7 +271,7 @@ test.describe('the feedback prompt', () => {
     await expect(prompt(page)).toHaveCount(0)
     await logSession(page)
     await expect(prompt(page)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'How’s 8 Bit WCS feeling?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'How’s WCS Trainer feeling?' })).toBeVisible()
     await prompt(page).scrollIntoViewIfNeeded()
     await shot(page, 's18-feedback-prompt.png')
     expect(await seriousAxe(page)).toEqual([])

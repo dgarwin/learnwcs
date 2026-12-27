@@ -60,7 +60,7 @@ export function currentPosition(): Promise<{ lat: number; lng: number }> {
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
       (err) => reject(new DataError('bad_request', err.code === err.PERMISSION_DENIED
-        ? 'Location is off for 8 Bit WCS, so we can’t tell you’re here. You can still dance from home.'
+        ? 'Location is off for WCS Trainer, so we can’t tell you’re here. You can still dance from home.'
         : 'We couldn’t find your location just now. Try again in a moment.')),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     )

@@ -22,7 +22,7 @@ export function ogTags(t: OgTags): string {
     `<title>${esc(t.title)}</title>`,
     meta('name', 'description', t.description),
     `<link rel="canonical" href="${esc(t.url)}" />`,
-    meta('property', 'og:site_name', '8 Bit WCS'),
+    meta('property', 'og:site_name', 'WCS Trainer'),
     meta('property', 'og:type', t.type ?? 'website'),
     meta('property', 'og:title', t.title),
     meta('property', 'og:description', t.description),
@@ -72,7 +72,7 @@ export function fallbackShell(): string {
     <meta name="theme-color" content="#0b0b0d" />
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0b0d;color:#f5f0e6;font-family:system-ui,sans-serif">
-    <p><a href="/" style="color:#ffc94a;font-size:20px">Open 8 Bit WCS</a></p>
+    <p><a href="/" style="color:#ffc94a;font-size:20px">Open WCS Trainer</a></p>
   </body>
 </html>
 `

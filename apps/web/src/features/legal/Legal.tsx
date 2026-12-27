@@ -1,6 +1,6 @@
 // /privacy and /terms. Adapted from the Basecamp open-source policies
 // (CC BY 4.0, https://github.com/basecamp/policies), rewritten to say what
-// 8 Bit WCS actually does. If the app changes what it collects, change this.
+// WCS Trainer actually does. If the app changes what it collects, change this.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Screen } from '../../ui/Screen.tsx'
@@ -8,7 +8,7 @@ import '../block/block.css'
 
 const UPDATED = 'December 26, 2026'
 /** Who runs the app and where to write. Change both before launch if they differ. */
-export const OPERATOR = '8 Bit WCS'
+export const OPERATOR = 'WCS Trainer'
 export const CONTACT = 'privacy@8bitwcs.com'
 
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
@@ -31,7 +31,7 @@ export function Privacy() {
     <LegalPage name="privacy" title="Privacy">
       <p>
         This policy says what data {OPERATOR} (“we”, “us”) collects and why, how it’s handled, and your rights over it.
-        It covers the 8 Bit WCS app and website at 8bitwcs.com. <b>We never sell your data, and we don’t show ads.</b>
+        It covers the WCS Trainer app and website at 8bitwcs.com. <b>We never sell your data, and we don’t show ads.</b>
       </p>
 
       <h2>What we collect and why</h2>
@@ -164,7 +164,7 @@ export function Privacy() {
           we’re not allowed to.
         </li>
         <li>
-          <b>If the app changes hands.</b> If 8 Bit WCS is ever transferred to someone else, we’ll tell you before your information
+          <b>If the app changes hands.</b> If WCS Trainer is ever transferred to someone else, we’ll tell you before your information
           moves or a different policy applies.
         </li>
       </ul>
@@ -230,14 +230,14 @@ export function Terms() {
   return (
     <LegalPage name="terms" title="Terms">
       <p>
-        When you use 8 Bit WCS, you agree to these Terms of Service (“Terms”). If you break them, we may, at our discretion, suspend
+        When you use WCS Trainer, you agree to these Terms of Service (“Terms”). If you break them, we may, at our discretion, suspend
         or close your account. We may update these Terms; if the changes matter, we’ll update the date at the top and tell you in
         the app.
       </p>
 
       <h2>Definitions</h2>
       <p>
-        “We”, “us” and “our” mean {OPERATOR}. The “Service” means the 8 Bit WCS app and website at 8bitwcs.com. “You” means the
+        “We”, “us” and “our” mean {OPERATOR}. The “Service” means the WCS Trainer app and website at 8bitwcs.com. “You” means the
         person using the Service.
       </p>
 
@@ -254,7 +254,7 @@ export function Terms() {
       </ul>
 
       <h2>House rules</h2>
-      <p>8 Bit WCS is for meeting dancers in real life. To keep it cozy, don’t:</p>
+      <p>WCS Trainer is for meeting dancers in real life. To keep it cozy, don’t:</p>
       <ul>
         <li>harass, threaten, bully or demean anyone, or post hateful or sexual content;</li>
         <li>add people you haven’t met, keep contacting someone who said no, or use check-ins or nearby to follow someone;</li>
@@ -308,7 +308,7 @@ export function Terms() {
           provider’s player under that provider’s terms. To report something that infringes your copyright, write to us.
         </li>
         <li>
-          The 8 Bit WCS name, pixel art and design belong to us or our licensors. Please ask before using them.
+          The WCS Trainer name, pixel art and design belong to us or our licensors. Please ask before using them.
         </li>
       </ul>
 

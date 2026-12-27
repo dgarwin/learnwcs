@@ -30,7 +30,7 @@ export function Landing() {
     journey('link_opened', { from: p.handle, via, signedIn: !!me.data })
   }, [p, via, me.data])
 
-  if (profile.isPending) return <Screen name="landing" title="8 Bit WCS"><Status loading /></Screen>
+  if (profile.isPending) return <Screen name="landing" title="WCS Trainer"><Status loading /></Screen>
   if (!p) {
     return (
       <Screen name="landing" title="We couldn’t find that dancer">
@@ -50,7 +50,7 @@ export function Landing() {
   return (
     <main className="screen onb onb-landing" data-testid="screen-landing">
       <div className="screen-head">
-        <span className="onb-brand">8 BIT WCS</span>
+        <span className="onb-brand">WCS TRAINER</span>
         {/* Log in, not the last onboarding step: a new dancer who tapped this
             used to skip making their dancer and got an empty default one. */}
         {!me.data && <Link to="/login" className="onb-link" onClick={remember} data-testid="landing-login">Log in</Link>}
@@ -72,7 +72,7 @@ export function Landing() {
             ? 'Anyone who opens your link sees this, and can make a dancer to join you.'
             : signedIn
               ? `Add ${p.displayName} to your world and visit their studio any time.`
-              : `8 Bit WCS is a free app for practicing West Coast Swing with your dance friends. Make a dancer and ${p.displayName} becomes your first friend in it.`}
+              : `WCS Trainer is a free app for practicing West Coast Swing with your dance friends. Make a dancer and ${p.displayName} becomes your first friend in it.`}
         </p>
       </div>
       {counts.length > 0 && (

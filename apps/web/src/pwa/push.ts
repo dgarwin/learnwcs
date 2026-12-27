@@ -88,7 +88,7 @@ export function pushErrorMessage(error: PushError): string {
     case 'unsupported':
       return 'This browser can’t receive push notifications.'
     case 'needs-install':
-      return 'On iPhone, add 8 Bit WCS to your Home Screen first (Share, then “Add to Home Screen”), then turn this on from there.'
+      return 'On iPhone, add WCS Trainer to your Home Screen first (Share, then “Add to Home Screen”), then turn this on from there.'
     case 'denied':
       return 'Notifications are blocked. You can allow them in your browser’s site settings.'
     case 'failed':

@@ -36,7 +36,7 @@ describe('link preview pages', () => {
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toContain('text/html')
       const html = await res.text()
-      expect(meta(html, 'og:title')).toBe('Maya (@maya) on 8 Bit WCS')
+      expect(meta(html, 'og:title')).toBe('Maya (@maya) on WCS Trainer')
       expect(meta(html, 'og:description')).toBe('“Stretch it out!” Maya follows in DC. Add Maya to your world and make your own pixel dancer.')
       expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/u/maya')
       expect(meta(html, 'og:type')).toBe('profile')
@@ -65,7 +65,7 @@ describe('link preview pages', () => {
 
   it('coaches get their own card', async () => {
     const html = await (await app.request('/u/coach_rio')).text()
-    expect(meta(html, 'og:title')).toBe('Coach Rio (@coach_rio) on 8 Bit WCS')
+    expect(meta(html, 'og:title')).toBe('Coach Rio (@coach_rio) on WCS Trainer')
     expect(meta(html, 'og:description')).toContain('leads in DC')
   })
 
@@ -80,7 +80,7 @@ describe('link preview pages', () => {
     expect(html).not.toContain('<img src=x')
     expect(html).not.toContain('"><script')
     expect(html).toContain('&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&amp;amp;')
-    expect(meta(html, 'og:title')).toBe(`${HOSTILE} (@maya) on 8 Bit WCS`)
+    expect(meta(html, 'og:title')).toBe(`${HOSTILE} (@maya) on WCS Trainer`)
     expect(meta(html, 'og:description')).toContain('</title><img src=x onerror=alert(1)>')
     expect(html.match(/<title>/g)).toHaveLength(1)
     // And the picture still draws.
@@ -94,7 +94,7 @@ describe('link preview pages', () => {
       const res = await app.request(path)
       expect(res.status, path).toBe(404)
       const html = await res.text()
-      expect(meta(html, 'og:title')).toBe('8 Bit WCS')
+      expect(meta(html, 'og:title')).toBe('WCS Trainer')
       expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/brand\.png\?size=link&v=/)
       expect(meta(html, 'twitter:card')).toBe('summary_large_image')
       expect(html).toContain('<div id="root"></div>')
@@ -106,8 +106,8 @@ describe('link preview pages', () => {
   it('/e/:eventId has the event tags; an unknown event is 404', async () => {
     for (const path of ['/e/ev_bop', '/og/e/ev_bop']) {
       const html = await (await app.request(path)).text()
-      expect(meta(html, 'og:title')).toBe('Bop Night on 8 Bit WCS')
-      expect(meta(html, 'og:description')).toBe("Thursdays 20:00–23:30 at Community hall, Bethesda. Add it to your world on 8 Bit WCS and see who's dancing.")
+      expect(meta(html, 'og:title')).toBe('Bop Night on WCS Trainer')
+      expect(meta(html, 'og:description')).toBe("Thursdays 20:00–23:30 at Community hall, Bethesda. Add it to your world on WCS Trainer and see who's dancing.")
       expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/e/ev_bop')
       const img = new URL(meta(html, 'og:image')!)
       expect(img.pathname).toBe('/img/event/ev_bop.png')
@@ -122,7 +122,7 @@ describe('link preview pages', () => {
       expect(res.status, path).toBe(200)
       const html = await res.text()
       expect(html).toContain('<div id="root"></div>')
-      expect(meta(html, 'og:title')).toBe('8 Bit WCS')
+      expect(meta(html, 'og:title')).toBe('WCS Trainer')
     }
   })
 
@@ -135,7 +135,7 @@ describe('link preview pages', () => {
     const res = await make(memoryStore(), async () => undefined).request('/u/maya')
     expect(res.status).toBe(200)
     const html = await res.text()
-    expect(meta(html, 'og:title')).toBe('Maya (@maya) on 8 Bit WCS')
+    expect(meta(html, 'og:title')).toBe('Maya (@maya) on WCS Trainer')
     expect(html).toContain('href="/"')
   })
 
@@ -144,7 +144,7 @@ describe('link preview pages', () => {
     const logs: unknown[] = []
     const res = await createApp({ store: broken, shell: async () => SHELL, origin: ORIGIN, log: (e) => logs.push(e) }).request('/u/maya')
     expect(res.status).toBe(200)
-    expect(meta(await res.text(), 'og:title')).toBe('8 Bit WCS')
+    expect(meta(await res.text(), 'og:title')).toBe('WCS Trainer')
     expect(logs).toMatchObject([{ severity: 'ERROR' }])
   })
 })
@@ -324,7 +324,7 @@ describe('me picture', () => {
     const owner = (await memoryStore().dancer('u_me'))!
     const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') }, drills: { '2026-11-30': 4, '2026-12-01': 2, '2026-12-14': 1, '2026-12-15': 3 } }, '2026-12-15', ORIGIN)
     // Mon 14 Dec starts the week: 1 + 3 drills. December: 3 days, 6 drills. Minutes don't show.
-    expect(v).toMatchObject({ kicker: '8 BIT WCS · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://8bitwcs.com/u/dani' })
+    expect(v).toMatchObject({ kicker: 'WCS TRAINER · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://8bitwcs.com/u/dani' })
     expect(v.stats).toEqual([[3, 'days this month'], [6, 'drills this month'], [4, 'drills this week']])
     expect(v.sprite).toEqual(owner.user.sprite)
     expect(await memoryStore().practice('u_me', '2026-01-01')).toBeUndefined()

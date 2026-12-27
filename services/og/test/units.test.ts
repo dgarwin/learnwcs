@@ -37,7 +37,7 @@ describe('html', () => {
   it('injectTags replaces the shell title and description and keeps everything else', () => {
     const out = injectTags(SHELL, ogTags({ title: 'T', description: 'D', url: 'https://x/u/a', image: 'https://x/i.png', imageAlt: 'A' }))
     expect(out).toContain('<title>T</title>')
-    expect(out).not.toContain('<title>8 Bit WCS</title>')
+    expect(out).not.toContain('<title>WCS Trainer</title>')
     expect(out.match(/name="description"/g)).toHaveLength(1)
     expect(out).toContain('<div id="root"></div>')
     expect(out.indexOf('<meta charset')).toBeLessThan(out.indexOf('og:title'))
@@ -108,7 +108,7 @@ describe('pixel-font digits (Head Digits)', () => {
     return kids.map((c) => (typeof c === 'string' ? c : c && typeof c === 'object' ? textOf(c as Node) : '')).join('')
   }
   const board: BoardView = {
-    kind: 'board', kicker: '8 BIT WCS · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://8bitwcs.com/u/maya',
+    kind: 'board', kicker: 'WCS TRAINER · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://8bitwcs.com/u/maya',
     rows: [{ name: 'Maya', days: 15, sprite: SEED.users.u_maya.sprite }],
     warming: [],
   }
@@ -126,7 +126,7 @@ describe('pixel-font digits (Head Digits)', () => {
     for (const size of ['link', 'story'] as const) {
       const nodes = walk(layout(board, size))
       const digitSpans = nodes.filter((n) => n.type === 'span' && n.props.style?.fontFamily === 'Head Digits')
-      expect(digitSpans.map(textOf)).toEqual(expect.arrayContaining(['8', '5']))
+      expect(digitSpans.map(textOf)).toEqual(expect.arrayContaining(['5']))
       for (const s of digitSpans) expect(textOf(s)).toMatch(/^[0-9]+$/)
       // The headline keeps its words in Pixelify, inline with the digit run, so it still wraps.
       const headline = nodes.find((n) => n.type === 'div' && textOf(n) === 'Top 5 this month' && n.props.style?.fontFamily === 'Pixelify Sans')

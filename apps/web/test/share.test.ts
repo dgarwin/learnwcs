@@ -56,7 +56,7 @@ describe('sharePicture and savePicture (every share screen)', () => {
     const share = vi.fn(async () => {})
     Object.assign(navigator, { share, canShare: () => false })
     expect(await sharePicture(cardRequest('sam_c'))).toBe('shared-link')
-    expect((share.mock.calls[0] as unknown as [ShareData])[0]).toEqual({ title: '8 Bit WCS', text: 'Add me on 8 Bit WCS', url: 'https://8bitwcs.com/u/sam_c' })
+    expect((share.mock.calls[0] as unknown as [ShareData])[0]).toEqual({ title: 'WCS Trainer', text: 'Add me on WCS Trainer', url: 'https://8bitwcs.com/u/sam_c' })
     const html = new File(['<!doctype html><html>'], 'c.png', { type: 'image/png' })
     expect(await sharePicture(cardRequest('sam_c'), { share, canShare: () => true, picture: async () => html })).toBe('shared-link')
   })
@@ -85,7 +85,7 @@ describe('sharePicture and savePicture (every share screen)', () => {
     expect(fetchMock).toHaveBeenCalledWith('/img/board/friends-u_me.png?size=story')
     expect((share.mock.calls[0] as unknown as [ShareData])[0].url).toBe('https://8bitwcs.com/u/dani')
     const file = new File([PNG], 'me.png', { type: 'image/png' })
-    await sharePicture({ file, url: 'https://8bitwcs.com/u/dani', title: '8 Bit WCS', filename: 'me.png' }, { share, canShare: () => true })
+    await sharePicture({ file, url: 'https://8bitwcs.com/u/dani', title: 'WCS Trainer', filename: 'me.png' }, { share, canShare: () => true })
     expect((share.mock.calls[1] as unknown as [ShareData])[0].files).toEqual([file])
   })
 

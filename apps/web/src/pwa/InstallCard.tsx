@@ -27,7 +27,7 @@ export function InstallCard({ pathname }: { pathname: string }) {
       <section className="pwa-card" aria-label="Add to home screen" data-testid="install-card" data-mode={mode}>
         <img className="pwa-card-icon pixelated" src="/icons/icon-192.png" alt="" width={40} height={40} />
         <div className="pwa-card-text">
-          <p className="pwa-card-title">Add 8 Bit WCS to your home screen</p>
+          <p className="pwa-card-title">Add WCS Trainer to your home screen</p>
           {mode === 'prompt' ? (
             <p className="pwa-card-sub">Opens like an app, works offline, and can nudge you when friends add something.</p>
           ) : (

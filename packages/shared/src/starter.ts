@@ -378,7 +378,7 @@ export function tutorialCircuit(): CircuitDoc {
   const steps = TUTORIAL.map((t) => ({ itemId: t.id, seconds: 60 }))
   return {
     owner: { kind: 'user', id: STARTER_OWNER },
-    name: 'Tutorial: how 8 Bit WCS works',
+    name: 'Tutorial: how WCS Trainer works',
     steps,
     published: true,
     visibility: 'public',

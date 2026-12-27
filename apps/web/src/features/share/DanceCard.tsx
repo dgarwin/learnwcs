@@ -63,7 +63,7 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
           <div className="dc-who">
             <b className="dc-name">{me.displayName}</b>
             <span className="muted" style={{ fontSize: 14 }}>{ROLE_TEXT[me.role]} · {me.homeScene.toUpperCase()}</span>
-            <span className="dc-cta">Add me on 8 Bit WCS</span>
+            <span className="dc-cta">Add me on WCS Trainer</span>
             <span className="muted dc-link" data-testid="card-link">{cardLinkText(me.handle)}</span>
           </div>
           <QrCode text={link} size={112} label={`QR code for ${cardLinkText(me.handle)}`} testid="card-qr" />

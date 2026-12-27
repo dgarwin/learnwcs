@@ -1,4 +1,4 @@
-// Draws the 8 Bit WCS app icons as pixel art and writes them to
+// Draws the WCS Trainer app icons as pixel art and writes them to
 // apps/web/public/icons/. Every icon is the same small bitmap (a gold "8" with
 // a darker drop shadow, a tiny coral lead and teal follow dancing either side,
 // and a strip of wooden floor) scaled up by a whole number, so edges stay crisp.
@@ -26,27 +26,27 @@ const C = {
 
 // The design, one character per cell: G gold, c coral, t teal, w wood,
 // . floor. 16 × 16 cells. The drop shadow is added below: every floor cell
-// outside the "8" whose up-left neighbour is gold becomes shadow.
+// outside the "W" whose up-left neighbour is gold becomes shadow.
 const GLYPH = [
   '................',
   '................',
-  '.....GGGGGG.....',
-  '....GGGGGGGG....',
-  '....GGG..GGG....',
-  '....GGG..GGG....',
-  '.....GGGGGG.....',
-  '....GGGGGGGG....',
-  '...GGG....GGG...',
+  '...GG......GG...',
+  '...GG......GG...',
+  '...GG......GG...',
+  '...GG..GG..GG...',
+  '...GG..GG..GG...',
+  '...GG.GGGG.GG...',
+  '...GGGG..GGGG...',
   '.c.GGG....GGG.t.',
-  'ccc.GGG..GGG.ttt',
-  '.c..GGGGGGGG..t.',
-  'c.c..GGGGGG..t.t',
+  'ccc.GG....GG.ttt',
+  '.c............t.',
+  'c.c..........t.t',
   '................',
   'wwwwwwwwwwwwwwww',
   '................',
 ]
 // Floor cells reachable from the edge without crossing gold: the outside of
-// the "8", so its two holes get no shadow.
+// the "W".
 const outside = new Set()
 const stack = [[0, 0]]
 while (stack.length) {

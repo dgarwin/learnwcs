@@ -49,7 +49,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
       const res = await get(path, { 'user-agent': 'facebookexternalhit/1.1' })
       expect(res.status).toBe(200)
       const html = await res.text()
-      expect(meta(html, 'og:title')).toBe('Maya (@maya) on 8 Bit WCS')
+      expect(meta(html, 'og:title')).toBe('Maya (@maya) on WCS Trainer')
       expect(meta(html, 'og:description')).toContain('Stretch it out!')
       expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/card\/maya\.png\?size=link&v=/)
       expect(meta(html, 'twitter:card')).toBe('summary_large_image')
@@ -59,7 +59,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
 
   it('GET /u/coach_rio is the coach', async () => {
     const html = await (await get('/u/coach_rio')).text()
-    expect(meta(html, 'og:title')).toBe('Coach Rio (@coach_rio) on 8 Bit WCS')
+    expect(meta(html, 'og:title')).toBe('Coach Rio (@coach_rio) on WCS Trainer')
   })
 
   it('pictures are valid PNGs at 1200×630 and 1080×1920', async () => {
@@ -112,14 +112,14 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     const html = await (await get(`/u/${hostile}`)).text()
     expect(html).not.toContain('<script>alert')
     expect(html).not.toContain('<img src=x')
-    expect(meta(html, 'og:title')).toBe(`${HOSTILE} (@${hostile}) on 8 Bit WCS`)
+    expect(meta(html, 'og:title')).toBe(`${HOSTILE} (@${hostile}) on WCS Trainer`)
     expect((await get(`/img/card/${hostile}.png`)).status).toBe(200)
   })
 
   it('404s for unknown handles, studios, boards and events', async () => {
     const page = await get('/u/nobody_at_all')
     expect(page.status).toBe(404)
-    expect(meta(await page.text(), 'og:title')).toBe('8 Bit WCS')
+    expect(meta(await page.text(), 'og:title')).toBe('WCS Trainer')
     for (const p of ['/img/card/nobody_at_all.png', '/img/studio/nobody_here.png', '/img/board/nope.png', '/img/board/friends-sbnotarealshareid.png', '/img/event/ev_nope.png']) {
       const r = await get(p)
       expect(r.status, p).toBe(404)

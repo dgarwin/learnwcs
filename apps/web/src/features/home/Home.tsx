@@ -11,7 +11,7 @@ import { Icon, type IconName } from '../../pixel/icons.tsx'
  */
 export function Home() {
   const me = useMe()
-  if (me.isPending) return <Screen name="home" title="8 Bit WCS"><Status loading /></Screen>
+  if (me.isPending) return <Screen name="home" title="WCS Trainer"><Status loading /></Screen>
   if (!me.data) return <Welcome />
   return <Navigate to="/train" replace />
 }
@@ -29,7 +29,7 @@ function Welcome() {
   return (
     <main className="screen" data-testid="screen-welcome">
       <div className="screen-head">
-        <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>8 BIT WCS</span>
+        <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>WCS TRAINER</span>
         <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
       </div>
       <div className="stage pixelated" style={{ height: 150, flex: 'none' }}>

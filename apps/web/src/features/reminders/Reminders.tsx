@@ -111,7 +111,7 @@ export function Reminders() {
       <div className="rm-preview" aria-label="Example reminder" role="img">
         <span className="rm-preview-icon" aria-hidden="true">8B</span>
         <span className="rm-preview-text" aria-hidden="true">
-          <b>8 Bit WCS</b>
+          <b>WCS Trainer</b>
           <span>Maya left a new drill in their studio: “Anchor step”. Got a minute?</span>
         </span>
       </div>

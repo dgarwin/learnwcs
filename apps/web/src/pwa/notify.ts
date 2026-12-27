@@ -44,7 +44,7 @@ export function messageToNotification(payload: {
   if (payload.notification) return null
   const d = payload.data ?? {}
   return {
-    title: d.title || '8 Bit WCS',
+    title: d.title || 'WCS Trainer',
     options: {
       body: d.body ?? '',
       icon: '/icons/icon-192.png',
