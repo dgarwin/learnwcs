@@ -115,7 +115,7 @@ describe('content view (S7)', () => {
     expect(screen.getByTestId('media-drill').textContent).toContain('Breathe on 5.')
     expect(screen.getByText('#stretch')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Shared by Maya: visit their studio' }).getAttribute('href')).toBe('/s/u_maya')
-    const save = await screen.findByRole('button', { name: /Save to my library/ })
+    const save = await screen.findByRole('button', { name: /^Save to my library/ })
     await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false))
     await user.click(save)
     await waitFor(() => expect(screen.getByTestId('save-to-library').getAttribute('aria-pressed')).toBe('true'))
@@ -136,10 +136,12 @@ describe('content view (S7)', () => {
     const { client } = renderApp('/c/it_wren_walk')
     // Seeded as already saved.
     const btn = await screen.findByRole('button', { name: /Saved to your library/ })
-    expect(screen.getByText(/Find it in your library and on Practice/)).toBeTruthy()
+    expect(screen.queryByText(/It’s in your library/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'About Save to my library' }))
+    expect(screen.getByRole('dialog').textContent).toMatch(/It’s in your library and on Practice/)
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
     await user.click(btn)
     await waitFor(() => expect(screen.getByTestId('save-to-library').textContent).toContain('Save to my library'))
-    expect(screen.getByText(/Save it to practice it on Train/)).toBeTruthy()
     expect(client.db.library['u_me/it_wren_walk']).toBeUndefined()
   })
 
@@ -304,5 +306,17 @@ describe('your own studio', () => {
     expect((await screen.findByTestId('studio-add')).getAttribute('href')).toBe('/library/add?back=%2Fs%2Fu_me')
     await user.click(screen.getByTestId('studio-add'))
     expect((await screen.findByRole('link', { name: 'Back' })).getAttribute('href')).toBe('/s/u_me')
+  })
+})
+
+describe('a drill by someone whose profile you can’t see', () => {
+  it('says just “Drill”, with no made-up name', async () => {
+    const { createFakeClient } = await import('../src/data/fake.ts')
+    const client = createFakeClient()
+    delete client.db.users.u_maya
+    renderApp('/c/it_maya_stretch', client)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Drill' })).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/A dancer/)
+    expect(screen.queryByRole('link', { name: /Shared by/ })).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
+import { InfoTip } from '../../ui/InfoTip.tsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
@@ -38,14 +39,15 @@ export function ContentView() {
   return <ContentBody item={item.data} />
 }
 
-function useOwner(item: ItemDoc): { name: string; sprite?: SpriteLook; mine: boolean; loading: boolean } {
+function useOwner(item: ItemDoc): { name?: string; sprite?: SpriteLook; mine: boolean; loading: boolean } {
   const me = useMe()
   const isUser = item.owner.kind === 'user'
   const user = useUser(isUser ? item.owner.id : '')
   const event = useEvent(isUser ? '' : item.owner.id)
   const mine = isUser && !!me.data && me.data.id === item.owner.id
   if (mine) return { name: me.data!.displayName, sprite: me.data!.sprite, mine, loading: false }
-  if (isUser) return { name: user.data?.displayName ?? 'A dancer', sprite: user.data?.sprite, mine, loading: user.isPending }
+  // Only friends' profiles can be read: for anyone else there's no name, and none is shown.
+  if (isUser) return { name: user.data?.displayName, sprite: user.data?.sprite, mine, loading: user.isPending }
   return { name: event.data?.name ?? 'An event', sprite: event.data?.sprite, mine, loading: event.isPending }
 }
 
@@ -67,7 +69,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   return (
     <Screen
       name="content"
-      title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : `${possessive(owner.name)} drill`}</span>}
+      title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : owner.name ? `${possessive(owner.name)} drill` : 'Drill'}</span>}
       back={back}
       action={myId ? <ShareAction to={`/share/drill/${encodeURIComponent(item.id)}`} label="Share this drill" /> : undefined}
     >
@@ -98,10 +100,10 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
           Practice it to its song · Open in Spotify
         </a>
       )}
-      <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
+      {(owner.mine || owner.name) && <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>
-      </Link>
+      </Link>}
       {item.tags.length > 0 && (
         <ul className="tag-list" aria-label="Tags">
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
@@ -109,7 +111,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       )}
       {owner.mine && <MakePublic item={item} />}
       <MyDrillHistory itemId={item.id} />
-      {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name} itemId={item.id} />}
+      {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name ?? 'They'} itemId={item.id} />}
       <div className="grow" />
       {!owner.mine && <SaveButton item={item} quiet={!!next} />}
       {next ? (
@@ -126,15 +128,14 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
   const remove = useRemoveFromLibrary()
   const saved = !!library.data?.some((l) => l.id === item.id)
   const busy = save.isPending || remove.isPending || library.isPending
-  const hint = useId()
   const label = saved ? 'Saved to your library' : 'Save to my library'
   return (
     <div className="stack" style={{ gap: 6 }}>
+      <span className="row" style={{ gap: 4 }}>
       <button
         type="button"
-        className={`btn btn-block${quiet ? '' : ' btn-primary'}${saved ? ' btn-saved' : ''}`}
+        className={`btn btn-block grow${quiet ? '' : ' btn-primary'}${saved ? ' btn-saved' : ''}`}
         aria-pressed={saved}
-        aria-describedby={hint}
         disabled={busy}
         data-testid="save-to-library"
         onClick={() => (saved ? remove.mutate(item.id) : save.mutate({ kind: 'item', id: item.id }))}
@@ -142,12 +143,13 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
         {saved && <span aria-hidden="true">✓</span>}
         {label}
       </button>
-      <p id={hint} className="muted content-hint" aria-live="polite">
-        {saved
-          ? 'Find it in your library and on Practice. Tap again to take it out.'
-          : 'Save it to practice it on Train, or put it in a collection.'}
-        {(save.isError || remove.isError) && ' That didn’t work. Please try again.'}
-      </p>
+        <InfoTip label="Save to my library">
+          {saved
+            ? 'It’s in your library and on Practice. Tap the button again to take it out.'
+            : 'Save it to practice it on Train, or put it in a collection.'}
+        </InfoTip>
+      </span>
+      {(save.isError || remove.isError) && <p className="field-error" role="alert">That didn’t work. Please try again.</p>}
     </div>
   )
 }

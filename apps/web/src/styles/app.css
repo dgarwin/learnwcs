@@ -654,6 +654,7 @@ a.list-row:hover {
   gap: 2px;
 }
 .info-tip {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
