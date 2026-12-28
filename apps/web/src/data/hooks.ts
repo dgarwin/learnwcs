@@ -451,9 +451,10 @@ export function useSetNearby() {
     onSuccess: (res) => qc.setQueryData(keys.nearby(), res),
   })
 }
-export function useAccount() {
+/** How you're signed in. `enabled: false` waits (it can load the sign-in code). */
+export function useAccount({ enabled = true }: { enabled?: boolean } = {}) {
   const c = useDataClient()
-  return useQuery({ queryKey: ['account'] as const, queryFn: () => c.account() })
+  return useQuery({ queryKey: ['account'] as const, queryFn: () => c.account(), enabled })
 }
 
 export function useChangeEmail() {

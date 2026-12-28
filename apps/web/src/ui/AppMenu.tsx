@@ -23,7 +23,6 @@ export function BrandMark({ size = 28 }: { size?: number }) {
  */
 export function AppMenu() {
   const me = useMe()
-  const account = useAccount()
   const client = useDataClient()
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -31,6 +30,8 @@ export function AppMenu() {
   // Open on this page only: moving to another page closes it.
   const [openOn, setOpenOn] = useState<string | null>(null)
   const open = openOn === pathname
+  // Only once the menu is open: on a page's first paint it would load the sign-in code.
+  const account = useAccount({ enabled: open && !!me.data })
   const setOpen = (on: boolean) => setOpenOn(on ? pathname : null)
   const [failed, setFailed] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
