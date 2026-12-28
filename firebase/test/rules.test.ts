@@ -87,6 +87,16 @@ describe.skipIf(!host)('firestore.rules', () => {
     it('denies changing createdAt', async () => {
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { createdAt: NOW }))
     })
+    it('allows up to 4 https social links, and nothing else', async () => {
+      const me = doc(as('u_me'), 'users/u_me')
+      await assertSucceeds(updateDoc(me, { links: ['https://instagram.com/me', 'https://tiktok.com/@me', 'https://youtube.com/@me', 'https://me.example.com'] }))
+      await assertFails(updateDoc(me, { links: ['https://a.com', 'https://b.com', 'https://c.com', 'https://d.com', 'https://e.com'] }))
+      await assertFails(updateDoc(me, { links: ['http://instagram.com/me'] }))
+      await assertFails(updateDoc(me, { links: ['javascript:alert(1)'] }))
+      await assertFails(updateDoc(me, { links: [] }))
+      await assertFails(updateDoc(me, { links: 'https://instagram.com/me' }))
+    })
+
     it('allows a 40-character catchphrase and denies 41', async () => {
       await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 'x'.repeat(40) }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { catchphrase: 'x'.repeat(41) }))

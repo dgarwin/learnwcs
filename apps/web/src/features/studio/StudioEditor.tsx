@@ -8,6 +8,7 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { itemMeta } from '../content/format.ts'
 import { MAX_CATCHPHRASE, MAX_CHAINS, PALETTES, ROOM_LABEL, swatches, type Part } from './look.ts'
 import { ChainPicker } from './ChainPicker.tsx'
+import { MAX_SOCIAL_LINKS, normalizeLink } from './socials.ts'
 import { StudioRoom } from './StudioRoom.tsx'
 import { byNewest } from './slots.ts'
 import { circuitPublicity, isPublicCircuit, isPublicItem, itemPublicity } from '../content/publicity.ts'
@@ -19,6 +20,9 @@ const MAX_NAME = 40
  * Edit mode of your own studio: the room, the catchphrase, the look and
  * what's public (on the shelf, for anyone). Saves through saveMe and setPublic.
  */
+
+const LINK_HINTS = ['instagram.com/yourname', 'tiktok.com/@yourname', 'youtube.com/@yourname', 'Any other link']
+
 export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   me: WithId<UserDoc>; items: readonly WithId<ItemDoc>[]; circuits?: readonly WithId<CircuitDoc>[]; onDone: () => void
 }) {
@@ -29,6 +33,7 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   const [catchphrase, setCatchphrase] = useState(me.catchphrase)
   const [look, setLook] = useState<SpriteLook>(() => (me.sprite.chains && me.sprite.chains.length > MAX_CHAINS ? { ...me.sprite, chains: me.sprite.chains.slice(0, MAX_CHAINS) } : me.sprite))
   const [move, setMove] = useState<DanceMove>(me.move ?? 'floss')
+  const [links, setLinks] = useState<string[]>(() => [...(me.links ?? []), '', '', '', ''].slice(0, MAX_SOCIAL_LINKS))
   // Public or not, by drill or collection id, as switched here (unsaved).
   const [pub, setPub] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
@@ -43,12 +48,14 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
   const previewCircuits = circuits.map((c) => ({ ...c, ...circuitPublicity(circuitOn(c)) }))
   const tooLong = catchphrase.length > MAX_CATCHPHRASE
   const badName = !name.trim()
+  const linkOk = links.map((l) => !l.trim() || normalizeLink(l) !== null)
+  const badLinks = linkOk.some((ok) => !ok)
 
   async function save() {
     setError(null)
-    if (tooLong || badName) return
+    if (tooLong || badName || badLinks) return
     try {
-      await saveMe.mutateAsync({ displayName: name.trim(), studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move })
+      await saveMe.mutateAsync({ displayName: name.trim(), studio: { room }, catchphrase: catchphrase.trim(), sprite: look, move, links: [...new Set(links.map(normalizeLink).filter((l): l is string => !!l))] })
       // Collections first: making one public makes its drills public too.
       for (const c of circuits) {
         if (pub[c.id] !== undefined && pub[c.id] !== isPublicCircuit(c)) await setPublic.mutateAsync({ kind: 'circuit', circuit: c, pub: pub[c.id] })
@@ -120,6 +127,30 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
         <span id={ids.count} className="muted studio-count">{catchphrase.length}/{MAX_CATCHPHRASE}</span>
       </div>
 
+      <fieldset className="studio-fieldset stack" style={{ gap: 6 }}>
+        <legend className="label">Your social media</legend>
+        <small className="muted">Links show in your studio for anyone who visits.</small>
+        {links.map((l, i) => (
+          <div key={i} className="stack" style={{ gap: 2 }}>
+            <input
+              className="input"
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              placeholder={LINK_HINTS[i]}
+              aria-label={`Social link ${i + 1}`}
+              aria-invalid={!linkOk[i] || undefined}
+              value={l}
+              maxLength={200}
+              data-testid={`edit-link-${i}`}
+              onChange={(e) => setLinks(links.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+            {!linkOk[i] && <small className="studio-link-bad" role="alert">That doesn’t look like a link.</small>}
+          </div>
+        ))}
+      </fieldset>
+
       <fieldset className="studio-fieldset">
         <legend className="label">Look</legend>
         <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -186,7 +217,7 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
 
       {error && <p role="alert" className="muted">{error}</p>}
       <Link to={`/library/add?back=${encodeURIComponent(`/s/${me.id}`)}`} className="btn btn-block" data-testid="studio-add">Add a drill</Link>
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong || badName}>
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || tooLong || badName || badLinks}>
         {busy ? 'Saving…' : 'Save my studio'}
       </button>
       <button type="button" className="btn btn-block" onClick={onDone} disabled={busy}>Cancel</button>

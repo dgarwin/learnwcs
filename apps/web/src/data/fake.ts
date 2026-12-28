@@ -132,6 +132,8 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         ...((patch.move ?? prev?.move) ? { move: patch.move ?? prev?.move } : {}),
         ...((patch.focus ?? prev?.focus) ? { focus: patch.focus ?? prev?.focus } : {}),
         ...((patch.level ?? prev?.level) ? { level: patch.level ?? prev?.level } : {}),
+        // An empty list clears them.
+        ...((patch.links ?? prev?.links)?.length ? { links: patch.links ?? prev?.links } : {}),
         // Admin-set: kept as it is, never set from the client.
         ...(prev?.coach !== undefined ? { coach: prev.coach } : {}),
       }

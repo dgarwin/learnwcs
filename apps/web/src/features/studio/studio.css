@@ -305,3 +305,22 @@
   min-height: 44px;
   justify-content: center;
 }
+
+.studio-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap, 44px);
+  text-decoration: none;
+}
+.studio-link-bad {
+  color: #ff8a8a;
+}

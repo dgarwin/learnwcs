@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { useCircuits, useFriends, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { possessive } from '../content/format.ts'
+import { SocialLinks } from './SocialLinks.tsx'
 import { StudioEditor } from './StudioEditor.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
 import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
@@ -75,6 +76,7 @@ export function StudioScreen() {
         items={items.data ?? []}
         circuits={mine ? (circuits.data ?? []) : (circuits.data ?? []).filter((c) => c.published)}
       />
+      <SocialLinks links={u.links} name={mine ? 'You' : u.displayName} />
       {mine && (
         <button type="button" className="btn btn-block studio-edit" data-testid="studio-edit" onClick={() => setEditing(true)}>
           Edit my studio

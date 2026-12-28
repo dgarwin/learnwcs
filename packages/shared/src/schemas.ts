@@ -73,6 +73,10 @@ export const Focus = z.enum(['friends', 'train'])
 /** Social dancer, or a competitor's WSDC level. */
 export const DancerLevel = z.enum(['social', 'newcomer', 'novice', 'intermediate', 'advanced', 'allstar', 'champion'])
 
+/** Links to your social media, shown in your studio. */
+export const MAX_SOCIAL_LINKS = 4
+export const SocialLink = z.string().max(200).regex(/^https:\/\/[^\s/]+\.[^\s]+$/)
+
 /** users/{uid} */
 export const UserDoc = z.strictObject({
   handle: Handle,
@@ -88,6 +92,7 @@ export const UserDoc = z.strictObject({
   move: DanceMove.optional(),
   focus: Focus.optional(),
   level: DancerLevel.optional(),
+  links: z.array(SocialLink).min(1).max(MAX_SOCIAL_LINKS).optional(),
 })
 
 /** users/{uid}/private/settings */
@@ -449,6 +454,7 @@ export const PublicProfile = z.strictObject({
   studio: z.strictObject({ room: Room }),
   homeScene: z.string(),
   move: DanceMove.optional(),
+  links: z.array(z.string()).optional(),
   /** How many drills are in their studio (the only kind of item there is). */
   counts: z.strictObject({ drill: z.number().int() }),
 })

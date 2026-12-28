@@ -122,9 +122,22 @@ service cloud.firestore {
     // before it is used, `coach` is read with a default, and the handle lookup
     // checks the document exists, so an invalid profile is denied by
     // validation (a plain false), never by an evaluation error.
+    // Social links: 1 to 4 https addresses (rules can't loop, so each by index).
+    function validLink(l) {
+      return l is string && l.size() <= 200 && l.matches('^https://[^\\s/]+[.][^\\s]+$');
+    }
+    function validLinks(ls) {
+      return ls is list && ls.size() >= 1 && ls.size() <= 4
+        && validLink(ls[0])
+        && (ls.size() < 2 || validLink(ls[1]))
+        && (ls.size() < 3 || validLink(ls[2]))
+        && (ls.size() < 4 || validLink(ls[3]));
+    }
+
     function validUser(d) {
       return d is map
-        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach', 'move', 'focus', 'level'])
+        && exactKeys(d, ['handle', 'displayName', 'role', 'sprite', 'catchphrase', 'studio', 'homeScene', 'createdAt'], ['coach', 'move', 'focus', 'level', 'links'])
+        && optional(d, 'links', validLinks(d.links))
         && d.get('coach', false) is bool
         && d.get('move', 'floss') in ['floss', 'twerk', 'ghost-lead', 'ghost-follow', 'carlton']
         && d.get('focus', 'friends') in ['friends', 'train']

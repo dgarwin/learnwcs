@@ -48,7 +48,7 @@ export function Privacy() {
 
       <h3>Your dancer, studio and what you share</h3>
       <p>
-        We store what you make and add: your pixel dancer, catchphrase, studio, and the videos, songs, playlists, notes, drills and
+        We store what you make and add: your pixel dancer, catchphrase, studio, the social media links you add, and the videos, songs, playlists, notes, drills and
         collections you share or save to your library, with their tags. Links to videos and songs are stored as links. We keep this
         while your account exists.
       </p>
@@ -130,7 +130,7 @@ export function Privacy() {
       <h2>What other people can see</h2>
       <ul>
         <li>
-          <b>Anyone with your link:</b> your dancer name and handle, your pixel dancer, your catchphrase, your studio room, and how many
+          <b>Anyone with your link:</b> your dancer name and handle, your pixel dancer, your catchphrase, your studio room, your social media links, and how many
           things are in your studio.
         </li>
         <li><b>Anyone signed in:</b> things you share as <i>Public</i>, and your name, dancer and training days on the leaderboards.</li>
