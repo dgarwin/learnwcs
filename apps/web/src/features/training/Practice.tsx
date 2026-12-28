@@ -4,6 +4,7 @@ import type { LibraryEntry } from '../../data/client.ts'
 import { useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, practiceOnly, tagsOf, titleOf, type KindFilter } from '../library/filter.ts'
+import { TagChips } from '../library/TagChips.tsx'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recent, type SortBy } from '../library/assess.ts'
 import { AssessFilters, RecentBadge, SuggestedMark } from '../library/AssessParts.tsx'
 import { useRecents } from '../library/useRecents.ts'
@@ -33,13 +34,14 @@ export function Practice() {
   const [picks, setPicks] = useState<PracticePick[]>([])
   const [kind, setKind] = useState<KindFilter>('all')
   const [q, setQ] = useState('')
+  const [tag, setTag] = useState<string | null>(null)
   const [sort, setSort] = useState<SortBy>('suggested')
   const [feel, setFeel] = useState<AssessQuery>(ANY)
   const rated = useRecents()
   const tutorial = useTutorialPending()
 
   const entries = practiceOnly(library.data ?? [])
-  const sorted = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag: null, q }), feel, rated), sort, rated)
+  const sorted = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag, q }), feel, rated), sort, rated)
   // Not done yet: the tutorial comes first, and glows.
   const shown = tutorial ? [...sorted.filter((e) => e.id === TUTORIAL_CIRCUIT), ...sorted.filter((e) => e.id !== TUTORIAL_CIRCUIT)] : sorted
   // Spaced practice: the three most due, from everything you have (not just what's filtered).
@@ -74,6 +76,7 @@ export function Practice() {
           <button key={k.id} type="button" className="chip" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</button>
         ))}
       </div>
+      <TagChips entries={entries} tag={tag} onTag={setTag} testid="practice-tags" />
       <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
 
       <Status loading={library.isPending} error={library.error} />

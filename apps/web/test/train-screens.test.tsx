@@ -220,11 +220,11 @@ describe('library (S19)', () => {
     await user.click(screen.getByRole('button', { name: 'Drills' }))
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3))
     await user.click(screen.getByRole('button', { name: /^All/ }))
-    await user.click(screen.getByRole('button', { name: '#footwork' }))
+    await user.click(screen.getByRole('button', { name: /^#footwork / }))
     expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)).toEqual(
       expect.arrayContaining(['Walk-walk on the line', 'Anchor triple, 8 counts']),
     )
-    await user.click(screen.getByRole('button', { name: '#footwork' }))
+    await user.click(screen.getByRole('button', { name: /^#footwork / }))
     const search = screen.getByLabelText('Search by name or tag')
     await user.type(search, 'stretch')
     await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThanOrEqual(1))
@@ -435,5 +435,21 @@ describe('collections are collections of drills', () => {
     expect(d).not.toHaveProperty('durationSec')
     expect(d).not.toHaveProperty('url')
     expect(client.db.library[`u_me/${id}`]).toBeTruthy()
+  })
+})
+
+describe('quick tags', () => {
+  it('Practice filters by a tag, with counts, and More shows the rest', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/practice')
+    const tags = await screen.findByTestId('practice-tags')
+    const footwork = within(tags).getByRole('button', { name: /^#footwork / })
+    expect(footwork.textContent).toMatch(/^#footwork \d+$/)
+    await user.click(footwork)
+    const list = screen.getByTestId('practice-list')
+    await waitFor(() => expect(within(list).queryByText('Sugar push stretch')).toBeNull())
+    expect(within(list).getByText('Anchor triple, 8 counts')).toBeTruthy()
+    await user.click(footwork)
+    expect(within(list).getByText('Sugar push stretch')).toBeTruthy()
   })
 })

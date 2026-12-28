@@ -3,14 +3,14 @@ import { Link, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useArchive, useCircuitDrillsInLibrary, useDeleteCircuit, useDeleteItem, useFriends, useLibrary, useMe, useRemoveFromLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { allTags, archivedOnly, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
+import { archivedOnly, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
 import { AssessFilters, RecentBadge, SuggestedMark } from './AssessParts.tsx'
+import { TagChips } from './TagChips.tsx'
 import { useRecents } from './useRecents.ts'
 import '../training/training.css'
 
-const MAX_TAG_CHIPS = 8
 
 /**
  * S19. Library: your drills and your circuits in one list, circuits marked in
@@ -48,7 +48,6 @@ export function Library() {
   const showArchived = archived && stored.length > 0
   const entries = showArchived ? stored : active
   const counts = kindCounts(active)
-  const tags = allTags(entries).slice(0, MAX_TAG_CHIPS)
   const found = filterLibrary(entries, { kind: showArchived ? 'all' : kind, tag, q }, ownerName)
   const shown = showArchived ? found : sortEntries(filterByAssessment(found, feel, rated), sort, rated)
   const suggested = new Set(suggestions(entries, rated))
@@ -85,15 +84,7 @@ export function Library() {
           </button>
         )}
       </div>
-      {tags.length > 0 && (
-        <div className="chip-row" role="group" aria-label="Tags">
-          {tags.map((t) => (
-            <button key={t} type="button" className="lib-tag" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>
-              #{t}
-            </button>
-          ))}
-        </div>
-      )}
+      <TagChips entries={entries} tag={tag} onTag={setTag} testid="library-tags" />
 
       {showArchived
         ? <p className="muted lib-archived-note" data-testid="library-archived-note">Kept, but out of your library and practice. Restore to bring one back.</p>
