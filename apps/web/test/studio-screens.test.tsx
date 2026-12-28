@@ -241,7 +241,7 @@ describe('add content (S20)', () => {
   it('from the library, + Add drill saves a drill to your training, not your studio', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/library')
-    await user.click(await screen.findByRole('link', { name: '+ Add drill' }))
+    await user.click(await screen.findByRole('link', { name: '+ Drill' }))
     await waitFor(() => expect(router.state.location.search).toBe('?for=train'))
     expect(await screen.findByRole('heading', { name: 'Add a drill' })).toBeTruthy()
     expect(screen.queryByRole('switch', { name: 'Make public' })).toBeNull()

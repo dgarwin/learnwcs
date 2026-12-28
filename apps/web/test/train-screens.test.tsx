@@ -205,8 +205,8 @@ describe('library (S19)', () => {
     expect(screen.getByTestId('lib-it_rio_anchor').dataset.kind).toBe('item')
     expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Collection')).toBeTruthy()
     expect(within(screen.getByTestId('lib-it_rio_anchor')).getByText('Drill')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '+ Add drill' }).getAttribute('href')).toBe('/library/add?for=train')
-    expect(screen.getByRole('link', { name: '+ Add collection' }).getAttribute('href')).toBe('/circuits/new')
+    expect(screen.getByRole('link', { name: '+ Drill' }).getAttribute('href')).toBe('/library/add?for=train')
+    expect(screen.getByRole('link', { name: '+ Collection' }).getAttribute('href')).toBe('/circuits/new')
     // Every one of them can be edited.
     for (const li of within(list).getAllByRole('listitem')) expect(within(li).getByRole('link', { name: /^Edit / })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/smart/i)

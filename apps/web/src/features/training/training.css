@@ -507,7 +507,12 @@
 /* Library and Practice rows: drills (and saved videos, songs, notes) edged in
    teal, circuits in gold, each with its kind as a badge. */
 .lib-adds {
-  gap: 8px;
+  gap: 6px;
+}
+.lib-adds .btn {
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
 }
 .lib-row-item {
   border-left: 4px solid var(--teal);
@@ -961,14 +966,6 @@
 /* Until the tutorial is done: what to tap, in gold. */
 .train-tutorial {
   color: var(--gold);
-}
-.lib-import {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 14px;
-  color: var(--muted);
 }
 
 .tag-chips {

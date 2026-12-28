@@ -45,10 +45,10 @@ export function Library() {
   return (
     <Screen name="library" title="Library" back="/train">
       <div className="row lib-adds">
-        <Link to="/library/add?for=train" className="btn grow" data-testid="library-add-drill">+ Add drill</Link>
-        <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Add collection</Link>
+        <Link to="/library/add?for=train" className="btn grow" data-testid="library-add-drill">+ Drill</Link>
+        <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Collection</Link>
+        <Link to="/library/import" className="btn grow" data-testid="library-import">Import</Link>
       </div>
-      <Link to="/library/import" className="lib-import" data-testid="library-import">Import drills from a sheet ›</Link>
       <label className="sr-only" htmlFor="library-q">Search by name or tag</label>
       <input
         id="library-q"
