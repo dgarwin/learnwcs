@@ -188,6 +188,7 @@ service cloud.firestore {
 
       match /library/{refId} {
         function validLibrary(d) {
+          // archivedAt: no longer written (archiving was removed), still allowed on older entries.
           return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], ['archivedAt'])
             && d.kind in ['item', 'circuit'] && isId(d.id) && d.id == refId
             && isTags(d.tags) && isIso(d.savedAt)

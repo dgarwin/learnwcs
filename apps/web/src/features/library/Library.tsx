@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useArchive, useCircuitDrillsInLibrary, useDeleteCircuit, useDeleteItem, useFriends, useLibrary, useMe, useRemoveFromLibrary } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { archivedOnly, filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
+import { filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { editHref, isMine } from './edit.ts'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
 import { AssessFilters, RecentBadge, SuggestedMark } from './AssessParts.tsx'
@@ -20,8 +20,6 @@ import '../training/training.css'
  * sort, add a drill or a circuit, and edit any of them.
  * A circuit opens its own page, with its drills in order and a Start button.
  * Editing something someone else made changes your own copy (edit.ts).
- * Archived ones are kept but left out, under their own chip, with Restore
- * and Delete.
  */
 export function Library() {
   const library = useLibrary()
@@ -29,10 +27,6 @@ export function Library() {
   const me = useMe()
   const friends = useFriends()
   const [kind, setKind] = useState<KindFilter>('all')
-  // The archived view is in the address, so coming back from a drill keeps it.
-  const [params, setParams] = useSearchParams()
-  const archived = params.get('show') === 'archived'
-  const setArchived = (on: boolean) => setParams(on ? { show: 'archived' } : {}, { replace: true })
   const [tag, setTag] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortBy>('saved')
@@ -43,17 +37,10 @@ export function Library() {
   if (me.data) names.set(me.data.id, 'Yours')
   const ownerName = (id: string) => names.get(id) ?? ''
 
-  const active = practiceOnly(library.data ?? [])
-  const stored = archivedOnly(library.data ?? [])
-  const showArchived = archived && stored.length > 0
-  const entries = showArchived ? stored : active
-  const counts = kindCounts(active)
-  const found = filterLibrary(entries, { kind: showArchived ? 'all' : kind, tag, q }, ownerName)
-  const shown = showArchived ? found : sortEntries(filterByAssessment(found, feel, rated), sort, rated)
+  const entries = practiceOnly(library.data ?? [])
+  const counts = kindCounts(entries)
+  const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag, q }, ownerName), feel, rated), sort, rated)
   const suggested = new Set(suggestions(entries, rated))
-  // Which of your collections use each drill: such a drill stays in your library.
-  const usedIn = new Map<string, string>()
-  for (const l of library.data ?? []) for (const st of l.circuit?.steps ?? []) if (!usedIn.has(st.itemId)) usedIn.set(st.itemId, l.circuit!.name)
 
   return (
     <Screen name="library" title="Library" back="/train">
@@ -74,38 +61,31 @@ export function Library() {
       />
       <div className="chip-row" role="group" aria-label="Show">
         {KINDS.filter((k) => k === 'all' || counts[k] > 0).map((k) => (
-          <button key={k} type="button" className="chip" aria-pressed={!showArchived && kind === k} onClick={() => { setKind(k); setArchived(false) }}>
+          <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
             {k === 'all' ? `All ${counts.all}` : KIND_LABEL[k]}
           </button>
         ))}
-        {stored.length > 0 && (
-          <button type="button" className="chip" aria-pressed={showArchived} onClick={() => setArchived(true)} data-testid="library-archived">
-            Archived {stored.length}
-          </button>
-        )}
       </div>
       <TagChips entries={entries} tag={tag} onTag={setTag} testid="library-tags" />
 
-      {showArchived
-        ? <p className="muted lib-archived-note" data-testid="library-archived-note">Kept, but out of your library and practice. Restore to bring one back.</p>
-        : <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />}
+      <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
 
       <Status loading={library.isPending} error={library.error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and collections">
         {shown.map((l) => (
-          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} suggested={!showArchived && suggested.has(l.id)} usedIn={usedIn.get(l.id)} />
+          <Row key={l.id} entry={l} owner={ownerName(l.item?.owner.id ?? l.circuit?.owner.id ?? '')} mine={isMine(l, me.data?.id)} rated={rated} suggested={suggested.has(l.id)} />
         ))}
       </ul>
       {library.data && shown.length === 0 && (
         <p className="muted" data-testid="library-empty">
-          {active.length === 0 && !showArchived ? 'Nothing here yet. Add a drill, then put drills together into a collection.' : 'Nothing matches. Try another word or tag.'}
+          {entries.length === 0 ? 'Nothing here yet. Add a drill, then put drills together into a collection.' : 'Nothing matches. Try another word or tag.'}
         </p>
       )}
     </Screen>
   )
 }
 
-function Row({ entry, owner, mine, rated, suggested, usedIn }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents; suggested: boolean; usedIn?: string }) {
+function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents; suggested: boolean }) {
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
@@ -115,7 +95,7 @@ function Row({ entry, owner, mine, rated, suggested, usedIn }: { entry: LibraryE
     : ''
   const meta = [what, mine ? 'Yours' : owner, ...tags.slice(0, 3).map((t) => `#${t}`)].filter(Boolean).join(' · ')
   const href = c ? `/circuits/${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null
-  const edit = entry.archivedAt ? null : editHref(entry)
+  const edit = editHref(entry)
 
   return (
     <li className={c ? 'lib-row lib-row-circuit' : 'lib-row lib-row-item'} data-testid={`lib-${entry.id}`} data-kind={c ? 'circuit' : 'item'}>
@@ -141,62 +121,6 @@ function Row({ entry, owner, mine, rated, suggested, usedIn }: { entry: LibraryE
           </Link>
         )}
       </div>
-      {entry.archivedAt && <ArchivedActions entry={entry} title={title} mine={mine} usedIn={usedIn} />}
     </li>
-  )
-}
-
-/**
- * An archived row's two ways out: Restore brings it back into the library and
- * practice; Delete, after a second tap, deletes it for good. One you made is
- * deleted; one someone else made just leaves your library (theirs stays),
- * unless one of your collections uses it: then it stays, and we say why.
- */
-function ArchivedActions({ entry, title, mine, usedIn }: { entry: LibraryEntry; title: string; mine: boolean; usedIn?: string }) {
-  const archive = useArchive()
-  const delItem = useDeleteItem()
-  const delCircuit = useDeleteCircuit()
-  const unsave = useRemoveFromLibrary()
-  const [confirm, setConfirm] = useState(false)
-  const busy = archive.isPending || delItem.isPending || delCircuit.isPending || unsave.isPending
-  const failed = delItem.isError || delCircuit.isError || unsave.isError || archive.isError
-  const remove = () => {
-    if (!mine) unsave.mutate(entry.id)
-    else if (entry.circuit) delCircuit.mutate(entry.id)
-    else delItem.mutate(entry.id)
-  }
-  const what = entry.circuit ? 'collection' : 'drill'
-  const stuck = !mine && !entry.circuit && !!usedIn
-  return (
-    <>
-      <span className="row lib-archived-btns">
-        <button type="button" className="btn lib-edit-btn" aria-label={`Restore ${title}`} disabled={busy} onClick={() => archive.mutate({ id: entry.id, archived: false })} data-testid={`restore-${entry.id}`}>
-          Restore
-        </button>
-        <button type="button" className="btn btn-danger lib-edit-btn" aria-label={`Delete ${title}`} aria-expanded={confirm} disabled={busy} onClick={() => setConfirm(!confirm)} data-testid={`delete-${entry.id}`}>
-          Delete
-        </button>
-      </span>
-      {confirm && (
-        <div className="lib-confirm stack" role="group" aria-label={`Delete ${title}`} data-testid={`delete-${entry.id}-confirm`}>
-          <p style={{ margin: 0 }}>
-            {stuck
-              ? `It’s in your collection “${usedIn}”, so it stays in your library. Take it out of that collection first.`
-              : mine
-              ? `Delete this ${what} for good? This can’t be undone.${entry.circuit ? ' Its drills stay in your library.' : ' It goes from your collections and anyone’s library who saved it.'}`
-              : `Take this ${what} out of your library for good? Its maker keeps theirs.`}
-          </p>
-          <span className="row" style={{ gap: 8 }}>
-            {!stuck && (
-              <button type="button" className="btn btn-danger grow" disabled={busy} onClick={remove} data-testid={`delete-${entry.id}-yes`}>
-                {busy ? 'Deleting…' : 'Yes, delete it'}
-              </button>
-            )}
-            <button type="button" className="btn grow" disabled={busy} onClick={() => setConfirm(false)}>{stuck ? 'OK' : 'Keep it'}</button>
-          </span>
-          {failed && <p role="alert" className="muted" style={{ margin: 0 }}>That didn’t work. Please try again.</p>}
-        </div>
-      )}
-    </>
   )
 }

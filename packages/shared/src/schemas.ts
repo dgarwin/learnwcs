@@ -234,7 +234,7 @@ export const LibraryDoc = z.strictObject({
   id: Id,
   tags: z.array(z.string().min(1).max(24)).max(10),
   savedAt: IsoTime,
-  /** Archived: kept, but out of your library list and practice until restored. */
+  /** No longer used (archiving was removed); still accepted so older entries load. */
   archivedAt: IsoTime.optional(),
 })
 

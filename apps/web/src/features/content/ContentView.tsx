@@ -12,7 +12,6 @@ import { Sprite } from '../../pixel/Sprite.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import '../studio/studio.css'
 import '../training/training.css'
-import { ArchiveButton } from '../library/ArchiveButton.tsx'
 import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
 import { ownerHref, possessive } from './format.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -100,7 +99,6 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       {owner.mine && <MakePublic item={item} />}
       <MyDrillHistory itemId={item.id} />
       {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name} itemId={item.id} />}
-      {!next && <ArchiveButton id={item.id} what="drill" />}
       <div className="grow" />
       {!owner.mine && <SaveButton item={item} quiet={!!next} />}
       {next ? (

@@ -21,7 +21,7 @@ export function Home() {
 const FEATURES: { id: string; icon: IconName; title: string; text: string; shot: string; alt: string }[] = [
   {
     id: 'organize', icon: 'list', title: 'Organize your drills',
-    text: 'Keep every drill in one library: add your own, save your friends’, import a whole class from a sheet, and group them into collections. Tag them, search them, archive what you’re done with.',
+    text: 'Keep every drill in one library: add your own, save your friends’, import a whole class from a sheet, and group them into collections. Tag them and search them.',
     shot: '/landing/organize.webp', alt: 'The library: drills and collections, with tags, how each felt last time, and a search box',
   },
   {

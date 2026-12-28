@@ -87,12 +87,6 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await b.client.saveToLibrary('item', pub.id, ['anchor'])
     await expect(b.client.saveToLibrary('item', 'it_missing')).rejects.toBeInstanceOf(DataError)
     expect((await b.client.library()).map((l) => l.item?.id)).toEqual([pub.id])
-    // Archived: kept, with its tags, until restored.
-    await b.client.archiveInLibrary(pub.id, true)
-    expect((await b.client.library())[0]).toMatchObject({ id: pub.id, tags: ['anchor'], archivedAt: expect.stringMatching(/^\d{4}-/) as string })
-    await b.client.archiveInLibrary(pub.id, false)
-    expect((await b.client.library())[0].archivedAt).toBeUndefined()
-    await expect(a.client.archiveInLibrary(pub.id, true)).rejects.toBeInstanceOf(DataError)
     const logged = await b.client.logSession({ startedAt: SEED.now, seconds: 90, kind: 'item', items: [pub.id], tz: 'UTC' })
     expect(logged).toEqual({ day: '2026-12-14', credit: { seconds: 90, rawSeconds: 90 } })
     const ci = await b.client.saveCircuit({ name: 'Mine', steps: [{ itemId: pub.id, seconds: 60 }, { itemId: pub.id, seconds: 30 }], published: false })

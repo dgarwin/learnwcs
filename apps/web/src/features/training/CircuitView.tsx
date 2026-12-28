@@ -1,5 +1,4 @@
 import { DeleteCollection } from './CircuitNew.tsx'
-import { ArchiveButton } from '../library/ArchiveButton.tsx'
 import { Link, useParams } from 'react-router'
 import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useSetPublic, useUser } from '../../data/hooks.ts'
 import type { CircuitDoc, WithId } from '@8bit/shared'
@@ -55,7 +54,6 @@ export function CircuitView() {
         {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} />)}
       </ol>
       {mine && <MakePublic circuit={c} />}
-      <ArchiveButton id={c.id} what="collection" />
       {mine && <DeleteCollection id={c.id} name={c.name} />}
       <div className="grow" />
       <div className="practice-bar row" style={{ gap: 8 }}>
