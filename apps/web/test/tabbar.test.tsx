@@ -8,14 +8,13 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Train, Discover, Friends and Settings, in order, pointing at their areas (Ranks opens from Train)', async () => {
+  it('has Train, Discover and Friends, in order (Settings is in the W menu), pointing at their areas (Ranks opens from Train)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Train', '/train'],
       ['Discover', '/discover'],
       ['Friends', '/friends'],
-      ['Settings', '/settings'],
     ])
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   })
@@ -29,7 +28,7 @@ describe('tab bar', () => {
 
     for (const [label, path, testid] of [
       ['Friends', '/friends', 'screen-map'],
-      ['Settings', '/settings', 'screen-settings'],
+      ['Discover', '/discover', 'screen-discover'],
       ['Train', '/train', 'screen-train'],
     ] as const) {
       await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: label }))

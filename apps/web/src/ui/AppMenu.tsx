@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useDataClient } from '../data/context.ts'
 import { useAccount, useMe } from '../data/hooks.ts'
-import { TABS } from '../app/tabs.ts'
+import { MENU_PLACES } from '../app/tabs.ts'
 import { Icon } from '../pixel/icons.tsx'
 
 
@@ -102,7 +102,7 @@ export function AppMenu() {
             </button>
           </div>
           <nav aria-label="Main menu" className="app-menu-nav">
-            {TABS.map((t) => (
+            {MENU_PLACES.map((t) => (
               <NavLink key={t.to} to={t.to} className="app-menu-item" onClick={() => setOpen(false)}>
                 <Icon name={t.icon} size={24} />
                 {t.label}

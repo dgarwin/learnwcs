@@ -142,11 +142,11 @@ describe('your studio', () => {
     expect((await screen.findByRole('link', { name: 'Share my studio' })).getAttribute('href')).toBe('/share/studio')
     expect(screen.queryByTestId('studio-settings')).toBeNull()
   })
-  it('Settings is a tab, with no back button', async () => {
+  it('Settings opens from the W menu, not a tab, with no back button', async () => {
     renderApp('/settings')
     await screen.findByTestId('log-out')
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
-    expect(within(screen.getByTestId('tabbar')).getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
+    expect(within(screen.getByTestId('tabbar')).queryByRole('link', { name: 'Settings' })).toBeNull()
   })
 })
 
