@@ -61,3 +61,12 @@
   border: 2px solid var(--gold, #ffc94a);
   border-radius: var(--r-md, 10px);
 }
+.welcome-points {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+.welcome-points li::marker {
+  color: var(--gold);
+}

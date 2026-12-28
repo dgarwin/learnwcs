@@ -5,7 +5,7 @@ import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
 describe('the W menu', () => {
-  it('is at the top left of a page and goes to Train, Discover, Friends and Settings', async () => {
+  it('is at the top left of a page and goes to the tabs and Settings', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/library')
     const btn = await screen.findByTestId('app-menu')
@@ -13,7 +13,7 @@ describe('the W menu', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false')
     await user.click(btn)
     const list = screen.getByTestId('app-menu-list')
-    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Train', 'Discover', 'Friends', 'Settings'])
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Train', 'Library', 'History', 'Discover', 'Friends', 'Settings'])
     await user.click(within(list).getByRole('link', { name: 'Discover' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/discover'))
     expect(screen.queryByTestId('app-menu-list')).toBeNull()

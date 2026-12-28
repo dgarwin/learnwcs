@@ -19,20 +19,20 @@ export function Home() {
 }
 
 // What it does, in order, each with a screenshot from the app (scripts/landing/shots.mjs).
-const FEATURES: { id: string; icon: IconName; title: string; text: string; shot: string; alt: string }[] = [
+const FEATURES: { id: string; icon: IconName; title: string; points: [string, string, string]; shot: string; alt: string }[] = [
   {
     id: 'train', icon: 'play', title: 'Train your drills',
-    text: 'Keep every drill in one library: add your own, save your friends’, import a whole class from a sheet, and group them into collections. Then pick a few and press start: the player takes you through them with the how-to and any video right there. Rate how each felt, and the hard ones come back sooner.',
+    points: ['Keep every drill in one library, or import a class from a sheet.', 'Press start: the player walks you through each one, video and all.', 'Rate how it felt, and the hard ones come back sooner.'],
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track your progress',
-    text: 'Every day you train goes on your calendar. Leaderboards count days practiced with your friends, locally and worldwide, so you keep each other going.',
+    points: ['Every day you train goes on your calendar.', 'Leaderboards count days practiced, not hours.', 'Compare with friends, dancers nearby and the world.'],
     shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
   },
   {
     id: 'share', icon: 'people', title: 'Share your drills',
-    text: 'Make a drill or collection public and send the link. Discover what other dancers share, and save the best ones; the most saved become Top drills.',
+    points: ['Make a drill or collection public and send the link.', 'Discover what other dancers share, and save the best.', 'The most saved become Top drills.'],
     shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
 ]
@@ -76,7 +76,9 @@ function Welcome() {
               <span aria-hidden="true" style={{ color: 'var(--gold)', display: 'flex' }}><Icon name={f.icon} size={24} /></span>
               {f.title}
             </h2>
-            <p className="muted welcome-feature-text">{f.text}</p>
+            <ul className="muted welcome-feature-text welcome-points">
+              {f.points.map((t) => <li key={t}>{t}</li>)}
+            </ul>
             <figure className="welcome-phone">
               <img src={f.shot} alt={f.alt} width={260} height={520} loading="lazy" decoding="async" />
             </figure>

@@ -58,14 +58,14 @@ test('unknown paths show the 404 page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('the tab bar has Train, Discover and Friends, Ranks opens from Train, and back works', async ({ page }) => {
+test('the tab bar has Train, Library, History, Discover and Friends, and back works', async ({ page }) => {
   const errors = watchErrors(page)
   // No Home screen: "/" opens Train, for everyone.
   await page.goto('/')
   await expect(page).toHaveURL('/train')
   await expect(page.getByTestId('screen-train')).toBeVisible()
   const tabbar = page.getByRole('navigation', { name: 'Main' })
-  await expect(tabbar.getByRole('link')).toHaveText(['Train', 'Discover', 'Friends'])
+  await expect(tabbar.getByRole('link')).toHaveText(['Train', 'Library', 'History', 'Discover', 'Friends'])
   await tabbar.getByRole('link', { name: 'Discover' }).click()
   await expect(page).toHaveURL('/discover')
   await expect(page.getByTestId('discover-top')).toBeVisible()
@@ -76,12 +76,14 @@ test('the tab bar has Train, Discover and Friends, Ranks opens from Train, and b
   await expect(page.getByRole('heading', { level: 1, name: 'Friends' })).toBeAttached()
   await tabbar.getByRole('link', { name: 'Train' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()
-  // The boards open from Train and go back to it.
-  await page.getByTestId('train-board').click()
+  await tabbar.getByRole('link', { name: 'Library' }).click()
+  await expect(page).toHaveURL('/library')
+  await expect(tabbar.getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page')
+  await tabbar.getByRole('link', { name: 'History' }).click()
   await expect(page).toHaveURL('/ranks')
   await expect(page.getByTestId('screen-ranks-me')).toBeVisible()
-  await expect(tabbar.getByRole('link', { name: 'Train' })).toHaveAttribute('aria-current', 'page')
-  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(tabbar.getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page')
+  await tabbar.getByRole('link', { name: 'Train' }).click()
   await expect(page.getByTestId('screen-train')).toBeVisible()
   await tabbar.getByRole('link', { name: 'Friends' }).click()
   await expect(page.getByTestId('screen-map')).toBeVisible()

@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from './render.tsx'
 
 describe('Back', () => {
-  it('goes back to Train from the library', async () => {
+  it('Library is a tab: no Back, and the tab bar goes back to Train', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
-    await user.click(await screen.findByTestId('open-library'))
+    const tabs = await screen.findByTestId('tabbar')
+    await user.click(within(tabs).getByRole('link', { name: 'Library' }))
     await screen.findByRole('heading', { level: 1, name: 'Library' })
-    await user.click(screen.getByRole('link', { name: 'Back' }))
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+    await user.click(within(tabs).getByRole('link', { name: 'Train' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
   })
 

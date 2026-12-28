@@ -78,7 +78,7 @@ test.describe('opening the app', () => {
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await page.goto('/', { waitUntil: 'commit' })
-    await expect(page.getByTestId('library-summary')).toContainText('3 drills', { timeout: 30_000 })
+    await expect(page.getByTestId('part-practice')).toHaveAttribute('data-ready', 'yes', { timeout: 30_000 })
     const t = await page.evaluate(() => ({
       ready: performance.now(),
       paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1,

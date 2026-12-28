@@ -21,21 +21,20 @@ function withOldVideo() {
 }
 
 describe('Train (S15)', () => {
-  it('is two parts, Practice and Library, each with its buttons; none about the studio or smart drills', async () => {
+  it('is Practice, with its buttons; Library and History are tabs; nothing about the studio or smart drills', async () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Practice', 'Library'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Practice'])
     expect(screen.getByRole('link', { name: 'Start practice' }).getAttribute('href')).toBe('/train/practice')
     expect(screen.getByRole('link', { name: 'Log it' }).getAttribute('href')).toBe('/train/play?mode=log')
-    expect(screen.getByTestId('open-library').getAttribute('href')).toBe('/library')
-    expect(screen.getByRole('link', { name: '+ Add drill' }).getAttribute('href')).toBe('/library/add?for=train')
-    expect(screen.getByRole('link', { name: '+ Add collection' }).getAttribute('href')).toBe('/circuits/new')
+    expect(screen.queryByTestId('part-library')).toBeNull()
+    expect(screen.queryByTestId('train-board')).toBeNull()
+    const tabs = await screen.findByTestId('tabbar')
+    expect(within(tabs).getByRole('link', { name: 'Library' }).getAttribute('href')).toBe('/library')
+    expect(within(tabs).getByRole('link', { name: 'History' }).getAttribute('href')).toBe('/ranks')
     // No Share button up top any more.
     expect(screen.queryByRole('link', { name: 'Share my practice' })).toBeNull()
-    // The fake has three drills, a video and a circuit in the library: the video doesn't count.
-    await waitFor(() => expect(screen.getByTestId('library-summary').textContent).toBe('3 drills · 1 collection'))
-    expect(screen.getByTestId('train-board').getAttribute('href')).toBe('/ranks')
-    for (const id of ['part-practice', 'part-library']) expect(screen.getByTestId(id).textContent).not.toMatch(/studio|smart/i)
+    expect(screen.getByTestId('part-practice').textContent).not.toMatch(/studio|smart/i)
     // Nothing guilt-tripping on Train.
     expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
   })
@@ -365,25 +364,6 @@ describe('collection editor (S21)', () => {
     expect(copy.steps.map((x) => x.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar'])
     expect(client.db.library['u_me/ci_rio_warmup']).toBeUndefined()
     expect(client.db.library[`u_me/${id}`]).toBeTruthy()
-  })
-})
-
-describe('My practice cheer', () => {
-  it('celebrates any practice, and none is an invitation, never a failing', async () => {
-    const { practiceCheer } = await import('../src/features/training/practiceCheer.ts')
-    expect(practiceCheer(0, 'December')).toBe('December is wide open. Any practice, any length, counts.')
-    expect(practiceCheer(1, 'December')).toMatch(/That counts/)
-    expect(practiceCheer(2, 'December')).toMatch(/2 days .* Nice!/)
-    expect(practiceCheer(20, 'December')).toMatch(/machine/)
-    for (const n of [0, 1, 5, 30]) expect(practiceCheer(n, 'May')).not.toMatch(/streak|missed|only|behind/i)
-  })
-
-  it('Train shows a star per day of the month, gold for days danced', async () => {
-    renderApp('/train')
-    const stars = await screen.findByTestId('train-stars')
-    expect(stars.children.length).toBeGreaterThanOrEqual(28)
-    expect(stars.getAttribute('aria-label')).toMatch(/^\d+ of \d+ days in \w+ danced$/)
-    expect(screen.getByTestId('train-cheer').textContent).toBeTruthy()
   })
 })
 

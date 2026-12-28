@@ -8,11 +8,13 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Train, Discover and Friends, in order (Settings is in the W menu), pointing at their areas (Ranks opens from Train)', async () => {
+  it('has Train, Library, History, Discover and Friends, in order (Settings is in the W menu)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Train', '/train'],
+      ['Library', '/library'],
+      ['History', '/ranks'],
       ['Discover', '/discover'],
       ['Friends', '/friends'],
     ])
@@ -39,7 +41,7 @@ describe('tab bar', () => {
   })
 
   it('lights the area’s tab on its inner screens', async () => {
-    for (const [path, tab] of [['/find', 'Friends'], ['/s/u_maya', 'Friends'], ['/library', 'Train'], ['/ranks', 'Train'], ['/ranks/me', 'Train']] as const) {
+    for (const [path, tab] of [['/find', 'Friends'], ['/s/u_maya', 'Friends'], ['/library', 'Library'], ['/ranks', 'History'], ['/ranks/me', 'History'], ['/leaderboards', 'History']] as const) {
       const view = renderApp(path)
       await screen.findByTestId('tabbar')
       expect(current()).toBe(tab)

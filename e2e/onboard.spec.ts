@@ -508,7 +508,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       await expect(page.getByTestId('settings-save')).toHaveCount(0)
       await expect(page.getByTestId('settings-email')).toContainText(email)
       await page.goto('/train')
-      await expect(page.getByTestId('train-board')).toBeVisible()
+      await expect(page.getByTestId('part-practice')).toHaveAttribute('data-ready', 'yes')
       await expect(page.getByTestId('train-save')).toHaveCount(0)
       expect(errors).toEqual([])
     } finally {

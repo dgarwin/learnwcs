@@ -72,7 +72,7 @@ describe('Save your progress', () => {
     const c = createFakeClient() // a new client signs in again: be a guest after it
     fakeSession.email = null
     const { router } = renderApp('/train', c)
-    await screen.findByTestId('train-board')
+    await screen.findByTestId('start-practice')
     const card = await screen.findByTestId('train-save')
     expect(card.textContent).toMatch(/Save your progress/)
     await user.click(card)
@@ -81,7 +81,7 @@ describe('Save your progress', () => {
   })
   it('signed in, Train has no such card', async () => {
     renderApp('/train')
-    await screen.findByTestId('train-board')
+    await screen.findByTestId('start-practice')
     expect(screen.queryByTestId('train-save')).toBeNull()
   })
 })

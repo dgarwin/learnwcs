@@ -26,7 +26,7 @@ export function RanksMe() {
   const month = monthStats(progress.data?.days ?? {}, day, drills)
 
   return (
-    <Screen name="ranks-me" title="History" back="/train">
+    <Screen name="ranks-me" title="History">
       <h2 className="sr-only">My progress</h2>
       <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
         <Icon name="ranks" size={20} />

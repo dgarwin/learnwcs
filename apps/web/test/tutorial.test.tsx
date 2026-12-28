@@ -34,15 +34,14 @@ describe('the tutorial drill', () => {
     const c = await newDancer()
     await c.logSession({ startedAt: '2026-12-26T10:00:00.000Z', seconds: 60, kind: 'item', items: [TUTORIAL_ITEM], tz: 'UTC' })
     renderApp('/train', c)
-    await screen.findByTestId('library-summary')
-    await waitFor(() => expect(screen.getByTestId('library-summary').textContent).not.toBe('…'))
+    await waitFor(() => expect(screen.getByTestId('part-practice').dataset.ready).toBe('yes'))
     expect(screen.queryByTestId('tutorial-hint')).toBeNull()
     expect(screen.getByTestId('start-practice').className).not.toContain('tutorial-glow')
   })
 
   it('someone without it (signed up before it existed) sees Train as it was', async () => {
     renderApp('/train', createFakeClient())
-    await waitFor(() => expect(screen.getByTestId('library-summary').textContent).not.toBe('…'))
+    await waitFor(() => expect(screen.getByTestId('part-practice').dataset.ready).toBe('yes'))
     expect(screen.queryByTestId('tutorial-hint')).toBeNull()
   })
 

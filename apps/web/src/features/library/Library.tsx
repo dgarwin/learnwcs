@@ -43,7 +43,7 @@ export function Library() {
   const suggested = new Set(suggestions(entries, rated))
 
   return (
-    <Screen name="library" title="Library" back="/train">
+    <Screen name="library" title="Library">
       <div className="row lib-adds">
         <Link to="/library/add?for=train" className="btn grow" data-testid="library-add-drill">+ Drill</Link>
         <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Collection</Link>
