@@ -18,7 +18,6 @@ const BASE = process.env.BASE ?? 'http://localhost:5199'
 
 // [file, path, a test id to wait for]
 const SHOTS = [
-  ['organize', '/library', 'library-list'],
   ['practice', '/train/play?circuit=ci_rio_warmup', 'screen-train-play'],
   ['share', '/discover', null],
   ['progress', '/leaderboards', null],

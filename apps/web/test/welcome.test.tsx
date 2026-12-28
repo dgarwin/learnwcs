@@ -20,9 +20,9 @@ describe('welcome (signed out)', () => {
     renderApp('/', createFakeClient({ newUser: true }))
     const points = await screen.findByTestId('welcome-points')
     const titles = within(points).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Organize your drills', 'Do your drills', 'Share your drills', 'Track your progress'])
+    expect(titles).toEqual(['Train your drills', 'Track your progress', 'Share your drills'])
     const shots = within(points).getAllByRole('img')
-    expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/organize.webp', '/landing/practice.webp', '/landing/share.webp', '/landing/progress.webp'])
+    expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/practice.webp', '/landing/progress.webp', '/landing/share.webp'])
     for (const i of shots) {
       expect(i.getAttribute('alt')!.length).toBeGreaterThan(20)
       expect(i.getAttribute('loading')).toBe('lazy')

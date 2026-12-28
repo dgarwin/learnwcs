@@ -20,24 +20,19 @@ export function Home() {
 // What it does, in order, each with a screenshot from the app (scripts/landing/shots.mjs).
 const FEATURES: { id: string; icon: IconName; title: string; text: string; shot: string; alt: string }[] = [
   {
-    id: 'organize', icon: 'list', title: 'Organize your drills',
-    text: 'Keep every drill in one library: add your own, save your friends’, import a whole class from a sheet, and group them into collections. Tag them and search them.',
-    shot: '/landing/organize.webp', alt: 'The library: drills and collections, with tags, how each felt last time, and a search box',
-  },
-  {
-    id: 'practice', icon: 'play', title: 'Do your drills',
-    text: 'Pick a few and press start. The drill player takes you through them one by one, with the how-to and any video right there. Rate how each felt, and the hard ones come back sooner.',
+    id: 'train', icon: 'play', title: 'Train your drills',
+    text: 'Keep every drill in one library: add your own, save your friends’, import a whole class from a sheet, and group them into collections. Then pick a few and press start: the player takes you through them with the how-to and any video right there. Rate how each felt, and the hard ones come back sooner.',
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
-  },
-  {
-    id: 'share', icon: 'people', title: 'Share your drills',
-    text: 'Make a drill or collection public and send the link. Discover what other dancers share, and save the best ones; the most saved become Top drills.',
-    shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track your progress',
     text: 'Every day you train goes on your calendar. Leaderboards count days practiced with your friends, locally and worldwide, so you keep each other going.',
     shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
+  },
+  {
+    id: 'share', icon: 'people', title: 'Share your drills',
+    text: 'Make a drill or collection public and send the link. Discover what other dancers share, and save the best ones; the most saved become Top drills.',
+    shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
 ]
 
@@ -62,7 +57,7 @@ function Welcome() {
       <div className="stack" style={{ gap: 6 }}>
         <h1 style={{ margin: 0, fontSize: 26 }}>Practice West Coast Swing with your friends</h1>
         <p className="muted" style={{ margin: 0, fontSize: 16, lineHeight: 1.4 }} data-testid="welcome-lede">
-          A social training app for WCS dancers: organize your drills, do them, share them, and see your progress.
+          A social training app for WCS dancers: train your drills, track your progress, and share what works.
         </p>
       </div>
       <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Make my dancer</Link>
