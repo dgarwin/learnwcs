@@ -1,5 +1,4 @@
-import { BackLink } from '../../ui/BackLink.tsx'
-import { AppMenu } from '../../ui/AppMenu.tsx'
+import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -96,11 +95,7 @@ function ItemSource({ id }: { id: string }) {
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="screen" data-testid="screen-train-play">
-      <div className="screen-head">
-        <AppMenu />
-        <BackLink fallback="/train" label="Back"><Icon name="back" size={20} /></BackLink>
-        <h1 className="grow">{title}</h1>
-      </div>
+      <ScreenHead title={title} back="/train" />
       {children}
     </main>
   )
@@ -311,6 +306,7 @@ function GuestDone({ drills, share, title, takes }: { drills: number; share: { i
   const from = /^[a-z0-9_]{3,20}$/.test(share.handle) ? `&from=${encodeURIComponent(share.handle)}` : ''
   return (
     <main className="screen session-done" data-testid="screen-session-done">
+      <ScreenHead />
       <span className="eyebrow">NICE WORK</span>
       <h1 className="done-title">You did {plural(Math.max(1, drills), 'drill')} of {title}.</h1>
       {takes.length > 0 && (

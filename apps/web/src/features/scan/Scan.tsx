@@ -1,10 +1,9 @@
-import { BackLink } from '../../ui/BackLink.tsx'
+import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { keys, useAddFriend, useMe } from '../../data/hooks.ts'
-import { Icon } from '../../pixel/icons.tsx'
 import { journey, journeyOnce } from '../onboarding/journey.ts'
 import { MyCode } from '../share/MyCode.tsx'
 import { createDecoder } from './decode.ts'
@@ -145,8 +144,7 @@ export function Scan() {
 
   return (
     <main className="screen scan" data-testid="screen-scan">
-      <div className="scan-top">
-        <BackLink fallback="/friends"><Icon name="back" size={20} /></BackLink>
+      <ScreenHead className="scan-top" back="/friends">
         <div className="scan-tabs" role="group" aria-label="Scan or show my code">
           <button type="button" className="scan-tab" aria-pressed={!myCode} onClick={() => setMyCode(false)}>Scan</button>
           {me.data ? (
@@ -165,8 +163,7 @@ export function Scan() {
             <Link to="/start" className="scan-tab">My code</Link>
           )}
         </div>
-        <span style={{ width: 'var(--tap)' }} aria-hidden="true" />
-      </div>
+      </ScreenHead>
       <div className="scan-view" data-camera={camera}>
         <video ref={video} className="scan-video" muted playsInline aria-hidden="true" />
         <span className="scan-note">{camera === 'none' ? 'No camera here' : camera === 'on' ? '' : 'Starting the camera…'}</span>

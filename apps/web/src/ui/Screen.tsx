@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
-import { AppMenu } from './AppMenu.tsx'
-import { BackLink } from './BackLink.tsx'
-import { Icon } from './icons.tsx'
+import { ScreenHead } from './ScreenHead.tsx'
 
 interface ScreenProps {
   /** data-testid becomes `screen-<name>`. */
@@ -19,25 +17,11 @@ interface ScreenProps {
   children?: ReactNode
 }
 
-/** The frame every route renders: a test id, the W menu, one h1, an optional back link. */
+/** The frame every route renders: a test id and the shared header (ScreenHead). */
 export function Screen({ name, title, hideTitle, back, action, children }: ScreenProps) {
   return (
     <main className="screen" data-testid={`screen-${name}`}>
-      <div className="screen-head">
-          <AppMenu />
-          {typeof back === 'string' && (
-            <BackLink fallback={back}>
-              <Icon name="back" size={20} />
-            </BackLink>
-          )}
-          {typeof back === 'function' && (
-            <button type="button" className="back" aria-label="Back" onClick={back}>
-              <Icon name="back" size={20} />
-            </button>
-          )}
-          <h1 className={hideTitle ? 'sr-only' : 'grow'}>{title}</h1>
-          {action}
-      </div>
+      <ScreenHead title={title} hideTitle={hideTitle} back={back} action={action} />
       {children}
     </main>
   )

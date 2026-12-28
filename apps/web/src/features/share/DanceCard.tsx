@@ -1,5 +1,4 @@
-import { BackLink } from '../../ui/BackLink.tsx'
-import { AppMenu } from '../../ui/AppMenu.tsx'
+import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import type { UserDoc, WithId } from '@8bit/shared'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
@@ -50,11 +49,7 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
 
   return (
     <main className="screen dc" data-testid={`screen-${name}`}>
-      <div className="screen-head">
-        <AppMenu />
-        {back && <BackLink fallback={back}><BackIcon /></BackLink>}
-        <h1 className="grow dc-title">Your dance card</h1>
-      </div>
+      <ScreenHead title="Your dance card" titleClassName="dc-title" back={back} />
       <p className="dc-lede">Anyone who scans it can add you, and gets their own dancer too.</p>
       <article className="dc-card" data-testid="dance-card" aria-label={`${me.displayName}’s dance card`}>
         <div className="dc-room">
@@ -80,13 +75,5 @@ function CardBody({ name, back, me }: { name: string; back?: string; me: WithId<
       />
       <Link to="/" className="btn btn-block dc-quiet">Go to my world</Link>
     </main>
-  )
-}
-
-function BackIcon() {
-  return (
-    <svg width="20" height="24" viewBox="0 0 10 12" shapeRendering="crispEdges" aria-hidden="true">
-      <path d="M6 1h2v2H6zM4 3h2v2H4zM2 5h2v2H2zM4 7h2v2H4zM6 9h2v2H6z" fill="currentColor" />
-    </svg>
   )
 }

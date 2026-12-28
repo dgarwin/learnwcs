@@ -1,4 +1,5 @@
 import { TakeList } from './CameraStage.tsx'
+import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import type { Take } from './camera.ts'
 import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
@@ -83,6 +84,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
 
   return (
     <main className="screen session-done" data-testid="screen-session-done">
+      <ScreenHead />
       <div className="stack" style={{ gap: 6 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="eyebrow">{these ? `NICE WORK · ${plural(these, 'DRILL', 'DRILLS')}` : 'NICE WORK'}</span>

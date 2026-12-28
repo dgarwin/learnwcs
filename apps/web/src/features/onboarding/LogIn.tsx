@@ -1,10 +1,10 @@
 import { takeAfterLogin } from '../shared/afterLogin.ts'
+import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { keys } from '../../data/hooks.ts'
-import { Icon } from '../../ui/icons.tsx'
 import { authErrorText, onboardAuth } from './auth.ts'
 import '../block/block.css'
 import './onboarding.css'
@@ -107,12 +107,7 @@ export function LogIn() {
 
   return (
     <main className="screen onb" data-testid="screen-login">
-      <div className="screen-head">
-        <Link to="/" className="back" aria-label="Back">
-          <Icon name="back" size={20} />
-        </Link>
-        <h1 className="grow">Welcome back</h1>
-      </div>
+      <ScreenHead title="Welcome back" back="/" />
       <p className="onb-lede">Log in to find your dancer, your studio and your friends.</p>
       {phase.kind === 'no-dancer' ? (
         <div className="stack" style={{ gap: 12 }} data-testid="login-no-dancer">
