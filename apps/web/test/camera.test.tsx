@@ -1,7 +1,7 @@
 // The player's screen: your camera, either recording your run or replaying you
 // N seconds behind. It asks for the camera only on Start; Start, Pause and
 // Resume are one button; a take ends with its drill and is listed to save.
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderApp } from './render.tsx'
@@ -35,6 +35,7 @@ let applyConstraints: ReturnType<typeof vi.fn>
 let getUserMedia: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
+  localStorage.clear() // the switches are remembered: each test starts from the defaults
   FakeRecorder.made = []
   tracks = [{ stop: vi.fn() }, { stop: vi.fn() }]
   applyConstraints = vi.fn(async () => {})
@@ -115,9 +116,41 @@ describe('recording your run', () => {
     vi.stubGlobal('MediaRecorder', undefined)
     renderApp('/train/play?item=it_rio_sugar')
     await screen.findByTestId('camera-settings')
-    expect(screen.getByTestId('mode-delay').getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId('mode-delay').getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByTestId('mode-record') as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByTestId('screen-start') as HTMLButtonElement).disabled).toBe(false)
     await act(async () => {})
+  })
+})
+
+describe('Record and Delay are separate switches', () => {
+  it('both on: records a take and shows the replay; the take ends with the drill, the replay carries on', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?mix=' + encodeURIComponent('i.it_rio_sugar.60,i.it_rio_anchor.60'))
+    await user.click(await screen.findByTestId('mode-delay'))
+    expect(screen.getByTestId('mode-record').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('screen-start').textContent).toContain('Record + replay')
+    await user.click(screen.getByTestId('screen-start'))
+    expect((await screen.findByTestId('camera-rec')).textContent).toMatch(/REC · 0:\d\d · Replay in \d+s/)
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: true }))
+    expect(FakeRecorder.made).toHaveLength(1)
+    expect(screen.getByTestId('replay-canvas')).toBeTruthy()
+    await user.click(screen.getByTestId('player-next'))
+    await waitFor(() => expect(FakeRecorder.made[0].state).toBe('inactive'))
+    expect(screen.getByTestId('replay-canvas')).toBeTruthy()
+    expect(screen.getByTestId('camera-rec').textContent).not.toMatch(/REC/)
+    localStorage.clear()
+  })
+
+  it('both off: Start just shows the camera, live', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_rio_sugar')
+    await user.click(await screen.findByTestId('mode-record'))
+    expect(screen.getByTestId('screen-start').textContent).toContain('Start camera')
+    await user.click(screen.getByTestId('screen-start'))
+    expect((await screen.findByTestId('camera-rec')).textContent).toBe('LIVE')
+    expect(FakeRecorder.made).toHaveLength(0)
+    localStorage.clear()
   })
 })
 
@@ -125,7 +158,10 @@ describe('delayed replay: see yourself N seconds behind, nothing recorded', () =
   it('Delay is set from 10 s to 3 min in 10 s steps, remembered, and Start replays without recording or sound', async () => {
     const user = userEvent.setup()
     const { unmount } = renderApp('/train/play?item=it_rio_sugar')
+    // Delay on, Record off: just the replay.
     await user.click(await screen.findByTestId('mode-delay'))
+    await user.click(screen.getByTestId('mode-record'))
+    expect(screen.getByTestId('mode-record').getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByTestId('delay-value').textContent).toBe('30s')
     const less = screen.getByRole('button', { name: '10 seconds less' })
     const more = screen.getByRole('button', { name: '10 seconds more' })

@@ -982,3 +982,57 @@
   border-style: dashed;
   color: var(--muted, #b2b2bd);
 }
+
+/* Train's three ways to practice: big rows, each a name and a line on what it does. */
+.train-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.train-way {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--ink, #111);
+  color: var(--chalk);
+  text-decoration: none;
+}
+.train-way b {
+  font-size: 17px;
+}
+.train-way span {
+  font-size: 13px;
+  color: var(--muted, #b2b2bd);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.train-way:hover {
+  border-color: var(--gold);
+}
+.train-way-main {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1408;
+}
+.train-way-main span {
+  color: #4a3c12;
+}
+.train-way.is-off {
+  opacity: 0.6;
+}
+.train-log {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 8px;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 14px;
+}

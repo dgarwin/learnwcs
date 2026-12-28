@@ -21,11 +21,13 @@ function withOldVideo() {
 }
 
 describe('Train (S15)', () => {
-  it('is Practice, with its buttons; Library and History are tabs; nothing about the studio or smart drills', async () => {
+  it('is three ways to practice; Library and History are tabs; nothing about the studio', async () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Practice'])
-    expect(screen.getByRole('link', { name: 'Start practice' }).getAttribute('href')).toBe('/train/practice')
+    expect(screen.getAllByTestId(/^(start-practice|way-saved|way-smart)$/).map((e) => e.querySelector('b')?.textContent)).toEqual(['Quick practice', 'Saved collection', 'Smart collection'])
+    expect(screen.getByRole('link', { name: /^Quick practice/ }).getAttribute('href')).toBe('/train/practice')
+    expect(screen.getByRole('link', { name: /^Saved collection/ }).getAttribute('href')).toBe('/train/practice?show=collections')
     expect(screen.getByRole('link', { name: 'Log it' }).getAttribute('href')).toBe('/train/play?mode=log')
     expect(screen.queryByTestId('part-library')).toBeNull()
     expect(screen.queryByTestId('train-board')).toBeNull()
@@ -34,7 +36,7 @@ describe('Train (S15)', () => {
     expect(within(tabs).getByRole('link', { name: 'History' }).getAttribute('href')).toBe('/ranks')
     // No Share button up top any more.
     expect(screen.queryByRole('link', { name: 'Share my practice' })).toBeNull()
-    expect(screen.getByTestId('part-practice').textContent).not.toMatch(/studio|smart/i)
+    expect(screen.getByTestId('part-practice').textContent).not.toMatch(/studio/i)
     // Nothing guilt-tripping on Train.
     expect(document.body.textContent).not.toMatch(/streak|missed|you haven/i)
   })
@@ -431,5 +433,33 @@ describe('quick tags', () => {
     expect(within(list).getByText('Anchor triple, 8 counts')).toBeTruthy()
     await user.click(footwork)
     expect(within(list).getByText('Sugar push stretch')).toBeTruthy()
+  })
+})
+
+describe('Train’s Smart and Saved collections', () => {
+  it('Smart collection plays the three drills Practice suggests, straight away', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/train')
+    const smart = await screen.findByRole('link', { name: /^Smart collection/ })
+    const names = screen.getByTestId('smart-drills').textContent!.split(' · ')
+    expect(names).toHaveLength(3)
+    await user.click(smart)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
+    const mix = new URLSearchParams(router.state.location.search).get('mix')!
+    expect(mix.split(',')).toHaveLength(3)
+    expect(mix.split(',').every((p) => p.startsWith('i.'))).toBe(true)
+  })
+
+  it('Saved collection opens Practice showing only collections; Drills is a tap away', async () => {
+    const user = userEvent.setup()
+    renderApp('/train')
+    await user.click(await screen.findByRole('link', { name: /^Saved collection/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Collections' }).getAttribute('aria-pressed')).toBe('true')
+    const list = screen.getByTestId('practice-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))
+    expect(within(list).getAllByRole('listitem').every((li) => li.className.includes('lib-row-circuit'))).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Drills' }))
+    expect(within(list).getAllByRole('listitem').some((li) => li.className.includes('lib-row-item'))).toBe(true)
   })
 })

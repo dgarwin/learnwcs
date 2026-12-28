@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
@@ -32,7 +32,9 @@ export function Practice() {
   const library = useLibrary()
   useCircuitDrillsInLibrary()
   const [picks, setPicks] = useState<PracticePick[]>([])
-  const [kind, setKind] = useState<KindFilter>('all')
+  // From Train's Saved collection: just collections, so one is easy to find.
+  const [params] = useSearchParams()
+  const [kind, setKind] = useState<KindFilter>(params.get('show') === 'collections' ? 'circuit' : 'all')
   const [q, setQ] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [sort, setSort] = useState<SortBy>('suggested')

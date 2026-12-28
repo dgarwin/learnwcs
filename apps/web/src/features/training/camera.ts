@@ -1,6 +1,7 @@
-// The drill player's screen: the front camera, either recording your run
-// (takes stay on this phone until you save them) or showing a delayed replay
-// of yourself, N seconds behind. Nothing is uploaded. The camera lives for the
+// The drill player's screen: the front camera, recording your run (takes
+// stay on this phone until you save them) and/or showing a delayed replay of
+// yourself, N seconds behind. Record and Delay are separate switches.
+//  Nothing is uploaded. The camera lives for the
 // whole session, so a take still recording when the drill moves on is kept.
 import { useEffect, useRef, useState } from 'react'
 import { clampDelay, DelayBuffer, REPLAY_FPS } from './delay.ts'
@@ -15,7 +16,6 @@ export interface Take {
   seconds: number
 }
 
-export type ScreenMode = 'record' | 'delay'
 /** off: nothing running (the camera may still show you live); on: recording or replaying. */
 export type ScreenPhase = 'off' | 'starting' | 'on' | 'paused'
 
@@ -23,14 +23,19 @@ export interface RunCamera {
   /** Whether this browser can do it at all, and whether you allowed the camera. */
   access: 'ok' | 'denied' | 'unsupported'
   phase: ScreenPhase
-  mode: ScreenMode
+  /** The switches, set before you start: record a take, and show the replay N seconds behind. */
+  record: boolean
+  delayOn: boolean
+  /** What the current run is doing (fixed when it starts). */
+  live: { take: boolean; replay: boolean }
   /** Replay delay, in seconds. */
   delay: number
   stream: MediaStream | null
   takes: Take[]
   /** When the current run began (performance clock), for its badge. */
   since: number
-  setMode: (m: ScreenMode) => void
+  setRecord: (on: boolean) => void
+  setDelayOn: (on: boolean) => void
   setDelay: (sec: number) => void
   /** The canvas the replay draws on. */
   replayCanvas: (el: HTMLCanvasElement | null) => void
@@ -45,7 +50,9 @@ export interface RunCamera {
   close: () => void
 }
 
-const MODE_KEY = '8bit.screenMode'
+const MODE_KEY = '8bit.screenMode' // before the switches: 'record' or 'delay'
+const RECORD_KEY = '8bit.screenRecord'
+const DELAY_ON_KEY = '8bit.screenDelay'
 const DELAY_KEY = '8bit.replayDelay'
 const read = (k: string) => {
   try {
@@ -112,7 +119,9 @@ const REPLAY_HEIGHT = 480
 export function useRunCamera(): RunCamera {
   const [access, setAccess] = useState<RunCamera['access']>(() => (cameraSupported() ? 'ok' : 'unsupported'))
   const [phase, setPhase] = useState<ScreenPhase>('off')
-  const [mode, setModeState] = useState<ScreenMode>(() => (read(MODE_KEY) === 'delay' || !recorderSupported() ? 'delay' : 'record'))
+  const [record, setRecordState] = useState(() => recorderSupported() && (read(RECORD_KEY) ?? (read(MODE_KEY) === 'delay' ? '0' : '1')) === '1')
+  const [delayOn, setDelayOnState] = useState(() => (read(DELAY_ON_KEY) ?? (read(MODE_KEY) === 'delay' || !recorderSupported() ? '1' : '0')) === '1')
+  const [live, setLive] = useState({ take: false, replay: false })
   const [delay, setDelayState] = useState(() => clampDelay(Number(read(DELAY_KEY) ?? 30)))
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [takes, setTakes] = useState<Take[]>([])
@@ -122,7 +131,9 @@ export function useRunCamera(): RunCamera {
   const r = useRef({
     stream: null as MediaStream | null,
     rec: null as MediaRecorder | null,
-    mode,
+    record,
+    delayOn,
+    running: false,
     delay,
     takes: [] as Take[],
     nextId: 1,
@@ -138,7 +149,8 @@ export function useRunCamera(): RunCamera {
   })
   useEffect(() => {
     r.current.takes = takes
-    r.current.mode = mode
+    r.current.record = record
+    r.current.delayOn = delayOn
     r.current.delay = delay
   })
 
@@ -222,13 +234,21 @@ export function useRunCamera(): RunCamera {
     const stopAll = () => {
       endTake()
       endReplay()
+      s.running = false
+      setLive({ take: false, replay: false })
       setPhase('off')
     }
     const a = {
-      setMode(m: ScreenMode) {
-        if (m === 'record' && !recorderSupported()) return
-        setModeState(m)
-        write(MODE_KEY, m)
+      setRecord(on: boolean) {
+        if (on && !recorderSupported()) return
+        s.record = on
+        setRecordState(on)
+        write(RECORD_KEY, on ? '1' : '0')
+      },
+      setDelayOn(on: boolean) {
+        s.delayOn = on
+        setDelayOnState(on)
+        write(DELAY_ON_KEY, on ? '1' : '0')
       },
       setDelay(sec: number) {
         const d = clampDelay(sec)
@@ -241,9 +261,9 @@ export function useRunCamera(): RunCamera {
         s.drawn = null
       },
       async start(step: number, title: string) {
-        if (!cameraSupported() || s.rec || s.capture) return
-        const recording = s.mode === 'record'
-        if (recording && !recorderSupported()) return
+        if (!cameraSupported() || s.running) return
+        const recording = s.record && recorderSupported()
+        const replaying = s.delayOn
         let st = s.stream
         // A replay needs no sound; a take wants it.
         if (st && recording && st.getAudioTracks?.().length === 0) {
@@ -287,28 +307,31 @@ export function useRunCamera(): RunCamera {
           }
           rec.start(1000)
           s.rec = rec
-        } else {
-          startReplay(st)
         }
+        if (replaying) startReplay(st)
+        s.running = true
+        setLive({ take: recording, replay: replaying })
         setSince(started)
         setPhase('on')
       },
       pause() {
         if (s.rec?.state === 'recording') s.rec.pause()
         if (s.capture) s.frozen = true
-        if (s.rec || s.capture) setPhase('paused')
+        if (s.running) setPhase('paused')
       },
       resume() {
         if (s.rec?.state === 'paused') s.rec.resume()
         if (s.capture) s.frozen = false
-        if (s.rec || s.capture) setPhase('on')
+        if (s.running) setPhase('on')
       },
       stop: stopAll,
       endDrill() {
-        if (s.rec) {
+        if (!s.rec) return
+        // The take ends with the drill; a replay alongside it carries on.
+        if (s.capture) {
           endTake()
-          setPhase('off')
-        }
+          setLive({ take: false, replay: true })
+        } else stopAll()
       },
       close() {
         stopAll()
@@ -324,7 +347,7 @@ export function useRunCamera(): RunCamera {
     for (const t of r.current.takes) URL.revokeObjectURL(t.url)
   }, [actions])
 
-  return { access, phase, mode, delay, stream, takes, since, ...actions }
+  return { access, phase, record, delayOn, live, delay, stream, takes, since, ...actions }
 }
 
 const fileName = (t: Take) => {

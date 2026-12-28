@@ -1,11 +1,11 @@
 // The drill player's parts: the drill's instructions or video and your takes;
-// Record or Delay and the button that starts it; and, once started, the
-// screen (your camera: recording, or a delayed replay of you) with Pause /
-// Resume.
+// Record and Delay (two switches: either, both or neither) and the button
+// that starts it; and, once started, the screen (your camera: recording,
+// and/or a delayed replay of you) with Pause / Resume.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
-import { saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
+import { recorderSupported, saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
 import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
 import { SPOTIFY_HOME } from '../../media/spotify.ts'
 
@@ -14,7 +14,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   const live = useRef<HTMLVideoElement>(null)
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
-  const replay = cam.mode === 'delay' && running
+  const replay = cam.live.replay && running
   const filling = replay && (now - cam.since) / 1000 < cam.delay
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
 
   const elapsed = Math.max(0, (now - cam.since) / 1000)
   return (
-    <div className={`player-screen${cam.phase === 'on' && cam.mode === 'record' ? ' is-recording' : ''}`} data-testid="drill-camera">
+    <div className={`player-screen${cam.phase === 'on' && cam.live.take ? ' is-recording' : ''}`} data-testid="drill-camera">
       {watching ? (
         <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
       ) : (
@@ -64,11 +64,12 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
       {!watching && running && (
         <div className="cam-top">
           <span className="cam-rec" role="status" data-testid="camera-rec">
-            {cam.mode === 'record'
-              ? <><span className={cam.phase === 'on' ? 'cam-dot is-blinking' : 'cam-dot'} />{cam.phase === 'paused' ? 'PAUSED' : 'REC'} {takeClock(elapsed)}</>
-              : filling
-                ? <>Replay in {Math.ceil(cam.delay - elapsed)}s</>
-                : <>{cam.phase === 'paused' ? 'PAUSED · ' : ''}{delayLabel(cam.delay)} behind</>}
+            {cam.live.take && <span className={cam.phase === 'on' ? 'cam-dot is-blinking' : 'cam-dot'} />}
+            {[
+              cam.phase === 'paused' ? 'PAUSED' : cam.live.take ? 'REC' : replay ? '' : 'LIVE',
+              cam.live.take ? takeClock(elapsed) : '',
+              replay ? (filling ? `Replay in ${Math.ceil(cam.delay - elapsed)}s` : `${delayLabel(cam.delay)} behind`) : '',
+            ].filter(Boolean).join(' · ')}
           </span>
           <button type="button" className="chip cam-stop" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
         </div>
@@ -77,20 +78,21 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   )
 }
 
-/** Record, or a delayed replay (10 s to 3 min, in 10 s steps). Set before you start. */
+/** Record, and a delayed replay (10 s to 3 min, in 10 s steps): each on or off. Set before you start. */
 export function ScreenSettings({ cam }: { cam: RunCamera }) {
   if (cam.access === 'unsupported') return <p className="muted cam-note">This browser can’t use the camera. Try Chrome or Safari.</p>
   return (
     <div className="cam-settings" data-testid="camera-settings">
       {cam.access === 'denied' && <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>}
-      <div className="row cam-modes" role="radiogroup" aria-label="Screen">
-        {(['record', 'delay'] as const).map((m) => (
-          <button key={m} type="button" role="radio" className="chip" aria-checked={cam.mode === m} onClick={() => cam.setMode(m)} data-testid={`mode-${m}`}>
-            {m === 'record' ? 'Record' : 'Delay'}
-          </button>
-        ))}
+      <div className="row cam-modes" role="group" aria-label="Camera">
+        <button type="button" className="chip" aria-pressed={cam.record} disabled={!recorderSupported()} onClick={() => cam.setRecord(!cam.record)} data-testid="mode-record">
+          {cam.record ? '✓ ' : ''}Record
+        </button>
+        <button type="button" className="chip" aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
+          {cam.delayOn ? '✓ ' : ''}Delay
+        </button>
       </div>
-      {cam.mode === 'delay' && (
+      {cam.delayOn && (
         <div className="row cam-delay" role="group" aria-label="Delay">
           <button type="button" className="icon-btn" aria-label="10 seconds less" disabled={cam.delay <= DELAY_MIN_SEC} onClick={() => cam.setDelay(cam.delay - DELAY_STEP_SEC)}>−</button>
           <b data-testid="delay-value">{delayLabel(cam.delay)}</b>
@@ -101,7 +103,15 @@ export function ScreenSettings({ cam }: { cam: RunCamera }) {
   )
 }
 
-/** Turns the camera on: recording your run, or the delayed replay. */
+function startLabel(cam: RunCamera): string {
+  const take = cam.record && recorderSupported()
+  if (take && cam.delayOn) return `Record + replay · ${delayLabel(cam.delay)} behind`
+  if (take) return 'Start recording'
+  if (cam.delayOn) return `Start replay · ${delayLabel(cam.delay)} behind`
+  return 'Start camera'
+}
+
+/** Turns the camera on: recording your run, and/or the delayed replay. */
 export function StartButton({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
   return (
     <button
@@ -112,7 +122,7 @@ export function StartButton({ cam, step, title }: { cam: RunCamera; step: number
       data-testid="screen-start"
     >
       <span className="cam-dot" aria-hidden="true" />
-      {cam.phase === 'starting' ? 'Starting…' : cam.mode === 'record' ? 'Start recording' : `Start replay · ${delayLabel(cam.delay)} behind`}
+      {cam.phase === 'starting' ? 'Starting…' : startLabel(cam)}
     </button>
   )
 }

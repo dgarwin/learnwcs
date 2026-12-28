@@ -19,10 +19,10 @@ async function newDancer() {
 }
 
 describe('the tutorial drill', () => {
-  it('Train says to tap Start practice, which glows, and the tutorial glows first on Practice', async () => {
+  it('Train says to tap Quick practice, which glows, and the tutorial glows first on Practice', async () => {
     const user = userEvent.setup()
     renderApp('/train', await newDancer())
-    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Click Start practice for your tutorial.')
+    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Quick practice for your tutorial.')
     expect(screen.getByTestId('start-practice').className).toContain('tutorial-glow')
     await user.click(screen.getByTestId('start-practice'))
     const list = await screen.findByTestId('practice-list')
