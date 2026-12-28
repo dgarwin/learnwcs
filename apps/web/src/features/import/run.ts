@@ -40,7 +40,7 @@ export async function runImport(
     for (const d of g.drills) {
       const made = await c.saveItem({
         type: 'drill', title: d.title, tags: d.tags, inStudio: false, visibility: 'private',
-        ...(d.text ? { text: d.text } : {}), ...(d.url ? { url: d.url, provider: d.provider } : {}),
+        ...(d.objective ? { objective: d.objective } : {}), ...(d.text ? { text: d.text } : {}), ...(d.url ? { url: d.url, provider: d.provider } : {}),
       })
       await c.saveToLibrary('item', made.id, [])
       ids.push(made.id)

@@ -365,6 +365,10 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me')))
       // A song to practice it to: a Spotify track, album or playlist, nothing else.
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_s1'), newItem('u_me', { song: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' })))
+      // An objective: up to 300 characters of text.
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_o1'), newItem('u_me', { objective: 'x'.repeat(300) })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_o2'), newItem('u_me', { objective: 'x'.repeat(301) })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_o3'), newItem('u_me', { objective: 7 as unknown as string })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_s2'), newItem('u_me', { song: 'https://evil.example/track/4uLU6hMCjMI75M1A2tKUQC' })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_s3'), newItem('u_me', { song: 42 as unknown as string })))
       await assertFails(updateDoc(doc(as('u_me'), 'items/it_d1'), { type: 'note' }))

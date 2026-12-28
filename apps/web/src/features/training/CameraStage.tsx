@@ -129,8 +129,8 @@ export function ScreenButton({ cam }: { cam: RunCamera }) {
 type Tab = 'video' | 'instructions' | 'takes'
 
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
-export function InfoPanel({ title, owner, where, text, video, song, takes, onWatch, compact }: {
-  title: string; owner?: string; where: ReactNode; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
+export function InfoPanel({ title, owner, where, objective, text, video, song, takes, onWatch, compact }: {
+  title: string; owner?: string; where: ReactNode; objective?: string; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
   /** The drill's Spotify song, if it has one. */
   song?: string
   /** Squeezed under the screen while the camera runs; otherwise it has the room. */
@@ -159,7 +159,12 @@ export function InfoPanel({ title, owner, where, text, video, song, takes, onWat
         )}
       <div className="player-info-body" role="tabpanel">
         {shown === 'video' && video && <DrillVideoView video={video} title={title} />}
-        {shown === 'instructions' && (text ? <p className="content-text">{text}</p> : <p className="muted">No instructions for this drill.</p>)}
+        {shown === 'instructions' && (
+          <>
+            {objective && <p className="content-text player-objective" data-testid="player-objective"><b>Objective:</b> {objective}</p>}
+            {text ? <p className="content-text">{text}</p> : !objective && <p className="muted">No instructions for this drill.</p>}
+          </>
+        )}
         {shown === 'takes' && <TakeList takes={takes} onWatch={onWatch} />}
       </div>
     </section>

@@ -266,6 +266,7 @@ function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }
         title={title}
         owner={owner}
         where={<>Drill {at + 1} of {steps}{step.circuit ? <> · <b>{step.circuit}</b></> : null}</>}
+        objective={item?.objective}
         text={item?.text ?? (fetched.data === null && !step.item ? 'This drill isn’t available to you any more. Skip it whenever you like.' : undefined)}
         video={video}
         song={item?.song}

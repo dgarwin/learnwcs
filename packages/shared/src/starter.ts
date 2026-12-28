@@ -129,6 +129,8 @@ export interface StarterDrill {
   title: string
   /** One line on what it's for, shown on the picker. */
   blurb: string
+  /** What to get better at: the drill's Objective. */
+  objective: string
   text: string
 }
 
@@ -141,6 +143,7 @@ export const STARTER_DRILLS: readonly StarterDrill[] = [
   {
     id: 'it_skill_frame_stretch', skill: 'frame', part: 'Stretch', title: 'Frame: stretch',
     blurb: 'Sit back into a steady frame, solo against a wall, then with a partner.',
+    objective: 'Hold a steady frame while you sit back into stretch, so your partner can feel you through your arms.',
     text: `Stretch is where West Coast Swing starts and ends: two dancers gently pulling away from each other through a steady frame.
 
 Solo, wall sit: stand with your back to a wall, feet a small step out. Breathe in. As you breathe out, press through your feet to bring your hips and belly button back to the wall. Lift your arms as if holding a tray at your waist: shoulders down, elbows soft, a drink in your hands you don't want to spill.
@@ -154,6 +157,7 @@ Three times. The pull comes from your body and feet, never from tight arms.`,
   {
     id: 'it_skill_frame_compression', skill: 'frame', part: 'Compression', title: 'Frame: compression',
     blurb: 'Press toward each other, gently and clearly, from wall push-ups to a push.',
+    objective: 'Take in your partner’s energy through a firm frame and give it back, without your arms collapsing.',
     text: `Compression is stretch's opposite: you press gently toward each other, as in a push (sugar push).
 
 Solo, wall push-ups at hip height (a counter works too): breathe in, then lower toward the wall on the out-breath, your body in one line. Hold, breathe in, and push from your feet to come back up. Arrive softly: don't crash into the wall.
@@ -169,6 +173,7 @@ Clear, but gentle: arms stay toned, the press comes from your core and feet.`,
   {
     id: 'it_skill_accel_linear', skill: 'acceleration', part: 'Linear', title: 'Acceleration: linear',
     blurb: 'Drive steps speed you up, brake steps slow you down, along the slot.',
+    objective: 'Speed up and slow down along the slot smoothly, from your feet and core, not your arms.',
     text: `Moving down the slot means speeding up and slowing down, on purpose. Drive steps add speed; brake steps take it away.
 
 Solo: walk to music. Imagine pulling a heavy sled: that's a drive step, pushing from the ball of your back foot. Now imagine slowing a rolling cart: that's a brake, rolling through your heel. Walk 4 drives, then 4 brakes, forward, then backward. Then switch from forward to backward mid-stream.
@@ -181,6 +186,7 @@ That drive against the brake is what makes the stretch at the end.`,
   {
     id: 'it_skill_accel_rotational', skill: 'acceleration', part: 'Rotational', title: 'Acceleration: rotational',
     blurb: 'Turns get their speed from your feet and hips, not your arms.',
+    objective: 'Turn with control: build rotation from your core and stop cleanly where you meant to.',
     text: `Turns get their speed from your body, not your arms.
 
 Solo: stand with your feet shoulder width apart. Turn to look one way, then the other, pushing from foot to foot and through your hips, not your shoulders. Then walk to music and turn corners: speed a turn up, then slow one down.
@@ -194,6 +200,7 @@ Start slow and small, then let it get bigger.`,
   {
     id: 'it_skill_timing_initiation', skill: 'timing', part: 'Initiation', title: 'Timing: initiation',
     blurb: 'Every pattern starts on 1, from the lead’s body; the follow waits for it.',
+    objective: 'Start each pattern on time, with the lead’s initiation and the follow’s response on the same count.',
     text: `Every pattern starts on 1, from the lead's body, and the follow answers it. Not before.
 
 Leads: from stretch, start each pattern with your body: a small step back on 1 that invites, before your arm does anything. Do 3 starts in a row and check: did my body move before my hand?
@@ -205,6 +212,7 @@ Together: leads choose a left side pass or a right side under, in any order; fol
   {
     id: 'it_skill_timing_prep', skill: 'timing', part: 'Prep', title: 'Timing: prep',
     blurb: 'The small wind-up before a turn: a hint for your partner, ready for your body.',
+    objective: 'Prepare a turn early and clearly, so it starts on time and doesn’t surprise your partner.',
     text: `A prep is the small move just before a turn: it winds your body up and tells your partner what's coming.
 
 Solo: before a turn, coil a little the other way on the count before (the 6, or the &), then turn. Try a right turn: prep on 6, turn on 1 and 2, settle by 3. Then try it without the prep, and feel the difference.
@@ -218,6 +226,7 @@ A prep is a hint, not a yank: small, and on time.`,
   {
     id: 'it_skill_music_swing', skill: 'musicality', part: 'In and out of swing', title: 'Musicality: entering and exiting swing',
     blurb: 'Move in and out of swung rhythm on the phrase: walks, then triples, then back.',
+    objective: 'Hear when the music swings, and move into and out of swung rhythm with it.',
     text: `Music breaks, builds and changes. Practice moving into swung rhythm and back out of it, on purpose.
 
 Solo: put on a song. Walk the beat, boom/tick (down, up), for 8 counts. Then swing it for 8: walk, walk, triple step, triple step. Change only at the start of a phrase (the 1 after an 8). Then the other way: from triples back to walks. When the music breaks, stop, and come back in on the next 1.
@@ -231,6 +240,7 @@ Listen for the phrase: it tells you when to enter and when to leave.`,
   {
     id: 'it_skill_music_patterns', skill: 'musicality', part: 'Through patterns', title: 'Musicality: dancing through patterns',
     blurb: 'Keep the music going through the patterns, with no pauses between them.',
+    objective: 'Keep dancing to the music through a pattern, rather than just running the steps.',
     text: `Patterns are words; the dance is the sentence. Keep the rhythm going through them, with no pause between one and the next.
 
 The loop: left side pass, right side under, push, right side torque turn to closed, left side pass from closed. Dance it to a whole song without stopping. If you get lost, keep your rhythm and catch the next 1.
@@ -243,6 +253,7 @@ Then the final boss: leads lead any order they like, and follows follow what the
   {
     id: 'it_skill_char_swung', skill: 'character', part: 'Swung timing', title: 'Character: swung timing',
     blurb: 'Swing isn’t even: draw out the up beat, and land the next beat full.',
+    objective: 'Make your rhythm swing: a long beat and a short one, not even steps.',
     text: `Swing rhythm isn't even: the up beat (the tick) is drawn out and the & lands late and quick. That's what makes WCS feel like swing.
 
 Solo: tap your feet to a song, on the down beat (boom) and the up beat (tick). Then clap it, then hip slap it. Now say it as you walk: "one, two, three-a-four, five-a-six", the "a" short and late.
@@ -256,6 +267,7 @@ Follows: match the lead's swing, and keep it through the turns.`,
   {
     id: 'it_skill_char_triples', skill: 'character', part: 'Triple steps', title: 'Character: triple steps',
     blurb: 'Three small steps in two beats, under your body: what makes it look like WCS.',
+    objective: 'Make your triple steps clear and grounded, with the rhythm and style you choose.',
     text: `A triple is three steps in two beats: 3 & 4, 5 & 6. Clean triples make the dance look like West Coast Swing.
 
 Solo: triple in place with small steps under your body, rolling through each foot: ball, flat. Knees soft, head still. Then walk, walk, triple, triple across the room, forward and backward.
@@ -276,6 +288,7 @@ export function skillItems(): Record<string, ItemDoc> {
       type: 'drill',
       owner: { kind: 'user', id: STARTER_OWNER },
       title: d.title.slice(0, 100),
+      objective: d.objective.slice(0, 300),
       text: d.text.slice(0, 2000),
       durationSec: 60,
       tags: ['starter', d.skill],

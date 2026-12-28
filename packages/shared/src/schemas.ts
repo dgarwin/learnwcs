@@ -168,6 +168,8 @@ export const ItemDoc = z.strictObject({
   provider: Provider.optional(),
   title: z.string().trim().min(1).max(100),
   thumb: Url.optional(),
+  /** What the drill is for: what to get better at. */
+  objective: z.string().max(300).optional(),
   text: z.string().max(2000).optional(),
   durationSec: z.number().int().min(0).max(86400).optional(),
   /** A song to practice it to: a Spotify track, album or playlist. */

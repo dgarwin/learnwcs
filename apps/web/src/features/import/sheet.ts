@@ -1,5 +1,5 @@
 // Importing drills from a sheet. One row a drill:
-//   Collection | Drill | How to | Link | Tags
+//   Collection | Drill | How to | Link | Tags | Objective
 // Rows with the same Collection go into one collection, in order; rows with
 // none are drills on their own. Only Drill (the name) is needed: a row with
 // nothing else is an empty drill, to fill in later. The header row names the
@@ -13,6 +13,7 @@ export const MAX_ROWS = 200
 export const MAX_STEPS = 30
 const MAX_TITLE = 100
 const MAX_TEXT = 2000
+const MAX_OBJECTIVE = 300
 const MAX_NAME = 60
 const MAX_TAGS = 10
 
@@ -20,6 +21,7 @@ export interface ImportDrill {
   /** The sheet's row number, as Sheets shows it (1 is the first row). */
   row: number
   title: string
+  objective?: string
   text?: string
   url?: string
   provider?: Provider
@@ -75,15 +77,16 @@ export function parseTable(raw: string): string[][] {
   return rows
 }
 
-type Col = 'collection' | 'title' | 'text' | 'link' | 'tags'
+type Col = 'collection' | 'title' | 'text' | 'link' | 'tags' | 'objective'
 const HEADERS: Record<Col, RegExp> = {
   collection: /^(collection|collection name|circuit|week|group|set)s?$/,
   title: /^(drill|drill name|name|title)$/,
   text: /^(how to|how-to|howto|instructions?|steps|description|text|notes?|details)$/,
   link: /^(link|url|video|video link|media)$/,
   tags: /^(tags?|hashtags?)$/,
+  objective: /^(objectives?|goals?|aims?|purpose|focus|why)$/,
 }
-const ORDER: Col[] = ['collection', 'title', 'text', 'link', 'tags']
+const ORDER: Col[] = ['collection', 'title', 'text', 'link', 'tags', 'objective']
 
 function columns(header: string[]): Partial<Record<Col, number>> | null {
   const found: Partial<Record<Col, number>> = {}
@@ -127,6 +130,11 @@ export function planImport(table: string[][]): ImportPlan {
     if (text) {
       d.text = clip(text, MAX_TEXT)
       if (d.text.length < text.length) notes.push({ row: n, text: `How to was cut to ${MAX_TEXT} characters.` })
+    }
+    const objective = at(cells, 'objective')
+    if (objective) {
+      d.objective = clip(objective, MAX_OBJECTIVE)
+      if (d.objective.length < objective.length) notes.push({ row: n, text: `The objective was cut to ${MAX_OBJECTIVE} characters.` })
     }
     const link = at(cells, 'link')
     if (link) {

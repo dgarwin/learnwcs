@@ -1,4 +1,5 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
+import { InfoTip } from '../../ui/InfoTip.tsx'
 import { PublicSwitch } from '../content/PublicSwitch.tsx'
 import { linkId } from '../content/publicity.ts'
 import type { ItemDoc, WithId } from '@8bit/shared'
@@ -57,7 +58,7 @@ function backOf(raw: string | null): string {
 
 /** The fields that make a thing what it is: changing any of these on someone else's makes a copy. */
 function sameContent(a: ItemInput, b: ItemInput): boolean {
-  return a.title === b.title && (a.url ?? '') === (b.url ?? '') && (a.text ?? '') === (b.text ?? '') && a.durationSec === b.durationSec
+  return a.title === b.title && (a.url ?? '') === (b.url ?? '') && (a.text ?? '') === (b.text ?? '') && (a.objective ?? '') === (b.objective ?? '') && a.durationSec === b.durationSec
 }
 
 function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTrain = false }: {
@@ -82,7 +83,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
   const library = useLibrary()
   const unshare = useUnshare()
   const meId = useMe().data?.id
-  const ids = { video: useId(), song: useId(), title: useId(), text: useId(), tag: useId(), vis: useId() }
+  const ids = { video: useId(), song: useId(), title: useId(), objective: useId(), text: useId(), tag: useId(), vis: useId() }
   const editing = !!itemId || !!copyOf
   // Training things (drills you add, copies of others') stay out of the studio: no studio or visibility settings.
   const trainOnly = forTrain || !!copyOf
@@ -187,47 +188,27 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         </div>
 
         <div className="field">
-          <label htmlFor={ids.video} className="label">Link (optional)</label>
-          <input
-            id={ids.video}
-            className="input"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            value={form.video}
-            placeholder="https://youtu.be/…"
-            aria-invalid={!!errors.video}
-            aria-describedby={errors.video ? `${ids.video}-err` : `${ids.video}-hint`}
-            onChange={(e) => set({ video: e.target.value })}
-            data-testid="drill-video-url"
+          <span className="label-row">
+            <label htmlFor={ids.objective} className="label">Objective</label>
+            <InfoTip label="Objective">What this drill is for: the one thing to get better at, like “keep my frame steady through the anchor”.</InfoTip>
+          </span>
+          <textarea
+            id={ids.objective}
+            className="input textarea"
+            rows={2}
+            value={form.objective}
+            maxLength={300}
+            placeholder="Keep my frame steady through the anchor"
+            aria-invalid={!!errors.objective}
+            aria-describedby={errors.objective ? `${ids.objective}-err` : undefined}
+            onChange={(e) => set({ objective: e.target.value })}
+            data-testid="drill-objective-input"
           />
-          {errors.video
-            ? <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>
-            : <span id={`${ids.video}-hint`} className="muted content-hint">A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page. It shows here when the site allows.</span>}
+          {errors.objective && <span id={`${ids.objective}-err`} className="field-error">{errors.objective}</span>}
         </div>
 
         <div className="field">
-          <label htmlFor={ids.song} className="label">Song (optional)</label>
-          <input
-            id={ids.song}
-            className="input"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            value={form.song}
-            placeholder="https://open.spotify.com/track/…"
-            aria-invalid={!!errors.song}
-            aria-describedby={errors.song ? `${ids.song}-err` : `${ids.song}-hint`}
-            onChange={(e) => set({ song: e.target.value })}
-            data-testid="drill-song-url"
-          />
-          {errors.song
-            ? <span id={`${ids.song}-err`} className="field-error">{errors.song}</span>
-            : <span id={`${ids.song}-hint`} className="muted content-hint">A Spotify song, album or playlist to practice it to. In Spotify, tap Share, then Copy link.</span>}
-        </div>
-
-        <div className="field">
-          <label htmlFor={ids.text} className="label">How to do it</label>
+          <label htmlFor={ids.text} className="label">Instructions</label>
           <textarea
             id={ids.text}
             className="input textarea"
@@ -243,7 +224,52 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
 
 
         <div className="field">
-          <label htmlFor={ids.tag} className="label">Tags ({form.tags.length}/{MAX_TAGS})</label>
+          <span className="label-row">
+            <label htmlFor={ids.video} className="label">Link (optional)</label>
+            <InfoTip label="Link">A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page. It shows here when the site allows.</InfoTip>
+          </span>
+          <input
+            id={ids.video}
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={form.video}
+            placeholder="https://youtu.be/…"
+            aria-invalid={!!errors.video}
+            aria-describedby={errors.video ? `${ids.video}-err` : undefined}
+            onChange={(e) => set({ video: e.target.value })}
+            data-testid="drill-video-url"
+          />
+          {errors.video && <span id={`${ids.video}-err`} className="field-error">{errors.video}</span>}
+        </div>
+
+        <div className="field">
+          <span className="label-row">
+            <label htmlFor={ids.song} className="label">Song (optional)</label>
+            <InfoTip label="Song">A Spotify song, album or playlist to practice it to. In Spotify, tap Share, then Copy link.</InfoTip>
+          </span>
+          <input
+            id={ids.song}
+            className="input"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={form.song}
+            placeholder="https://open.spotify.com/track/…"
+            aria-invalid={!!errors.song}
+            aria-describedby={errors.song ? `${ids.song}-err` : undefined}
+            onChange={(e) => set({ song: e.target.value })}
+            data-testid="drill-song-url"
+          />
+          {errors.song && <span id={`${ids.song}-err`} className="field-error">{errors.song}</span>}
+        </div>
+
+        <div className="field">
+          <span className="label-row">
+            <label htmlFor={ids.tag} className="label">Tags ({form.tags.length}/{MAX_TAGS})</label>
+            <InfoTip label="Tags">Like #anchor or #musicality, to find and filter your drills. Press Enter after each.</InfoTip>
+          </span>
           {form.tags.length > 0 && (
             <ul className="tag-list" aria-label="Chosen tags" data-testid="tag-chips">
               {form.tags.map((t) => (
@@ -262,7 +288,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
               value={tagDraft}
               placeholder="anchor"
               disabled={form.tags.length >= MAX_TAGS}
-              aria-describedby={`${ids.tag}-msg`}
+              aria-describedby={tagError || errors.tags ? `${ids.tag}-msg` : undefined}
               onChange={(e) => {
                 const v = e.target.value
                 if (/[,\s]$/.test(v) && v.trim()) commitTag(v)
@@ -279,9 +305,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
               Add tag
             </button>
           </div>
-          <span id={`${ids.tag}-msg`} className={tagError || errors.tags ? 'field-error' : 'muted content-hint'}>
-            {tagError ?? errors.tags ?? 'Like #anchor or #musicality. Press Enter after each.'}
-          </span>
+          {(tagError || errors.tags) && <span id={`${ids.tag}-msg`} className="field-error">{tagError ?? errors.tags}</span>}
         </div>
 
         {!trainOnly && (<>

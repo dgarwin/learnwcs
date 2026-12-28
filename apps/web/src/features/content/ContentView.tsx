@@ -77,9 +77,20 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         {top && <span><TopDrillMark copies={top.copies} /></span>}
       </div>
       <DrillVideoView video={videoOf(item)} title={item.title} editHref={owner.mine ? `/library/add?edit=${encodeURIComponent(item.id)}` : null} />
-      {item.text && (
-        <div className="media media-text card" data-testid="media-drill">
-          <p className="media-body">{item.text}</p>
+      {(item.objective || item.text) && (
+        <div className="media media-text card stack" style={{ gap: 10 }} data-testid="media-drill">
+          {item.objective && (
+            <div data-testid="drill-objective">
+              <h3 className="drill-sub">Objective</h3>
+              <p className="media-body">{item.objective}</p>
+            </div>
+          )}
+          {item.text && (
+            <div>
+              {item.objective && <h3 className="drill-sub">Instructions</h3>}
+              <p className="media-body">{item.text}</p>
+            </div>
+          )}
         </div>
       )}
       {item.song && (

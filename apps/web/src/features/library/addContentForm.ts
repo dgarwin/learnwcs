@@ -13,6 +13,7 @@ export const MAX_TAGS = 10
 export const MAX_TAG_LEN = 24
 export const MAX_TITLE = 100
 export const MAX_TEXT = 2000
+export const MAX_OBJECTIVE = 300
 /** A drill's length, in seconds: long enough to try, short enough for a session. */
 export const DRILL_MIN_SEC = 5
 export const DRILL_MAX_SEC = 3600
@@ -21,6 +22,8 @@ export interface AddContentForm {
   /** The drill's video, as pasted. */
   video: string
   title: string
+  /** What it's for. */
+  objective: string
   /** How to do it. */
   text: string
   /** A Spotify link to practice it to, as pasted. */
@@ -32,10 +35,10 @@ export interface AddContentForm {
   isPublic: boolean
 }
 
-export type FormField = 'video' | 'song' | 'title' | 'text' | 'duration' | 'tags'
+export type FormField = 'video' | 'song' | 'title' | 'objective' | 'text' | 'duration' | 'tags'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ video: '', title: '', text: '', song: '', duration: '', tags: [], isPublic: false })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', objective: '', text: '', song: '', duration: '', tags: [], isPublic: false })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -48,6 +51,7 @@ export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
   return {
     video: item.url ?? '',
     title: item.title,
+    objective: item.objective ?? '',
     text: item.text ?? '',
     song: item.song ?? '',
     duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
@@ -75,6 +79,7 @@ export const removeTag = (tags: readonly string[], t: string) => tags.filter((x)
 /** The drill the client saves, from the form (not yet validated). */
 export function toItemInput(form: AddContentForm): ItemInput {
   const text = form.text.trim()
+  const objective = form.objective.trim()
   const dur = form.duration.trim()
   const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, ...itemPublicity(form.isPublic) }
   // Saved as the tidy link (no tracking bits), with where it's from.
@@ -83,6 +88,7 @@ export function toItemInput(form: AddContentForm): ItemInput {
     input.url = video.url
     input.provider = video.provider
   }
+  if (objective) input.objective = objective
   if (text) input.text = text
   const song = parseSong(form.song)
   if (song) input.song = song.url
@@ -90,7 +96,7 @@ export function toItemInput(form: AddContentForm): ItemInput {
   return input
 }
 
-const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provider: 'video', title: 'title', text: 'text', durationSec: 'duration', tags: 'tags' }
+const FIELD_OF: Record<string, FormField> = { song: 'song', url: 'video', provider: 'video', title: 'title', objective: 'objective', text: 'text', durationSec: 'duration', tags: 'tags' }
 
 /**
  * Checks the form with the shared ItemDoc rules (the same ones Firestore's
@@ -104,6 +110,7 @@ export function validateForm(form: AddContentForm): { ok: true; input: ItemInput
   if (form.song.trim() && !input.song) errors.song = 'That isn’t a Spotify song, album or playlist link. In Spotify, tap Share, then Copy link.'
   if (!input.title) errors.title = 'Give it a name.'
   else if (input.title.length > MAX_TITLE) errors.title = `Keep the name under ${MAX_TITLE + 1} characters.`
+  if ((input.objective?.length ?? 0) > MAX_OBJECTIVE) errors.objective = `Keep it under ${MAX_OBJECTIVE + 1} characters.`
   if ((input.text?.length ?? 0) > MAX_TEXT) errors.text = `Keep it under ${MAX_TEXT + 1} characters.`
   // No length: drills are counted, not timed. An old drill keeps the one it had.
 

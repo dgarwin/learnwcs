@@ -1,8 +1,9 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
+import { InfoTip } from '../../ui/InfoTip.tsx'
 import { circuitPublicity, isPublicCircuit } from '../content/publicity.ts'
 import { useGoBack } from '../../ui/back.ts'
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useCircuit, useDeleteCircuit, useFriends, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveCircuit, useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
@@ -333,21 +334,23 @@ function NewDrill({ onMade, onCancel }: { onMade: (d: WithId<ItemDoc>) => void; 
       setError('That didn’t save. Please try again.')
     }
   }
+  const linkId = useId()
   return (
     <div className="stack" style={{ gap: 8 }} data-testid="new-drill">
-      <label className="field">
-        <span className="label" style={{ color: 'var(--chalk)' }}>Link (optional)</span>
-        <input className="input" type="url" inputMode="url" autoComplete="off" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} data-testid="new-drill-video" />
-        <span className={link.trim() && !video ? 'field-error' : 'muted content-hint'}>
-          {link.trim() && !video ? 'That isn’t a web link. Paste the whole link, starting with https://' : 'A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page.'}
+      <div className="field">
+        <span className="label-row">
+          <label htmlFor={linkId} className="label" style={{ color: 'var(--chalk)' }}>Link (optional)</label>
+          <InfoTip label="Link">A video, photo or doc: YouTube, Instagram, TikTok, Vimeo, Google Drive or Photos, or any web page.</InfoTip>
         </span>
-      </label>
+        <input id={linkId} className="input" type="url" inputMode="url" autoComplete="off" value={link} placeholder="https://youtu.be/…" onChange={(e) => setLink(e.target.value)} data-testid="new-drill-video" />
+        {link.trim() && !video && <span className="field-error">That isn’t a web link. Paste the whole link, starting with https://</span>}
+      </div>
       <label className="field">
         <span className="label" style={{ color: 'var(--chalk)' }}>Drill name</span>
         <input className="input" value={title} maxLength={100} placeholder="Anchor triples" onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label className="field">
-        <span className="label" style={{ color: 'var(--chalk)' }}>How to do it (optional)</span>
+        <span className="label" style={{ color: 'var(--chalk)' }}>Instructions (optional)</span>
         <textarea className="input" rows={3} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
       </label>
       {error && <p role="alert" className="form-error">{error}</p>}

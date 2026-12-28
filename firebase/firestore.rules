@@ -386,7 +386,7 @@ service cloud.firestore {
         // Drills only. A drill's link is any https web link (web/src/media/video.ts shows what it can).
         // Old videos, songs and notes can still be read and deleted; an old video saved again becomes a drill.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
-                            ['text', 'durationSec', 'url', 'provider', 'song'])
+                            ['text', 'objective', 'durationSec', 'url', 'provider', 'song'])
           && optional(d, 'url', d.url is string && d.url.size() <= 2048
                && d.url.matches('^https://([A-Za-z0-9-]+[.])+[A-Za-z]{2,}([/?#][^\\s]*)?$'))
           && optional(d, 'provider', d.provider in ['youtube', 'instagram', 'tiktok', 'vimeo', 'loom', 'facebook', 'drive', 'photos', 'file', 'web'])
@@ -395,6 +395,7 @@ service cloud.firestore {
           && d.type == 'drill'
           && strLen(d.title, 1, 100) && d.title.matches('.*[^ ].*')
           && optional(d, 'text', d.text is string && d.text.size() <= 2000)
+          && optional(d, 'objective', d.objective is string && d.objective.size() <= 300)
           && optional(d, 'durationSec', d.durationSec is int && d.durationSec >= 0 && d.durationSec <= 86400)
           && isTags(d.tags)
           && d.inStudio is bool

@@ -217,7 +217,7 @@ describe('add content (S20)', () => {
     expect(screen.queryByRole('radio', { name: /Video|Note|Song/ })).toBeNull()
     await user.type(screen.getByLabelText(/^Link/), 'https://youtu.be/TESTVIDEO01')
     await user.type(screen.getByLabelText('Name'), 'Anchor study')
-    await user.type(screen.getByLabelText('How to do it'), 'Triple, triple, settle.')
+    await user.type(screen.getByLabelText('Instructions'), 'Triple, triple, settle.')
     // No length to set: drills are counted, not timed.
     expect(screen.queryByLabelText(/Length/)).toBeNull()
     const tags = screen.getByLabelText(/^Tags/)

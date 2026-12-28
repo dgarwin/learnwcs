@@ -106,7 +106,7 @@ function Source({ onTable, error, setError }: { onTable: (t: string[][]) => void
           <tbody><tr><td>Week 1</td><td>Wall sit frame</td><td>Push your hips…</td><td>https://…</td><td>frame</td></tr></tbody>
         </table>
         <small className="muted">
-          Only Drill is needed. Rows with the same Collection become one collection; leave it blank for drills on their own.
+          Only Drill is needed; you can add an Objective column too. Rows with the same Collection become one collection; leave it blank for drills on their own.
           A row with just a name is an empty drill to fill in later. You check everything before it’s made.
         </small>
       </div>
@@ -210,7 +210,7 @@ function GroupCard({ index, group, target, mine, onTarget }: {
       <ol className="imp-drills">
         {group.drills.map((d) => {
           const v = d.url ? parseVideo(d.url) : null
-          const meta = [d.text ? 'How to' : 'Empty: fill it in later', v ? `${v.label} · ${v.site}` : '', ...d.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')
+          const meta = [d.objective ? 'Objective' : '', d.text ? 'How to' : d.objective ? '' : 'Empty: fill it in later', v ? `${v.label} · ${v.site}` : '', ...d.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')
           return (
             <li key={d.row}>
               <b>{d.title}</b>
