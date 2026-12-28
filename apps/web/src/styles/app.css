@@ -547,3 +547,72 @@ a.list-row:hover {
   opacity: 0.35;
   cursor: default;
 }
+
+/* The W menu at the top left of every page. */
+.brand-mark {
+  image-rendering: pixelated;
+  display: block;
+}
+.app-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.app-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+}
+.app-menu-btn[aria-expanded='true'] {
+  border-color: var(--gold);
+}
+.app-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  border: 2px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.app-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text, #f2f2f5);
+  font: 600 15px/1 var(--font-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.app-menu-item:hover,
+.app-menu-item:focus-visible {
+  background: #26262d;
+}
+.app-menu-item[aria-current='page'] {
+  color: var(--gold);
+}
+.app-menu-out {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 8px 8px;
+}
+.app-menu-err {
+  margin: 4px 12px;
+  color: #ff8a8a;
+  font-size: 13px;
+}

@@ -1,4 +1,5 @@
 import { ShareAction } from '../../ui/ShareAction.tsx'
+import { AppMenu } from '../../ui/AppMenu.tsx'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Status } from '../../ui/Screen.tsx'
@@ -76,6 +77,7 @@ export function MapScreen() {
       )}
       <div className="map-top">
         <div className="screen-head map-head">
+          <AppMenu />
           <h1 className="grow">Friends</h1>
           <ShareAction to="/share/card" label="Share my dance card" testid="map-share" />
         </div>

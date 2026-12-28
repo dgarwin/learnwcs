@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AppMenu } from './AppMenu.tsx'
 import { BackLink } from './BackLink.tsx'
 import { Icon } from './icons.tsx'
 
@@ -18,12 +19,12 @@ interface ScreenProps {
   children?: ReactNode
 }
 
-/** The frame every route renders: a test id, one h1, an optional back link. */
+/** The frame every route renders: a test id, the W menu, one h1, an optional back link. */
 export function Screen({ name, title, hideTitle, back, action, children }: ScreenProps) {
   return (
     <main className="screen" data-testid={`screen-${name}`}>
-      {(back || action || !hideTitle) && (
-        <div className="screen-head">
+      <div className="screen-head">
+          <AppMenu />
           {typeof back === 'string' && (
             <BackLink fallback={back}>
               <Icon name="back" size={20} />
@@ -36,9 +37,7 @@ export function Screen({ name, title, hideTitle, back, action, children }: Scree
           )}
           <h1 className={hideTitle ? 'sr-only' : 'grow'}>{title}</h1>
           {action}
-        </div>
-      )}
-      {hideTitle && !back && !action && <h1 className="sr-only">{title}</h1>}
+      </div>
       {children}
     </main>
   )

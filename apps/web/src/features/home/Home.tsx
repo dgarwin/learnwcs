@@ -1,4 +1,5 @@
 import { Link, Navigate } from 'react-router'
+import { BrandMark } from '../../ui/AppMenu.tsx'
 import { useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -44,7 +45,10 @@ function Welcome() {
   return (
     <main className="screen welcome" data-testid="screen-welcome">
       <div className="screen-head">
-        <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>WCS TRAINER</span>
+        <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <BrandMark size={28} />
+          <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>WCS TRAINER</span>
+        </span>
         <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
       </div>
       <div className="stage pixelated" style={{ height: 150, flex: 'none' }}>

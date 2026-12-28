@@ -1,4 +1,5 @@
 import { BackLink } from '../../ui/BackLink.tsx'
+import { AppMenu } from '../../ui/AppMenu.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -96,6 +97,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="screen" data-testid="screen-train-play">
       <div className="screen-head">
+        <AppMenu />
         <BackLink fallback="/train" label="Back"><Icon name="back" size={20} /></BackLink>
         <h1 className="grow">{title}</h1>
       </div>
