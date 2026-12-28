@@ -6,7 +6,7 @@
 //   node scripts/icons/make-icons.mjs
 //
 // The PNGs are committed; rerun this after changing the design.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
@@ -107,3 +107,9 @@ for (const [name, size, glyph] of ICONS) {
   writeFileSync(join(out, name), png)
   console.log(`${name.padEnd(22)} ${size}×${size}  cell ${scale}px  art ${span}px`)
 }
+
+// The tab icon is also built into index.html, so it shows before anything loads.
+const html = join(out, '..', '..', 'index.html')
+const fav = `data:image/png;base64,${readFileSync(join(out, 'favicon-64.png')).toString('base64')}`
+writeFileSync(html, readFileSync(html, 'utf8').replace(/(<link rel="icon" type="image\/png" href=")[^"]*(")/, `$1${fav}$2`))
+console.log('index.html             inline favicon')
