@@ -7,7 +7,7 @@ emulator (`npm run emulators`).
 | Module | What it manages |
 |---|---|
 | `project-services` | The APIs (Run, Artifact Registry, Firestore, Firebase, Identity Toolkit, Scheduler, Tasks, Secret Manager, FCM, Functions, Cloud Build, Eventarc, IAM Credentials, STS, Billing Budgets, Firebase Hosting and others). Never turns APIs off. |
-| `firebase` | Firebase project *(imported)*, the web app, the default Hosting site *(imported)*, `8bitwcs.com` and `www.8bitwcs.com` (redirects to the apex). |
+| `firebase` | Firebase project *(imported)*, the web app, the default Hosting site *(imported)*, `trainwcs.com` and `www.trainwcs.com`, and the old `8bitwcs.com` and `www.8bitwcs.com`, which redirect to `trainwcs.com` with the same path and query (`old_domains`). |
 | `auth` | Identity Platform: anonymous, email link (passwordless) and Google sign-in. |
 | `firestore` | The native-mode `(default)` database (delete-protected) and TTL policies on `nearby.expiresAt` and `people.expiresAt` (the `checkins/*/people` collection group). |
 | `artifact-registry` | Docker repo `containers`, keeping the 10 newest images per service. |
@@ -109,7 +109,7 @@ Fill in:
   from Console > APIs & Services > Credentials (if Firebase created one it's
   called "Web client (auto created by Google Service)"). Its authorized
   redirect URIs must include `https://claude-code-484803.firebaseapp.com/__/auth/handler`
-  and `https://8bitwcs.com/__/auth/handler`. Leave the id empty to manage
+  and `https://trainwcs.com/__/auth/handler`. Leave the id empty to manage
   Google sign-in by hand in the Firebase console instead.
 - **The secret, never in a file:**
   ```sh
@@ -224,9 +224,9 @@ terraform apply tfplan
 ```
 
 To check it: `curl -s -o /dev/null -w '%{http_code}\n' "$(terraform output -raw api_url)/u/anyone"`
-should print `401`, while the app at https://8bitwcs.com still loads profiles.
+should print `401`, while the app at https://trainwcs.com still loads profiles.
 
-## 7. DNS for 8bitwcs.com
+## 7. DNS for trainwcs.com
 
 ```sh
 terraform output custom_domain_dns_records
@@ -235,7 +235,7 @@ terraform output custom_domain_dns_records
 At the registrar:
 
 1. **Add every record listed.** These are usually a `TXT` record on
-   `8bitwcs.com` for ownership, `A` record(s) on `8bitwcs.com` pointing at
+   `trainwcs.com` for ownership, `A` record(s) on `trainwcs.com` pointing at
    Firebase Hosting, and a `CNAME` for `www` (or a TXT plus A, as listed).
 2. **Remove the GitHub Pages records:** the `A` records `185.199.108.153`,
    `185.199.109.153`, `185.199.110.153`, `185.199.111.153`, any `AAAA`
@@ -247,6 +247,9 @@ At the registrar:
    ```
    You're done when `host_state` is `HOST_ACTIVE` and `ownership_state` is
    `OWNERSHIP_ACTIVE`. After that, turn off GitHub Pages for the repo.
+
+`8bitwcs.com` keeps the records it already has: it stays connected to
+Hosting, which answers there with the redirect.
 
 ## Terraform in GitHub Actions
 

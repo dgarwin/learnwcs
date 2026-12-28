@@ -9,7 +9,7 @@ import { memoryStore, type Store } from '../src/store.ts'
 import { boardView, cardView, meView } from '../src/views.ts'
 import { HOSTILE, meta, pngSize, seedWith, SHELL } from './helpers.ts'
 
-const ORIGIN = 'https://8bitwcs.com'
+const ORIGIN = 'https://trainwcs.com'
 const make = (store: Store = memoryStore(), shell: () => Promise<string | undefined> = async () => SHELL) =>
   createApp({ store, shell, origin: ORIGIN, log: () => {}, version: 'test' })
 const app = make()
@@ -38,9 +38,9 @@ describe('link preview pages', () => {
       const html = await res.text()
       expect(meta(html, 'og:title')).toBe('Maya (@maya) on WCS Trainer')
       expect(meta(html, 'og:description')).toBe('“Stretch it out!” Maya follows in DC. Add Maya to your world and make your own pixel dancer.')
-      expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/u/maya')
+      expect(meta(html, 'og:url')).toBe('https://trainwcs.com/u/maya')
       expect(meta(html, 'og:type')).toBe('profile')
-      expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/card\/maya\.png\?size=link&v=[\w-]{12}$/)
+      expect(meta(html, 'og:image')).toMatch(/^https:\/\/trainwcs\.com\/img\/card\/maya\.png\?size=link&v=[\w-]{12}$/)
       expect(meta(html, 'og:image:width')).toBe('1200')
       expect(meta(html, 'og:image:height')).toBe('630')
       expect(meta(html, 'twitter:card')).toBe('summary_large_image')
@@ -95,7 +95,7 @@ describe('link preview pages', () => {
       expect(res.status, path).toBe(404)
       const html = await res.text()
       expect(meta(html, 'og:title')).toBe('WCS Trainer')
-      expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/brand\.png\?size=link&v=/)
+      expect(meta(html, 'og:image')).toMatch(/^https:\/\/trainwcs\.com\/img\/brand\.png\?size=link&v=/)
       expect(meta(html, 'twitter:card')).toBe('summary_large_image')
       expect(html).toContain('<div id="root"></div>')
     }
@@ -108,7 +108,7 @@ describe('link preview pages', () => {
       const html = await (await app.request(path)).text()
       expect(meta(html, 'og:title')).toBe('Bop Night on WCS Trainer')
       expect(meta(html, 'og:description')).toBe("Thursdays 20:00–23:30 at Community hall, Bethesda. Add it to your world on WCS Trainer and see who's dancing.")
-      expect(meta(html, 'og:url')).toBe('https://8bitwcs.com/e/ev_bop')
+      expect(meta(html, 'og:url')).toBe('https://trainwcs.com/e/ev_bop')
       const img = new URL(meta(html, 'og:image')!)
       expect(img.pathname).toBe('/img/event/ev_bop.png')
       expect(pngSize(await png(await app.request(img.pathname + img.search)))).toEqual({ width: 1200, height: 630 })
@@ -234,7 +234,7 @@ describe('share pictures', () => {
     for (const size of ['link', 'story']) {
       const img = PNG.sync.read(await png(await app.request(`/img/card/maya.png?size=${size}`)))
       const code = jsQR(new Uint8ClampedArray(img.data), img.width, img.height)
-      expect(code?.data, size).toBe('https://8bitwcs.com/u/maya')
+      expect(code?.data, size).toBe('https://trainwcs.com/u/maya')
     }
   })
 
@@ -270,7 +270,7 @@ describe('board data', () => {
     const v = boardView(b, ORIGIN)
     expect(v.rows.map((r) => r.days)).toEqual([...v.rows.map((r) => r.days)].sort((x, y) => y - x))
     expect(v.headline).toMatch(/^Our crew trained \d+ days in the last 4 weeks$/)
-    expect(v.url).toBe('https://8bitwcs.com/u/dani')
+    expect(v.url).toBe('https://trainwcs.com/u/dani')
   })
   it('the DC board has only DC dancers; boards talk about days, never moves', async () => {
     const v = boardView((await memoryStore().board('scene:dc'))!, ORIGIN)
@@ -324,7 +324,7 @@ describe('me picture', () => {
     const owner = (await memoryStore().dancer('u_me'))!
     const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') }, drills: { '2026-11-30': 4, '2026-12-01': 2, '2026-12-14': 1, '2026-12-15': 3 } }, '2026-12-15', ORIGIN)
     // Mon 14 Dec starts the week: 1 + 3 drills. December: 3 days, 6 drills. Minutes don't show.
-    expect(v).toMatchObject({ kicker: 'WCS TRAINER · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://8bitwcs.com/u/dani' })
+    expect(v).toMatchObject({ kicker: 'WCS TRAINER · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://trainwcs.com/u/dani' })
     expect(v.stats).toEqual([[3, 'days this month'], [6, 'drills this month'], [4, 'drills this week']])
     expect(v.sprite).toEqual(owner.user.sprite)
     expect(await memoryStore().practice('u_me', '2026-01-01')).toBeUndefined()
@@ -338,7 +338,7 @@ describe('me picture', () => {
       expect(res.headers.get('cache-control')).toBe(IMAGE_CACHE_CONTROL)
       const img = PNG.sync.read(await png(res))
       expect({ width: img.width, height: img.height }).toEqual(size === 'link' ? { width: 1200, height: 630 } : { width: 1080, height: 1920 })
-      expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data, size).toBe('https://8bitwcs.com/u/dani')
+      expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data, size).toBe('https://trainwcs.com/u/dani')
     }
   })
 

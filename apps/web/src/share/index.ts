@@ -16,7 +16,7 @@ import type { BoardScope } from '../data/client.ts'
 export type ShareSize = 'link' | 'story'
 
 /** The public site, used in links people send to each other. */
-export const PUBLIC_ORIGIN: string = (import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined) ?? 'https://8bitwcs.com'
+export const PUBLIC_ORIGIN: string = (import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined) ?? 'https://trainwcs.com'
 
 const png = (kind: string, id: string, size: ShareSize) => `/img/${kind}/${encodeURIComponent(id)}.png?size=${size}`
 
@@ -207,7 +207,7 @@ export const cardRequest = (handle: string): ShareRequest => ({
   url: profileLink(handle),
   title: 'WCS Trainer',
   text: 'Add me on WCS Trainer',
-  filename: `8bitwcs-${handle.toLowerCase()}.png`,
+  filename: `wcstrainer-${handle.toLowerCase()}.png`,
 })
 export const prefetchCard = (handle: string) => prefetchImage(cardImageUrl(handle, 'story'), cardRequest(handle).filename)
 
@@ -217,7 +217,7 @@ export const studioRequest = (handle: string, text = 'Come visit my studio on WC
   url: profileLink(handle),
   title: 'WCS Trainer',
   text,
-  filename: `8bitwcs-${handle.toLowerCase()}-studio.png`,
+  filename: `wcstrainer-${handle.toLowerCase()}-studio.png`,
 })
 export const prefetchStudio = (handle: string) => prefetchImage(studioImageUrl(handle, 'story'), studioRequest(handle).filename)
 
@@ -227,9 +227,9 @@ export const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: s
   url: opts.handle ? profileLink(opts.handle) : `${PUBLIC_ORIGIN}/`,
   title: 'WCS Trainer',
   text: 'Our training days on WCS Trainer. Join our crew!',
-  filename: `8bitwcs-board-${boardImageId(scope, opts.uid).replace(/[^a-z0-9_-]/gi, '-')}.png`,
+  filename: `wcstrainer-board-${boardImageId(scope, opts.uid).replace(/[^a-z0-9_-]/gi, '-')}.png`,
 })
-export const ME_FILENAME = '8bitwcs-my-practice.png'
+export const ME_FILENAME = 'wcstrainer-my-practice.png'
 
 /** Your practice picture (Share your board, Me) with your /u/ link. */
 export const meRequest = (shareId: string, handle: string, day: string, text = 'My practice on WCS Trainer. Practice with me!'): ShareRequest => ({

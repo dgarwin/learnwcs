@@ -21,7 +21,7 @@
 | gitleaks | 110 commits, no leaks |
 
 ## Independent probes (written by the main session)
-- **Posters** (`g3-poster-qr-probe.mjs`): each PDF is rendered with poppler `pdftoppm` at 150 dpi and decoded with jsQR. The codes give `https://8bitwcs.com/e/code/BOPNIGHT` and `https://8bitwcs.com/e/code/SUNSOC`.
+- **Posters** (`g3-poster-qr-probe.mjs`): each PDF is rendered with poppler `pdftoppm` at 150 dpi and decoded with jsQR. The codes give `https://trainwcs.com/e/code/BOPNIGHT` and `https://trainwcs.com/e/code/SUNSOC`.
 - **App Check** (`g3-appcheck-probe.ts`) with `requireAppCheck: true`:
   - no token, or a bad token: 401 "this app could not be verified" on `/u/:handle`, `/me/starter` and `/analytics`, before auth runs;
   - a valid token gets past App Check and on to the normal auth check (401 "sign in first");

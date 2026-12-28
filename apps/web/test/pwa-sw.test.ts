@@ -7,7 +7,7 @@ import { messageToNotification, notificationUrl } from '../src/pwa/notify.ts'
 
 describe('isAppRoute', () => {
   it.each(ROUTES)('$path is served from the app shell', ({ path }) => {
-    expect(isAppRoute(new URL(path, 'https://8bitwcs.com').pathname)).toBe(true)
+    expect(isAppRoute(new URL(path, 'https://trainwcs.com').pathname)).toBe(true)
   })
 
   it('ignores a trailing slash', () => {
@@ -23,20 +23,20 @@ describe('isAppRoute', () => {
 })
 
 describe('notificationUrl', () => {
-  const origin = 'https://8bitwcs.com'
+  const origin = 'https://trainwcs.com'
   it('uses the url in the data payload', () => {
-    expect(notificationUrl({ url: '/s/u_maya' }, origin)).toBe('https://8bitwcs.com/s/u_maya')
-    expect(notificationUrl({ url: 'https://8bitwcs.com/e/ev_bop?x=1' }, origin)).toBe('https://8bitwcs.com/e/ev_bop?x=1')
+    expect(notificationUrl({ url: '/s/u_maya' }, origin)).toBe('https://trainwcs.com/s/u_maya')
+    expect(notificationUrl({ url: 'https://trainwcs.com/e/ev_bop?x=1' }, origin)).toBe('https://trainwcs.com/e/ev_bop?x=1')
   })
   it('reads the notifications the FCM SDK showed itself', () => {
-    expect(notificationUrl({ FCM_MSG: { data: { url: '/find' } } }, origin)).toBe('https://8bitwcs.com/find')
-    expect(notificationUrl({ FCM_MSG: { fcmOptions: { link: '/ranks' } } }, origin)).toBe('https://8bitwcs.com/ranks')
+    expect(notificationUrl({ FCM_MSG: { data: { url: '/find' } } }, origin)).toBe('https://trainwcs.com/find')
+    expect(notificationUrl({ FCM_MSG: { fcmOptions: { link: '/ranks' } } }, origin)).toBe('https://trainwcs.com/ranks')
   })
   it('falls back to home, and never opens another site', () => {
-    expect(notificationUrl(undefined, origin)).toBe('https://8bitwcs.com/')
-    expect(notificationUrl({}, origin)).toBe('https://8bitwcs.com/')
-    expect(notificationUrl({ url: 'https://evil.example/' }, origin)).toBe('https://8bitwcs.com/')
-    expect(notificationUrl({ url: 'javascript:alert(1)' }, origin)).toBe('https://8bitwcs.com/')
+    expect(notificationUrl(undefined, origin)).toBe('https://trainwcs.com/')
+    expect(notificationUrl({}, origin)).toBe('https://trainwcs.com/')
+    expect(notificationUrl({ url: 'https://evil.example/' }, origin)).toBe('https://trainwcs.com/')
+    expect(notificationUrl({ url: 'javascript:alert(1)' }, origin)).toBe('https://trainwcs.com/')
   })
 })
 

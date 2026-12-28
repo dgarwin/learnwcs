@@ -142,10 +142,10 @@ describe('studio helpers', () => {
 
 describe('scan codes', () => {
   it('reads dance-card and poster links from any host', () => {
-    expect(parseScan('https://8bitwcs.com/u/maya')).toEqual({ kind: 'user', handle: 'maya' })
+    expect(parseScan('https://trainwcs.com/u/maya')).toEqual({ kind: 'user', handle: 'maya' })
     expect(parseScan('http://127.0.0.1:4492/u/Maya/')).toEqual({ kind: 'user', handle: 'maya' })
-    expect(parseScan('8bitwcs.com/u/maya')).toEqual({ kind: 'user', handle: 'maya' })
-    expect(parseScan('https://8bitwcs.com/e/code/bopnight')).toEqual({ kind: 'event', code: 'BOPNIGHT' })
+    expect(parseScan('trainwcs.com/u/maya')).toEqual({ kind: 'user', handle: 'maya' })
+    expect(parseScan('https://trainwcs.com/e/code/bopnight')).toEqual({ kind: 'event', code: 'BOPNIGHT' })
     expect(parseScan('/e/code/BOPNIGHT?x=1')).toEqual({ kind: 'event', code: 'BOPNIGHT' })
   })
   it('reads typed codes', () => {
@@ -155,7 +155,7 @@ describe('scan codes', () => {
     expect(parseScan('AB1')).toEqual({ kind: 'user', handle: 'ab1' })
   })
   it('refuses anything else', () => {
-    for (const s of ['', 'https://example.com/', 'https://8bitwcs.com/u/x', 'hello world!', 'javascript:alert(1)']) expect(parseScan(s)).toBeNull()
+    for (const s of ['', 'https://example.com/', 'https://trainwcs.com/u/x', 'hello world!', 'javascript:alert(1)']) expect(parseScan(s)).toBeNull()
   })
 })
 
@@ -179,7 +179,7 @@ function render(text: string, scale = 4) {
 describe('QR codes', () => {
   it('the card QR holds profileUrl, and zxing (the scanner fallback) reads it back', async () => {
     const link = cardLink('sam_rivera')
-    expect(link).toBe('https://8bitwcs.com/u/sam_rivera')
+    expect(link).toBe('https://trainwcs.com/u/sam_rivera')
     expect(await decodeFrame(render(link))).toBe(link)
     expect(parseScan((await decodeFrame(render(link)))!)).toEqual({ kind: 'user', handle: 'sam_rivera' })
   })
@@ -187,8 +187,8 @@ describe('QR codes', () => {
     expect(await decodeFrame({ data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64 })).toBeNull()
   })
   it('the pixel path has a quiet zone and only whole modules', () => {
-    const { d, size } = qrPath('https://8bitwcs.com/u/maya')
-    expect(size).toBe(create('https://8bitwcs.com/u/maya', { errorCorrectionLevel: 'M' }).modules.size + 8)
+    const { d, size } = qrPath('https://trainwcs.com/u/maya')
+    expect(size).toBe(create('https://trainwcs.com/u/maya', { errorCorrectionLevel: 'M' }).modules.size + 8)
     expect(d).toMatch(/^(M\d+ \d+h\d+v1h-\d+z)+$/)
   })
 })

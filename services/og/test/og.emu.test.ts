@@ -29,7 +29,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
     await db.doc(`users/u_${hostile}`).set({ ...SEED.users.u_maya, handle: hostile, displayName: HOSTILE, catchphrase: '"><img src=x onerror=alert(1)>' })
     // WS-LAUNCH: the friends board is addressed by an opaque share id (the api makes these).
     await db.doc('shareIds/sbdemo00000000000000000000000000me').set({ uid: 'u_me', kind: 'board', createdAt: SEED.now })
-    const app = createApp({ store: firestoreStore(db), shell: async () => SHELL, origin: 'https://8bitwcs.com', log: (e) => logs.push(e) })
+    const app = createApp({ store: firestoreStore(db), shell: async () => SHELL, origin: 'https://trainwcs.com', log: (e) => logs.push(e) })
     await new Promise<void>((resolve) => {
       server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => {
         base = `http://127.0.0.1:${info.port}`
@@ -51,7 +51,7 @@ describe.skipIf(!hasEmulator)('og service (emulator, over HTTP)', () => {
       const html = await res.text()
       expect(meta(html, 'og:title')).toBe('Maya (@maya) on WCS Trainer')
       expect(meta(html, 'og:description')).toContain('Stretch it out!')
-      expect(meta(html, 'og:image')).toMatch(/^https:\/\/8bitwcs\.com\/img\/card\/maya\.png\?size=link&v=/)
+      expect(meta(html, 'og:image')).toMatch(/^https:\/\/trainwcs\.com\/img\/card\/maya\.png\?size=link&v=/)
       expect(meta(html, 'twitter:card')).toBe('summary_large_image')
       expect(html).toContain('<div id="root"></div>')
     }

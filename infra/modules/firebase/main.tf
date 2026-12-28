@@ -18,6 +18,11 @@ variable "redirect_www" {
   type = bool
 }
 
+variable "old_domains" {
+  type    = list(string)
+  default = []
+}
+
 variable "web_app_display_name" {
   type    = string
   default = "8 Bit WCS web"
@@ -55,7 +60,8 @@ resource "google_firebase_hosting_site" "default" {
   depends_on = [google_firebase_project.this]
 }
 
-resource "google_firebase_hosting_custom_domain" "apex" {
+# The site's domain, with a www. that redirects to it.
+resource "google_firebase_hosting_custom_domain" "site" {
   provider              = google-beta
   project               = var.project_id
   site_id               = google_firebase_hosting_site.default.site_id
@@ -63,19 +69,48 @@ resource "google_firebase_hosting_custom_domain" "apex" {
   wait_dns_verification = false
 }
 
-resource "google_firebase_hosting_custom_domain" "www" {
+resource "google_firebase_hosting_custom_domain" "site_www" {
   count = var.redirect_www ? 1 : 0
 
   provider              = google-beta
   project               = var.project_id
   site_id               = google_firebase_hosting_site.default.site_id
   custom_domain         = "www.${var.custom_domain}"
-  redirect_target       = google_firebase_hosting_custom_domain.apex.custom_domain
+  redirect_target       = google_firebase_hosting_custom_domain.site.custom_domain
+  wait_dns_verification = false
+}
+
+# Older domains, kept so their links still work: each, and its www., answers
+# with a 301 to the same path and query on custom_domain.
+resource "google_firebase_hosting_custom_domain" "old" {
+  for_each = toset(var.old_domains)
+
+  provider              = google-beta
+  project               = var.project_id
+  site_id               = google_firebase_hosting_site.default.site_id
+  custom_domain         = each.key
+  redirect_target       = google_firebase_hosting_custom_domain.site.custom_domain
+  wait_dns_verification = false
+}
+
+resource "google_firebase_hosting_custom_domain" "old_www" {
+  for_each = var.redirect_www ? toset(var.old_domains) : toset([])
+
+  provider              = google-beta
+  project               = var.project_id
+  site_id               = google_firebase_hosting_site.default.site_id
+  custom_domain         = "www.${each.key}"
+  redirect_target       = google_firebase_hosting_custom_domain.site.custom_domain
   wait_dns_verification = false
 }
 
 locals {
-  domains = concat([google_firebase_hosting_custom_domain.apex], google_firebase_hosting_custom_domain.www)
+  domains = concat(
+    [google_firebase_hosting_custom_domain.site],
+    google_firebase_hosting_custom_domain.site_www,
+    values(google_firebase_hosting_custom_domain.old),
+    values(google_firebase_hosting_custom_domain.old_www),
+  )
 
   # Flattens required_dns_updates into one list of records to set at the
   # registrar. "desired" is what Firebase needs; anything "discovered" that

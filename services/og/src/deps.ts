@@ -17,7 +17,7 @@ export interface Deps {
   store: Store
   /** The app's index.html, or undefined when it can't be had. */
   shell: ShellSource
-  /** The public origin for og:url, og:image and QR codes, e.g. https://8bitwcs.com */
+  /** The public origin for og:url, og:image and QR codes, e.g. https://trainwcs.com */
   origin: string
   log: (entry: LogEntry) => void
   version: string
@@ -46,7 +46,7 @@ export function adminStore(): Store {
 }
 
 export function resolveDeps(input: DepsInput): Deps {
-  const origin = (input.origin ?? process.env.PUBLIC_ORIGIN ?? 'https://8bitwcs.com').replace(/\/+$/, '')
+  const origin = (input.origin ?? process.env.PUBLIC_ORIGIN ?? 'https://trainwcs.com').replace(/\/+$/, '')
   return {
     get store() {
       return input.store ?? adminStore()

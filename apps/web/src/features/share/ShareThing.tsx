@@ -115,4 +115,4 @@ function ShareBody({ kind, target, uid }: { kind: Kind; target: Target; uid: str
   )
 }
 
-const filename = (kind: Kind) => `8bitwcs-${kind}.png`
+const filename = (kind: Kind) => `wcstrainer-${kind}.png`

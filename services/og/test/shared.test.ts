@@ -9,7 +9,7 @@ import { createApp } from '../src/app.ts'
 import { memoryStore } from '../src/store.ts'
 import { sharedView } from '../src/views.ts'
 
-const ORIGIN = 'https://8bitwcs.com'
+const ORIGIN = 'https://trainwcs.com'
 const drill = (title: string) => ({ title, seconds: 60 })
 const big: ShareDoc = { ...SEED.shares.sh_maya_warmup, title: 'Boogie L1 Week 1', drills: ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((t) => drill(`Drill ${t}`)) }
 

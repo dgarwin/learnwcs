@@ -192,11 +192,11 @@ test.describe('onboarding on the fake client', () => {
     await page.goto('/share/card')
     const qr = page.getByTestId('card-qr')
     await expect(qr).toBeVisible()
-    expect(await decodeQr(qr)).toBe('https://8bitwcs.com/u/dani')
-    await expect(page.getByTestId('card-link')).toHaveText('8bitwcs.com/u/dani')
+    expect(await decodeQr(qr)).toBe('https://trainwcs.com/u/dani')
+    await expect(page.getByTestId('card-link')).toHaveText('trainwcs.com/u/dani')
     await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toHaveText('Link copied. Paste it anywhere.')
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://8bitwcs.com/u/dani')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://trainwcs.com/u/dani')
 
     expect(await seriousAxe(page)).toEqual([])
     expect(await smallTargets(page)).toEqual([])
@@ -220,7 +220,7 @@ test.describe('onboarding on the fake client', () => {
     await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toContainText('shared')
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
-      { title: 'WCS Trainer', text: 'Add me on WCS Trainer', url: 'https://8bitwcs.com/u/dani', files: 0 },
+      { title: 'WCS Trainer', text: 'Add me on WCS Trainer', url: 'https://trainwcs.com/u/dani', files: 0 },
     ])
   })
 
@@ -229,12 +229,12 @@ test.describe('onboarding on the fake client', () => {
     await page.addInitScript(FAKE_CAMERA)
     await page.goto('/scan')
     await expect(page.getByText('Starting the camera…')).toHaveCount(0)
-    await pointCameraAt(page, 'https://8bitwcs.com/u/omar')
+    await pointCameraAt(page, 'https://trainwcs.com/u/omar')
     await expect(page.getByTestId('screen-studio')).toBeVisible()
     await expect(page).toHaveURL('/s/u_omar')
 
     await page.goto('/scan')
-    await pointCameraAt(page, 'https://8bitwcs.com/e/code/BOPNIGHT')
+    await pointCameraAt(page, 'https://trainwcs.com/e/code/BOPNIGHT')
     await expect(page.getByTestId('screen-event-added')).toBeVisible()
     await expect(page).toHaveURL('/e/code/BOPNIGHT')
 
@@ -437,7 +437,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await pageA.goto('/start/card')
     const qr = pageA.getByTestId('card-qr')
     await expect(qr).toBeVisible()
-    expect(await decodeQr(qr)).toBe(`https://8bitwcs.com/u/${aHandle}`)
+    expect(await decodeQr(qr)).toBe(`https://trainwcs.com/u/${aHandle}`)
     await shot(pageA, 'j1-s8-dance-card.png')
     expect(await seriousAxe(pageA)).toEqual([])
 
@@ -519,7 +519,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
   test('J2: scanning an event poster adds the place; it shows on the map and in search', async () => {
     await pageA.goto('/scan')
     await expect(pageA.getByTestId('screen-scan')).toBeVisible()
-    await pointCameraAt(pageA, 'https://8bitwcs.com/e/code/BOPNIGHT')
+    await pointCameraAt(pageA, 'https://trainwcs.com/e/code/BOPNIGHT')
     await expect(pageA.getByTestId('screen-event-added')).toBeVisible()
     await expect(pageA.getByRole('heading', { level: 1, name: 'Bop Night is in your world' })).toBeVisible({ timeout: 20_000 })
     expect((await db.doc(`users/${aUid}/places/ev_bop`).get()).exists).toBe(true)

@@ -5,7 +5,7 @@
 //
 //   npm run posters                       every SEED event, to dist/posters/
 //   npm run posters -- --source firestore events from Firestore (FIRESTORE_EMULATOR_HOST, or ADC)
-//   npm run posters -- --out some/dir --origin https://8bitwcs.com --only ev_bop
+//   npm run posters -- --out some/dir --origin https://trainwcs.com --only ev_bop
 //
 // Pure JS: pdf-lib for the PDF, qrcode for the code (embedded as a crisp PNG).
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -82,7 +82,7 @@ export interface PosterOptions {
 
 /** One poster as PDF bytes. */
 export async function makePoster(eventId: string, e: EventDoc, opts: PosterOptions = {}): Promise<Uint8Array> {
-  const url = eventCodeUrl(opts.origin ?? 'https://8bitwcs.com', e.code)
+  const url = eventCodeUrl(opts.origin ?? 'https://trainwcs.com', e.code)
   const doc = await PDFDocument.create()
   doc.setTitle(`${e.name}: scan to add it to WCS Trainer`)
   doc.setSubject(url)
@@ -108,7 +108,7 @@ export async function makePoster(eventId: string, e: EventDoc, opts: PosterOptio
   page.drawImage(img, { x: (PAGE.w - size) / 2, y: qy, width: size, height: size })
 
   centered(page, 'Scan to add this dance to your world', qy - 26, 18, bold)
-  centered(page, 'or open 8bitwcs.com, tap Scan, and type the code', qy - 48, 12, regular, MUTED)
+  centered(page, 'or open trainwcs.com, tap Scan, and type the code', qy - 48, 12, regular, MUTED)
   const code = e.code
   const codeSize = 30
   const cw = mono.widthOfTextAtSize(code, codeSize)
@@ -132,7 +132,7 @@ export async function main(argv = process.argv.slice(2)) {
     args: argv,
     options: {
       out: { type: 'string', default: 'dist/posters' },
-      origin: { type: 'string', default: 'https://8bitwcs.com' },
+      origin: { type: 'string', default: 'https://trainwcs.com' },
       source: { type: 'string', default: 'seed' },
       only: { type: 'string', multiple: true },
     },

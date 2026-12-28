@@ -31,7 +31,7 @@ export function Privacy() {
     <LegalPage name="privacy" title="Privacy">
       <p>
         This policy says what data {OPERATOR} (“we”, “us”) collects and why, how it’s handled, and your rights over it.
-        It covers the WCS Trainer app and website at 8bitwcs.com. <b>We never sell your data, and we don’t show ads.</b>
+        It covers the WCS Trainer app and website at trainwcs.com. <b>We never sell your data, and we don’t show ads.</b>
       </p>
 
       <h2>What we collect and why</h2>
@@ -237,7 +237,7 @@ export function Terms() {
 
       <h2>Definitions</h2>
       <p>
-        “We”, “us” and “our” mean {OPERATOR}. The “Service” means the WCS Trainer app and website at 8bitwcs.com. “You” means the
+        “We”, “us” and “our” mean {OPERATOR}. The “Service” means the WCS Trainer app and website at trainwcs.com. “You” means the
         person using the Service.
       </p>
 

@@ -195,7 +195,7 @@ test.describe('J1 funnel events reach the collector', () => {
     // First scan: Cam's dance card.
     await page.goto('/scan')
     await expect(page.getByTestId('screen-scan')).toBeVisible()
-    await page.evaluate((t) => { (window as unknown as { __scanText: string }).__scanText = t }, `https://8bitwcs.com/u/${C.handle}`)
+    await page.evaluate((t) => { (window as unknown as { __scanText: string }).__scanText = t }, `https://trainwcs.com/u/${C.handle}`)
     await expect(page.getByTestId('screen-studio')).toBeVisible({ timeout: 20_000 })
 
     const sent = async (n: number) => {

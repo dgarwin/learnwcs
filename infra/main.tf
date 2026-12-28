@@ -12,6 +12,18 @@ locals {
   ]))
 }
 
+# 8bitwcs.com was the site's domain before trainwcs.com: keep it connected,
+# as a redirect, rather than delete and re-add it.
+moved {
+  from = module.firebase.google_firebase_hosting_custom_domain.apex
+  to   = module.firebase.google_firebase_hosting_custom_domain.old["8bitwcs.com"]
+}
+
+moved {
+  from = module.firebase.google_firebase_hosting_custom_domain.www[0]
+  to   = module.firebase.google_firebase_hosting_custom_domain.old_www["8bitwcs.com"]
+}
+
 data "google_project" "this" {
   project_id = var.project_id
 }
@@ -27,6 +39,7 @@ module "firebase" {
   hosting_site_id = local.hosting_site_id
   custom_domain   = var.custom_domain
   redirect_www    = var.redirect_www
+  old_domains     = var.old_domains
 
   depends_on = [module.project_services]
 }

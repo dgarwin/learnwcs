@@ -94,7 +94,7 @@ export function startAnalytics() {
       download() {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(new Blob([JSON.stringify(log.read(), null, 1)], { type: 'application/json' }))
-        a.download = `8bitwcs-events-${session}.json`
+        a.download = `wcstrainer-events-${session}.json`
         a.click()
       },
       clearLog: () => log.clear(),

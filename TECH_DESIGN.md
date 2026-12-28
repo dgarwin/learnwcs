@@ -20,7 +20,7 @@ This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can bui
  └───────────────────────────┘ ─────────────► │ Cloud Run: og        (share images, OG)  │
             ▲  push (FCM)                     │ Cloud Functions: jobs (triggers, cron)   │
             └──────────────────────────────── │ Cloud Scheduler, Cloud Tasks, FCM        │
-                                              │ Firebase Hosting (8bitwcs.com)           │
+                                              │ Firebase Hosting (trainwcs.com)           │
                                               └──────────────────────────────────────────┘
 ```
 
@@ -30,7 +30,7 @@ This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can bui
 - **One shared package.** `packages/shared` holds the types, zod schemas, scoring and the backoff schedule. The web app, the API and the jobs all import it, so there is one source of truth.
 - **The front end never blocks on the back end.** Screens talk to a `DataClient` interface. It has a Firestore implementation and an in-memory fake with seed data, so FE workstreams start on day one against the fake.
 - **Local development** uses the Firebase Emulator Suite (Auth, Firestore, Functions) plus `api` running locally.
-- **Hosting moves from GitHub Pages to Firebase Hosting.** Share links (`8bitwcs.com/u/:handle`) need server-rendered Open Graph tags and images, which Pages can't serve. The domain stays `8bitwcs.com`.
+- **Hosting moves from GitHub Pages to Firebase Hosting.** Share links (`trainwcs.com/u/:handle`) need server-rendered Open Graph tags and images, which Pages can't serve. The domain stays `trainwcs.com`.
 
 ## 2. Repository layout (npm workspaces)
 
@@ -135,7 +135,7 @@ Each workstream lists: what it owns, what it depends on, the screens it covers, 
 - **Done when:** every route renders its shell against the fake client, and CI is green.
 
 **WS-INFRA Terraform and CI/CD.**
-- **Owns:** everything in the one GCP project `claude-code-484803` (no separate dev and prod for now; local work uses the Firebase emulator): enabled APIs, the Firebase project and web app, Firestore (native mode) with TTL policies, Artifact Registry, the Cloud Run services (api, og), Cloud Functions, Scheduler jobs, Secret Manager, Hosting with the `8bitwcs.com` custom domain, service accounts with least privilege, and Workload Identity Federation for GitHub Actions.
+- **Owns:** everything in the one GCP project `claude-code-484803` (no separate dev and prod for now; local work uses the Firebase emulator): enabled APIs, the Firebase project and web app, Firestore (native mode) with TTL policies, Artifact Registry, the Cloud Run services (api, og), Cloud Functions, Scheduler jobs, Secret Manager, Hosting with the `trainwcs.com` custom domain, service accounts with least privilege, and Workload Identity Federation for GitHub Actions.
 - **Also:** a deploy workflow (on merge to main), Hosting preview channels for PRs, and a billing budget alert. Terraform must import, never recreate, anything already in the project (the OAuth branding is already set up there).
 - **Depends on:** nothing. It can start at once.
 - **Done when:** `terraform plan` shows only additions on the existing project, `apply` gives working URLs, and a hello-world api and og deploy from CI.
@@ -237,7 +237,7 @@ At most 4–5 agents run at once. Each works on its own branch (`ws/<name>`) and
 ## 9. Decisions made
 
 1. **GCP:** everything in the one existing project, `claude-code-484803`.
-2. **Hosting:** move `8bitwcs.com` from GitHub Pages to Firebase Hosting. You change the DNS when WS-INFRA gives the records.
+2. **Hosting:** move `trainwcs.com` from GitHub Pages to Firebase Hosting. You change the DNS when WS-INFRA gives the records.
 3. **Apple sign-in:** not in V1; on the backlog (`BACKLOG.md`).
 4. **Email reminders and an email provider:** not in V1; on the backlog. Reminders are push only.
 5. **Names:** stand-ins for now: **Coach Rio** (lead coach), **Coach Wren** (follow coach), **Bop Night** (the local weekly dance), and made-up townspeople. All names come from seed data in `scripts/seed/`, so swapping in real names later (with permission) is a data change, not a code change.

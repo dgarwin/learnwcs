@@ -81,7 +81,7 @@ describe('views and QR', () => {
     expect(eventWhen({ ...SEED.events.ev_bop, schedule: 'FREQ=WEEKLY;BYDAY=MO,WE' })).toBe('Mondays and Wednesdays 20:00–23:30')
   })
   it('the QR matrix is square with finder patterns', () => {
-    const m = qrMatrix('https://8bitwcs.com/u/maya')
+    const m = qrMatrix('https://trainwcs.com/u/maya')
     expect(m.size).toBeGreaterThanOrEqual(21)
     expect(m.dark(0, 0) && m.dark(6, 0) && m.dark(0, 6)).toBe(true)
   })
@@ -108,7 +108,7 @@ describe('pixel-font digits (Head Digits)', () => {
     return kids.map((c) => (typeof c === 'string' ? c : c && typeof c === 'object' ? textOf(c as Node) : '')).join('')
   }
   const board: BoardView = {
-    kind: 'board', kicker: 'WCS TRAINER · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://8bitwcs.com/u/maya',
+    kind: 'board', kicker: 'WCS TRAINER · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://trainwcs.com/u/maya',
     rows: [{ name: 'Maya', days: 15, sprite: SEED.users.u_maya.sprite }],
     warming: [],
   }

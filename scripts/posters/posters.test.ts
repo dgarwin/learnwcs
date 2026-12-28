@@ -52,7 +52,7 @@ describe('event posters', () => {
       expect(doc.getPage(0).getSize()).toEqual({ width: PAGE.w, height: PAGE.h })
       expect(out).toHaveLength(1)
       const qr = jsQR(out[0].data, out[0].width, out[0].height)
-      expect(qr?.data).toBe(eventCodeUrl('https://8bitwcs.com', e.code))
+      expect(qr?.data).toBe(eventCodeUrl('https://trainwcs.com', e.code))
       expect(doc.getTitle()).toContain(e.name)
       // The code and the name are printed as text (pdf-lib writes text as hex strings in the page's content stream).
       const text = pageText(doc)
@@ -62,9 +62,9 @@ describe('event posters', () => {
   }
 
   it('uses the origin it is given', async () => {
-    const pdf = await makePoster('ev_bop', SEED.events.ev_bop as EventDoc, { origin: 'https://staging.8bitwcs.com/' })
+    const pdf = await makePoster('ev_bop', SEED.events.ev_bop as EventDoc, { origin: 'https://staging.trainwcs.com/' })
     const { out } = await images(pdf)
-    expect(jsQR(out[0].data, out[0].width, out[0].height)?.data).toBe('https://staging.8bitwcs.com/e/code/BOPNIGHT')
+    expect(jsQR(out[0].data, out[0].width, out[0].height)?.data).toBe('https://staging.trainwcs.com/e/code/BOPNIGHT')
   })
 
   it('says when the dance is', () => {

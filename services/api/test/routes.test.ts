@@ -168,6 +168,6 @@ describe('dance-card codes', () => {
   it('reads a handle in any case, with an @, or from a /u/ link', () => {
     expect(handleFromCode('MAYA')).toBe('maya')
     expect(handleFromCode(' @Maya ')).toBe('maya')
-    expect(handleFromCode('https://8bitwcs.com/u/maya?x=1')).toBe('maya')
+    expect(handleFromCode('https://trainwcs.com/u/maya?x=1')).toBe('maya')
   })
 })

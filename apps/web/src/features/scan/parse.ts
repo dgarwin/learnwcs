@@ -28,7 +28,7 @@ function fromPath(path: string): ScanTarget | null {
 export function parseScan(raw: string): ScanTarget | null {
   const text = raw.trim()
   if (!text) return null
-  // A link: any host (8bitwcs.com, a preview channel, a QR from localhost in dev).
+  // A link: any host (trainwcs.com, a preview channel, a QR from localhost in dev).
   if (/^https?:\/\//i.test(text)) {
     try {
       return fromPath(new URL(text).pathname)
@@ -37,7 +37,7 @@ export function parseScan(raw: string): ScanTarget | null {
     }
   }
   if (text.startsWith('/')) return fromPath(text.split(/[?#]/)[0])
-  // "8bitwcs.com/u/maya" without a scheme.
+  // "trainwcs.com/u/maya" without a scheme.
   const bare = /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)$/i.exec(text)
   if (bare) return fromPath(bare[1].split(/[?#]/)[0])
 

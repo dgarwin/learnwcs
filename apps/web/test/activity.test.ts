@@ -98,9 +98,9 @@ describe('activity', () => {
   })
 
   it('a shared link is named by its kind', () => {
-    expect(shareWhat('https://8bitwcs.com/u/maya')).toBe('studio')
-    expect(shareWhat('https://8bitwcs.com/c/it_1')).toBe('drill')
+    expect(shareWhat('https://trainwcs.com/u/maya')).toBe('studio')
+    expect(shareWhat('https://trainwcs.com/c/it_1')).toBe('drill')
     expect(shareWhat('/e/ev_bop')).toBe('event')
-    expect(shareWhat('https://8bitwcs.com/')).toBe('other')
+    expect(shareWhat('https://trainwcs.com/')).toBe('other')
   })
 })

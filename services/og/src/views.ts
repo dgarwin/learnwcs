@@ -89,7 +89,7 @@ export function sceneLabel(scene: string): string {
   return scene.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 
-/** The host and path of a URL, for printing under a QR code: "8bitwcs.com/u/maya". */
+/** The host and path of a URL, for printing under a QR code: "trainwcs.com/u/maya". */
 export const shortUrl = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 export const profileUrl = (origin: string, handle: string) => `${origin}/u/${handle}`

@@ -129,7 +129,7 @@ describe('studio helpers', () => {
 })
 
 describe('shareLink', () => {
-  const data = { title: 'T', url: 'https://8bitwcs.com/c/x' }
+  const data = { title: 'T', url: 'https://trainwcs.com/c/x' }
   it('uses the share sheet when there is one', async () => {
     const share = vi.fn(async () => {})
     expect(await shareLink(data, { share })).toBe('shared')

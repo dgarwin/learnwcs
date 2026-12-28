@@ -46,7 +46,13 @@ variable "hosting_site_id" {
 variable "custom_domain" {
   description = "Apex domain served by Firebase Hosting."
   type        = string
-  default     = "8bitwcs.com"
+  default     = "trainwcs.com"
+}
+
+variable "old_domains" {
+  description = "Earlier apex domains, still connected to Hosting, that 301 to custom_domain with the same path and query."
+  type        = list(string)
+  default     = ["8bitwcs.com"]
 }
 
 variable "redirect_www" {
