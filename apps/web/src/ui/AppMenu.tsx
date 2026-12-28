@@ -1,15 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useDataClient } from '../data/context.ts'
 import { useAccount, useMe } from '../data/hooks.ts'
+import { TABS } from '../app/tabs.ts'
+import { Icon } from '../pixel/icons.tsx'
 
-const PLACES = [
-  { to: '/train', label: 'Train' },
-  { to: '/discover', label: 'Discover' },
-  { to: '/friends', label: 'Friends' },
-  { to: '/settings', label: 'Settings' },
-] as const
 
 /** The WCS Trainer W, drawn in code like the app icons (scripts/icons). */
 export function BrandMark({ size = 28 }: { size?: number }) {
@@ -17,8 +14,9 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 }
 
 /**
- * The W at the top left of every page, once you have a dancer: a menu of the
- * main places, and Log out for a saved account. (A guest's dancer is only on
+ * The W at the top left of every page, once you have a dancer. It opens a
+ * full-screen panel from the left: the main places, and Log out for a saved
+ * account. (A guest's dancer is only on
  * this phone, so it has no Log out; Settings offers saving it.)
  */
 export function AppMenu() {
@@ -34,22 +32,33 @@ export function AppMenu() {
   const account = useAccount({ enabled: open && !!me.data })
   const setOpen = (on: boolean) => setOpenOn(on ? pathname : null)
   const [failed, setFailed] = useState(false)
-  const wrap = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const id = useId()
 
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpenOn(null) }
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpenOn(null)
-      wrap.current?.querySelector<HTMLButtonElement>('.app-menu-btn')?.focus()
+    // A full-screen panel: the page behind doesn't scroll, focus starts inside.
+    const body = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panel.current?.querySelector<HTMLElement>('.app-menu-close')?.focus()
+    const keys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenOn(null)
+        btn.current?.focus()
+        return
+      }
+      if (e.key !== 'Tab' || !panel.current) return
+      // Keep Tab inside the panel.
+      const f = [...panel.current.querySelectorAll<HTMLElement>('a, button')]
+      if (!f.length) return
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus() }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus() }
     }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', esc)
+    document.addEventListener('keydown', keys)
     return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', esc)
+      document.body.style.overflow = body
+      document.removeEventListener('keydown', keys)
     }
   }, [open, pathname])
 
@@ -68,29 +77,46 @@ export function AppMenu() {
   }
 
   return (
-    <div className="app-menu" ref={wrap}>
+    <>
       <button
+        ref={btn}
         type="button"
         className="app-menu-btn"
         aria-label="Menu"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         data-testid="app-menu"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(true)}
       >
         <BrandMark />
       </button>
-      {open && (
-        <nav id={id} className="app-menu-list" aria-label="Menu" data-testid="app-menu-list">
-          {PLACES.map((p) => (
-            <NavLink key={p.to} to={p.to} className="app-menu-item" onClick={() => setOpen(false)}>{p.label}</NavLink>
-          ))}
+      {open && createPortal(
+        <div ref={panel} id={id} className="app-menu-panel" role="dialog" aria-modal="true" aria-label="Menu" data-testid="app-menu-list">
+          <div className="app-menu-top">
+            <span className="row" style={{ gap: 10, alignItems: 'center' }}>
+              <BrandMark size={32} />
+              <span className="app-menu-name">WCS TRAINER</span>
+            </span>
+            <button type="button" className="app-menu-close" aria-label="Close menu" onClick={() => { setOpen(false); btn.current?.focus() }}>
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+          <nav aria-label="Main menu" className="app-menu-nav">
+            {TABS.map((t) => (
+              <NavLink key={t.to} to={t.to} className="app-menu-item" onClick={() => setOpen(false)}>
+                <Icon name={t.icon} size={24} />
+                {t.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="grow" />
           {saved && (
             <button type="button" className="app-menu-item app-menu-out" onClick={() => void logOut()} data-testid="app-menu-log-out">Log out</button>
           )}
           {failed && <p className="app-menu-err" role="alert">Couldn’t log out. Try again.</p>}
-        </nav>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   )
 }

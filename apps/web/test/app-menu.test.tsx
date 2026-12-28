@@ -28,6 +28,18 @@ describe('the W menu', () => {
     expect(screen.queryByTestId('app-menu-list')).toBeNull()
   })
 
+  it('is a full-screen panel that the close button shuts', async () => {
+    const user = userEvent.setup()
+    renderApp('/train')
+    await user.click(await screen.findByTestId('app-menu'))
+    const panel = screen.getByRole('dialog', { name: 'Menu' })
+    expect(panel.getAttribute('aria-modal')).toBe('true')
+    expect(document.activeElement).toBe(within(panel).getByRole('button', { name: 'Close menu' }))
+    await user.click(within(panel).getByRole('button', { name: 'Close menu' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByTestId('app-menu'))
+  })
+
   it('logs out a saved account', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
