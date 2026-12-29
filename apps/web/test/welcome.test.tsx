@@ -14,6 +14,7 @@ describe('welcome (signed out)', () => {
     expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
     expect(screen.getAllByRole('link', { name: /Log in/ }).every((a) => a.getAttribute('href') === '/login')).toBe(true)
     expect(screen.queryByTestId('tabbar')).toBeNull()
+    expect(screen.getByTestId('welcome-source').getAttribute('href')).toBe('https://github.com/dgarwin/learnwcs')
     expect(screen.getByTestId('welcome-lede').textContent).toBe('A social training app for West Coast Swing.')
   })
 
@@ -21,7 +22,7 @@ describe('welcome (signed out)', () => {
     renderApp('/', createFakeClient({ newUser: true }))
     const points = await screen.findByTestId('welcome-points')
     const titles = within(points).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Train your drills', 'Track your progress', 'Share your drills'])
+    expect(titles).toEqual(['Train your drills', 'Track your progress', 'Share your content'])
     const shots = within(points).getAllByRole('img')
     expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/practice.webp', '/landing/progress.webp', '/landing/share.webp'])
     for (const i of shots) {

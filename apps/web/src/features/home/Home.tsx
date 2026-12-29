@@ -21,17 +21,17 @@ export function Home() {
 const FEATURES: { id: string; icon: IconName; title: string; line: string; shot: string; alt: string }[] = [
   {
     id: 'train', icon: 'play', title: 'Train your drills',
-    line: 'All your drills in one place, no more hunting for drills and videos!',
+    line: 'A library for your drills and tools to make practice effective.',
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track your progress',
-    line: 'Never forget what you did, and how hard it was.',
+    line: 'Track your progress, share with friends, climb the leaderboards.',
     shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
   },
   {
-    id: 'share', icon: 'people', title: 'Share your drills',
-    line: 'Share your drills with partners, friends and students.',
+    id: 'share', icon: 'people', title: 'Share your content',
+    line: 'Share your drills with dancers and discover top drills from the community.',
     shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
 ]
@@ -69,7 +69,7 @@ function Welcome() {
         <h2 id="welcome-end-title" style={{ margin: 0 }}>Ready to practice?</h2>
         <p className="muted" style={{ margin: 0 }}>Make a dancer in about two minutes, pick a few drills to start, and go.</p>
         <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }} data-testid="welcome-start-end">Start training: it’s free</Link>
-        <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free">Free forever. Open Source. No account needed*.</p>
+        <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free">Free forever. <a href="https://github.com/dgarwin/learnwcs" target="_blank" rel="noopener noreferrer" data-testid="welcome-source">Open Source</a>. No account needed*.</p>
         <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 12 }} data-testid="welcome-guest-note">*Data is deleted after 7 days of inactivity for users without an account.</p>
       </section>
       <nav className="lx-links" aria-label="Privacy and terms">
