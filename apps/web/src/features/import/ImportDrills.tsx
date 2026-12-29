@@ -71,6 +71,9 @@ export function ImportDrills() {
   )
 }
 
+/** A read-only sample to copy: the columns the import reads, with a few drills (made in the owner's Drive, shared view-only). */
+const SAMPLE_SHEET = 'https://docs.google.com/spreadsheets/d/1oYdaE_0_EGskc79KKAOxF100SI2A2Ai6J4hVw-H9ny0/edit?usp=sharing'
+
 function Source({ onTable, error, setError }: { onTable: (t: string[][]) => void; error: string | null; setError: (e: string | null) => void }) {
   const ids = { link: useId(), paste: useId(), file: useId() }
   const [link, setLink] = useState('')
@@ -100,15 +103,12 @@ function Source({ onTable, error, setError }: { onTable: (t: string[][]) => void
   return (
     <>
       <div className="card stack imp-how" data-testid="import-how">
-        <b>One row a drill</b>
-        <table className="imp-template">
-          <thead><tr><th>Collection</th><th>Drill</th><th>How to</th><th>Link</th><th>Tags</th></tr></thead>
-          <tbody><tr><td>Week 1</td><td>Wall sit frame</td><td>Push your hips…</td><td>https://…</td><td>frame</td></tr></tbody>
-        </table>
-        <small className="muted">
-          Only Drill is needed; you can add an Objective column too. Rows with the same Collection become one collection; leave it blank for drills on their own.
-          A row with just a name is an empty drill to fill in later. You check everything before it’s made.
-        </small>
+        <a className="btn btn-block" href={SAMPLE_SHEET} target="_blank" rel="noopener noreferrer" data-testid="import-sample">Open the sample sheet</a>
+        <ol className="imp-steps">
+          <li>In the sample, choose File › Make a copy.</li>
+          <li>Put your drills in your copy, one a row.</li>
+          <li>Share it with Anyone with the link, and paste the link below.</li>
+        </ol>
       </div>
 
       <div className="field">
@@ -117,7 +117,6 @@ function Source({ onTable, error, setError }: { onTable: (t: string[][]) => void
           <input id={ids.link} className="input grow" type="url" inputMode="url" autoComplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" value={link} onChange={(e) => setLink(e.target.value)} data-testid="import-link" />
           <button type="button" className="btn btn-primary" disabled={busy || !link.trim()} onClick={() => void open()} data-testid="import-open">{busy ? 'Opening…' : 'Open'}</button>
         </div>
-        <small className="muted">Shared with Anyone with the link. The tab in the link is the one we read.</small>
       </div>
 
       <div className="field">
@@ -152,7 +151,6 @@ function Review({ plan, targets, mine, onTargets, onBack, onGo }: {
       <div className="card stack" style={{ gap: 4 }} data-testid="import-summary">
         <b>Check before importing</b>
         <span data-testid="import-totals">{totals}</span>
-        <small className="muted">All private: only you see them until you make them public.</small>
       </div>
 
       {plan.groups.map((g, i) => (
@@ -228,7 +226,6 @@ function Done({ result }: { result: ImportResult }) {
     <div className="stack" style={{ gap: 12 }} data-testid="import-done">
       <div className="card stack" style={{ gap: 4 }}>
         <b>Imported {plural(result.drills, 'drill')}</b>
-        <small className="muted">They’re in your library, private. Open one to add a video or make it public.</small>
       </div>
       {result.collections.length > 0 && (
         <ul className="list lx-menu">

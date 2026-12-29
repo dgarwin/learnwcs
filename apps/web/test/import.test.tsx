@@ -89,6 +89,15 @@ describe('importing', () => {
 })
 
 describe('the import screen', () => {
+  it('links to the read-only sample sheet, with the steps to use it, and no other explanation', async () => {
+    renderApp('/library/import')
+    const sample = await screen.findByTestId('import-sample')
+    expect(sample.getAttribute('href')).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\//)
+    expect(sample.getAttribute('target')).toBe('_blank')
+    expect(screen.getByTestId('import-how').querySelectorAll('li')).toHaveLength(3)
+    expect(screen.queryByText(/Only Drill is needed/)).toBeNull()
+  })
+
   it('paste, check the summary, change where a group goes, then import', async () => {
     const user = userEvent.setup()
     const c = createFakeClient()
