@@ -50,6 +50,7 @@ function Welcome() {
         </span>
         <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
       </div>
+      <p className="muted welcome-lede" data-testid="welcome-lede">A social training app for West Coast Swing dancers.</p>
       <div className="welcome-features" data-testid="welcome-points">
         {FEATURES.map((f) => (
           <section key={f.id} id={f.id} className="welcome-feature" aria-labelledby={`${f.id}-title`}>
