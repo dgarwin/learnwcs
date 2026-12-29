@@ -26,7 +26,7 @@ describe('Train (S15)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick practice', 'Saved collection or drill', 'Smart collection'])
-    await waitFor(() => expect(screen.getByTestId('smart-drills').textContent).not.toBe('…'))
+    await waitFor(() => expect(screen.getByTestId('way-smart').textContent).toBe('Start'))
     for (const card of screen.getByTestId('part-practice').children) {
       expect(card.className).toContain('train-way')
       expect(card.querySelector('p')?.textContent).toMatch(/\.$/)
@@ -443,10 +443,11 @@ describe('quick tags', () => {
 })
 
 describe('Train’s Smart and Saved collections', () => {
-  it('Smart collection plays the three drills Practice suggests, straight away', async () => {
+  it('Smart collection says how it picks, and plays three drills straight away', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
-    await waitFor(() => expect(screen.getByTestId('smart-drills').textContent).toMatch(/^The 3 drills you’re most due to practice: .+, .+ and .+\.$/))
+    expect((await screen.findByTestId('smart-drills')).textContent).toBe('We choose 3 drills for you based on difficulty and recency.')
+    await waitFor(() => expect(screen.getByTestId('way-smart').textContent).toBe('Start'))
     const smart = screen.getByTestId('way-smart')
     await user.click(smart)
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
@@ -515,5 +516,39 @@ describe('Quick practice: a drill that’s just an objective', () => {
     await user.click(await screen.findByTestId('player-next'))
     await user.click(await screen.findByTestId('quick-save'))
     expect((await screen.findByRole('alert')).textContent).toMatch(/Give it a name/)
+  })
+})
+
+describe('Smart collection: difficulty and recency, leaning the way Settings says', () => {
+  const at = (d: number) => new Date(Date.UTC(2026, 11, 28) - d * 86_400_000).toISOString()
+  const e = (id: string, savedAt = '2026-01-01T00:00:00.000Z') => ({ kind: 'item', id, tags: [], savedAt, item: { title: id } }) as never
+  const now = new Date(Date.UTC(2026, 11, 28))
+  const map = {
+    lately_easy: { at: at(1), rating: 'easy' as const },
+    lately_hard: { at: at(2), rating: 'hard' as const },
+    month_ago: { at: at(30), rating: 'right' as const },
+    year_ago_easy: { at: at(365), rating: 'easy' as const },
+  }
+  const all = ['lately_easy', 'lately_hard', 'month_ago', 'year_ago_easy', 'never'].map((id) => e(id))
+
+  it('recent: what you did lately, harder first; never-done last', async () => {
+    const { smartDrills } = await import('../src/features/library/assess.ts')
+    expect(smartDrills(all, map, 'recent', now)).toEqual(['lately_hard', 'lately_easy', 'month_ago'])
+  })
+
+  it('not done in a while: longest ago first (never done first of all), harder sooner', async () => {
+    const { smartDrills } = await import('../src/features/library/assess.ts')
+    expect(smartDrills(all, map, 'stale', now)).toEqual(['never', 'year_ago_easy', 'month_ago'])
+  })
+
+  it('is chosen in Settings, and Train says how it picks', async () => {
+    const user = userEvent.setup()
+    renderApp('/settings')
+    const recent = await screen.findByTestId('smart-recent')
+    expect(recent.getAttribute('aria-checked')).toBe('true')
+    await user.click(screen.getByTestId('smart-stale'))
+    expect(screen.getByTestId('smart-stale').getAttribute('aria-checked')).toBe('true')
+    expect(localStorage.getItem('8bit.smartPrefer')).toBe('stale')
+    localStorage.removeItem('8bit.smartPrefer')
   })
 })

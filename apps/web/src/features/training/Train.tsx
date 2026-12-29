@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { useCircuitDrillsInLibrary, useLibrary, useMySessions } from '../../data/hooks.ts'
-import { practiceOnly, titleOf } from '../library/filter.ts'
-import { suggestions } from '../library/assess.ts'
+import { practiceOnly } from '../library/filter.ts'
+import { smartDrills } from '../library/assess.ts'
+import { useSmartPrefer } from './smartPrefer.ts'
 import { useRecents } from '../library/useRecents.ts'
 import { encodeMix, stepSeconds } from './plan.ts'
 import { track } from '../../analytics/activity.ts'
@@ -15,7 +16,7 @@ import './training.css'
  * the spot: you type its objective in the player, and save it or just log
  * it at the end), a
  * saved collection or drill (Practice, showing collections first), or a Smart
- * collection (the three drills most due, played straight away).
+ * collection (three drills by difficulty and recency, played straight away).
  * Library and History are tabs of their own. Training is its own thing:
  * nothing here touches your studio. Everything is a suggestion: nothing is
  * due, owed or missed.
@@ -32,10 +33,10 @@ export function Train() {
   const collections = entries.filter((e) => e.circuit).length
   // Smart collection: the three drills most due, by the same spaced-practice ranking as Practice's Suggested.
   const drills = entries.filter((e) => e.item)
-  const smart = ready ? suggestions(drills, rated).map((id) => drills.find((d) => d.id === id)!) : []
+  // Smart collection: three drills by difficulty and recency, leaning the way Settings says.
+  const prefer = useSmartPrefer()
+  const smart = ready ? smartDrills(drills, rated, prefer).map((id) => drills.find((d) => d.id === id)!) : []
   const smartMix = encodeMix(smart.map((d) => ({ kind: 'item', id: d.id, seconds: stepSeconds(d.item) })))
-  const smartNames = smart.map(titleOf)
-  const smartList = smartNames.length > 1 ? `${smartNames.slice(0, -1).join(', ')} and ${smartNames.at(-1)}` : smartNames[0]
   return (
     <Screen name="train" title="Train">
       {tutorial && <b className="train-tutorial" data-testid="tutorial-hint">Tap Start, under Saved collection or drill, for your tutorial.</b>}
@@ -55,11 +56,7 @@ export function Train() {
         </section>
         <section className="train-way" aria-labelledby="way-smart-h">
           <h2 id="way-smart-h">Smart collection</h2>
-          <p data-testid="smart-drills">
-            {smart.length > 0
-              ? `The ${smart.length === 1 ? 'drill' : `${smart.length} drills`} you’re most due to practice: ${smartList}.`
-              : ready ? 'Three drills picked for you, once you have some in your library.' : '…'}
-          </p>
+          <p data-testid="smart-drills">We choose 3 drills for you based on difficulty and recency.</p>
           {smart.length > 0
             ? <Link to={`/train/play?mix=${encodeURIComponent(smartMix)}`} className="btn btn-primary btn-block" data-testid="way-smart" onClick={() => track('practice_start', { drills: smart.length, circuits: 0 })}>Start</Link>
             : <Link to="/library/add?for=train" className="btn btn-primary btn-block" data-testid="way-smart">Add a drill</Link>}

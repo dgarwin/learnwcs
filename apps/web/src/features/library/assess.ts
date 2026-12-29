@@ -223,3 +223,34 @@ export function dueLine(due: string, now: Date = new Date()): string {
   if (days === 1) return 'Due tomorrow'
   return `Due in ${days} days`
 }
+
+/** Smart collection: lean toward drills you did lately, or ones you haven't done in a while. */
+export type SmartPrefer = 'recent' | 'stale'
+export const SMART_PREFER_KEY = '8bit.smartPrefer'
+
+/** Harder drills count for more either way. Never rated: in between. */
+const WEIGHT: Record<Assessment, number> = { easy: 0.6, right: 1, hard: 1.6 }
+
+/**
+ * Smart collection: three drills, by difficulty and recency.
+ *  - recent: drills you did lately, the harder ones first, to build on them.
+ *    Never-done drills fill in after.
+ *  - stale: the ones longest since you did them (never done counts as
+ *    longest), the harder ones sooner.
+ * Ties: newest saved first.
+ */
+export function smartDrills(entries: readonly LibraryEntry[], map: Recents, prefer: SmartPrefer, now: Date = new Date(), n = SUGGEST_COUNT): string[] {
+  const score = (e: LibraryEntry): number => {
+    const r = map[e.id]
+    const w = r?.rating ? WEIGHT[r.rating] : 1
+    if (!r) return prefer === 'stale' ? Number.MAX_SAFE_INTEGER : -Number.MAX_SAFE_INTEGER
+    const days = Math.max(0, (now.getTime() - Date.parse(r.at)) / DAY_MS)
+    return prefer === 'recent' ? w * 10 - days : (days + 1) * w
+  }
+  return entries
+    .filter((e) => e.item)
+    .map((e) => ({ e, s: score(e) }))
+    .sort((a, b) => b.s - a.s || b.e.savedAt.localeCompare(a.e.savedAt))
+    .slice(0, n)
+    .map((x) => x.e.id)
+}

@@ -166,6 +166,7 @@ input:focus-visible {
   cursor: pointer;
 }
 .chip[aria-pressed='true'],
+.chip[aria-checked='true'],
 .chip[aria-current='page'] {
   background: var(--gold);
   color: var(--ink);
