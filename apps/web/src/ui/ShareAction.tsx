@@ -6,7 +6,8 @@ import { Icon } from '../pixel/icons.tsx'
  * The one Share button: top right of a screen's header, same look
  * everywhere. Either a link to a share screen (`to`), or a button that
  * shares straight away (`onShare`, which returns a line to show, or '').
- * `label` is its accessible name ("Share my card"); it always reads "Share".
+ * `label` is its accessible name ("Share my card"); it reads "Share", or is
+ * just the icon on a phone, where the header also holds the W and Back.
  */
 export function ShareAction({ to, onShare, label = 'Share', disabled, testid = 'share-action' }: {
   to?: string
@@ -20,7 +21,7 @@ export function ShareAction({ to, onShare, label = 'Share', disabled, testid = '
   const body = (
     <>
       <Icon name="share" size={16} />
-      Share
+      <span className="share-word">Share</span>
     </>
   )
   return (

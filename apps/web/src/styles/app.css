@@ -718,3 +718,16 @@ a.list-row:hover {
   text-transform: uppercase;
   color: var(--muted, #b2b2bd);
 }
+
+/* A phone's header holds the W, Back, the title and Share: Share is just its icon there. */
+@media (max-width: 480px) {
+  .share-word {
+    display: none;
+  }
+  .share-action {
+    min-width: var(--tap);
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+  }
+}
