@@ -204,6 +204,33 @@
   aspect-ratio: 1 / 1;
   border-radius: 3px;
 }
+/* The whole square is the button, and a little more (into the gaps), so it's
+   a full-size tap target; holding it shows the day's drills. */
+.rk-day {
+  position: relative;
+}
+.rk-day-btn {
+  position: absolute;
+  inset: -3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.rk-day-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.rk-day-modal {
+  max-height: 80vh;
+  overflow-y: auto;
+}
 .rk-rest {
   background: var(--line-soft);
 }

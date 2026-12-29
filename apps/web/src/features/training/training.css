@@ -1053,3 +1053,10 @@ body.cam-full-open {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Full screen with the phone turned sideways: the picture fills the whole
+   width, trimming top and bottom if the camera still sends it upright. */
+@media (orientation: landscape) {
+  .player-screen.is-full > .camera-feed {
+    object-fit: cover;
+  }
+}

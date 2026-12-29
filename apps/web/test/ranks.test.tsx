@@ -2,7 +2,7 @@ import { monthStats, today as progressToday } from '../src/features/ranks/progre
 // WS-RANKS (S22–S24): the friends board holds only you and your friends, the
 // DC board only homeScene: dc people, the Me calendar and weekly minutes, and
 // sharing a board (the picture, else the link copied).
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED, scoring, type BoardRow, type DayDoc } from '@8bit/shared'
@@ -193,5 +193,37 @@ describe('screens', () => {
     expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Walk-walk on the line', 'Sugar push stretchHard'])
     const prev = screen.getByTestId(`recent-${before.id}`)
     expect(prev.querySelector('.rk-log-title')?.textContent).toBe('Ten-minute warm-up')
+  })
+})
+
+describe('a day on the calendar', () => {
+  it('holding a day’s square shows that day’s drills; a short tap doesn’t; Enter does too', async () => {
+    const client = createFakeClient()
+    const startedAt = new Date(Date.now() - 60_000).toISOString()
+    await client.logSession({ startedAt, seconds: 600, kind: 'log', items: ['it_rio_anchor'], tz: 'UTC' })
+    renderApp('/ranks', client)
+    const today = scoring.localDay(startedAt, 'UTC')
+    await screen.findByTestId('calendar')
+    const sq = () => screen.getByTestId('calendar').querySelector(`[data-day="${today}"] button`)!
+    expect(sq().textContent).toMatch(/Hold to see the drills/)
+
+    // A short tap: nothing.
+    fireEvent.pointerDown(sq())
+    fireEvent.pointerUp(sq())
+    fireEvent.click(sq(), { detail: 1 })
+    await new Promise((r) => setTimeout(r, 600))
+    expect(screen.queryByTestId('day-drills')).toBeNull()
+
+    // Held: the day's drills.
+    fireEvent.pointerDown(sq())
+    const sheet = await screen.findByTestId('day-drills', {}, { timeout: 2000 })
+    fireEvent.pointerUp(sq())
+    await waitFor(() => expect(within(sheet).getByText(/Anchor triple/)).toBeTruthy())
+    await userEvent.setup().keyboard('{Escape}')
+    expect(screen.queryByTestId('day-drills')).toBeNull()
+
+    // From the keyboard (a click with no pointer).
+    fireEvent.click(sq(), { detail: 0 })
+    expect(await screen.findByTestId('day-drills')).toBeTruthy()
   })
 })
