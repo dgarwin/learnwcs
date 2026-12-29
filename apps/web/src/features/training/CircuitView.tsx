@@ -38,7 +38,7 @@ export function CircuitView() {
   }
   const inLibrary = !!library.data?.some((l) => l.kind === 'circuit' && l.id === c.id)
   const mine = c.owner.kind === 'user' && c.owner.id === me.data?.id
-  const by = mine ? 'Yours' : owner.data?.displayName
+  const by = mine ? 'Yours' : owner.data?.displayName ?? c?.ownerName
 
   return (
     <Screen

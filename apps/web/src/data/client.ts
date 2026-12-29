@@ -126,8 +126,8 @@ export interface Dance {
 export type ProfilePatch = Partial<Omit<UserDoc, 'handle' | 'createdAt'>>
 
 /** Fields the client sets on an item; the owner and createdAt are filled in. */
-export type ItemInput = Omit<ItemDoc, 'owner' | 'createdAt'>
-export type CircuitInput = Omit<CircuitDoc, 'owner' | 'createdAt' | 'totalSec'>
+export type ItemInput = Omit<ItemDoc, 'owner' | 'createdAt' | 'ownerName'>
+export type CircuitInput = Omit<CircuitDoc, 'owner' | 'createdAt' | 'totalSec' | 'ownerName'>
 /** What a share link carries; who shared it and when are filled in. */
 export type ShareInput = Omit<ShareDoc, 'owner' | 'by' | 'updatedAt'>
 

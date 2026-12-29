@@ -81,6 +81,12 @@ async function readOrNull<T>(ref: DocumentReference): Promise<WithId<T> | null> 
   }
 }
 
+/** Inputs never set the owner's name themselves; it's added from your profile. */
+function stripName<T extends object>(input: T): T {
+  const { ownerName: _drop, ...rest } = input as T & { ownerName?: string }
+  return rest as T
+}
+
 function defaultSettings(): SettingsDoc {
   return {
     pushTokens: [], locationConsent: false,
@@ -116,6 +122,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     return u
   }
   const myUid = async () => (await requireUser()).uid
+  /** A public drill or collection carries your display name (the rules check it); a private one doesn't. */
+  const nameIfPublic = async (uid: string, visibility: string | undefined): Promise<{ ownerName?: string }> => {
+    if (visibility !== 'public') return {}
+    const u = await readOrNull<UserDoc>(doc(db, 'users', uid))
+    return u?.displayName ? { ownerName: u.displayName } : {}
+  }
 
   async function api<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, signedIn = true): Promise<T> {
     const headers: Record<string, string> = { accept: 'application/json', ...(await extraHeaders()) }
@@ -359,7 +371,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const uid = await myUid()
       const ref = itemId ? doc(db, 'items', itemId) : doc(collection(db, 'items'))
       const prev = itemId ? await readOrNull<ItemDoc>(ref) : null
-      const next: ItemDoc = { ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso() }
+      const next: ItemDoc = { ...stripName(input), owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(), ...(await nameIfPublic(uid, input.visibility)) }
       await fs(() => setDoc(ref, next))
       return { ...next, id: ref.id }
     },
@@ -432,8 +444,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const ref = circuitId ? doc(db, 'circuits', circuitId) : doc(collection(db, 'circuits'))
       const prev = circuitId ? await readOrNull<CircuitDoc>(ref) : null
       const next: CircuitDoc = {
-        ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
+        ...stripName(input), owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
         totalSec: input.steps.reduce((s, x) => s + x.seconds, 0),
+        ...(await nameIfPublic(uid, input.visibility)),
       }
       await fs(() => setDoc(ref, next))
       return { ...next, id: ref.id }

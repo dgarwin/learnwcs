@@ -334,7 +334,9 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       if (prev && (prev.owner.kind !== 'user' || prev.owner.id !== uid)) throw new DataError('forbidden', 'not your item')
       // As the rules: drills only (an old video becomes one when saved).
       if (input.type !== 'drill' || (prev && !asDrill(prev))) throw new DataError('forbidden', 'only drills can be saved')
-      const doc: ItemDoc = { ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso() }
+      const { ownerName: _n, ...rest } = input as ItemInput & { ownerName?: string }
+      const name = input.visibility === 'public' && db.users[uid]?.displayName
+      const doc: ItemDoc = { ...rest, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(), ...(name ? { ownerName: name } : {}) }
       db.items[id] = doc
       return wait(withId(id, doc))
     },
@@ -415,9 +417,12 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       const id = circuitId ?? newId('ci')
       const prev = db.circuits[id]
       if (prev && prev.owner.id !== uid) throw new DataError('forbidden', 'not your collection')
+      const { ownerName: _n, ...rest } = input as CircuitInput & { ownerName?: string }
+      const name = input.visibility === 'public' && db.users[uid]?.displayName
       const doc: CircuitDoc = {
-        ...input, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
+        ...rest, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(),
         totalSec: input.steps.reduce((s, x) => s + x.seconds, 0),
+        ...(name ? { ownerName: name } : {}),
       }
       db.circuits[id] = doc
       return wait(withId(id, doc))

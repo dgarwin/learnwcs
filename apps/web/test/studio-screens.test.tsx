@@ -320,3 +320,21 @@ describe('a drill by someone whose profile you can’t see', () => {
     expect(screen.queryByRole('link', { name: /Shared by/ })).toBeNull()
   })
 })
+
+describe('a public drill carries its owner’s name', () => {
+  it('saved public, it has your name; private, it has none; and the page shows it to people who aren’t friends', async () => {
+    const { createFakeClient } = await import('../src/data/fake.ts')
+    const client = createFakeClient()
+    const me = await client.me()
+    const pub = await client.saveItem({ type: 'drill', title: 'Mine', tags: [], inStudio: false, visibility: 'public' })
+    expect(pub.ownerName).toBe(me!.displayName)
+    const priv = await client.saveItem({ type: 'drill', title: 'Hidden', tags: [], inStudio: false, visibility: 'private' }, pub.id)
+    expect(priv.ownerName).toBeUndefined()
+
+    // Maya's public drill, seen by someone who can't read her profile.
+    client.db.items.it_maya_stretch.ownerName = 'Maya'
+    delete client.db.users.u_maya
+    renderApp('/c/it_maya_stretch', client)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeTruthy()
+  })
+})

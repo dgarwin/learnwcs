@@ -138,17 +138,17 @@ function LogOut() {
   )
 }
 
-/** Smart collection on Train: lean toward drills you did lately, or ones you haven't done in a while. */
+/** Smart collection on Train: Harder (hard ones you did lately first) or Older (longest since you did them first). */
 function SmartPreferRow() {
   const prefer = useSmartPrefer()
   return (
     <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }} data-testid="settings-smart">
       <span className="stack" style={{ gap: 2 }}>
         <b id="smart-prefer-label">Smart collection</b>
-        <small className="muted">Which drills it picks first. Harder drills come up more either way.</small>
+        <small className="muted">How we prioritize drills</small>
       </span>
       <div className="chip-row" role="radiogroup" aria-labelledby="smart-prefer-label">
-        {([['recent', 'Recent drills'], ['stale', 'Not done in a while']] as const).map(([v, label]) => (
+        {([['recent', 'Harder'], ['stale', 'Older']] as const).map(([v, label]) => (
           <button key={v} type="button" role="radio" className="chip" aria-checked={prefer === v} onClick={() => setSmartPrefer(v)} data-testid={`smart-${v}`}>
             {label}
           </button>

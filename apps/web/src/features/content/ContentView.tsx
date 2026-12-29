@@ -47,7 +47,7 @@ function useOwner(item: ItemDoc): { name?: string; sprite?: SpriteLook; mine: bo
   const mine = isUser && !!me.data && me.data.id === item.owner.id
   if (mine) return { name: me.data!.displayName, sprite: me.data!.sprite, mine, loading: false }
   // Only friends' profiles can be read: for anyone else there's no name, and none is shown.
-  if (isUser) return { name: user.data?.displayName, sprite: user.data?.sprite, mine, loading: user.isPending }
+  if (isUser) return { name: user.data?.displayName ?? item.ownerName, sprite: user.data?.sprite, mine, loading: user.isPending }
   return { name: event.data?.name ?? 'An event', sprite: event.data?.sprite, mine, loading: event.isPending }
 }
 

@@ -326,6 +326,15 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_p'), newItem('u_me', { visibility: 'private' })))
     })
+    it('a public drill or collection may carry its owner’s real name, and only that', async () => {
+      const name = SEED.users.u_me.displayName
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_n1'), newItem('u_me', { visibility: 'public', ownerName: name })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_n2'), newItem('u_me', { visibility: 'public', ownerName: 'Maya' })))
+      // Only on something public.
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_n3'), newItem('u_me', { visibility: 'private', ownerName: name })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'circuits/ci_n1'), { ...newCircuit('u_me'), published: true, visibility: 'public', ownerName: name }))
+      await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_n2'), { ...newCircuit('u_me'), published: true, visibility: 'public', ownerName: 'Coach Rio' }))
+    })
     it('lets anyone signed in read a public item', async () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_rio_anchor')))
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_bop_warmup')))

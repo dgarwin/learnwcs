@@ -80,13 +80,14 @@ export function Discover() {
   )
 }
 
-function useOwnerName(owner: { kind: string; id: string }) {
+/** Who made it: a friend's profile name, else the name saved on the public drill or collection. */
+function useOwnerName(owner: { kind: string; id: string }, saved?: string) {
   const u = useUser(owner.kind === 'user' ? owner.id : '')
-  return u.data?.displayName
+  return u.data?.displayName ?? saved
 }
 
 function DrillRow({ item, saved, copies }: { item: WithId<ItemDoc>; saved: boolean; copies?: number }) {
-  const owner = useOwnerName(item.owner)
+  const owner = useOwnerName(item.owner, item.ownerName)
   const meta = ['Drill', owner, ...item.tags.slice(0, 2).map((t) => `#${t}`)].filter(Boolean).join(' · ')
   return (
     <li className="lib-row lib-row-item" data-testid={`discover-${item.id}`}>
@@ -108,7 +109,7 @@ function DrillRow({ item, saved, copies }: { item: WithId<ItemDoc>; saved: boole
 }
 
 function CollectionRow({ circuit, saved }: { circuit: WithId<CircuitDoc>; saved: boolean }) {
-  const owner = useOwnerName(circuit.owner)
+  const owner = useOwnerName(circuit.owner, circuit.ownerName)
   const meta = [plural(circuit.steps.length, 'drill'), owner].filter(Boolean).join(' · ')
   return (
     <li className="lib-row lib-row-circuit" data-testid={`discover-${circuit.id}`}>

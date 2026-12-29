@@ -52,3 +52,33 @@ export async function countTop(db: Firestore, now: Date): Promise<{ entries: num
   await db.doc('discover/top').set(top)
   return { entries: saved.length, top: top.drills.length }
 }
+
+/**
+ * Public drills and collections carry their owner's display name (only
+ * friends can read profiles). This keeps it right: added where it's missing
+ * (made public before names were kept), and changed after a rename.
+ */
+export async function fillOwnerNames(db: Firestore): Promise<{ named: number }> {
+  const names = new Map<string, string | null>()
+  const nameOf = async (uid: string) => {
+    if (!names.has(uid)) {
+      const u = await db.collection('users').doc(uid).get()
+      names.set(uid, u.exists ? String(u.get('displayName') ?? '') || null : null)
+    }
+    return names.get(uid) ?? null
+  }
+  let named = 0
+  for (const col of ['items', 'circuits'] as const) {
+    const snap = await db.collection(col).where('visibility', '==', 'public').select('owner', 'ownerName').get()
+    for (const d of snap.docs) {
+      const owner = d.get('owner') as { kind?: string; id?: string } | undefined
+      if (owner?.kind !== 'user' || !owner.id || owner.id === STARTER_OWNER) continue
+      const name = await nameOf(owner.id)
+      if (name && d.get('ownerName') !== name) {
+        await d.ref.update({ ownerName: name })
+        named++
+      }
+    }
+  }
+  return { named }
+}

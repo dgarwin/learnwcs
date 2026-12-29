@@ -276,7 +276,7 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
-  const owner = useOwnerName(item?.owner)
+  const owner = useOwnerName(item?.owner) ?? item?.ownerName
   const video = videoOf(item)
   const title = item?.title ?? (fetched.isPending ? 'Loading…' : 'Something you saved')
   const [watching, setWatching] = useState<Take | null>(null)
