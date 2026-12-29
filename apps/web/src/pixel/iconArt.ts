@@ -84,6 +84,23 @@ export const PIXEL_ICONS = {
       { d: 'M6 21h14v1H6z', fill: '#f5f0e6' },
     ],
   },
+  // Quick practice: a gold lightning bolt.
+  bolt: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M12 1h6v3h-6zM10 4h6v3h-6zM8 7h6v3H8zM6 10h12v3H6zM11 13h5v3h-5zM9 16h5v3H9zM7 19h5v4H7z', fill: '#ffc94a' },
+      { d: 'M12 1h2v3h-2zM10 4h2v3h-2zM8 7h2v3H8zM6 10h2v3H6z', fill: '#fff0b8' },
+    ],
+  },
+  // Smart collection: a pink brain, two halves with folds.
+  brain: {
+    grid: [24, 24],
+    layers: [
+      { d: 'M6 3h5v2H6zM13 3h5v2h-5zM4 5h7v2H4zM13 5h7v2h-7zM3 7h8v9H3zM13 7h8v9h-8zM4 16h7v2H4zM13 16h7v2h-7zM6 18h5v2H6zM13 18h5v2h-5z', fill: '#ff8fb1' },
+      { d: 'M5 9h4v1H5zM8 10h1v2H8zM5 13h4v1H5zM15 9h4v1h-4zM15 10h1v2h-1zM15 13h4v1h-4z', fill: '#b8456c' },
+      { d: 'M11 19h2v3h-2z', fill: '#b8456c' },
+    ],
+  },
 } satisfies Record<string, IconArt>
 
 export type IconName = keyof typeof PIXEL_ICONS

@@ -991,6 +991,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .train-way { transition: none; } .train-way:active { transform: none; } }
 .train-way h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   font: 700 20px/1.2 var(--font-body);
 }
