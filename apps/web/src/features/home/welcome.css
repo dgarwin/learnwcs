@@ -2,27 +2,10 @@
 .welcome {
   overflow-y: auto;
 }
-.welcome-jump {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 8px;
-}
-.welcome-jump a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 2px solid var(--line, #2a2a33);
-  border-radius: 999px;
-  color: inherit;
-  font-size: 14px;
-  text-decoration: none;
-}
 .welcome-features {
   display: grid;
   gap: 36px;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 .welcome-feature {
   display: grid;
@@ -36,6 +19,7 @@
 }
 .welcome-feature-text {
   margin: 0;
+  text-align: center;
   font-size: 16px;
   line-height: 1.45;
 }
@@ -71,13 +55,4 @@
   padding: 18px 16px;
   border: 2px solid var(--gold, #ffc94a);
   border-radius: var(--r-md, 10px);
-}
-.welcome-points {
-  margin: 0;
-  padding-left: 1.2em;
-  display: grid;
-  gap: 6px;
-}
-.welcome-points li::marker {
-  color: var(--gold);
 }

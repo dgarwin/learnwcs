@@ -1,4 +1,4 @@
-// Signed out: a front door with "Make my dancer" and "Log in", and no tab bar.
+// Signed out: a front door with a way in and "Log in", and no tab bar.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +11,7 @@ describe('welcome (signed out)', () => {
   it('shows the landing with both ways in and hides the tab bar', async () => {
     renderApp('/', createFakeClient({ newUser: true }))
     await screen.findByTestId('screen-welcome')
-    expect(screen.getByRole('link', { name: 'Make my dancer' }).getAttribute('href')).toBe('/start')
+    expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
     expect(screen.getAllByRole('link', { name: /Log in/ }).every((a) => a.getAttribute('href') === '/login')).toBe(true)
     expect(screen.queryByTestId('tabbar')).toBeNull()
   })
@@ -27,6 +27,8 @@ describe('welcome (signed out)', () => {
       expect(i.getAttribute('alt')!.length).toBeGreaterThan(20)
       expect(i.getAttribute('loading')).toBe('lazy')
     }
+    // One line under each clip.
+    expect(within(points).getAllByText(/./, { selector: 'p.welcome-feature-text' })).toHaveLength(3)
     expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
   })
 
