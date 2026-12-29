@@ -400,6 +400,10 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
         .sort(newestFirst)
       return wait(out.slice(0, DISCOVER_LIMIT))
     },
+    async songTitle(_url: string) {
+      // No Spotify here: a stand-in name, so the button has something to show.
+      return wait('Practice song')
+    },
     async topDrills() {
       requireMe()
       // As the daily count would have it: the friends' public drills, made-up counts.

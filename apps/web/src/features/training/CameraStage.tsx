@@ -3,11 +3,11 @@
 // that starts it; and, once started, the screen (your camera: recording,
 // and/or a delayed replay of you) with Pause / Resume.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSongTitle } from '../../data/hooks.ts'
 import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
 import { recorderSupported, saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
 import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
-import { SPOTIFY_HOME } from '../../media/spotify.ts'
 
 /**
  * Full screen for the camera: the browser's own where it allows it (not on an
@@ -286,24 +286,27 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
 }
 
 /**
- * The drill's song in Spotify, or Spotify itself when it has none. A plain
- * link in a new tab: on a phone it opens the Spotify app, and the music keeps
- * playing when you come back here.
+ * The drill's song in Spotify, by name (cut short when it's long); nothing
+ * when the drill has no song. A plain link in a new tab: on a phone it opens
+ * the Spotify app, and the music keeps playing when you come back here.
  */
 export function SpotifyButton({ song }: { song?: string }) {
+  const title = useSongTitle(song).data
+  if (!song) return null
   return (
     <a
       className="chip spotify-btn"
-      href={song ?? SPOTIFY_HOME}
+      href={song}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={song ? 'Play the song in Spotify' : 'Open Spotify'}
+      aria-label={title ? `Play ${title} in Spotify` : 'Play the song in Spotify'}
+      title={title ?? undefined}
       data-testid="spotify-open"
     >
       <svg viewBox="0 0 7 7" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
         <path d="M3 0h3v4H5V2H4v4H1V4h2z" fill="currentColor" />
       </svg>
-      {song ? 'Song' : 'Spotify'}
+      <span className="spotify-title">{title ?? 'Song'}</span>
     </a>
   )
 }

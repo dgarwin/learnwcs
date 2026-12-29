@@ -111,6 +111,7 @@ describe('fake DataClient against the schemas', async () => {
       expect(ci.visibility).toBe('public')
     }
     ok(S.DiscoverTopDoc, { at: SEED.now, drills: await c.topDrills() })
+    ok(S.SongRes, { title: await c.songTitle('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC') })
     const ci = await c.saveCircuit({
       name: 'Mine', published: false,
       steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 90 }],

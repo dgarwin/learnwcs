@@ -92,6 +92,11 @@ export function useDiscoverCollections() {
   const c = useDataClient()
   return useQuery({ queryKey: ['discover', 'collections'], queryFn: () => c.discoverCollections(), staleTime: 5 * 60_000 })
 }
+/** A drill's Spotify song name: looked up once, then kept. */
+export function useSongTitle(url: string | undefined) {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['song', url], queryFn: () => c.songTitle(url!), enabled: !!url, staleTime: Infinity, gcTime: Infinity, retry: false })
+}
 export function useTopDrills() {
   const c = useDataClient()
   return useQuery({ queryKey: ['discover', 'top'], queryFn: () => c.topDrills(), staleTime: 60 * 60_000 })

@@ -5,7 +5,7 @@ import { InfoTip } from '../../ui/InfoTip.tsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
-  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useTopDrills, useUser, } from '../../data/hooks.ts'
+  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useSongTitle, useTopDrills, useUser, } from '../../data/hooks.ts'
 import { TopDrillMark } from '../discover/TopDrillMark.tsx'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
@@ -96,9 +96,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         </div>
       )}
       {item.song && (
-        <a className="btn spotify-song" href={item.song} target="_blank" rel="noopener noreferrer" data-testid="drill-song">
-          Practice it to its song · Open in Spotify
-        </a>
+        <SongLink song={item.song} />
       )}
       {(owner.mine || owner.name) && <Link to={back} className="content-owner" aria-label={owner.mine ? 'Shared by you: your studio' : `Shared by ${owner.name}: visit their studio`}>
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
@@ -216,5 +214,16 @@ function ReportAction({ item }: { item: WithId<ItemDoc> }) {
       <button type="button" className="btn btn-block" onClick={() => setOpen(false)}>Never mind</button>
       {report.isError && <p role="alert" className="muted">That didn’t send. Please try again.</p>}
     </form>
+  )
+}
+
+/** The drill's song, by name when Spotify gives one (a long name is cut short). */
+function SongLink({ song }: { song: string }) {
+  const title = useSongTitle(song).data
+  return (
+    <a className="btn spotify-song" href={song} target="_blank" rel="noopener noreferrer" title={title ?? undefined} data-testid="drill-song">
+      <span className="spotify-title">{title ? `♪ ${title}` : 'Practice it to its song'}</span>
+      <span aria-hidden="true"> · </span>Open in Spotify
+    </a>
   )
 }

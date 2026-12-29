@@ -209,6 +209,8 @@ export interface DataClient {
   discoverCollections(): Promise<WithId<CircuitDoc>[]>
   /** The 20 most copied drills (discover/top, counted daily), most copied first. Empty before the first count. */
   topDrills(): Promise<DiscoverTopDoc['drills']>
+  /** A Spotify song's name, or null when it can't be found. No sign-in needed. */
+  songTitle(url: string): Promise<string | null>
   circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
   circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
   saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>

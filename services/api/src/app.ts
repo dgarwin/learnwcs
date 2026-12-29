@@ -19,6 +19,7 @@ import { pushRoutes } from './routes/push.ts'
 import { reportRoutes } from './routes/reports.ts'
 import { bugRoutes } from './routes/bugs.ts'
 import { linkRoutes } from './routes/links.ts'
+import { songRoutes } from './routes/song.ts'
 import { checkinRoutes } from './routes/checkins.ts'
 import { nearbyRoutes } from './routes/nearby.ts'
 import { worldRoutes } from './routes/world.ts'
@@ -35,7 +36,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics', '/song'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -50,6 +51,7 @@ export function createApp(input: DepsInput | string = {}) {
     },
     now: opts.now ?? (() => new Date()),
     log: opts.log ?? jsonLog,
+    fetch: opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)),
     rateLimit: opts.rateLimit ?? { capacity: 60, refillPerSec: 1 },
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
     // WS-ANALYTICS: the sink and ledger are made on first use, so the db stays lazy.
@@ -83,6 +85,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.get('/openapi.json', (c) => c.json(openapi()))
 
   app.use('/u/*', limited)
+  app.use('/song', limited)
   // One middleware per path: GET and POST /nearby share it.
   const authed = new Set(API_ROUTES.filter((r) => r.auth && BUILT.has(r.path)).map((r) => r.path))
   for (const path of authed) app.use(path, requireAuth, limited)
@@ -98,6 +101,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', reportRoutes)
   app.route('/', bugRoutes)
   app.route('/', linkRoutes)
+  app.route('/', songRoutes(() => deps.fetch))
   app.route('/', pushRoutes)
   app.route('/', checkinRoutes)
   app.route('/', nearbyRoutes)

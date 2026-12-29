@@ -559,6 +559,10 @@ export const StarterRes = z.strictObject({
 export const HealthRes = z.strictObject({ ok: z.literal(true), service: z.string(), version: z.string() })
 
 /** The API's routes. The api service registers exactly these, and openapi.json lists them. */
+/** GET /song?url=: a Spotify song's name (null when Spotify doesn't say). */
+export const SongRes = z.object({ title: z.string().max(200).nullable() })
+export type SongRes = z.infer<typeof SongRes>
+
 export const API_ROUTES = [
   { method: 'GET', path: '/healthz', auth: false, res: HealthRes },
   { method: 'GET', path: '/u/:handle', auth: false, res: PublicProfile },
@@ -573,6 +577,7 @@ export const API_ROUTES = [
   { method: 'POST', path: '/bugs', auth: true, req: BugReq, res: OkRes },
   { method: 'POST', path: '/shares', auth: true, req: ShareReq, res: ShareRes },
   { method: 'DELETE', path: '/shares/:id', auth: true, res: OkRes },
+  { method: 'GET', path: '/song', auth: false, res: SongRes },
   { method: 'GET', path: '/world', auth: true, res: WorldEdgesRes },
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
   { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },

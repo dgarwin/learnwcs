@@ -904,7 +904,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 220px;
   white-space: nowrap;
   color: #1ed760;
   text-decoration: none;
@@ -913,6 +914,8 @@
   display: flex;
   justify-content: center;
   text-decoration: none;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 /* Until the tutorial is done: what to tap, in gold. */
@@ -1042,4 +1045,11 @@
 }
 body.cam-full-open {
   overflow: hidden;
+}
+
+/* A long song name: its beginning, then … */
+.spotify-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

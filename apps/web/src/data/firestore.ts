@@ -434,6 +434,9 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
         .map((d) => ({ ...(d.data() as CircuitDoc), id: d.id }))
         .filter((c) => c.owner.id !== uid && c.owner.id !== STARTER_OWNER)
     },
+    async songTitle(url: string) {
+      return (await api<{ title: string | null }>('GET', `/song?url=${encodeURIComponent(url)}`, undefined, false)).title
+    },
     async topDrills() {
       await requireUser()
       const top = await readOrNull<DiscoverTopDoc>(doc(db, 'discover', 'top'))

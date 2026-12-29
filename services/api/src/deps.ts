@@ -46,6 +46,8 @@ export interface Deps {
   requireAppCheck: boolean
   /** WS-LAUNCH: verifies App Check tokens. Default: firebase-admin/app-check. */
   appCheck: AppCheckVerifier
+  /** Outside requests (Spotify's song names). Default: fetch. */
+  fetch: typeof fetch
 }
 
 /** Like Deps, but analytics may be given in part (e.g. only a memory sink). */

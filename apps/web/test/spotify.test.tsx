@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
-import { parseSong, SPOTIFY_HOME } from '../src/media/spotify.ts'
+import { parseSong } from '../src/media/spotify.ts'
 import { emptyForm, validateForm } from '../src/features/library/addContentForm.ts'
 import { sharedDrill } from '../src/features/shared/links.ts'
 import { renderApp } from './render.tsx'
@@ -43,15 +43,16 @@ describe('in the player', () => {
     renderApp('/train/play?item=it_rio_sugar', client)
     const a = await screen.findByTestId('spotify-open')
     await waitFor(() => expect(a.getAttribute('href')).toBe(`https://open.spotify.com/track/${ID}`))
-    expect(a.getAttribute('aria-label')).toBe('Play the song in Spotify')
+    // By the song's name.
+    await waitFor(() => expect(a.textContent).toBe('Practice song'))
+    expect(a.getAttribute('aria-label')).toBe('Play Practice song in Spotify')
     expect(a.getAttribute('target')).toBe('_blank')
   })
 
-  it('a drill without one has Open Spotify, which just opens the app', async () => {
+  it('a drill without one has no Spotify button', async () => {
     renderApp('/train/play?item=it_rio_sugar')
-    const a = await screen.findByTestId('spotify-open')
-    expect(a.getAttribute('href')).toBe(SPOTIFY_HOME)
-    expect(a.getAttribute('aria-label')).toBe('Open Spotify')
+    await screen.findByTestId('current-drill')
+    expect(screen.queryByTestId('spotify-open')).toBeNull()
   })
 
   it('you add one on the drill form, and the drill page links to it', async () => {
@@ -63,6 +64,8 @@ describe('in the player', () => {
     await waitFor(() => expect(Object.values(client.db.items).find((x) => x.title === 'Song drill')?.song).toBe(`https://open.spotify.com/track/${ID}`))
     const id = Object.entries(client.db.items).find(([, x]) => x.title === 'Song drill')![0]
     await router.navigate(`/c/${id}`)
-    expect((await screen.findByTestId('drill-song')).getAttribute('href')).toBe(`https://open.spotify.com/track/${ID}`)
+    const song = await screen.findByTestId('drill-song')
+    expect(song.getAttribute('href')).toBe(`https://open.spotify.com/track/${ID}`)
+    await waitFor(() => expect(song.textContent).toContain('♪ Practice song'))
   })
 })
