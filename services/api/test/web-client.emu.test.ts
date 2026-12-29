@@ -121,6 +121,31 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await expect(a.client.addFriend({ handle: hb, via: 'qr' })).rejects.toMatchObject({ code: 'forbidden' })
   })
 
+  it('Discover lists only drills and collections their owners put in it, with the owner’s name', async () => {
+    const a = await signedIn()
+    const b = await signedIn()
+    const [ha, hb] = [uniqueHandle('da'), uniqueHandle('db')]
+    await a.client.claimHandle(ha)
+    await a.client.saveMe({ handle: ha, displayName: 'Dee' })
+    await b.client.claimHandle(hb)
+    await b.client.saveMe({ handle: hb, displayName: 'Bea' })
+    const tag = rand(8)
+    const linkOnly = await a.client.saveItem({ type: 'drill', title: `Link only ${tag}`, tags: [], inStudio: true, visibility: 'public' })
+    const listed = await a.client.saveItem({ type: 'drill', title: `Listed ${tag}`, tags: [], inStudio: true, visibility: 'public', discover: true })
+    expect(listed.ownerName).toBe('Dee')
+    const ids = (await b.client.discoverDrills()).map((d) => d.id)
+    expect(ids).toContain(listed.id)
+    expect(ids).not.toContain(linkOnly.id)
+    // Still readable by link.
+    expect((await b.client.item(linkOnly.id))?.title).toBe(`Link only ${tag}`)
+
+    const c1 = await a.client.saveCircuit({ name: `In ${tag}`, steps: [{ itemId: listed.id, seconds: 60 }], published: true, visibility: 'public', discover: true })
+    const c2 = await a.client.saveCircuit({ name: `Out ${tag}`, steps: [{ itemId: listed.id, seconds: 60 }], published: true, visibility: 'public' })
+    const cs = (await b.client.discoverCollections()).map((c) => c.id)
+    expect(cs).toContain(c1.id)
+    expect(cs).not.toContain(c2.id)
+  })
+
   it('adds a place from an event code', async () => {
     const a = await signedIn()
     const code = `W${rand(6).toUpperCase()}`

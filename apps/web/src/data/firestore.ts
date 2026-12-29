@@ -422,14 +422,14 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async discoverDrills() {
       const uid = await myUid()
-      const snap = await fs(() => getDocs(query(collection(db, 'items'), where('visibility', '==', 'public'), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
+      const snap = await fs(() => getDocs(query(collection(db, 'items'), where('visibility', '==', 'public'), where('discover', '==', true), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
       return snap.docs
         .map((d) => drillOnly({ ...(d.data() as ItemDoc), id: d.id }))
         .filter((it): it is WithId<ItemDoc> => !!it && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
     },
     async discoverCollections() {
       const uid = await myUid()
-      const snap = await fs(() => getDocs(query(collection(db, 'circuits'), where('visibility', '==', 'public'), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
+      const snap = await fs(() => getDocs(query(collection(db, 'circuits'), where('visibility', '==', 'public'), where('discover', '==', true), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
       return snap.docs
         .map((d) => ({ ...(d.data() as CircuitDoc), id: d.id }))
         .filter((c) => c.owner.id !== uid && c.owner.id !== STARTER_OWNER)

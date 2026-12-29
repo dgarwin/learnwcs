@@ -326,6 +326,14 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_p'), newItem('u_me', { visibility: 'private' })))
     })
+    it('in Discover only when public, and only as true or false', async () => {
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me', { visibility: 'public', discover: true })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d2'), newItem('u_me', { visibility: 'private', discover: false })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_d3'), newItem('u_me', { visibility: 'private', discover: true })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_d4'), newItem('u_me', { visibility: 'public', discover: 'yes' as unknown as boolean })))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'circuits/ci_d1'), { ...newCircuit('u_me'), published: true, visibility: 'public', discover: true }))
+      await assertFails(setDoc(doc(as('u_me'), 'circuits/ci_d2'), { ...newCircuit('u_me'), discover: true }))
+    })
     it('a public drill or collection may carry its owner’s real name, and only that', async () => {
       const name = SEED.users.u_me.displayName
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_n1'), newItem('u_me', { visibility: 'public', ownerName: name })))

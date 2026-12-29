@@ -38,6 +38,15 @@ describe('validateForm', () => {
     expect(expectValidDoc(form({ title: 'T' }))).toMatchObject({ visibility: 'private', inStudio: false })
   })
 
+  it('Show in Discover: only when public, off by default, and kept through an edit', () => {
+    expect(expectValidDoc(form({ title: 'T', isPublic: true }))).not.toHaveProperty('discover')
+    expect(expectValidDoc(form({ title: 'T', isPublic: true, discover: true }))).toMatchObject({ visibility: 'public', discover: true })
+    // Private: never in Discover.
+    expect(expectValidDoc(form({ title: 'T', discover: true }))).not.toHaveProperty('discover')
+    expect(formFromItem({ ...SEED.items.it_rio_anchor }).discover).toBe(true)
+    expect(formFromItem({ ...SEED.items.it_me_frame }).discover).toBe(false)
+  })
+
   it('needs a name of 1 to 100 characters', () => {
     expect(validateForm(form({ title: '   ' }))).toMatchObject({ ok: false, errors: { title: 'Give it a name.' } })
     expect(validateForm(form({ title: 'x'.repeat(101) }))).toMatchObject({ ok: false, errors: { title: expect.any(String) } })

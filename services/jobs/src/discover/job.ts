@@ -9,8 +9,8 @@ import { STARTER_OWNER, TOP_DRILLS, type DiscoverTopDoc, type ItemDoc } from '@8
 /** A library entry: whose library, and what's in it. */
 export interface Saved { uid: string; kind: string; id: string }
 
-/** The most copied of these drills, most first (ties: the id). Only public drills of real dancers; the owner's own copy doesn't count. */
-export function topDrills(saved: Iterable<Saved>, items: ReadonlyMap<string, Pick<ItemDoc, 'owner' | 'visibility' | 'type'>>): DiscoverTopDoc['drills'] {
+/** The most copied of these drills, most first (ties: the id). Only drills real dancers put in Discover; the owner's own copy doesn't count. */
+export function topDrills(saved: Iterable<Saved>, items: ReadonlyMap<string, Pick<ItemDoc, 'owner' | 'visibility' | 'type' | 'discover'>>): DiscoverTopDoc['drills'] {
   const savers = new Map<string, Set<string>>()
   for (const s of saved) {
     if (s.kind !== 'item') continue
@@ -21,7 +21,8 @@ export function topDrills(saved: Iterable<Saved>, items: ReadonlyMap<string, Pic
   const out: DiscoverTopDoc['drills'] = []
   for (const [id, set] of savers) {
     const it = items.get(id)
-    if (!it || it.type !== 'drill' || it.visibility !== 'public' || it.owner.id === STARTER_OWNER) continue
+    // Only drills their owners put in Discover.
+    if (!it || it.type !== 'drill' || it.visibility !== 'public' || it.discover !== true || it.owner.id === STARTER_OWNER) continue
     const copies = set.size - (it.owner.kind === 'user' && set.has(it.owner.id) ? 1 : 0)
     if (copies > 0) out.push({ id, copies })
   }
@@ -44,7 +45,7 @@ export async function countTop(db: Firestore, now: Date): Promise<{ entries: num
   for (let i = 0; i < ids.length; i += 100) {
     const refs = ids.slice(i, i + 100).map((id) => db.collection('items').doc(id))
     if (refs.length === 0) continue
-    for (const d of await db.getAll(...refs, { fieldMask: [new FieldPath('owner'), 'visibility', 'type'] })) {
+    for (const d of await db.getAll(...refs, { fieldMask: [new FieldPath('owner'), 'visibility', 'type', 'discover'] })) {
       if (d.exists) items.set(d.id, d.data() as ItemDoc)
     }
   }

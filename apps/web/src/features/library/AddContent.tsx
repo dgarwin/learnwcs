@@ -1,6 +1,6 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import { InfoTip } from '../../ui/InfoTip.tsx'
-import { PublicSwitch } from '../content/PublicSwitch.tsx'
+import { DiscoverSwitch, PublicSwitch } from '../content/PublicSwitch.tsx'
 import { linkId } from '../content/publicity.ts'
 import type { ItemDoc, WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
@@ -44,7 +44,7 @@ export function AddContent() {
     const initial = { ...formFromItem(it), tags: startTags(it.tags, entry?.tags ?? []) }
     if (mine) return <AddContentFormView key={it.id} initial={initial} itemId={it.id} inLibrary={!!entry} />
     // Someone else's: the copy stays out of your studio, like everything you add for training.
-    return <AddContentFormView key={it.id} initial={{ ...initial, isPublic: false }} copyOf={it} />
+    return <AddContentFormView key={it.id} initial={{ ...initial, isPublic: false, discover: false }} copyOf={it} />
   }
   // From À la carte: a drill or video for your own training. Training and your studio are separate, so it stays out of the studio.
   if (params.get('for') === 'train') return <AddContentFormView initial={emptyForm()} forTrain />
@@ -310,6 +310,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
 
         {!trainOnly && (<>
         <PublicSwitch on={form.isPublic} onChange={(isPublic) => set({ isPublic })} testid="drill-public" />
+        {form.isPublic && <DiscoverSwitch on={form.discover} onChange={(discover) => set({ discover })} />}
         </>)}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending || unLibrary.isPending}>

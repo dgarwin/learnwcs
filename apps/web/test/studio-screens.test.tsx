@@ -338,3 +338,33 @@ describe('a public drill carries its owner’s name', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeTruthy()
   })
 })
+
+describe('Show in Discover: opt-in, for each drill', () => {
+  it('a public drill isn’t in Discover until you turn it on; private takes it out again', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    // Someone else's public drill that isn't in Discover: Discover doesn't list it.
+    client.db.items.it_rio_lead.discover = false
+    expect((await client.discoverDrills()).map((d) => d.id)).not.toContain('it_rio_lead')
+
+    // Your own drill: no Discover switch while private.
+    renderApp('/c/it_me_frame', client)
+    await screen.findByTestId('make-public')
+    expect(screen.queryByTestId('show-discover')).toBeNull()
+    await user.click(screen.getByTestId('make-public'))
+    const sw = await screen.findByTestId('show-discover')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(client.db.items.it_me_frame.visibility).toBe('public')
+    expect(client.db.items.it_me_frame.discover).toBeUndefined()
+
+    await user.click(sw)
+    await waitFor(() => expect(client.db.items.it_me_frame.discover).toBe(true))
+    await waitFor(() => expect(screen.getByTestId('show-discover').getAttribute('aria-checked')).toBe('true'))
+
+    // Private again: out of Discover too.
+    await user.click(screen.getByTestId('make-public'))
+    await waitFor(() => expect(client.db.items.it_me_frame.visibility).toBe('private'))
+    expect(client.db.items.it_me_frame.discover).toBe(false)
+    expect(screen.queryByTestId('show-discover')).toBeNull()
+  })
+})

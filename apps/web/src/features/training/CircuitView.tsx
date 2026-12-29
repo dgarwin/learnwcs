@@ -1,11 +1,11 @@
 import { DeleteCollection } from './CircuitNew.tsx'
 import { Link, useParams } from 'react-router'
-import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useSetPublic, useUser } from '../../data/hooks.ts'
+import { useCircuit, useItem, useItemsById, useLibrary, useMe, useSaveToLibrary, useSetDiscover, useSetPublic, useUser } from '../../data/hooks.ts'
 import type { CircuitDoc, WithId } from '@8bit/shared'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Icon } from '../../pixel/icons.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
-import { PublicSwitch } from '../content/PublicSwitch.tsx'
+import { DiscoverSwitch, PublicSwitch } from '../content/PublicSwitch.tsx'
 import { isPublicCircuit } from '../content/publicity.ts'
 import { plural } from '../ranks/progress.ts'
 import './training.css'
@@ -54,6 +54,7 @@ export function CircuitView() {
         {c.steps.map((s, i) => <DrillLine key={`${i}-${s.itemId}`} n={i + 1} itemId={s.itemId} />)}
       </ol>
       {mine && <MakePublic circuit={c} />}
+      {mine && <DiscoverChoice circuit={c} />}
       {mine && <DeleteCollection id={c.id} name={c.name} />}
       <div className="grow" />
       <div className="practice-bar row" style={{ gap: 8 }}>
@@ -100,6 +101,21 @@ function MakePublic({ circuit }: { circuit: WithId<CircuitDoc> }) {
       disabled={set.isPending}
       error={set.isError ? 'That didn’t save. Please try again.' : null}
       onChange={(pub) => set.mutate({ kind: 'circuit', circuit, pub })}
+    />
+  )
+}
+
+/** Public, and in Discover only if you turn it on. */
+function DiscoverChoice({ circuit }: { circuit: WithId<CircuitDoc> }) {
+  const set = useSetDiscover()
+  if (!isPublicCircuit(circuit)) return null
+  const on = set.isPending ? !!set.variables?.on : circuit.discover === true
+  return (
+    <DiscoverSwitch
+      on={on}
+      disabled={set.isPending}
+      error={set.isError ? 'That didn’t save. Please try again.' : null}
+      onChange={(v) => set.mutate({ kind: 'circuit', circuit, on: v })}
     />
   )
 }

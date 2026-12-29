@@ -177,6 +177,8 @@ export const ItemDoc = z.strictObject({
   tags: z.array(z.string().min(1).max(24)).max(10),
   inStudio: z.boolean(),
   visibility: Visibility,
+  /** Shown in Discover (opt-in, public only). Public alone means anyone with the link. */
+  discover: z.boolean().optional(),
   /** Public drills: the owner's display name then, so anyone can see who made it (only friends can read profiles). The rules check it. */
   ownerName: z.string().min(1).max(40).optional(),
   createdAt: IsoTime,
@@ -198,6 +200,8 @@ export const CircuitDoc = z
     /** 'public': anyone sees it. Missing (older collections) or 'private': only you. */
     visibility: z.enum(['private', 'public']).optional(),
     totalSec: z.number().int().min(10),
+    /** Shown in Discover (opt-in, public only). */
+    discover: z.boolean().optional(),
     /** Public collections: the owner's display name then (see ItemDoc.ownerName). */
     ownerName: z.string().min(1).max(40).optional(),
     createdAt: IsoTime,

@@ -368,6 +368,19 @@ export function useRemoveFromLibrary() {
     onSuccess: () => invalidate(qc, 'library'),
   })
 }
+/** In Discover or not: one of your public drills or collections (opt-in). */
+export function useSetDiscover() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (t: { kind: 'item'; item: WithId<ItemDoc>; on: boolean } | { kind: 'circuit'; circuit: WithId<CircuitDoc>; on: boolean }) => {
+      if (t.kind === 'item') await c.saveItem({ ...itemInput(t.item), discover: t.on }, t.item.id)
+      else await c.saveCircuit({ ...circuitInput(t.circuit), discover: t.on }, t.circuit.id)
+    },
+    onSuccess: () => invalidate(qc, 'items', 'item', 'circuits', 'circuit', 'library'),
+  })
+}
+
 /**
  * Make public, or make private: a drill or one of your collections. Making a
  * collection public makes its drills of yours public too, so whoever opens it

@@ -384,6 +384,10 @@ service cloud.firestore {
     // A public drill or collection carries its owner's name, so people who
     // can't read the owner's profile still see who made it. It must be their
     // real display name, and only on something public.
+    // In Discover: only if you said so, and only something public.
+    function validDiscover(d) {
+      return !('discover' in d) || (d.discover is bool && (d.discover == false || d.get('visibility', 'private') == 'public'));
+    }
     function validOwnerName(d) {
       return !('ownerName' in d) || (
         d.get('visibility', 'private') == 'public'
@@ -396,8 +400,9 @@ service cloud.firestore {
         // Drills only. A drill's link is any https web link (web/src/media/video.ts shows what it can).
         // Old videos, songs and notes can still be read and deleted; an old video saved again becomes a drill.
         return exactKeys(d, ['owner', 'type', 'title', 'tags', 'inStudio', 'visibility', 'createdAt'],
-                            ['text', 'objective', 'durationSec', 'url', 'provider', 'song', 'ownerName'])
+                            ['text', 'objective', 'durationSec', 'url', 'provider', 'song', 'ownerName', 'discover'])
           && validOwnerName(d)
+          && validDiscover(d)
           && optional(d, 'url', d.url is string && d.url.size() <= 2048
                && d.url.matches('^https://([A-Za-z0-9-]+[.])+[A-Za-z]{2,}([/?#][^\\s]*)?$'))
           && optional(d, 'provider', d.provider in ['youtube', 'instagram', 'tiktok', 'vimeo', 'loom', 'facebook', 'drive', 'photos', 'file', 'web'])
@@ -432,8 +437,9 @@ service cloud.firestore {
     }
     match /circuits/{circuitId} {
       function validCircuit(d) {
-        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], ['visibility', 'ownerName'])
+        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], ['visibility', 'ownerName', 'discover'])
           && validOwnerName(d)
+          && validDiscover(d)
           && optional(d, 'visibility', d.visibility in ['private', 'public'])
           && validOwner(d.owner)
           && strLen(d.name, 1, 60) && d.name.matches('.*[^ ].*')

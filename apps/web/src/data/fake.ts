@@ -386,7 +386,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async discoverDrills() {
       requireMe()
       const out = Object.entries(db.items)
-        .filter(([, it]) => it.visibility === 'public' && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+        .filter(([, it]) => it.visibility === 'public' && it.discover === true && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
         .map(([id, it]) => asDrill(withId(id, it)))
         .filter((it): it is WithId<ItemDoc> => !!it)
         .sort(newestFirst)
@@ -395,7 +395,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async discoverCollections() {
       requireMe()
       const out = Object.entries(db.circuits)
-        .filter(([, c]) => c.visibility === 'public' && c.owner.id !== uid && c.owner.id !== STARTER_OWNER)
+        .filter(([, c]) => c.visibility === 'public' && c.discover === true && c.owner.id !== uid && c.owner.id !== STARTER_OWNER)
         .map(([id, c]) => withId(id, c))
         .sort(newestFirst)
       return wait(out.slice(0, DISCOVER_LIMIT))
@@ -406,9 +406,9 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     },
     async topDrills() {
       requireMe()
-      // As the daily count would have it: the friends' public drills, made-up counts.
+      // As the daily count would have it: others' drills in Discover, made-up counts.
       const ids = Object.entries(db.items)
-        .filter(([, it]) => it.visibility === 'public' && it.owner.id !== STARTER_OWNER && it.owner.kind === 'user' && it.owner.id !== uid)
+        .filter(([, it]) => it.visibility === 'public' && it.discover === true && it.owner.id !== STARTER_OWNER && it.owner.kind === 'user' && it.owner.id !== uid)
         .map(([id]) => id).sort()
       return wait(ids.slice(0, TOP_DRILLS).map((id, i) => ({ id, copies: 40 - i * 3 })))
     },

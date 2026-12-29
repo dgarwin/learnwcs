@@ -4,8 +4,9 @@
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import { isPublicCircuit, isPublicItem } from '@8bit/shared'
 
-export const itemPublicity = (pub: boolean) => ({ visibility: pub ? 'public' : 'private', inStudio: pub }) as const
-export const circuitPublicity = (pub: boolean) => ({ published: pub, visibility: pub ? 'public' : 'private' }) as const
+// Private takes it out of Discover too.
+export const itemPublicity = (pub: boolean) => ({ visibility: pub ? 'public' : 'private', inStudio: pub, ...(pub ? {} : { discover: false }) }) as const
+export const circuitPublicity = (pub: boolean) => ({ published: pub, visibility: pub ? 'public' : 'private', ...(pub ? {} : { discover: false }) }) as const
 
 export { isPublicCircuit, isPublicItem }
 

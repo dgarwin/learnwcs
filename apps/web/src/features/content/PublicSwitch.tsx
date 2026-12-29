@@ -30,3 +30,22 @@ export function PublicSwitch({ on, onChange, disabled, testid = 'make-public', e
     </div>
   )
 }
+
+/** Under Make public: also list it in Discover, for other dancers to find (off unless you turn it on). */
+export function DiscoverSwitch({ on, onChange, disabled, error }: {
+  on: boolean
+  onChange: (on: boolean) => void
+  disabled?: boolean
+  error?: string | null
+}) {
+  const id = useId()
+  return (
+    <div className="add-switch-row" data-testid="show-discover-row">
+      <span className="stack" style={{ gap: 0 }}>
+        <b style={{ fontSize: 15 }} id={id}>Show in Discover</b>
+        <span className="muted" style={{ fontSize: 13 }} aria-live="polite">{error ?? (on ? 'Other dancers can find it in Discover' : 'Only people with the link find it')}</span>
+      </span>
+      <button type="button" role="switch" className="add-switch" aria-checked={on} aria-labelledby={id} disabled={disabled} data-testid="show-discover" onClick={() => onChange(!on)} />
+    </div>
+  )
+}

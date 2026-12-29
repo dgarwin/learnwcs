@@ -5,7 +5,7 @@ import { InfoTip } from '../../ui/InfoTip.tsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
-  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetPublic, useSongTitle, useTopDrills, useUser, } from '../../data/hooks.ts'
+  useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetDiscover, useSetPublic, useSongTitle, useTopDrills, useUser, } from '../../data/hooks.ts'
 import { TopDrillMark } from '../discover/TopDrillMark.tsx'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
@@ -16,7 +16,7 @@ import '../training/training.css'
 import { FriendDrillHistory, MyDrillHistory } from '../library/History.tsx'
 import { ownerHref, possessive } from './format.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
-import { PublicSwitch } from './PublicSwitch.tsx'
+import { DiscoverSwitch, PublicSwitch } from './PublicSwitch.tsx'
 import { isPublicItem } from './publicity.ts'
 
 
@@ -108,6 +108,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         </ul>
       )}
       {owner.mine && <MakePublic item={item} />}
+      {owner.mine && <DiscoverChoice item={item} />}
       <MyDrillHistory itemId={item.id} />
       {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name ?? 'They'} itemId={item.id} />}
       <div className="grow" />
@@ -162,6 +163,21 @@ function MakePublic({ item }: { item: WithId<ItemDoc> }) {
       disabled={set.isPending}
       error={set.isError ? 'That didn’t save. Please try again.' : null}
       onChange={(pub) => set.mutate({ kind: 'item', item, pub })}
+    />
+  )
+}
+
+/** Public, and in Discover only if you turn it on. */
+function DiscoverChoice({ item }: { item: WithId<ItemDoc> }) {
+  const set = useSetDiscover()
+  if (!isPublicItem(item)) return null
+  const on = set.isPending ? !!set.variables?.on : item.discover === true
+  return (
+    <DiscoverSwitch
+      on={on}
+      disabled={set.isPending}
+      error={set.isError ? 'That didn’t save. Please try again.' : null}
+      onChange={(v) => set.mutate({ kind: 'item', item, on: v })}
     />
   )
 }

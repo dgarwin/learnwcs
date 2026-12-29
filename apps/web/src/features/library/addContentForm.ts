@@ -33,12 +33,14 @@ export interface AddContentForm {
   tags: string[]
   /** Make public: anyone sees it (and it's on your studio's shelf); otherwise only you. */
   isPublic: boolean
+  /** In Discover too (only when public). Off unless you turn it on. */
+  discover: boolean
 }
 
 export type FormField = 'video' | 'song' | 'title' | 'objective' | 'text' | 'duration' | 'tags'
 export type FormErrors = Partial<Record<FormField, string>>
 
-export const emptyForm = (): AddContentForm => ({ video: '', title: '', objective: '', text: '', song: '', duration: '', tags: [], isPublic: false })
+export const emptyForm = (): AddContentForm => ({ video: '', title: '', objective: '', text: '', song: '', duration: '', tags: [], isPublic: false, discover: false })
 
 /** A length typed in minutes: a whole number or up to two decimals ("1", "1.5", ".25"). */
 const MINUTES = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/
@@ -57,6 +59,7 @@ export function formFromItem(item: WithId<ItemDoc> | ItemDoc): AddContentForm {
     duration: item.durationSec === undefined ? '' : minutesText(item.durationSec),
     tags: [...item.tags],
     isPublic: isPublicItem(item),
+    discover: isPublicItem(item) && item.discover === true,
   }
 }
 
@@ -81,7 +84,9 @@ export function toItemInput(form: AddContentForm): ItemInput {
   const text = form.text.trim()
   const objective = form.objective.trim()
   const dur = form.duration.trim()
-  const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, ...itemPublicity(form.isPublic) }
+  const { visibility, inStudio } = itemPublicity(form.isPublic)
+  const input: ItemInput = { type: 'drill', title: form.title.trim(), tags: form.tags, visibility, inStudio }
+  if (form.isPublic && form.discover) input.discover = true
   // Saved as the tidy link (no tracking bits), with where it's from.
   const video = parseVideo(form.video)
   if (video) {
