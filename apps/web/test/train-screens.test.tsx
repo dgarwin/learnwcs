@@ -446,7 +446,7 @@ describe('Train’s Smart and Saved collections', () => {
   it('Smart collection says how it picks, and plays three drills straight away', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
-    expect((await screen.findByTestId('smart-drills')).textContent).toBe('We choose 3 drills for you based on difficulty and recency.')
+    expect((await screen.findByTestId('smart-drills')).textContent).toBe('We pick from your saved drills for good challenge.')
     await waitFor(() => expect(screen.getByTestId('way-smart').textContent).toBe('Start'))
     const smart = screen.getByTestId('way-smart')
     await user.click(smart)

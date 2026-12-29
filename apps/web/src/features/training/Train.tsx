@@ -43,12 +43,12 @@ export function Train() {
       <section className="train-ways" aria-label="Ways to practice" data-testid="part-practice" data-ready={ready ? 'yes' : undefined}>
         <section className="train-way" aria-labelledby="way-quick-h" data-testid="way-quick">
           <h2 id="way-quick-h">Quick practice</h2>
-          <p>Type an objective and go; save it as a drill afterwards if you like.</p>
+          <p>Type an objective and go; save for later when you’re done.</p>
           <Link to="/train/play?quick=1" className="btn btn-primary btn-block" data-testid="start-practice" onClick={() => track('practice_start', { drills: 1, circuits: 0 })}>Start</Link>
         </section>
         <section className={`train-way${tutorial ? ' tutorial-glow' : ''}`} aria-labelledby="way-saved-h">
           <h2 id="way-saved-h">Saved collection or drill</h2>
-          <p>Choose a saved collection or drill from your library, and play it.</p>
+          <p>Choose a saved collection or drill from your library.</p>
           {library.data && entries.length === 0
             ? <Link to="/library/add?for=train" className="btn btn-primary btn-block" data-testid="way-saved">Add a drill</Link>
             // Collections first (drills a tap away), unless you only have drills.
@@ -56,7 +56,7 @@ export function Train() {
         </section>
         <section className="train-way" aria-labelledby="way-smart-h">
           <h2 id="way-smart-h">Smart collection</h2>
-          <p data-testid="smart-drills">We choose 3 drills for you based on difficulty and recency.</p>
+          <p data-testid="smart-drills">We pick from your saved drills for good challenge.</p>
           {smart.length > 0
             ? <Link to={`/train/play?mix=${encodeURIComponent(smartMix)}`} className="btn btn-primary btn-block" data-testid="way-smart" onClick={() => track('practice_start', { drills: smart.length, circuits: 0 })}>Start</Link>
             : <Link to="/library/add?for=train" className="btn btn-primary btn-block" data-testid="way-smart">Add a drill</Link>}
