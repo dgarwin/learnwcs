@@ -947,21 +947,51 @@
   color: var(--gold);
 }
 .train-way {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
-  padding: 14px 16px;
+  /* Room on the right for the arrow that says it's a button. */
+  padding: 16px 44px 16px 16px;
   border-radius: var(--r-md);
   border: 2px solid var(--line);
   background: var(--card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.1s;
 }
+.train-way::after {
+  content: '›';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 700 30px/1 var(--font-body);
+  color: var(--gold);
+}
+.train-way:hover {
+  border-color: var(--gold);
+}
+.train-way:active {
+  transform: scale(0.98);
+}
+.train-way:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.train-way-note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+}
+@media (prefers-reduced-motion: reduce) { .train-way { transition: none; } .train-way:active { transform: none; } }
 .train-way h2 {
   margin: 0;
   font: 700 20px/1.2 var(--font-body);
 }
 .train-way p {
-  flex: 1;
   margin: 0;
   font-size: 15px;
   line-height: 1.35;

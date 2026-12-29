@@ -124,7 +124,6 @@ function Session({ plan: initial }: { plan: Plan }) {
   const [plan] = useState(initial)
   const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : { name: 'play', index: 0 })
   const [startedAt] = useState(() => new Date().toISOString())
-  const [stepStart, setStepStart] = useState(0)
   /** The steps you did (not skipped), by their place in the plan. */
   const done = useRef(new Set<number>())
   const [finished, setFinished] = useState<FinishedSession | null>(null)
@@ -159,7 +158,6 @@ function Session({ plan: initial }: { plan: Plan }) {
   }
   const goTo = (index: number) => {
     if (index >= plan.steps.length) return finish()
-    setStepStart(Date.now() - began)
     setPhase({ name: 'play', index })
   }
   const endStep = (index: number) => {
@@ -173,10 +171,9 @@ function Session({ plan: initial }: { plan: Plan }) {
   }
   /** Back to the drill before, from its start. */
   const prevStep = (index: number) => goTo(Math.max(0, index - 1))
-  /** Stopping partway: the drill you were on counts (and can be rated) once you've spent a second on it. */
-  const stop = (index?: number) => {
+  /** Stopping partway: only drills you marked completed count; the one you were on doesn't. */
+  const stop = () => {
     if (Date.now() - began < 1000) return goBack()
-    if (index !== undefined && Date.now() - began - stepStart >= 1000) done.current.add(index)
     finish()
   }
 
@@ -236,7 +233,7 @@ function Session({ plan: initial }: { plan: Plan }) {
       onDone={() => endStep(phase.index)}
       onSkip={() => skipStep(phase.index)}
       onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
-      onStop={() => stop(phase.index)}
+      onStop={stop}
     />
   )
 }

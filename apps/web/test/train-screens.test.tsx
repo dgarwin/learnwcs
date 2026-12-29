@@ -26,7 +26,7 @@ describe('Train (S15)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick practice', 'Saved collection or drill', 'Smart collection'])
-    await waitFor(() => expect(screen.getByTestId('way-smart').textContent).toBe('Start'))
+    await waitFor(() => expect(screen.getByTestId('way-smart').getAttribute('href')).toContain('/train/play?mix='))
     for (const card of screen.getByTestId('part-practice').children) {
       expect(card.className).toContain('train-way')
       expect(card.querySelector('p')?.textContent).toMatch(/\.$/)
@@ -447,7 +447,7 @@ describe('Train’s Smart and Saved collections', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
     expect((await screen.findByTestId('smart-drills')).textContent).toBe('We pick from your saved drills for good challenge.')
-    await waitFor(() => expect(screen.getByTestId('way-smart').textContent).toBe('Start'))
+    await waitFor(() => expect(screen.getByTestId('way-smart').getAttribute('href')).toContain('/train/play?mix='))
     const smart = screen.getByTestId('way-smart')
     await user.click(smart)
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))

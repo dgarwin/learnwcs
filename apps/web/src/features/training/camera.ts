@@ -30,6 +30,8 @@ export interface RunCamera {
   live: { take: boolean; replay: boolean }
   /** Replay delay, in seconds. */
   delay: number
+  /** Which camera: the front one ('user', mirrored) or the back one ('environment'). */
+  facing: Facing
   stream: MediaStream | null
   takes: Take[]
   /** When the current run began (performance clock), for its badge. */
@@ -37,12 +39,14 @@ export interface RunCamera {
   setRecord: (on: boolean) => void
   setDelayOn: (on: boolean) => void
   setDelay: (sec: number) => void
+  /** Front to back or back to front. Running, it switches straight away (a take so far is kept). */
+  flip: () => void
   /** The canvas the replay draws on. */
   replayCanvas: (el: HTMLCanvasElement | null) => void
   start: (step: number, title: string) => Promise<void>
   pause: () => void
   resume: () => void
-  /** Ends the take (it's kept) or the replay; the camera stays on. */
+  /** Ends the take (it's kept) and the replay, and turns the camera off. */
   stop: () => void
   /** The drill is over: a take ends there; a replay carries on into the next drill. */
   endDrill: () => void
@@ -54,6 +58,8 @@ const MODE_KEY = '8bit.screenMode' // before the switches: 'record' or 'delay'
 const RECORD_KEY = '8bit.screenRecord'
 const DELAY_ON_KEY = '8bit.screenDelay'
 const DELAY_KEY = '8bit.replayDelay'
+const FACING_KEY = '8bit.cameraFacing'
+export type Facing = 'user' | 'environment'
 const read = (k: string) => {
   try {
     return localStorage.getItem(k)
@@ -85,10 +91,10 @@ function pickMime(): string | undefined {
   return undefined
 }
 
-async function openCamera(withSound: boolean): Promise<MediaStream> {
+async function openCamera(withSound: boolean, facing: Facing): Promise<MediaStream> {
   // No size asked for: a phone crops (zooms) its camera to fit one, and you
-  // need the whole of you in frame. Just the front camera, as wide as it goes.
-  const video = { facingMode: 'user' }
+  // need the whole of you in frame. The front or back camera, as wide as it goes.
+  const video = { facingMode: facing }
   let s: MediaStream
   try {
     // Sound too when recording, so the music is on the take.
@@ -123,6 +129,7 @@ export function useRunCamera(): RunCamera {
   const [delayOn, setDelayOnState] = useState(() => (read(DELAY_ON_KEY) ?? (read(MODE_KEY) === 'delay' || !recorderSupported() ? '1' : '0')) === '1')
   const [live, setLive] = useState({ take: false, replay: false })
   const [delay, setDelayState] = useState(() => clampDelay(Number(read(DELAY_KEY) ?? 30)))
+  const [facing, setFacingState] = useState<Facing>(() => (read(FACING_KEY) === 'environment' ? 'environment' : 'user'))
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [takes, setTakes] = useState<Take[]>([])
   const [since, setSince] = useState(0)
@@ -135,6 +142,9 @@ export function useRunCamera(): RunCamera {
     delayOn,
     running: false,
     delay,
+    facing,
+    step: 0,
+    title: '',
     takes: [] as Take[],
     nextId: 1,
     // Replay
@@ -258,6 +268,16 @@ export function useRunCamera(): RunCamera {
         s.delay = d
         write(DELAY_KEY, String(d))
       },
+      flip() {
+        const next: Facing = s.facing === 'user' ? 'environment' : 'user'
+        s.facing = next
+        setFacingState(next)
+        write(FACING_KEY, next)
+        if (!s.running) return
+        // Running: stop (a take so far is kept) and start again on the other camera.
+        stopAll()
+        void a.start(s.step, s.title)
+      },
       replayCanvas(el: HTMLCanvasElement | null) {
         s.shown = el
         s.drawn = null
@@ -275,7 +295,7 @@ export function useRunCamera(): RunCamera {
         if (!st) {
           setPhase('starting')
           try {
-            st = await openCamera(recording)
+            st = await openCamera(recording, s.facing)
           } catch (e) {
             setPhase('off')
             setAccess(e instanceof Error && e.name === 'NotAllowedError' ? 'denied' : 'unsupported')
@@ -285,6 +305,8 @@ export function useRunCamera(): RunCamera {
           setStream(st)
         }
         setAccess('ok')
+        s.step = step
+        s.title = title
         const started = performance.now()
         if (recording) {
           const mime = pickMime()
@@ -348,7 +370,7 @@ export function useRunCamera(): RunCamera {
     for (const t of r.current.takes) URL.revokeObjectURL(t.url)
   }, [actions])
 
-  return { access, phase, record, delayOn, live, delay, stream, takes, since, ...actions }
+  return { access, phase, record, delayOn, live, delay, facing, stream, takes, since, ...actions }
 }
 
 const fileName = (t: Take) => {

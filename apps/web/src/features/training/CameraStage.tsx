@@ -57,6 +57,8 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   const live = useRef<HTMLVideoElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const full = useFullScreen(box)
+  // The front camera shows you as a mirror would; the back one as it is.
+  const mirror = cam.facing === 'user' ? ' is-mirrored' : ''
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
   const replay = cam.live.replay && running
@@ -96,9 +98,9 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
       ) : (
         <>
           {cam.stream && (!replay || filling) && (
-            <video ref={live} className={`camera-feed is-mirrored${filling ? ' is-dim' : ''}`} autoPlay muted playsInline aria-label="Your camera" />
+            <video ref={live} className={`camera-feed${mirror}${filling ? ' is-dim' : ''}`} autoPlay muted playsInline aria-label="Your camera" />
           )}
-          {replay && <canvas ref={cam.replayCanvas} className={`camera-feed is-mirrored${filling ? ' is-hidden' : ''}`} aria-label={`You, ${cam.delay} seconds ago`} data-testid="replay-canvas" />}
+          {replay && <canvas ref={cam.replayCanvas} className={`camera-feed${mirror}${filling ? ' is-hidden' : ''}`} aria-label={`You, ${cam.delay} seconds ago`} data-testid="replay-canvas" />}
           {!cam.stream && (
             <div className="camera-off">
               <svg viewBox="0 0 12 9" width="60" height="45" shapeRendering="crispEdges" aria-hidden="true">
@@ -124,6 +126,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
             ].filter(Boolean).join(' · ')}
           </span>
           <span className="row" style={{ gap: 6 }}>
+            <button type="button" className="chip" onClick={cam.flip} aria-label={flipLabel(cam.facing)} disabled={cam.phase === 'starting'} data-testid="camera-flip">⇄</button>
             {!full.on && <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
             <button type="button" className="chip cam-stop" onClick={() => { full.exit(); cam.stop() }} data-testid="camera-stop">■ Stop</button>
           </span>
@@ -156,6 +159,9 @@ export function ScreenSettings({ cam }: { cam: RunCamera }) {
         <button type="button" className="chip" aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
           {cam.delayOn ? '✓ ' : ''}Delay
         </button>
+        <button type="button" className="chip" onClick={cam.flip} data-testid="mode-flip">
+          ⇄ {cam.facing === 'user' ? 'Front camera' : 'Back camera'}
+        </button>
       </div>
       {cam.delayOn && (
         <div className="row cam-delay" role="group" aria-label="Delay">
@@ -167,6 +173,8 @@ export function ScreenSettings({ cam }: { cam: RunCamera }) {
     </div>
   )
 }
+
+const flipLabel = (f: RunCamera['facing']) => (f === 'user' ? 'Use the back camera' : 'Use the front camera')
 
 function startLabel(cam: RunCamera): string {
   const take = cam.record && recorderSupported()

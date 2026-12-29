@@ -173,19 +173,31 @@ describe('rating on session done', () => {
     expect(hard.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('stopping a collection early asks only about the drill you did', async () => {
+  it('stopping a collection early asks only about the drills you marked completed, not the one you were on', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     renderApp('/train/play?circuit=ci_rio_warmup', client)
-    await screen.findByTestId('player-next')
+    await user.click(await screen.findByTestId('player-next'))
     await new Promise((r) => setTimeout(r, 1100))
-    // Stop on the first drill with the back button, long before Finish.
+    // On the second drill, Back: the first was marked completed, the second wasn't.
     await user.click(screen.getAllByRole('button').find((b) => b.classList.contains('back'))!)
     const card = await screen.findByTestId('rate-drills', {}, { timeout: 3000 })
     const steps = [...new Set(SEED.circuits.ci_rio_warmup.steps.map((s) => s.itemId))]
     await waitFor(() => expect(within(card).getAllByRole('group')).toHaveLength(1))
-    // The drill you were on counts as done.
     await waitFor(() => expect(Object.values(client.db.sessions).at(-1)!.items).toEqual([steps[0]]))
+  })
+
+  it('Back on a drill you haven’t marked completed just leaves: nothing is logged', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    const before = Object.keys(client.db.sessions).length
+    renderApp('/train/play?item=it_rio_sugar', client)
+    await screen.findByTestId('player-next')
+    await new Promise((r) => setTimeout(r, 1100))
+    await user.click(screen.getAllByRole('button').find((b) => b.classList.contains('back'))!)
+    await waitFor(() => expect(screen.queryByTestId('screen-train-play')).toBeNull())
+    expect(screen.queryByTestId('rate-drills')).toBeNull()
+    expect(Object.keys(client.db.sessions)).toHaveLength(before)
   })
 
   it('logging in your own words has no drills to rate', async () => {

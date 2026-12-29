@@ -464,7 +464,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       await page.getByRole('textbox', { name: 'Your dancer name' }).fill('Gus')
       await page.getByTestId('save-later').click()
       // Nobody brought Gus: straight to Train, where the tutorial waits.
-      await expect(page.getByTestId('tutorial-hint')).toHaveText('Tap Start, under Saved collection or drill, for your tutorial.', { timeout: 30_000 })
+      await expect(page.getByTestId('tutorial-hint')).toHaveText('Tap Saved collection or drill for your tutorial.', { timeout: 30_000 })
       // And at the bottom of Train, the offer to save it.
       await expect(page.getByTestId('train-save')).toBeVisible()
       await page.getByTestId('train-save').scrollIntoViewIfNeeded()

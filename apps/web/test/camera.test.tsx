@@ -108,6 +108,30 @@ describe('recording your run', () => {
     expect(cam.className).not.toContain('is-recording')
   })
 
+  it('flips between the front and back camera, before starting and while running, and remembers it', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_rio_sugar')
+    const flip = await screen.findByTestId('mode-flip')
+    expect(flip.textContent).toContain('Front')
+    await user.click(flip)
+    expect(flip.textContent).toContain('Back')
+    expect(localStorage.getItem('8bit.cameraFacing')).toBe('environment')
+
+    await user.click(screen.getByTestId('screen-start'))
+    const cam = await screen.findByTestId('drill-camera')
+    expect(getUserMedia.mock.calls[0][0].video).toEqual({ facingMode: 'environment' })
+    // The back camera isn't mirrored.
+    expect(cam.querySelector('video.is-mirrored')).toBeNull()
+
+    // While running: the other camera straight away, and the take so far is kept.
+    await user.click(screen.getByRole('button', { name: 'Use the front camera' }))
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2))
+    expect(getUserMedia.mock.calls[1][0].video).toEqual({ facingMode: 'user' })
+    expect(FakeRecorder.made[0].state).toBe('inactive')
+    expect(await screen.findByTestId('drill-camera')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('drill-camera').querySelector('video.is-mirrored')).toBeTruthy())
+  })
+
   it('full screen: the camera fills the screen with Pause and Stop on it, and Exit or Escape leaves', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
