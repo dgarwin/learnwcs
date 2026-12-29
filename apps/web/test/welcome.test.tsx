@@ -22,7 +22,7 @@ describe('welcome (signed out)', () => {
     renderApp('/', createFakeClient({ newUser: true }))
     const points = await screen.findByTestId('welcome-points')
     const titles = within(points).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Train your drills', 'Track your progress', 'Share your content'])
+    expect(titles).toEqual(['Train', 'Track', 'Share'])
     const shots = within(points).getAllByRole('img')
     expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/practice.webp', '/landing/progress.webp', '/landing/share.webp'])
     for (const i of shots) {

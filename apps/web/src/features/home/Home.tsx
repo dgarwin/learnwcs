@@ -20,18 +20,18 @@ export function Home() {
 // What it does, in order, each with a short clip of the app in use (scripts/landing/clips.mjs).
 const FEATURES: { id: string; icon: IconName; title: string; line: string; shot: string; alt: string }[] = [
   {
-    id: 'train', icon: 'play', title: 'Train your drills',
+    id: 'train', icon: 'play', title: 'Train',
     line: 'A library for your drills and tools to make practice effective.',
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
   },
   {
-    id: 'progress', icon: 'ranks', title: 'Track your progress',
+    id: 'progress', icon: 'ranks', title: 'Track',
     line: 'Track your progress, share with friends, climb the leaderboards.',
     shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
   },
   {
-    id: 'share', icon: 'people', title: 'Share your content',
-    line: 'Share your drills with dancers and discover top drills from the community.',
+    id: 'share', icon: 'people', title: 'Share',
+    line: 'Share drills with other dancers and discover top drills from the community.',
     shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
 ]
