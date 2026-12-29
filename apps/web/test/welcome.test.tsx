@@ -14,7 +14,7 @@ describe('welcome (signed out)', () => {
     expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
     expect(screen.getAllByRole('link', { name: /Log in/ }).every((a) => a.getAttribute('href') === '/login')).toBe(true)
     expect(screen.queryByTestId('tabbar')).toBeNull()
-    expect(screen.getByTestId('welcome-lede').textContent).toBe('A social training app for West Coast Swing dancers.')
+    expect(screen.getByTestId('welcome-lede').textContent).toBe('A social training app for West Coast Swing.')
   })
 
   it('shows what the app does, each with a screenshot, and a second way in at the end', async () => {
