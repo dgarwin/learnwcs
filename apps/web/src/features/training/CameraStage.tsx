@@ -139,12 +139,14 @@ export function ScreenButton({ cam }: { cam: RunCamera }) {
 type Tab = 'video' | 'instructions' | 'takes'
 
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
-export function InfoPanel({ title, owner, where, objective, text, video, song, takes, onWatch, compact }: {
+export function InfoPanel({ title, owner, where, objective, objectiveField, text, video, song, takes, onWatch, compact }: {
   title: string; owner?: string; where: ReactNode; objective?: string; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
   /** The drill's Spotify song, if it has one. */
   song?: string
   /** Squeezed under the screen while the camera runs; otherwise it has the room. */
   compact?: boolean
+  /** Quick practice: the objective is yours to type, right here. */
+  objectiveField?: ReactNode
 }) {
   const [tab, setTab] = useState<Tab>(video ? 'video' : 'instructions')
   const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
@@ -171,8 +173,9 @@ export function InfoPanel({ title, owner, where, objective, text, video, song, t
         {shown === 'video' && video && <DrillVideoView video={video} title={title} />}
         {shown === 'instructions' && (
           <>
-            {objective && <p className="content-text player-objective" data-testid="player-objective"><b>Objective:</b> {objective}</p>}
-            {text ? <p className="content-text">{text}</p> : !objective && <p className="muted">No instructions for this drill.</p>}
+            {objectiveField}
+            {!objectiveField && objective && <p className="content-text player-objective" data-testid="player-objective"><b>Objective:</b> {objective}</p>}
+            {text ? <p className="content-text">{text}</p> : !objective && !objectiveField && <p className="muted">No instructions for this drill.</p>}
           </>
         )}
         {shown === 'takes' && <TakeList takes={takes} onWatch={onWatch} />}

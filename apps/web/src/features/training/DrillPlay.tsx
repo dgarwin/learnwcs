@@ -12,7 +12,7 @@ import { useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
-  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, quickPlan, type Plan, type PlanStep, type PracticePick,
+  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, MAX_OBJECTIVE, quickPlan, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import { plural } from '../ranks/progress.ts'
 import { QuickDone } from './QuickDone.tsx'
@@ -129,6 +129,8 @@ function Session({ plan: initial }: { plan: Plan }) {
   const done = useRef(new Set<number>())
   const [finished, setFinished] = useState<FinishedSession | null>(null)
   const cam = useRunCamera()
+  // Quick practice: the objective, typed (or changed) in the player.
+  const [objective, setObjective] = useState(initial.quick?.objective ?? '')
 
   /** Saves the session (users/{uid}/sessions/{id}) and shows S18. */
   const submit = (s: Omit<FinishedSession, 'tz' | 'today'>) => {
@@ -182,10 +184,10 @@ function Session({ plan: initial }: { plan: Plan }) {
     const seconds = phase.seconds
     return (
       <QuickDone
-        objective={plan.quick?.objective ?? ''}
+        objective={objective.trim()}
         takes={cam.takes}
         onSaved={(id) => submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1 })}
-        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, ...(plan.quick?.objective ? { note: plan.quick.objective.slice(0, 140) } : {}) })}
+        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, ...(objective.trim() ? { note: objective.trim().slice(0, 140) } : {}) })}
       />
     )
   }
@@ -217,6 +219,20 @@ function Session({ plan: initial }: { plan: Plan }) {
       steps={plan.steps.length}
       at={phase.index}
       cam={cam}
+      objectiveField={plan.quick ? (
+        <label className="field player-objective-field">
+          <span className="label">Objective</span>
+          <textarea
+            className="input textarea"
+            rows={3}
+            maxLength={MAX_OBJECTIVE}
+            placeholder="What are you working on? Like keeping your frame through the anchor."
+            value={objective}
+            onChange={(e) => setObjective(e.target.value)}
+            data-testid="player-objective-input"
+          />
+        </label>
+      ) : undefined}
       onDone={() => endStep(phase.index)}
       onSkip={() => skipStep(phase.index)}
       onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
@@ -254,8 +270,8 @@ function useOwnerName(owner: { kind: 'user' | 'event'; id: string } | undefined)
   return owner?.kind === 'user' ? u.data?.displayName : e.data?.name
 }
 
-function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }: {
-  step: PlanStep; next?: PlanStep; steps: number; at: number; cam: RunCamera
+function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, onPrev, onStop }: {
+  step: PlanStep; next?: PlanStep; steps: number; at: number; cam: RunCamera; objectiveField?: ReactNode
   onDone: () => void; onSkip: () => void; onPrev?: () => void; onStop: () => void
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
@@ -283,6 +299,7 @@ function PlayStep({ step, next, steps, at, cam, onDone, onSkip, onPrev, onStop }
         owner={owner}
         where={<>Drill {at + 1} of {steps}{step.circuit ? <> · <b>{step.circuit}</b></> : null}</>}
         objective={item?.objective}
+        objectiveField={objectiveField}
         text={item?.text ?? (fetched.data === null && !step.item ? 'This drill isn’t available to you any more. Skip it whenever you like.' : undefined)}
         video={video}
         song={item?.song}

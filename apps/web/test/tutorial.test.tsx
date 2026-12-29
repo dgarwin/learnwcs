@@ -22,7 +22,7 @@ describe('the tutorial drill', () => {
   it('Train says to tap Saved collection, which glows, and the tutorial glows first there', async () => {
     const user = userEvent.setup()
     renderApp('/train', await newDancer())
-    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Saved collection for your tutorial.')
+    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Start, under Saved collection or drill, for your tutorial.')
     expect(screen.getByTestId('way-saved').closest('.train-way')!.className).toContain('tutorial-glow')
     await user.click(screen.getByTestId('way-saved'))
     const list = await screen.findByTestId('practice-list')

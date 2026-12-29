@@ -76,7 +76,7 @@ test.describe('training screens on the fake client', () => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Quick practice', 'Saved collection', 'Smart collection'])
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Quick practice', 'Saved collection or drill', 'Smart collection'])
     await expect(page.getByTestId('part-practice')).toHaveAttribute('data-ready', 'yes')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
