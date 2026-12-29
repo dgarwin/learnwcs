@@ -22,17 +22,17 @@ export function Home() {
 const FEATURES: { id: string; icon: IconName; title: string; points: [string, string, string]; shot: string; alt: string }[] = [
   {
     id: 'train', icon: 'play', title: 'Train your drills',
-    points: ['Keep every drill in one library, or import a class from a sheet.', 'Press start: the player walks you through each one, video and all.', 'Rate how it felt, and the hard ones come back sooner.'],
+    points: ['All your drills in one place, no more hunting for drills and videos!', 'Refined training UI to give you everything you want all in one place.', 'Anki-based smart drills to make high impact training sessions easy.'],
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track your progress',
-    points: ['Every day you train goes on your calendar.', 'Leaderboards count days practiced, not hours.', 'Compare with friends, dancers nearby and the world.'],
+    points: ['Never forget what you did, and how hard it was.', 'See your growth day by day, week by week.', 'Stay motivated by striving to reach the top of the leaderboard.'],
     shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
   },
   {
     id: 'share', icon: 'people', title: 'Share your drills',
-    points: ['Make a drill or collection public and send the link.', 'Discover what other dancers share, and save the best.', 'The most saved become Top drills.'],
+    points: ['Share your drills with partners, friends and students.', 'Discover popular drills from around the world.', 'Build your library from the best of the best.'],
     shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
   },
 ]
@@ -65,7 +65,8 @@ function Welcome() {
         </p>
       </div>
       <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }}>Make my dancer</Link>
-      <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }}>Free. No sign-in needed to start.</p>
+      <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free">Free forever. Open Source. No account needed*.</p>
+      <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 12 }} data-testid="welcome-guest-note">*Data is deleted after 7 days of inactivity for users without an account.</p>
       <nav className="welcome-jump" aria-label="What it does">
         {FEATURES.map((f) => <a key={f.id} href={`#${f.id}`}>{f.title.split(' ')[0]}</a>)}
       </nav>
