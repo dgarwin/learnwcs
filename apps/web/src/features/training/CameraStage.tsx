@@ -9,9 +9,54 @@ import { recorderSupported, saveTake, takeClock, type RunCamera, type Take } fro
 import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
 import { SPOTIFY_HOME } from '../../media/spotify.ts'
 
+/**
+ * Full screen for the camera: the browser's own where it allows it (not on an
+ * iPhone, for anything but a bare video), and the whole app's screen either
+ * way. Escape, or leaving the browser's full screen, ends it.
+ */
+function useFullScreen(box: { current: HTMLDivElement | null }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (!on) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOn(false)
+    }
+    // The browser's full screen ended (its own gesture or Esc): ours ends too.
+    const change = () => {
+      if (!document.fullscreenElement) setOn(false)
+    }
+    document.addEventListener('keydown', key)
+    document.addEventListener('fullscreenchange', change)
+    document.body.classList.add('cam-full-open')
+    return () => {
+      document.removeEventListener('keydown', key)
+      document.removeEventListener('fullscreenchange', change)
+      document.body.classList.remove('cam-full-open')
+      if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
+    }
+  }, [on])
+  return {
+    on,
+    enter() {
+      setOn(true)
+      const el = box.current
+      try {
+        void el?.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {})
+      } catch {
+        // Not here (an iPhone): the app's whole screen will do.
+      }
+    },
+    exit() {
+      setOn(false)
+    },
+  }
+}
+
 /** The screen: as big as the player can make it. */
 export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watching: Take | null; onBack: () => void }) {
   const live = useRef<HTMLVideoElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const full = useFullScreen(box)
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
   const replay = cam.live.replay && running
@@ -38,7 +83,14 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
 
   const elapsed = Math.max(0, (now - cam.since) / 1000)
   return (
-    <div className={`player-screen${cam.phase === 'on' && cam.live.take ? ' is-recording' : ''}`} data-testid="drill-camera">
+    <div
+      ref={box}
+      className={`player-screen${cam.phase === 'on' && cam.live.take ? ' is-recording' : ''}${full.on ? ' is-full' : ''}`}
+      role={full.on ? 'dialog' : undefined}
+      aria-modal={full.on || undefined}
+      aria-label={full.on ? 'Camera, full screen' : undefined}
+      data-testid="drill-camera"
+    >
       {watching ? (
         <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
       ) : (
@@ -71,7 +123,20 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
               replay ? (filling ? `Replay in ${Math.ceil(cam.delay - elapsed)}s` : `${delayLabel(cam.delay)} behind`) : '',
             ].filter(Boolean).join(' · ')}
           </span>
-          <button type="button" className="chip cam-stop" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
+          <span className="row" style={{ gap: 6 }}>
+            {!full.on && <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
+            <button type="button" className="chip cam-stop" onClick={() => { full.exit(); cam.stop() }} data-testid="camera-stop">■ Stop</button>
+          </span>
+        </div>
+      )}
+      {full.on && (
+        <div className="row cam-full-bar">
+          {running && (
+            <button type="button" className="btn grow" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} data-testid="camera-full-run">
+              {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
+            </button>
+          )}
+          <button type="button" className="btn grow" onClick={full.exit} data-testid="camera-full-exit">Exit full screen</button>
         </div>
       )}
     </div>
@@ -121,7 +186,8 @@ export function StartButton({ cam, step, title }: { cam: RunCamera; step: number
       onClick={() => void cam.start(step, title)}
       data-testid="screen-start"
     >
-      <span className="cam-dot" aria-hidden="true" />
+      {/* The red dot means a take: not for a replay or the camera alone. */}
+      {cam.record && recorderSupported() && <span className="cam-dot" aria-hidden="true" />}
       {cam.phase === 'starting' ? 'Starting…' : startLabel(cam)}
     </button>
   )

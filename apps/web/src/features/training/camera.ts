@@ -231,9 +231,11 @@ export function useRunCamera(): RunCamera {
       }
       s.raf = requestAnimationFrame(tick)
     }
+    // Stopping lets go of the camera itself too: its light goes off, and Start opens it again.
     const stopAll = () => {
       endTake()
       endReplay()
+      stopStream()
       s.running = false
       setLive({ take: false, replay: false })
       setPhase('off')
@@ -335,7 +337,6 @@ export function useRunCamera(): RunCamera {
       },
       close() {
         stopAll()
-        stopStream()
       },
     }
     return a

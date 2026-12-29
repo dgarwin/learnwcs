@@ -79,8 +79,9 @@ describe('recording your run', () => {
     expect(run.textContent).toContain('Pause')
 
     await user.click(screen.getByTestId('camera-stop'))
-    // Stopped: back to the drill, with Start recording again.
+    // Stopped: back to the drill, with Start recording again, and the camera itself off.
     expect(screen.queryByTestId('drill-camera')).toBeNull()
+    expect(tracks.every((t) => t.stop.mock.calls.length > 0)).toBe(true)
     expect(screen.getByTestId('screen-start')).toBeTruthy()
     await user.click(await screen.findByTestId('tab-takes'))
     const list = await screen.findByTestId('take-list')
@@ -90,6 +91,51 @@ describe('recording your run', () => {
     expect(screen.getByTestId('camera-take')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByTestId('camera-take')).toBeNull()
+  })
+
+  it('the red dot is only for recording: not on Start for a replay or the camera alone, nor in their badge', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_rio_sugar')
+    const start = await screen.findByTestId('screen-start')
+    expect(start.querySelector('.cam-dot')).toBeTruthy()
+    await user.click(screen.getByTestId('mode-record'))
+    expect(start.querySelector('.cam-dot')).toBeNull()
+    await user.click(screen.getByTestId('mode-delay'))
+    expect(start.querySelector('.cam-dot')).toBeNull()
+    await user.click(start)
+    const cam = await screen.findByTestId('drill-camera')
+    expect(cam.querySelector('.cam-dot')).toBeNull()
+    expect(cam.className).not.toContain('is-recording')
+  })
+
+  it('full screen: the camera fills the screen with Pause and Stop on it, and Exit or Escape leaves', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_rio_sugar')
+    await user.click(await screen.findByTestId('screen-start'))
+    const cam = await screen.findByTestId('drill-camera')
+    expect(cam.className).not.toContain('is-full')
+
+    await user.click(screen.getByTestId('camera-full'))
+    expect(cam.className).toContain('is-full')
+    expect(screen.getByRole('dialog', { name: 'Camera, full screen' })).toBe(cam)
+    expect(screen.queryByTestId('camera-full')).toBeNull()
+    const run = screen.getByTestId('camera-full-run')
+    expect(run.textContent).toContain('Pause')
+    await user.click(run)
+    expect(FakeRecorder.made[0].state).toBe('paused')
+    expect(run.textContent).toContain('Resume')
+
+    await user.click(screen.getByTestId('camera-full-exit'))
+    expect(cam.className).not.toContain('is-full')
+    await user.click(screen.getByTestId('camera-full'))
+    await user.keyboard('{Escape}')
+    expect(cam.className).not.toContain('is-full')
+
+    // Stop in full screen leaves it too.
+    await user.click(screen.getByTestId('camera-full'))
+    await user.click(screen.getByTestId('camera-stop'))
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
+    expect(document.body.classList.contains('cam-full-open')).toBe(false)
   })
 
   it('finishing while recording keeps the take, turns the camera off, and lists it to save', async () => {
