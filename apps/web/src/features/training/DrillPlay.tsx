@@ -1,5 +1,6 @@
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useGoBack } from '../../ui/back.ts'
+import { Confirm } from '../../ui/Confirm.tsx'
 import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -171,10 +172,11 @@ function Session({ plan: initial }: { plan: Plan }) {
   }
   /** Back to the drill before, from its start. */
   const prevStep = (index: number) => goTo(Math.max(0, index - 1))
-  /** Stopping partway: only drills you marked completed count; the one you were on doesn't. */
-  const stop = () => {
-    if (Date.now() - began < 1000) return goBack()
-    finish()
+  const [ask, setAsk] = useState<'back' | 'skip' | null>(null)
+  /** Leaving partway (Back, after Are you sure?): nothing is logged. */
+  const leave = () => {
+    cam.close()
+    goBack()
   }
 
   if (phase.name === 'quick') {
@@ -184,7 +186,8 @@ function Session({ plan: initial }: { plan: Plan }) {
         objective={objective.trim()}
         takes={cam.takes}
         onSaved={(id) => submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1 })}
-        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, ...(objective.trim() ? { note: objective.trim().slice(0, 140) } : {}) })}
+        // History names it by its objective, or Quick Practice.
+        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, note: objective.trim().slice(0, 140) || 'Quick Practice' })}
       />
     )
   }
@@ -231,9 +234,23 @@ function Session({ plan: initial }: { plan: Plan }) {
         </label>
       ) : undefined}
       onDone={() => endStep(phase.index)}
-      onSkip={() => skipStep(phase.index)}
+      // Quick practice is one drill: nothing to skip to.
+      onSkip={plan.quick ? undefined : () => setAsk('skip')}
       onPrev={phase.index > 0 ? () => prevStep(phase.index) : undefined}
-      onStop={stop}
+      onStop={() => setAsk('back')}
+      asking={ask && (
+        <Confirm
+          title={ask === 'back' ? 'Are you sure you want to exit?' : 'Are you sure you want to skip?'}
+          body="All unsaved progress will be lost."
+          action={ask === 'back' ? 'Exit' : 'Skip'}
+          onCancel={() => setAsk(null)}
+          onConfirm={() => {
+            setAsk(null)
+            if (ask === 'back') leave()
+            else skipStep(phase.index)
+          }}
+        />
+      )}
     />
   )
 }
@@ -267,9 +284,9 @@ function useOwnerName(owner: { kind: 'user' | 'event'; id: string } | undefined)
   return owner?.kind === 'user' ? u.data?.displayName : e.data?.name
 }
 
-function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, onPrev, onStop }: {
+function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, onPrev, onStop, asking }: {
   step: PlanStep; next?: PlanStep; steps: number; at: number; cam: RunCamera; objectiveField?: ReactNode
-  onDone: () => void; onSkip: () => void; onPrev?: () => void; onStop: () => void
+  onDone: () => void; onSkip?: () => void; onPrev?: () => void; onStop: () => void; asking?: ReactNode
 }) {
   const fetched = useItem(step.item ? '' : step.itemId)
   const item = step.item ?? fetched.data ?? undefined
@@ -312,10 +329,11 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
           {running
             ? <ScreenButton cam={cam} />
             : <button type="button" className="btn player-prev" onClick={onPrev} disabled={!onPrev} aria-label="Previous drill">‹</button>}
-          <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>
+          {onSkip && <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>}
           <button type="button" className="btn btn-primary grow-2 player-done" onClick={onDone} data-testid="player-next" aria-label={last ? 'Mark completed, and finish' : 'Mark completed'}>✓ Mark completed</button>
         </div>
       </div>
+      {asking}
     </PlayerFrame>
   )
 }

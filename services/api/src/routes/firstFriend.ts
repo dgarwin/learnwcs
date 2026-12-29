@@ -27,7 +27,9 @@ export const firstFriendRoutes = new Hono<Env>().post('/me/first-friend', async 
     if (!user.exists) throw new HttpError('bad_request', 'make your dancer first')
     if (!tom.exists) tx.create(tomRef, tomUser())
     if (!handle.exists) tx.create(handleRef, { uid: TOM_UID })
-    if (!item.exists) tx.create(itemRef, tomItem())
+    // His drill, written or brought up to date (it changed once already).
+    const want = tomItem()
+    if (!item.exists || item.get('title') !== want.title || item.get('url') !== want.url) tx.set(itemRef, want)
     if (friend.exists) return false
     const [a, b] = uid < TOM_UID ? [uid, TOM_UID] : [TOM_UID, uid]
     const doc: FriendshipDoc = { a, b, via: 'link', createdAt: now().toISOString() }

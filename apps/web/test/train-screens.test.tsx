@@ -1,7 +1,7 @@
 // WS-TRAIN screens over the fake client: Train (S15) in its two parts,
 // Practice, the drill player and session done (S16–S18), logging practice,
 // the library and editing in it (S19, S20) and the circuit editor (S21).
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeClient } from '../src/data/fake.ts'
@@ -174,10 +174,12 @@ describe('skipping a drill', () => {
     const { client } = renderApp('/train/play?circuit=ci_rio_warmup')
     await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Walk-walk on the line'))
     await user.click(screen.getByTestId('player-skip'))
+    await user.click(await screen.findByTestId('confirm-ok'))
     await waitFor(() => expect(screen.getByTestId('current-drill').textContent).toContain('Anchor triple'))
     await user.click(screen.getByRole('button', { name: 'Mark completed' }))
     await waitFor(() => expect(screen.getByTestId('player-skip').getAttribute('aria-label')).toBe('Skip, and finish'))
     await user.click(screen.getByTestId('player-skip'))
+    await user.click(await screen.findByTestId('confirm-ok'))
     expect(await screen.findByTestId('screen-session-done')).toBeTruthy()
     expect(screen.getByTestId('done-drills').textContent).toBe('1 drill')
     expect(within(await screen.findByTestId('rate-drills')).getAllByRole('group')).toHaveLength(1)
@@ -193,6 +195,7 @@ describe('skipping a drill', () => {
     const { client, router } = renderApp('/train/play?item=it_rio_sugar')
     const before = Object.keys(client.db.sessions).length
     await user.click(await screen.findByTestId('player-skip'))
+    await user.click(await screen.findByTestId('confirm-ok'))
     await waitFor(() => expect(router.state.location.pathname).not.toBe('/train/play'))
     expect(Object.keys(client.db.sessions)).toHaveLength(before)
   })
@@ -509,14 +512,22 @@ describe('Quick practice: a drill that’s just an objective', () => {
     expect(sessions[0]).toMatchObject({ items: [], note: 'Loose arms' })
   })
 
-  it('a name is needed to save it', async () => {
+  it('no name or objective: saved and logged as Quick Practice, not Drill', async () => {
     const user = userEvent.setup()
-    renderApp('/train')
+    const { client } = renderApp('/train')
     await user.click(await screen.findByTestId('start-practice'))
     await user.click(await screen.findByTestId('player-next'))
     await user.click(await screen.findByTestId('quick-save'))
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Give it a name/)
+    await waitFor(() => expect(Object.values(client.db.items).some((x) => x.title === 'Quick Practice')).toBe(true))
+
+    cleanup()
+    const other = renderApp('/train')
+    await user.click(await screen.findByTestId('start-practice'))
+    await user.click(await screen.findByTestId('player-next'))
+    await user.click(await screen.findByTestId('quick-log'))
+    await waitFor(() => expect(Object.values(other.client.db.sessions).at(-1)).toMatchObject({ items: [], note: 'Quick Practice' }))
   })
+
 })
 
 describe('Smart collection: difficulty and recency, leaning the way Settings says', () => {

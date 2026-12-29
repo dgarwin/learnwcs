@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { BrandMark } from '../../ui/AppMenu.tsx'
 import { useMe } from '../../data/hooks.ts'
@@ -18,7 +19,7 @@ export function Home() {
   return <Navigate to="/train" replace />
 }
 
-// What it does, in order, each with a screenshot from the app (scripts/landing/shots.mjs).
+// What it does, in order, each with a short clip of the app in use (scripts/landing/clips.mjs).
 const FEATURES: { id: string; icon: IconName; title: string; points: [string, string, string]; shot: string; alt: string }[] = [
   {
     id: 'train', icon: 'play', title: 'Train your drills',
@@ -81,7 +82,7 @@ function Welcome() {
               {f.points.map((t) => <li key={t}>{t}</li>)}
             </ul>
             <figure className="welcome-phone">
-              <img src={f.shot} alt={f.alt} width={260} height={520} loading="lazy" decoding="async" />
+              <FeatureClip still={f.shot} alt={f.alt} />
             </figure>
           </section>
         ))}
@@ -96,5 +97,34 @@ function Welcome() {
         <Link to="/terms">Terms</Link>
       </nav>
     </main>
+  )
+}
+
+/**
+ * A clip of the app in use (the .mp4 beside the still). The still shows first
+ * and loads lazily; the clip only loads and plays once it's on screen, so the
+ * page opens as fast as before. With reduced motion, the still stays.
+ */
+function FeatureClip({ still, alt }: { still: string; alt: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [play, setPlay] = useState(false)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        setPlay(true)
+        io.disconnect()
+      }
+    }, { rootMargin: '200px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div ref={box} className="welcome-clip">
+      <img src={still} alt={alt} width={260} height={520} loading="lazy" decoding="async" />
+      {play && <video src={still.replace(/\.webp$/, '.mp4')} poster={still} width={260} height={520} autoPlay muted loop playsInline aria-hidden="true" data-testid="welcome-clip" />}
+    </div>
   )
 }

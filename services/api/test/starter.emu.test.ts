@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, levelCircuits, roleCircuits, skillItems, STARTER_DRILLS, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
+import { AddFriendRes, LocalRes, SEED, STARTER, StarterRes, TOM_ITEM, TOM_UID, friendshipId, tomItem, levelCircuits, roleCircuits, skillItems, STARTER_DRILLS, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import type { DataClient } from '../../../apps/web/src/data/client.ts'
 import { createFirestoreClient } from '../../../apps/web/src/data/firestore.ts'
 import { call, dancer, expectError, harness, hasEmulator, projectId, rand, signUp, uniqueHandle, type Harness } from './emu.ts'
@@ -166,8 +166,13 @@ describe.skipIf(!hasEmulator)('WS-TIDY starter content (emulator)', () => {
     expect((await first(a.idToken)).created).toBe(false)
     expect((await first(b.idToken)).created).toBe(true)
     expect((await h.db.doc(`friendships/${friendshipId(a.uid, TOM_UID)}`).get()).exists).toBe(true)
-    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ type: 'drill', title: 'Ask someone new to dance', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
+    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).data()).toMatchObject({ type: 'drill', title: 'Come visit me on Myspace!', url: 'https://myspace.com/tom', inStudio: true, owner: { kind: 'user', id: TOM_UID } })
     expect((await h.db.doc('handles/tom').get()).get('uid')).toBe(TOM_UID)
+    // An older Tom drill is brought up to date.
+    const { url: _u, provider: _p, ...old } = tomItem()
+    await h.db.doc(`items/${TOM_ITEM}`).set({ ...old, title: 'Ask someone new to dance' })
+    await first(b.idToken)
+    expect((await h.db.doc(`items/${TOM_ITEM}`).get()).get('title')).toBe('Come visit me on Myspace!')
     await expectError(await call(h, 'POST', '/me/first-friend', { token: a.idToken, body: { extra: 1 } }), 400, 'bad_request')
 
     // The web client: Tom shows up among your friends.

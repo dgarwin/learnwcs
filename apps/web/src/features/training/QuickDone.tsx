@@ -23,8 +23,8 @@ export function QuickDone({ objective, takes, onSaved, onLog }: {
   const busy = saveItem.isPending || toLibrary.isPending
 
   const save = async () => {
-    const t = title.trim()
-    if (!t) return setError('Give it a name to save it.')
+    // No name given: it's a Quick Practice.
+    const t = title.trim() || 'Quick Practice'
     setError(null)
     try {
       const d = await saveItem.mutateAsync({
@@ -58,7 +58,7 @@ export function QuickDone({ objective, takes, onSaved, onLog }: {
           className="input"
           value={title}
           maxLength={MAX_TITLE}
-          placeholder="Anchor frame"
+          placeholder="Quick Practice"
           onChange={(e) => setTitle(e.target.value)}
           aria-invalid={!!error}
           data-testid="quick-name"

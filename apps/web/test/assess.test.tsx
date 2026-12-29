@@ -1,7 +1,7 @@
 // Drill ratings: easy, just right or hard after doing a drill; the latest
 // rating and its date when choosing; sorting and filtering by both.
 import { SEED, type AssessmentDoc } from '@8bit/shared'
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
@@ -173,31 +173,47 @@ describe('rating on session done', () => {
     expect(hard.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('stopping a collection early asks only about the drills you marked completed, not the one you were on', async () => {
-    const user = userEvent.setup()
-    const client = createFakeClient()
-    renderApp('/train/play?circuit=ci_rio_warmup', client)
-    await user.click(await screen.findByTestId('player-next'))
-    await new Promise((r) => setTimeout(r, 1100))
-    // On the second drill, Back: the first was marked completed, the second wasn't.
-    await user.click(screen.getAllByRole('button').find((b) => b.classList.contains('back'))!)
-    const card = await screen.findByTestId('rate-drills', {}, { timeout: 3000 })
-    const steps = [...new Set(SEED.circuits.ci_rio_warmup.steps.map((s) => s.itemId))]
-    await waitFor(() => expect(within(card).getAllByRole('group')).toHaveLength(1))
-    await waitFor(() => expect(Object.values(client.db.sessions).at(-1)!.items).toEqual([steps[0]]))
-  })
-
-  it('Back on a drill you haven’t marked completed just leaves: nothing is logged', async () => {
+  it('Back asks first: Cancel stays on the drill; Exit leaves, and nothing is logged', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     const before = Object.keys(client.db.sessions).length
-    renderApp('/train/play?item=it_rio_sugar', client)
-    await screen.findByTestId('player-next')
-    await new Promise((r) => setTimeout(r, 1100))
-    await user.click(screen.getAllByRole('button').find((b) => b.classList.contains('back'))!)
+    renderApp('/train/play?circuit=ci_rio_warmup', client)
+    await user.click(await screen.findByTestId('player-next'))
+    const back = () => screen.getAllByRole('button').find((b) => b.classList.contains('back'))!
+    await user.click(back())
+    const ask = await screen.findByRole('alertdialog', { name: 'Are you sure you want to exit?' })
+    expect(ask.textContent).toContain('All unsaved progress will be lost.')
+    // Cancel is focused first, so a stray tap loses nothing.
+    expect(document.activeElement).toBe(screen.getByTestId('confirm-cancel'))
+    await user.click(screen.getByTestId('confirm-cancel'))
+    expect(screen.queryByTestId('confirm')).toBeNull()
+    expect(screen.getByTestId('screen-train-play')).toBeTruthy()
+
+    await user.click(back())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByTestId('confirm')).toBeNull()
+
+    await user.click(back())
+    await user.click(screen.getByTestId('confirm-ok'))
     await waitFor(() => expect(screen.queryByTestId('screen-train-play')).toBeNull())
-    expect(screen.queryByTestId('rate-drills')).toBeNull()
     expect(Object.keys(client.db.sessions)).toHaveLength(before)
+  })
+
+  it('Skip asks first too, and quick practice has no Skip', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?circuit=ci_rio_warmup')
+    await user.click(await screen.findByTestId('player-skip'))
+    expect(await screen.findByRole('alertdialog', { name: 'Are you sure you want to skip?' })).toBeTruthy()
+    await user.click(screen.getByTestId('confirm-cancel'))
+    expect(screen.getByText('1 of 3', { exact: true })).toBeTruthy()
+    await user.click(screen.getByTestId('player-skip'))
+    await user.click(screen.getByTestId('confirm-ok'))
+    expect(await screen.findByText('2 of 3', { exact: true })).toBeTruthy()
+
+    cleanup()
+    renderApp('/train/play?quick=1')
+    await screen.findByTestId('player-next')
+    expect(screen.queryByTestId('player-skip')).toBeNull()
   })
 
   it('logging in your own words has no drills to rate', async () => {

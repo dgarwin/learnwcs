@@ -48,11 +48,22 @@
   background: #050507;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-.welcome-phone img {
+.welcome-clip {
+  position: relative;
+}
+.welcome-phone img,
+.welcome-phone video {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 20px;
+}
+/* The clip plays over its still, the same size. */
+.welcome-clip video {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
 }
 .welcome-end {
   gap: 10px;
