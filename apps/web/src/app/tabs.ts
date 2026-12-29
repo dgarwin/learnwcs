@@ -4,18 +4,20 @@ export type TabId = 'train' | 'library' | 'history' | 'discover' | 'friends' | '
 
 interface Place { id: TabId; label: string; to: string; icon: IconName }
 
-/** The bottom tab bar. Settings is in the W menu only. */
-export const TABS: Place[] = [
-  // Train is where everyone lands; Friends is the map of your friends and places.
-  { id: 'train', label: 'Train', to: '/train', icon: 'train' },
-  // Your drills and collections.
-  { id: 'library', label: 'Library', to: '/library', icon: 'list' },
-  // Your practice by day; the leaderboards open from it.
-  { id: 'history', label: 'History', to: '/ranks', icon: 'ranks' },
-  // Discover: other dancers' public drills and collections, to save.
-  { id: 'discover', label: 'Discover', to: '/discover', icon: 'search' },
-  { id: 'friends', label: 'Friends', to: '/friends', icon: 'people' },
-]
+const TRAIN: Place = { id: 'train', label: 'Train', to: '/train', icon: 'train' }
+const LIBRARY: Place = { id: 'library', label: 'Library', to: '/library', icon: 'list' }
+// Your practice by day; the leaderboards open from it.
+const HISTORY: Place = { id: 'history', label: 'History', to: '/ranks', icon: 'ranks' }
+// Discover: other dancers' public drills and collections, to save.
+const DISCOVER: Place = { id: 'discover', label: 'Discover', to: '/discover', icon: 'search' }
+// Friends is the map of your friends and places.
+const FRIENDS: Place = { id: 'friends', label: 'Friends', to: '/friends', icon: 'people' }
 
-/** The W menu: the tabs, then Settings. */
-export const MENU_PLACES: Place[] = [...TABS, { id: 'settings', label: 'Settings', to: '/settings', icon: 'settings' }]
+/** The bottom tab bar, with Train (where everyone lands) big, in the middle. Settings is in the W menu only. */
+export const TABS: Place[] = [LIBRARY, HISTORY, TRAIN, DISCOVER, FRIENDS]
+
+/** The tab that stands out. */
+export const MAIN_TAB: TabId = 'train'
+
+/** The W menu: Train first, the other tabs, then Settings. */
+export const MENU_PLACES: Place[] = [TRAIN, LIBRARY, HISTORY, DISCOVER, FRIENDS, { id: 'settings', label: 'Settings', to: '/settings', icon: 'settings' }]

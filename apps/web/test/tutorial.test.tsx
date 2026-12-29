@@ -19,12 +19,12 @@ async function newDancer() {
 }
 
 describe('the tutorial drill', () => {
-  it('Train says to tap Quick practice, which glows, and the tutorial glows first on Practice', async () => {
+  it('Train says to tap Saved collection, which glows, and the tutorial glows first there', async () => {
     const user = userEvent.setup()
     renderApp('/train', await newDancer())
-    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Quick practice for your tutorial.')
-    expect(screen.getByTestId('start-practice').className).toContain('tutorial-glow')
-    await user.click(screen.getByTestId('start-practice'))
+    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Saved collection for your tutorial.')
+    expect(screen.getByTestId('way-saved').closest('.train-way')!.className).toContain('tutorial-glow')
+    await user.click(screen.getByTestId('way-saved'))
     const list = await screen.findByTestId('practice-list')
     await waitFor(() => expect(within(list).getAllByRole('listitem')[0].dataset.testid).toBe(`pick-${TUTORIAL_CIRCUIT}`))
     expect(screen.getByTestId(`pick-${TUTORIAL_CIRCUIT}`).className).toContain('tutorial-glow')
@@ -36,7 +36,7 @@ describe('the tutorial drill', () => {
     renderApp('/train', c)
     await waitFor(() => expect(screen.getByTestId('part-practice').dataset.ready).toBe('yes'))
     expect(screen.queryByTestId('tutorial-hint')).toBeNull()
-    expect(screen.getByTestId('start-practice').className).not.toContain('tutorial-glow')
+    expect(screen.getByTestId('way-saved').closest('.train-way')!.className).not.toContain('tutorial-glow')
   })
 
   it('someone without it (signed up before it existed) sees Train as it was', async () => {

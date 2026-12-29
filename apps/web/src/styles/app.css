@@ -75,7 +75,8 @@ ol {
   padding-right: var(--safe-right);
 }
 .app.has-tabs {
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  /* The bar, and the Train disc that rises 26px out of it. */
+  padding-bottom: calc(var(--tabbar-h) + 26px + var(--safe-bottom));
 }
 .screen {
   display: flex;
@@ -295,10 +296,39 @@ a.list-row:hover {
 .tab[aria-current='page'] {
   color: var(--gold);
 }
+/* Train: a big gold disc, raised out of the bar. */
+.tab-main {
+  color: var(--gold);
+}
+.tab-main-disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin-top: -26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1a1408;
+  border: 4px solid var(--bar);
+  box-shadow: 0 4px 0 #a37c12;
+}
+.tab-main:hover .tab-main-disc {
+  filter: brightness(1.08);
+}
+.tab-main[aria-current='page'] .tab-main-disc {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 
 /* Landscape on a phone: the tab bar becomes a rail down the left, so the
    short screen keeps its whole height for the content. */
 @media (orientation: landscape) and (max-height: 560px) {
+  .tab-main-disc {
+    margin-top: 0;
+    width: 52px;
+    height: 52px;
+  }
   .app.has-tabs {
     --rail-w: 88px;
     max-width: calc(var(--screen-max) + var(--rail-w));

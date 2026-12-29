@@ -8,17 +8,18 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Train, Library, History, Discover and Friends, in order (Settings is in the W menu)', async () => {
+  it('has Library, History, Train (big, in the middle), Discover and Friends (Settings is in the W menu)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Train', '/train'],
       ['Library', '/library'],
       ['History', '/ranks'],
+      ['Train', '/train'],
       ['Discover', '/discover'],
       ['Friends', '/friends'],
     ])
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
+    expect(tabs().filter((a) => a.className.includes('tab-main')).map((a) => a.textContent)).toEqual(['Train'])
   })
 
   it('opens on Train, moves between the areas and lights the current tab', async () => {

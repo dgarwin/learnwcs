@@ -24,11 +24,16 @@ describe('Train (S15)', () => {
   it('is three ways to practice; Library and History are tabs; nothing about the studio', async () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Practice'])
-    expect(screen.getAllByTestId(/^(start-practice|way-saved|way-smart)$/).map((e) => e.querySelector('b')?.textContent)).toEqual(['Quick practice', 'Saved collection', 'Smart collection'])
-    expect(screen.getByRole('link', { name: /^Quick practice/ }).getAttribute('href')).toBe('/train/practice')
-    expect(screen.getByRole('link', { name: /^Saved collection/ }).getAttribute('href')).toBe('/train/practice?show=collections')
-    expect(screen.getByRole('link', { name: 'Log it' }).getAttribute('href')).toBe('/train/play?mode=log')
+    // Three cards alike: a name, one sentence, and a button.
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick practice', 'Saved collection', 'Smart collection'])
+    await waitFor(() => expect(screen.getByTestId('smart-drills').textContent).not.toBe('…'))
+    for (const card of screen.getByTestId('part-practice').children) {
+      expect(card.className).toContain('train-way')
+      expect(card.querySelector('p')?.textContent).toMatch(/\.$/)
+    }
+    expect(screen.getByRole('textbox', { name: 'Objective' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('way-saved').getAttribute('href')).toBe('/train/practice?show=collections'))
+    expect(screen.queryByRole('link', { name: 'Log it' })).toBeNull()
     expect(screen.queryByTestId('part-library')).toBeNull()
     expect(screen.queryByTestId('train-board')).toBeNull()
     const tabs = await screen.findByTestId('tabbar')
@@ -440,9 +445,8 @@ describe('Train’s Smart and Saved collections', () => {
   it('Smart collection plays the three drills Practice suggests, straight away', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
-    const smart = await screen.findByRole('link', { name: /^Smart collection/ })
-    const names = screen.getByTestId('smart-drills').textContent!.split(' · ')
-    expect(names).toHaveLength(3)
+    await waitFor(() => expect(screen.getByTestId('smart-drills').textContent).toMatch(/^The 3 drills you’re most due to practice: .+, .+ and .+\.$/))
+    const smart = screen.getByTestId('way-smart')
     await user.click(smart)
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
     const mix = new URLSearchParams(router.state.location.search).get('mix')!
@@ -453,7 +457,8 @@ describe('Train’s Smart and Saved collections', () => {
   it('Saved collection opens Practice showing only collections; Drills is a tap away', async () => {
     const user = userEvent.setup()
     renderApp('/train')
-    await user.click(await screen.findByRole('link', { name: /^Saved collection/ }))
+    await waitFor(() => expect(screen.getByTestId('way-saved').getAttribute('href')).toBe('/train/practice?show=collections'))
+    await user.click(screen.getByTestId('way-saved'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Collections' }).getAttribute('aria-pressed')).toBe('true')
     const list = screen.getByTestId('practice-list')
@@ -461,5 +466,52 @@ describe('Train’s Smart and Saved collections', () => {
     expect(within(list).getAllByRole('listitem').every((li) => li.className.includes('lib-row-circuit'))).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Drills' }))
     expect(within(list).getAllByRole('listitem').some((li) => li.className.includes('lib-row-item'))).toBe(true)
+  })
+})
+
+describe('Quick practice: a drill that’s just an objective', () => {
+  it('plays it with the objective, then saves it as a new drill in your library, and the session lists it', async () => {
+    const user = userEvent.setup()
+    const { router, client } = renderApp('/train')
+    await user.type(await screen.findByRole('textbox', { name: 'Objective' }), 'Keep my frame through the anchor')
+    await user.click(screen.getByTestId('start-practice'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
+    expect((await screen.findByTestId('player-objective')).textContent).toContain('Keep my frame through the anchor')
+    await user.click(screen.getByTestId('player-next'))
+    await screen.findByTestId('screen-quick-done')
+    const name = screen.getByTestId('quick-name') as HTMLInputElement
+    expect(name.value).toBe('Keep my frame through the anchor')
+    await user.clear(name)
+    await user.type(name, 'Anchor frame')
+    await user.click(screen.getByTestId('quick-save'))
+    await screen.findByTestId('screen-session-done')
+    const made = Object.entries(client.db.items).find(([, i]) => i.title === 'Anchor frame')
+    expect(made?.[1]).toMatchObject({ objective: 'Keep my frame through the anchor', type: 'drill' })
+    expect((await client.library()).some((l) => l.id === made![0])).toBe(true)
+    const sessions = await client.mySessions()
+    expect(sessions[0].items).toEqual([made![0]])
+  })
+
+  it('or logs it without saving a drill: the day counts, the objective is the note', async () => {
+    const user = userEvent.setup()
+    const { client } = renderApp('/train')
+    const before = Object.keys(client.db.items).length
+    await user.type(await screen.findByRole('textbox', { name: 'Objective' }), 'Loose arms')
+    await user.click(screen.getByTestId('start-practice'))
+    await user.click(await screen.findByTestId('player-next'))
+    await user.click(await screen.findByTestId('quick-log'))
+    await screen.findByTestId('screen-session-done')
+    expect(Object.keys(client.db.items).length).toBe(before)
+    const sessions = await client.mySessions()
+    expect(sessions[0]).toMatchObject({ items: [], note: 'Loose arms' })
+  })
+
+  it('a name is needed to save it', async () => {
+    const user = userEvent.setup()
+    renderApp('/train')
+    await user.click(await screen.findByTestId('start-practice'))
+    await user.click(await screen.findByTestId('player-next'))
+    await user.click(await screen.findByTestId('quick-save'))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Give it a name/)
   })
 })

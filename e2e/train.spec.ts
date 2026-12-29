@@ -72,17 +72,18 @@ test.describe('training screens on the fake client', () => {
     await page.clock.install({ time: new Date(SEED.now) })
   })
 
-  test('Train in two parts; Practice: pick a drill and a collection, play them, counted in drills; session done shows days and drills', async ({ page }) => {
+  test('Train: three ways; Practice: pick a drill and a collection, play them, counted in drills; session done shows days and drills', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
     await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Practice'])
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Quick practice', 'Saved collection', 'Smart collection'])
     await expect(page.getByTestId('part-practice')).toHaveAttribute('data-ready', 'yes')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
-    await page.getByTestId('start-practice').click()
+    await page.getByTestId('way-saved').click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
+    await page.getByRole('button', { name: 'All', exact: true }).click()
     await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
     // Nothing to time: drills are counted.
     await expect(page.getByRole('button', { name: /More time|Less time/ })).toHaveCount(0)
@@ -130,8 +131,8 @@ test.describe('training screens on the fake client', () => {
 
   test('logging practice is the same screen and lands on the same session done', async ({ page }) => {
     const errors = watchErrors(page)
-    await page.goto('/train')
-    await page.getByTestId('way-log').click()
+    // No button for it on Train any more (Quick practice logs without a drill); the screen stays.
+    await page.goto('/train/play?mode=log')
     await expect(page.getByText(/For how long/)).toHaveCount(0)
     await expect(page.getByRole('img')).toHaveCount(0)
     await page.getByRole('radiogroup', { name: 'Your collections' }).getByRole('radio').first().click()

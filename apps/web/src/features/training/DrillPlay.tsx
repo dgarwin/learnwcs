@@ -12,15 +12,17 @@ import { useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
-  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, type Plan, type PlanStep, type PracticePick,
+  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, quickPlan, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import { plural } from '../ranks/progress.ts'
+import { QuickDone } from './QuickDone.tsx'
 import './training.css'
 
 /**
  * /train/play: S16 (drill in progress) and S18 (session done) as one flow.
  * What to play comes from the query: `?mix=` (what you chose on Practice,
- * plan.ts encodeMix), `?circuit=<id>`, `?item=<id>`, or `?mode=log&min=5` to
+ * plan.ts encodeMix), `?circuit=<id>`, `?item=<id>`, `?quick=1&objective=…`
+ * (Quick practice: a drill that's just an objective), or `?mode=log` to
  * log practice you already did. Logging is the same screen and the same
  * session as doing it here: you pick what you did.
  */
@@ -31,6 +33,7 @@ export function DrillPlay() {
   const sharedId = params.get('shared')
   const mix = decodeMix(params.get('mix'))
   if (sharedId) return <SharedSource id={sharedId} />
+  if (params.get('quick')) return <Session plan={quickPlan(params.get('objective') ?? '')} />
   if (mix.length > 0) return <MixSource picks={mix} />
   if (circuitId) return <CircuitSource id={circuitId} />
   if (itemId) return <ItemSource id={itemId} />
@@ -101,7 +104,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' }
+type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'quick'; seconds: number }
 
 /** What's saved: the session as the rules take it. */
 const sessionOf = (f: FinishedSession): SessionDoc => ({
@@ -144,6 +147,8 @@ function Session({ plan: initial }: { plan: Plan }) {
     // Skipped everything: there's nothing to log.
     if (!did.length) return goBack()
     const n = did.length
+    // Quick practice: save it as a drill, or log it without one; asked next.
+    if (plan.quick) return setPhase({ name: 'quick', seconds })
     // A share's drills aren't yours: the day counts, but they're not listed or rated.
     if (plan.fromShare) return submit({ kind: plan.kind, seconds, items: [], startedAt, toRate: [], done: n })
     const items = [...new Set(did.map((s) => s.itemId))].slice(0, 100)
@@ -173,6 +178,17 @@ function Session({ plan: initial }: { plan: Plan }) {
     finish()
   }
 
+  if (phase.name === 'quick') {
+    const seconds = phase.seconds
+    return (
+      <QuickDone
+        objective={plan.quick?.objective ?? ''}
+        takes={cam.takes}
+        onSaved={(id) => submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1 })}
+        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, ...(plan.quick?.objective ? { note: plan.quick.objective.slice(0, 140) } : {}) })}
+      />
+    )
+  }
   if (phase.name === 'done' && finished && guest && plan.fromShare) {
     return <GuestDone drills={finished.done ?? 1} share={plan.fromShare} title={plan.title} takes={cam.takes} />
   }

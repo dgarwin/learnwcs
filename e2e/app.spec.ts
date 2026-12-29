@@ -58,14 +58,14 @@ test('unknown paths show the 404 page', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('the tab bar has Train, Library, History, Discover and Friends, and back works', async ({ page }) => {
+test('the tab bar has Library, History, Train (in the middle), Discover and Friends, and back works', async ({ page }) => {
   const errors = watchErrors(page)
   // No Home screen: "/" opens Train, for everyone.
   await page.goto('/')
   await expect(page).toHaveURL('/train')
   await expect(page.getByTestId('screen-train')).toBeVisible()
   const tabbar = page.getByRole('navigation', { name: 'Main' })
-  await expect(tabbar.getByRole('link')).toHaveText(['Train', 'Library', 'History', 'Discover', 'Friends'])
+  await expect(tabbar.getByRole('link')).toHaveText(['Library', 'History', 'Train', 'Discover', 'Friends'])
   await tabbar.getByRole('link', { name: 'Discover' }).click()
   await expect(page).toHaveURL('/discover')
   await expect(page.getByTestId('discover-top')).toBeVisible()

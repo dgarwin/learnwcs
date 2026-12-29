@@ -37,6 +37,21 @@ export interface Plan {
   steps: PlanStep[]
   /** Played from a share link (its id): its drills aren't yours, so they're not rated or listed in the session. */
   fromShare?: { id: string; handle: string }
+  /** Quick practice: a drill made up on the spot, just an objective. At the end you save it as a drill, or log it without one. */
+  quick?: { objective: string }
+}
+
+export const QUICK_ID = 'quick'
+export const MAX_OBJECTIVE = 300
+
+/** Quick practice: one drill that's only an objective (or nothing at all), not saved anywhere yet. */
+export function quickPlan(objective: string): Plan {
+  const o = objective.trim().slice(0, MAX_OBJECTIVE)
+  const item: WithId<ItemDoc> = {
+    id: QUICK_ID, owner: { kind: 'user', id: '' }, type: 'drill', title: 'Quick practice',
+    ...(o ? { objective: o } : {}), tags: [], inStudio: false, visibility: 'private', createdAt: new Date().toISOString(),
+  }
+  return { kind: 'item', title: 'Quick practice', steps: [{ itemId: QUICK_ID, item, seconds: DEFAULT_STEP_SEC }], quick: { objective: o } }
 }
 
 /** A step's length: the item's own duration, or a minute, within what a circuit step allows. */
