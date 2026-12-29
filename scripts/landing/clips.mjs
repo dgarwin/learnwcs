@@ -86,38 +86,54 @@ const pause = (page, ms) => page.waitForTimeout(ms)
 
 // Each clip: what it does in the app, step by step, at a person's pace.
 const CLIPS = {
-  async practice(page) {
+  async practice(page, ready) {
+    // One drill, start to finish: pick it, record a run, Mark completed, say how it felt.
     await page.goto(BASE + '/train')
-    await page.getByTestId('part-practice').waitFor()
+    await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
+    ready()
     await pause(page, 1200)
     await page.getByTestId('way-saved').click()
     await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor()
-    await pause(page, 900)
-    await page.getByTestId('pick-ci_rio_warmup').getByRole('button').first().click()
+    await pause(page, 600)
+    await page.getByRole('button', { name: 'Drills', exact: true }).click()
     await pause(page, 700)
+    await page.getByTestId('pick-it_rio_anchor').getByRole('button').first().click()
+    await pause(page, 600)
     await page.getByTestId('practice-start').click()
     await page.getByTestId('screen-train-play').waitFor()
-    await pause(page, 1500)
+    await pause(page, 1300)
     await page.getByTestId('screen-start').click()
     await page.getByTestId('drill-camera').waitFor()
-    await pause(page, 4000)
+    await pause(page, 3500)
     await page.getByTestId('camera-stop').click()
-    await pause(page, 700)
+    await pause(page, 600)
     await page.getByTestId('player-next').click()
-    await pause(page, 1200)
+    await page.getByTestId('rate-drills').waitFor()
+    await pause(page, 1300)
+    await page.getByTestId('rate-drills').getByRole('button').nth(1).click()
+    await pause(page, 1800)
   },
-  async progress(page) {
+  async progress(page, ready) {
     await page.goto(BASE + '/ranks')
+    await page.getByTestId('calendar').waitFor()
+    await page.getByTestId('recent-practice').locator('li').first().waitFor()
+    ready()
     await pause(page, 1800)
     await page.mouse.wheel(0, 500)
     await pause(page, 1400)
-    await page.goto(BASE + '/leaderboards')
+    await page.mouse.wheel(0, -500)
+    await pause(page, 600)
+    // Within the app, as a person would: no page load in the middle.
+    await page.getByTestId('open-leaderboards').click()
+    await page.locator('#board-friends').waitFor()
     await pause(page, 1600)
     await page.mouse.wheel(0, 400)
     await pause(page, 1600)
   },
-  async share(page) {
+  async share(page, ready) {
     await page.goto(BASE + '/discover')
+    await page.locator('.lib-row-item').first().waitFor()
+    ready()
     await pause(page, 1600)
     await page.mouse.wheel(0, 300)
     await pause(page, 1000)
@@ -138,11 +154,14 @@ for (const [name, play] of Object.entries(CLIPS)) {
   await ctx.addInitScript(fakeCamera)
   const page = await ctx.newPage()
   const t0 = Date.now()
-  await play(page)
+  // The clip starts once its first screen is drawn: no blank page or spinner.
+  let start = 0
+  await play(page, () => { start = Date.now() })
+  await page.waitForTimeout(0)
   await ctx.close()
   const raw = join(dir, readdirSync(dir).find((f) => f.endsWith('.webm')))
-  // Leave out the first moment (a blank page while it loads).
-  const skip = String(Math.min(1, (Date.now() - t0) / 1000 / 10))
+  // A beat after it's drawn (fonts and pictures settle).
+  const skip = String(Math.max(0, (start - t0) / 1000 + 0.3))
   // 260×520 at 15 fps: sharp at the size the page shows it, and small.
   const scale = 'fps=15,scale=260:520:flags=lanczos'
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', skip, '-i', raw, '-vf', scale, '-an', '-c:v', 'libx264', '-profile:v', 'main', '-pix_fmt', 'yuv420p', '-crf', '30', '-preset', 'veryslow', '-movflags', '+faststart', join(OUT, `${name}.mp4`)])
