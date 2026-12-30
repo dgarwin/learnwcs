@@ -55,12 +55,13 @@ describe('the tutorial drill', () => {
     // 1: a training session. Mark completed glows.
     expect(await screen.findByText('Tutorial 1: a training session')).toBeTruthy()
     expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
-    expect(screen.getByTestId('mode-record').className).not.toContain('tutorial-glow')
+    expect(screen.getByTestId('screen-start').className).not.toContain('tutorial-glow')
+    // The drill's video first.
+    expect(screen.getByTestId('tab-video').getAttribute('aria-selected')).toBe('true')
     await user.click(screen.getByTestId('player-next'))
     // 2: record and delay. They glow too.
     expect(await screen.findByText('Tutorial 2: record and delay')).toBeTruthy()
-    expect(screen.getByTestId('mode-record').className).toContain('tutorial-glow')
-    expect(screen.getByTestId('mode-delay').className).toContain('tutorial-glow')
+    expect(screen.getByTestId('screen-start').className).toContain('tutorial-glow')
     await user.click(screen.getByTestId('player-next'))
     // 3: how hard was it.
     expect(await screen.findByText('Tutorial 3: how hard was it?')).toBeTruthy()

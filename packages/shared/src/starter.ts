@@ -317,7 +317,7 @@ const TUTORIAL: readonly { id: string; title: string; clip: string; text: string
   {
     id: TUTORIAL_ITEM,
     title: 'Tutorial 1: a training session',
-    clip: 'practice',
+    clip: 'next',
     text: `You're doing a training session: drills, grouped into collections. Each drill has a video and what to do, like this one.
 
 Your task: watch the video. Which you did! Tap ✓ Mark completed to go to the next drill.`,
@@ -326,9 +326,9 @@ Your task: watch the video. Which you did! Tap ✓ Mark completed to go to the n
     id: TUTORIAL_CAMERA,
     title: 'Tutorial 2: record and delay',
     clip: 'camera',
-    text: `Record yourself, or watch yourself on a delay, right in the app: turn on Record or Delay, then start the camera. If you record, save your videos straight to your phone.
+    text: `Record yourself right in the app: tap Start recording. Turn on Delay to watch yourself a few seconds behind as you dance.
 
-Try it if you like, then tap ✓ Mark completed.`,
+When you tap Stop or ✓ Mark completed, the video saves straight to your phone.`,
   },
   {
     id: TUTORIAL_RATE,

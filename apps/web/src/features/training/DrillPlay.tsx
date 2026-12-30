@@ -8,7 +8,7 @@ import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, u
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { InfoPanel, PlayerScreen, ScreenButton, ScreenSettings, StartButton, TakeList } from './CameraStage.tsx'
+import { CameraNote, InfoPanel, PlayerScreen, ScreenButton, ScreenSettings, StartButton, TakeList } from './CameraStage.tsx'
 import { useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
@@ -174,9 +174,9 @@ function Session({ plan: initial }: { plan: Plan }) {
   /** Back to the drill before, from its start. */
   const prevStep = (index: number) => goTo(Math.max(0, index - 1))
   const [ask, setAsk] = useState<'back' | 'skip' | null>(null)
-  /** Leaving partway (Back, after Are you sure?): nothing is logged. */
+  /** Leaving partway (Back, after Are you sure?): nothing is logged, and a take still running isn't saved. */
   const leave = () => {
-    cam.close()
+    cam.discard()
     goBack()
   }
 
@@ -325,8 +325,9 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
       />
       {!live && next && <UpNext step={next} />}
       <div className="stack player-controls">
-        {!live && <ScreenSettings cam={cam} glow={glow.camera} />}
-        {!running && <StartButton cam={cam} step={at} title={title} />}
+        {!running && <CameraNote cam={cam} />}
+        {running && <ScreenSettings cam={cam} glow={glow.camera} />}
+        {!running && <StartButton cam={cam} step={at} title={title} glow={glow.camera} />}
         <div className="row player-actions">
           {running
             ? <ScreenButton cam={cam} />
@@ -364,7 +365,7 @@ function GuestDone({ drills, share, title, takes }: { drills: number; share: { i
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
           <h2 id="takes-head" className="rate-head">Your videos</h2>
           <TakeList takes={takes} withTitles />
-          <small className="muted">They’re only on this phone. Save the ones you want to keep before you leave.</small>
+          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
         </section>
       )}
       <div className="card stack" style={{ gap: 8 }} data-testid="guest-join">

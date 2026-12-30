@@ -185,8 +185,8 @@ async function typeIn(page, loc, text) {
 }
 
 // Each clip: what it does in the app, step by step, slowly enough to follow.
-// practice, progress and share are on the welcome page; practice, collection,
-// sharedrill, share and friend are in the tutorial drills too.
+// practice, progress and share are on the welcome page; next, camera and rate
+// are the tutorial's drills (collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
     // One drill, start to finish: pick it, record a run, Mark completed, say how it felt.
@@ -197,7 +197,6 @@ const CLIPS = {
     await tap(page, page.getByTestId('way-saved'))
     await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor()
     await pause(page, 900)
-    await tap(page, page.getByRole('button', { name: 'Drills', exact: true }))
     await tap(page, page.getByTestId('pick-it_rio_anchor').getByRole('button').first())
     await tap(page, page.getByTestId('practice-start'))
     await page.getByTestId('screen-train-play').waitFor()
@@ -212,78 +211,50 @@ const CLIPS = {
     await tap(page, page.getByTestId('rate-drills').getByRole('button').nth(1))
     await pause(page, 1800)
   },
-  async camera(page, ready) {
-    // In a drill: Record and Delay on, start the camera, you a few seconds behind, Stop, the take to save.
-    await page.goto(BASE + '/train/play?item=it_rio_anchor')
-    await page.getByTestId('camera-settings').waitFor()
+  // The tutorial's clips: each only the very next thing to do on its drill.
+  async next(page, ready) {
+    // Tutorial 1: watched it? Mark completed, and on to the next drill.
+    await page.goto(BASE + '/train/play?mix=' + encodeURIComponent('i.it_rio_anchor.60,i.it_wren_walk.60'))
+    await page.getByTestId('player-next').waitFor()
     ready()
     await pause(page, 1500)
-    // Record on (it may be on already), then Delay, down to its shortest.
-    const rec = page.getByTestId('mode-record')
-    if ((await rec.getAttribute('aria-pressed')) !== 'true') await tap(page, rec)
-    else {
-      await pause(page, 400)
-      await page.evaluate(() => {
-        const b = document.querySelector('[data-testid=mode-record]').getBoundingClientRect()
-        window.__finger.show(b.x + b.width / 2, b.y + b.height / 2, b.x + 70, b.y + 160)
-      })
-      await pause(page, 1200)
-    }
+    await tap(page, page.getByTestId('player-next'))
+    await page.getByText('2 of 2', { exact: true }).waitFor()
+    await pause(page, 2000)
+  },
+  async camera(page, ready) {
+    // Tutorial 2: Start recording, then Delay to see yourself a few seconds behind.
+    await page.goto(BASE + '/train/play?item=it_rio_anchor')
+    await page.getByTestId('screen-start').waitFor()
+    ready()
+    await pause(page, 1500)
+    await tap(page, page.getByTestId('screen-start'))
+    await page.getByTestId('drill-camera').waitFor()
+    await pause(page, 1500)
     await tap(page, page.getByTestId('mode-delay'))
     const less = page.getByRole('button', { name: '10 seconds less' })
     while (!(await less.isDisabled())) await tap(page, less)
-    await pause(page, 600)
-    await tap(page, page.getByTestId('screen-start'))
-    await page.getByTestId('drill-camera').waitFor()
     // Until the replay catches up, and a little of it.
-    await page.getByTestId('replay-canvas').waitFor()
-    await page.waitForFunction(() => !document.querySelector('[data-testid=replay-canvas]')?.classList.contains('is-hidden'), null, { timeout: 30000 })
+    await page.waitForFunction(() => {
+      const c = document.querySelector('[data-testid=replay-canvas]')
+      return c && !c.classList.contains('is-hidden')
+    }, null, { timeout: 30000 })
     await pause(page, 3500)
-    await tap(page, page.getByTestId('camera-stop'))
-    await pause(page, 800)
-    const takes = page.getByRole('tab', { name: /Takes/ })
-    if (await takes.count()) await tap(page, takes)
-    const save = page.getByTestId('take-list').getByRole('button', { name: 'Save' }).first()
-    if (await save.count()) {
-      await save.scrollIntoViewIfNeeded()
-      const b = await save.boundingBox()
-      const [x, y] = [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]
-      // Shown, not tapped: saving opens the phone's own share sheet.
-      await page.evaluate(([x, y]) => window.__finger.show(x, y, x + 70, y + 160), [x, y])
-      await pause(page, 900)
-      await page.evaluate(([x, y]) => window.__finger.press(x, y), [x, y])
-      await pause(page, 400)
-      await page.evaluate(([x, y]) => window.__finger.lift(x, y), [x, y])
-    }
-    await pause(page, 1800)
   },
   async rate(page, ready) {
-    // The end of a training: mark how each drill felt; then Smart collection picks from that.
-    await page.goto(BASE + '/train/practice')
-    await page.getByTestId('pick-it_rio_anchor').waitFor()
+    // Tutorial 3: Mark completed, say how it felt, Done.
+    await page.goto(BASE + '/train/play?item=it_rio_anchor')
+    await page.getByTestId('player-next').waitFor()
     ready()
     await pause(page, 1200)
-    await tap(page, page.getByTestId('pick-it_rio_anchor').getByRole('button').first())
-    await tap(page, page.getByTestId('pick-it_wren_walk').getByRole('button').first())
-    await tap(page, page.getByTestId('practice-start'))
-    await page.getByTestId('screen-train-play').waitFor()
-    await pause(page, 900)
-    await tap(page, page.getByTestId('player-next'))
-    await pause(page, 600)
     await tap(page, page.getByTestId('player-next'))
     await page.getByTestId('rate-drills').waitFor()
-    await pause(page, 1000)
+    await pause(page, 900)
     await swipe(page, 400)
-    const rows = page.getByTestId('rate-drills').locator('li')
-    await tap(page, rows.nth(0).getByRole('button').nth(2))
-    await tap(page, rows.nth(1).getByRole('button').nth(1))
-    await pause(page, 900)
+    await tap(page, page.getByTestId('rate-drills').locator('li').first().getByRole('button', { name: 'Just right' }))
+    await pause(page, 600)
     await tap(page, page.getByRole('link', { name: 'Done' }))
-    await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
-    await pause(page, 900)
-    await tap(page, page.getByTestId('way-smart'))
-    await page.getByTestId('screen-train-play').waitFor()
-    await pause(page, 2200)
+    await pause(page, 1500)
   },
   async progress(page, ready) {
     await page.goto(BASE + '/ranks')

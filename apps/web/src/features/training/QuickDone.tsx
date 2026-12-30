@@ -47,7 +47,7 @@ export function QuickDone({ objective, takes, onSaved, onLog }: {
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="quick-takes" data-testid="done-takes">
           <h2 id="quick-takes" className="rate-head">Your videos</h2>
           <TakeList takes={takes} withTitles />
-          <small className="muted">They’re only on this phone. Save the ones you want to keep before you leave.</small>
+          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
         </section>
       )}
       <section className="card stack" style={{ gap: 8 }} aria-labelledby="quick-save">

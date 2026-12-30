@@ -1,7 +1,9 @@
-// The drill player's screen: the front camera, recording your run (takes
-// stay on this phone until you save them) and/or showing a delayed replay of
-// yourself, N seconds behind. Record and Delay are separate switches.
-//  Nothing is uploaded. The camera lives for the
+// The drill player's screen: the camera on is always a recording of your run
+// (Start recording). With it running, Delay turns on or off a replay of you,
+// N seconds behind. A take is saved to the phone as it ends (Stop or Mark
+// completed: the camera goes off with the drill): a download, or on an iPhone
+// the share sheet's Save Video. Leaving the drill partway (Exit) throws it
+// away. Nothing is uploaded. The camera lives for the
 // whole session, so a take still recording when the drill moves on is kept.
 import { useEffect, useRef, useState } from 'react'
 import { clampDelay, DelayBuffer, REPLAY_FPS } from './delay.ts'
@@ -14,6 +16,8 @@ export interface Take {
   blob: Blob
   url: string
   seconds: number
+  /** Saved to the phone as it ended: downloaded, shared (Save Video), or not (cancelled or failed: Save is still there). */
+  saved?: 'shared' | 'downloaded' | 'cancelled'
 }
 
 /** off: nothing running (the camera may still show you live); on: recording or replaying. */
@@ -23,7 +27,7 @@ export interface RunCamera {
   /** Whether this browser can do it at all, and whether you allowed the camera. */
   access: 'ok' | 'denied' | 'unsupported'
   phase: ScreenPhase
-  /** The switches, set before you start: record a take, and show the replay N seconds behind. */
+  /** The switches, shown once the camera is on: record a take, and show the replay N seconds behind. */
   record: boolean
   delayOn: boolean
   /** What the current run is doing (fixed when it starts). */
@@ -36,6 +40,8 @@ export interface RunCamera {
   takes: Take[]
   /** When the current run began (performance clock), for its badge. */
   since: number
+  /** When the replay (re)started, for its countdown. */
+  replaySince: number
   setRecord: (on: boolean) => void
   setDelayOn: (on: boolean) => void
   setDelay: (sec: number) => void
@@ -50,13 +56,12 @@ export interface RunCamera {
   stop: () => void
   /** The drill is over: a take ends there; a replay carries on into the next drill. */
   endDrill: () => void
-  /** Ends everything and turns the camera off. Takes are kept. */
+  /** Ends everything and turns the camera off. Takes are kept (and saved). */
   close: () => void
+  /** Leaving partway: ends everything, and a take still running isn't saved. */
+  discard: () => void
 }
 
-const MODE_KEY = '8bit.screenMode' // before the switches: 'record' or 'delay'
-const RECORD_KEY = '8bit.screenRecord'
-const DELAY_ON_KEY = '8bit.screenDelay'
 const DELAY_KEY = '8bit.replayDelay'
 const FACING_KEY = '8bit.cameraFacing'
 export type Facing = 'user' | 'environment'
@@ -125,14 +130,16 @@ const REPLAY_HEIGHT = 480
 export function useRunCamera(): RunCamera {
   const [access, setAccess] = useState<RunCamera['access']>(() => (cameraSupported() ? 'ok' : 'unsupported'))
   const [phase, setPhase] = useState<ScreenPhase>('off')
-  const [record, setRecordState] = useState(() => recorderSupported() && (read(RECORD_KEY) ?? (read(MODE_KEY) === 'delay' ? '0' : '1')) === '1')
-  const [delayOn, setDelayOnState] = useState(() => (read(DELAY_ON_KEY) ?? (read(MODE_KEY) === 'delay' || !recorderSupported() ? '1' : '0')) === '1')
+  // The camera on is always recording; Delay is off until you turn it on, with it running.
+  const [record, setRecordState] = useState(() => recorderSupported())
+  const [delayOn, setDelayOnState] = useState(false)
   const [live, setLive] = useState({ take: false, replay: false })
   const [delay, setDelayState] = useState(() => clampDelay(Number(read(DELAY_KEY) ?? 30)))
   const [facing, setFacingState] = useState<Facing>(() => (read(FACING_KEY) === 'environment' ? 'environment' : 'user'))
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [takes, setTakes] = useState<Take[]>([])
   const [since, setSince] = useState(0)
+  const [replaySince, setReplaySince] = useState(0)
 
   // Everything the actions touch lives in refs, so the actions are made once.
   const r = useRef({
@@ -147,6 +154,8 @@ export function useRunCamera(): RunCamera {
     title: '',
     takes: [] as Take[],
     nextId: 1,
+    /** Leaving partway: the take that ends now isn't saved. */
+    discarding: false,
     // Replay
     buffer: new DelayBuffer<Blob>(),
     grab: null as HTMLVideoElement | null,
@@ -249,24 +258,35 @@ export function useRunCamera(): RunCamera {
       s.running = false
       setLive({ take: false, replay: false })
       setPhase('off')
+      // Next time, a recording alone; Delay is switched on with it running.
+      s.delayOn = false
+      setDelayOnState(false)
+    }
+    /** Running: the replay on or off (or at a new delay), and the take carries on. */
+    const rereplay = () => {
+      if (!s.running || !s.stream) return
+      endReplay()
+      if (s.delayOn) startReplay(s.stream)
+      setLive((l) => ({ ...l, replay: s.delayOn }))
+      setReplaySince(performance.now())
     }
     const a = {
       setRecord(on: boolean) {
         if (on && !recorderSupported()) return
         s.record = on
         setRecordState(on)
-        write(RECORD_KEY, on ? '1' : '0')
       },
       setDelayOn(on: boolean) {
         s.delayOn = on
         setDelayOnState(on)
-        write(DELAY_ON_KEY, on ? '1' : '0')
+        rereplay()
       },
       setDelay(sec: number) {
         const d = clampDelay(sec)
         setDelayState(d)
         s.delay = d
         write(DELAY_KEY, String(d))
+        if (s.delayOn) rereplay()
       },
       flip() {
         const next: Facing = s.facing === 'user' ? 'environment' : 'user'
@@ -274,8 +294,11 @@ export function useRunCamera(): RunCamera {
         setFacingState(next)
         write(FACING_KEY, next)
         if (!s.running) return
-        // Running: stop (a take so far is kept) and start again on the other camera.
+        // Running: stop (a take so far is saved) and start again on the other camera, the replay too.
+        const delayOn = s.delayOn
         stopAll()
+        s.delayOn = delayOn
+        setDelayOnState(delayOn)
         void a.start(s.step, s.title)
       },
       replayCanvas(el: HTMLCanvasElement | null) {
@@ -283,7 +306,8 @@ export function useRunCamera(): RunCamera {
         s.drawn = null
       },
       async start(step: number, title: string) {
-        if (!cameraSupported() || s.running) return
+        // No recorder, no camera: it's never on without recording.
+        if (!cameraSupported() || !recorderSupported() || s.running) return
         const recording = s.record && recorderSupported()
         const replaying = s.delayOn
         let st = s.stream
@@ -327,7 +351,11 @@ export function useRunCamera(): RunCamera {
             if (!chunks.length) return
             const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
             const seconds = Math.max(1, Math.round((performance.now() - started - pausedFor) / 1000))
-            setTakes((ts) => [...ts, { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds }])
+            const take: Take = { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds }
+            setTakes((ts) => [...ts, take])
+            if (s.discarding) return
+            // Straight to the phone.
+            void saveTake(take, 'auto').then((saved) => setTakes((ts) => ts.map((t) => (t.id === take.id ? { ...t, saved } : t))))
           }
           rec.start(1000)
           s.rec = rec
@@ -336,6 +364,7 @@ export function useRunCamera(): RunCamera {
         s.running = true
         setLive({ take: recording, replay: replaying })
         setSince(started)
+        setReplaySince(started)
         setPhase('on')
       },
       pause() {
@@ -350,14 +379,14 @@ export function useRunCamera(): RunCamera {
       },
       stop: stopAll,
       endDrill() {
-        if (!s.rec) return
-        // The take ends with the drill; a replay alongside it carries on.
-        if (s.capture) {
-          endTake()
-          setLive({ take: false, replay: true })
-        } else stopAll()
+        // The take ends with the drill (and is saved), and the camera with it.
+        if (s.running || s.stream) stopAll()
       },
       close() {
+        stopAll()
+      },
+      discard() {
+        s.discarding = true
         stopAll()
       },
     }
@@ -370,7 +399,7 @@ export function useRunCamera(): RunCamera {
     for (const t of r.current.takes) URL.revokeObjectURL(t.url)
   }, [actions])
 
-  return { access, phase, record, delayOn, live, delay, facing, stream, takes, since, ...actions }
+  return { access, phase, record, delayOn, live, delay, facing, stream, takes, since, replaySince, ...actions }
 }
 
 const fileName = (t: Take) => {
@@ -378,10 +407,18 @@ const fileName = (t: Take) => {
   return `${slug}-take-${t.id}.${t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`
 }
 
-/** Saves a take: the share sheet where it takes files (Save Video on a phone), else a download. */
-export async function saveTake(t: Take): Promise<'shared' | 'downloaded' | 'cancelled'> {
+/** An iPhone or iPad, where a web page can only put a video in Photos through the share sheet. */
+const isApple = () => typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+
+/**
+ * Saves a take: the share sheet where it takes files (Save Video on a phone),
+ * else a download. 'auto' (as a take ends): a download straight away, but on
+ * an iPhone the share sheet, the only way into Photos there.
+ */
+export async function saveTake(t: Take, how: 'tap' | 'auto' = 'tap'): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([t.blob], fileName(t), { type: t.blob.type })
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+  const share = how === 'tap' || isApple()
+  if (share && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: t.title })
       return 'shared'

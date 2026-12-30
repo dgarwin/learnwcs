@@ -62,7 +62,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
   const replay = cam.live.replay && running
-  const filling = replay && (now - cam.since) / 1000 < cam.delay
+  const filling = replay && (now - cam.replaySince) / 1000 < cam.delay
 
   useEffect(() => {
     const v = live.current
@@ -122,7 +122,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
             {[
               cam.phase === 'paused' ? 'PAUSED' : cam.live.take ? 'REC' : replay ? '' : 'LIVE',
               cam.live.take ? takeClock(elapsed) : '',
-              replay ? (filling ? `Replay in ${Math.ceil(cam.delay - elapsed)}s` : `${delayLabel(cam.delay)} behind`) : '',
+              replay ? (filling ? `Replay in ${Math.ceil(cam.delay - Math.max(0, (now - cam.replaySince) / 1000))}s` : `${delayLabel(cam.delay)} behind`) : '',
             ].filter(Boolean).join(' · ')}
           </span>
           <span className="row" style={{ gap: 6 }}>
@@ -146,57 +146,47 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   )
 }
 
-/** Record, and a delayed replay (10 s to 3 min, in 10 s steps): each on or off. Set before you start. */
+/** Before the camera starts: why it can't, if it can't. */
+export function CameraNote({ cam }: { cam: RunCamera }) {
+  if (cam.access === 'unsupported' || !recorderSupported()) return <p className="muted cam-note">This browser can’t record from the camera. Try Chrome or Safari.</p>
+  if (cam.access === 'denied') return <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>
+  return null
+}
+
+/** With the camera recording: a delayed replay of you (10 s to 3 min, in 10 s steps), on or off. */
 export function ScreenSettings({ cam, glow = false }: { cam: RunCamera; glow?: boolean }) {
-  if (cam.access === 'unsupported') return <p className="muted cam-note">This browser can’t use the camera. Try Chrome or Safari.</p>
   return (
     <div className="cam-settings" data-testid="camera-settings">
-      {cam.access === 'denied' && <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>}
       <div className="row cam-modes" role="group" aria-label="Camera">
-        <button type="button" className={glow ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.record} disabled={!recorderSupported()} onClick={() => cam.setRecord(!cam.record)} data-testid="mode-record">
-          {cam.record ? '✓ ' : ''}Record
-        </button>
-        <button type="button" className={glow ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
+        <button type="button" className={glow && !cam.delayOn ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
           {cam.delayOn ? '✓ ' : ''}Delay
         </button>
-        <button type="button" className="chip" onClick={cam.flip} data-testid="mode-flip">
-          ⇄ {cam.facing === 'user' ? 'Front camera' : 'Back camera'}
-        </button>
+        {cam.delayOn && (
+          <span className="row cam-delay" role="group" aria-label="Delay">
+            <button type="button" className="icon-btn" aria-label="10 seconds less" disabled={cam.delay <= DELAY_MIN_SEC} onClick={() => cam.setDelay(cam.delay - DELAY_STEP_SEC)}>−</button>
+            <b data-testid="delay-value">{delayLabel(cam.delay)}</b>
+            <button type="button" className="icon-btn" aria-label="10 seconds more" disabled={cam.delay >= DELAY_MAX_SEC} onClick={() => cam.setDelay(cam.delay + DELAY_STEP_SEC)}>+</button>
+          </span>
+        )}
       </div>
-      {cam.delayOn && (
-        <div className="row cam-delay" role="group" aria-label="Delay">
-          <button type="button" className="icon-btn" aria-label="10 seconds less" disabled={cam.delay <= DELAY_MIN_SEC} onClick={() => cam.setDelay(cam.delay - DELAY_STEP_SEC)}>−</button>
-          <b data-testid="delay-value">{delayLabel(cam.delay)}</b>
-          <button type="button" className="icon-btn" aria-label="10 seconds more" disabled={cam.delay >= DELAY_MAX_SEC} onClick={() => cam.setDelay(cam.delay + DELAY_STEP_SEC)}>+</button>
-        </div>
-      )}
     </div>
   )
 }
 
 const flipLabel = (f: RunCamera['facing']) => (f === 'user' ? 'Use the back camera' : 'Use the front camera')
 
-function startLabel(cam: RunCamera): string {
-  const take = cam.record && recorderSupported()
-  if (take && cam.delayOn) return `Record + replay · ${delayLabel(cam.delay)} behind`
-  if (take) return 'Start recording'
-  if (cam.delayOn) return `Start replay · ${delayLabel(cam.delay)} behind`
-  return 'Start camera'
-}
-
-/** Turns the camera on: recording your run, and/or the delayed replay. */
-export function StartButton({ cam, step, title }: { cam: RunCamera; step: number; title: string }) {
+/** Turns the camera on, and it records: there's no camera without a take. */
+export function StartButton({ cam, step, title, glow = false }: { cam: RunCamera; step: number; title: string; glow?: boolean }) {
   return (
     <button
       type="button"
-      className="btn player-start"
-      disabled={cam.phase === 'starting' || cam.access === 'unsupported'}
+      className={glow ? 'btn player-start tutorial-glow' : 'btn player-start'}
+      disabled={cam.phase === 'starting' || cam.access === 'unsupported' || !recorderSupported()}
       onClick={() => void cam.start(step, title)}
       data-testid="screen-start"
     >
-      {/* The red dot means a take: not for a replay or the camera alone. */}
-      {cam.record && recorderSupported() && <span className="cam-dot" aria-hidden="true" />}
-      {cam.phase === 'starting' ? 'Starting…' : startLabel(cam)}
+      <span className="cam-dot" aria-hidden="true" />
+      {cam.phase === 'starting' ? 'Starting…' : 'Start recording'}
     </button>
   )
 }
@@ -222,7 +212,14 @@ export function InfoPanel({ title, owner, where, objective, objectiveField, text
   /** Quick practice: the objective is yours to type, right here. */
   objectiveField?: ReactNode
 }) {
-  const [tab, setTab] = useState<Tab>(video ? 'video' : 'instructions')
+  // Until you pick a tab: the video, or the instructions while the camera is on (the video is still a tap away, scaled to fit).
+  const [picked, setTab] = useState<Tab | null>(null)
+  const [wasCompact, setWasCompact] = useState(compact)
+  if (wasCompact !== compact) {
+    setWasCompact(compact)
+    if (compact) setTab(null)
+  }
+  const tab: Tab = picked ?? (video && !compact ? 'video' : 'instructions')
   const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
   const tabs: Tab[] = [...(video ? ['video' as const] : []), 'instructions', ...(takes.length ? ['takes' as const] : [])]
   return (
@@ -243,7 +240,7 @@ export function InfoPanel({ title, owner, where, objective, objectiveField, text
             ))}
           </span>
         )}
-      <div className="player-info-body" role="tabpanel">
+      <div className={shown === 'video' ? 'player-info-body is-video' : 'player-info-body'} role="tabpanel">
         {shown === 'video' && video && <DrillVideoView video={video} title={title} />}
         {shown === 'instructions' && (
           <>
@@ -265,7 +262,10 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
     <ul className="stack take-list" style={{ gap: 6 }} aria-label="Your takes" data-testid="take-list">
       {takes.map((t, i) => (
         <li key={t.id} className="row take-row">
-          <span className="grow">{withTitles ? <b>{t.title}</b> : <b>Take {i + 1}</b>} <span className="muted">· {takeClock(t.seconds)}</span></span>
+          <span className="grow">
+            {withTitles ? <b>{t.title}</b> : <b>Take {i + 1}</b>} <span className="muted">· {takeClock(t.seconds)}</span>
+            {(t.saved === 'downloaded' || t.saved === 'shared') && <span className="muted take-saved" data-testid="take-saved"> · Saved to your phone</span>}
+          </span>
           {onWatch && <button type="button" className="chip" onClick={() => onWatch(t)}>Watch</button>}
           <button
             type="button"
@@ -280,7 +280,7 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
         </li>
       ))}
       {msg && <li className="muted" role="status">{msg}</li>}
-      <li className="muted" style={{ fontSize: 13 }}>Takes stay on this phone until you save them.</li>
+      <li className="muted" style={{ fontSize: 13 }}>Each take saves to your phone as it ends. Save again for another copy.</li>
     </ul>
   )
 }

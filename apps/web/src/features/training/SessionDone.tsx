@@ -52,7 +52,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   result?: { day: string; credit: DayDoc }
   failed: boolean
   onRetry: () => void
-  /** What you filmed this session: still only on this phone. */
+  /** What you filmed this session: saved to the phone as each take ended. */
   takes?: Take[]
   /** Played from a share link (its id): offer to keep it. */
   fromShare?: string
@@ -142,7 +142,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
           <h2 id="takes-head" className="rate-head">Your videos</h2>
           <TakeList takes={takes} withTitles />
-          <small className="muted">They’re only on this phone. Save the ones you want to keep before you leave.</small>
+          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
         </section>
       )}
       {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}

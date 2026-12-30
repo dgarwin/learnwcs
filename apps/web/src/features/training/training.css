@@ -1127,3 +1127,33 @@ li.lib-row > .pick-toggle {
   font-weight: 700;
 }
 .lib-tag-option[aria-checked='true'] .lib-check { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+/* The drill's video fits the room left in the player: no scrolling, scaled down to fit. */
+.player-info-body.is-video {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.player-info-body.is-video .media {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.player-info-body.is-video .media-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  width: 100%;
+}
+.player-info-body.is-video .media-frame.media-file {
+  /* As tall as there's room for, as wide as that makes it. */
+  flex: 0 1 auto;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: none;
+  align-self: center;
+  object-fit: contain;
+}
+.player-info-body.is-video .media-frame.is-tall {
+  height: 100%;
+  width: auto;
+}
