@@ -305,65 +305,48 @@ export const TUTORIAL_CIRCUIT = 'ci_tutorial'
 /** Its first drill: complete a drill. */
 export const TUTORIAL_ITEM = 'it_tutorial'
 
-const TUTORIAL: readonly { id: string; title: string; text: string }[] = [
+/** Where the tutorial clips are: recorded from the app (scripts/landing/clips.mjs) and served with it. */
+export const TUTORIAL_CLIPS = 'https://trainwcs.com/landing/'
+
+// Each tutorial drill is a short clip of doing it in the app, and a line or two.
+const TUTORIAL: readonly { id: string; title: string; clip: string; text: string }[] = [
   {
     id: TUTORIAL_ITEM,
     title: 'Tutorial 1: complete a drill',
-    text: `This is a drill: a short thing to practice, with how to do it written here.
+    clip: 'practice',
+    text: `Watch the video, then try it: start the camera if you like, walk to the beat for 8 counts, and tap ✓ Mark completed.
 
-1. Read this. It's what you'll do.
-2. Want to see yourself? Pick Record (film it, to watch after) or Delay (see yourself a few seconds late, like a mirror that lags), then start the camera. Videos stay on your phone. You can skip the camera.
-3. Now try it: put on any song you like and walk to the beat for 8 counts. Small steps, one per beat.
-4. Tap ✓ Mark completed. That goes on to the next drill; Skip leaves one out.
-
-At the end of a practice, you say how each drill felt (Easy, Just right or Hard), and the app suggests what to practice next. Every day you practice counts on your leaderboards.`,
+At the end of a practice, say how each drill felt.`,
   },
   {
     id: 'it_tutorial_collection',
     title: 'Tutorial 2: make a collection',
-    text: `A collection is drills you practice together, in order: a warm-up, what you're working on, a cool-down.
+    clip: 'collection',
+    text: `A collection is drills you practice together. In Library, tap + Collection, name it, add drills and save.
 
-After this practice:
-1. On Train, tap + Add collection.
-2. Give it a name, then tap + Add drills and pick a few from your library.
-3. Tap Save collection.
-
-Next time, pick it on Start practice and it plays all its drills, one after another.
-
-Tap ✓ Mark completed when you've read this.`,
+Tap ✓ Mark completed when you've watched.`,
   },
   {
     id: 'it_tutorial_share',
     title: 'Tutorial 3: share your drills',
-    text: `Learned something in class? Make it a drill and share it with your dance friends.
+    clip: 'sharedrill',
+    text: `Open a drill and tap Share for a link to send in any chat. Anyone with it can try the drill.
 
-1. In your Library, tap + Add drill: a name, how to do it, and a link (a video, a photo, a doc) if you have one.
-2. Open any drill or collection and tap Share. You get a link to send in any chat.
-3. Anyone with the link can try it, even without the app, and save it to theirs.
-
-Sharing makes a drill public. You can make it private again from the drill.
-
-Tap ✓ Mark completed when you've read this.`,
+Tap ✓ Mark completed when you've watched.`,
   },
   {
     id: 'it_tutorial_discover',
     title: 'Tutorial 4: discover drills',
-    text: `Other dancers make drills and collections public. Find them, and copy the ones you like.
+    clip: 'share',
+    text: `In Discover, open a drill other dancers shared and tap Save to my library.
 
-1. Open Discover (at the bottom of the screen).
-2. Top drills, the ones most dancers saved, come first. Below them, the newest. Search by name or #tag.
-3. Open one to read it or try it, then tap Save to my library: a copy, ready to practice.
-
-Tap ✓ Mark completed when you've read this.`,
+Tap ✓ Mark completed when you've watched.`,
   },
   {
     id: 'it_tutorial_friend',
     title: 'Tutorial 5: add a friend',
-    text: `Practice is more fun with friends: you see each other's studios, drills and practice days.
-
-1. Open Friends and tap Share my dance card. Send the link, or show the QR code at a social.
-2. Or scan a friend's dance card with your phone's camera.
-3. Once they've made their dancer, you're friends, on both sides.
+    clip: 'friend',
+    text: `In Friends, tap Share to send your dance card, or show its QR code at a social.
 
 That's the tutorial. Tap ✓ Mark completed, and see you on the dance floor.`,
   },
@@ -377,6 +360,8 @@ export function tutorialItems(): Record<string, ItemDoc> {
       owner: { kind: 'user', id: STARTER_OWNER },
       title: t.title,
       text: t.text,
+      url: `${TUTORIAL_CLIPS}${t.clip}.mp4`,
+      provider: 'file',
       durationSec: 60,
       tags: ['tutorial'],
       inStudio: true,

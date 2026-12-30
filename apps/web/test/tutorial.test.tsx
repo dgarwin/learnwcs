@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { SKILLS, STARTER_DRILLS, TUTORIAL_CIRCUIT, TUTORIAL_ITEM } from '@8bit/shared'
+import { SKILLS, STARTER_DRILLS, TUTORIAL_CIRCUIT, TUTORIAL_CLIPS, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, readDraft, resetDraft, writeDraft } from '../src/features/onboarding/draft.ts'
 import { finishOnboarding } from '../src/features/onboarding/finish.ts'
@@ -101,5 +101,27 @@ describe('step 1: social dancer or competitor', () => {
     const c = createFakeClient({ newUser: true })
     await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', competitor: true, level: 'novice', starter: [] }, { random: () => 0.1 })
     expect((await c.me())?.level).toBe('novice')
+  })
+})
+
+describe('the tutorial clips', () => {
+  it('each tutorial drill shows a clip of doing it, served with the app, silent and on a loop', async () => {
+    const { existsSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    // The web app's public folder, whether the tests run from the repo or from apps/web.
+    const pub = [resolve('apps/web/public'), resolve('public')].find((d) => existsSync(d))!
+    const items = tutorialItems()
+    for (const s of tutorialCircuit().steps) {
+      const it = items[s.itemId]
+      expect(it.provider).toBe('file')
+      expect(it.url!.startsWith(TUTORIAL_CLIPS)).toBe(true)
+      const path = new URL(it.url!).pathname
+      expect(existsSync(`${pub}${path}`), path).toBe(true)
+    }
+    renderApp(`/c/${TUTORIAL_ITEM}`, createFakeClient())
+    const video = (await screen.findByTestId('drill-video')).querySelector('video')!
+    expect(video.getAttribute('src')).toBe('/landing/practice.mp4')
+    expect(video.muted).toBe(true)
+    expect(video.loop).toBe(true)
   })
 })

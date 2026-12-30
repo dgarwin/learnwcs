@@ -3,7 +3,8 @@
 // still to show first, in apps/web/public/landing/.
 //
 //   (cd apps/web && npx vite --port 5199) &
-//   node scripts/landing/clips.mjs
+//   node scripts/landing/og-demo.ts &   (the share pictures)
+//   node scripts/landing/clips.mjs [name…]
 //
 // The camera is never real: a pixel dancer drawn in code (below) stands in for
 // it, doing a triple step along the slot. The clips are committed; rerun this
@@ -82,35 +83,133 @@ function fakeCamera() {
   navigator.mediaDevices.getUserMedia = async () => stream
 }
 
+/**
+ * In the page: a pixel finger that shows each tap. It glides to the button,
+ * presses (a ring pulses where it touches), and lifts away.
+ */
+function fakeFinger() {
+  const make = () => {
+    if (document.getElementById('clip-finger')) return
+    const style = document.createElement('style')
+    style.textContent = `
+      #clip-finger { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0;
+        transition: transform 650ms cubic-bezier(.3,.7,.3,1), opacity 250ms; will-change: transform; }
+      #clip-finger svg { display: block; transform-origin: 16px 2px; transition: transform 120ms;
+        filter: drop-shadow(1px 0 0 #111) drop-shadow(-1px 0 0 #111) drop-shadow(0 1px 0 #111) drop-shadow(0 -1px 0 #111) drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+      #clip-finger.down svg { transform: scale(.88) translateY(2px); }
+      #clip-ring { position: fixed; z-index: 2147483646; pointer-events: none; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+        border-radius: 50%; border: 4px solid #ffc94a; background: rgba(255,201,74,.25); opacity: 0; transform: scale(.4); }
+      #clip-ring.on { animation: clip-ring 600ms ease-out; }
+      @keyframes clip-ring { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.6); } }`
+    document.head.appendChild(style)
+    const f = document.createElement('div')
+    f.id = 'clip-finger'
+    // A hand pointing up, the fingertip at (16, 0).
+    f.innerHTML = `<svg width="42" height="57" viewBox="0 0 14 19" shape-rendering="crispEdges">
+      <path fill="#ffe0c2" d="M4 0h3v8H4zM7 6h2v3H7zM9 7h2v3H9zM11 8h2v3h-2zM3 8h10v8H3zM1 10h2v3H1zM4 16h8v3H4z"/>
+      <path fill="#f0b98c" d="M7 9h1v2H7zM9 10h1v2H9zM4 15h8v1H4z"/></svg>`
+    const r = document.createElement('div')
+    r.id = 'clip-ring'
+    document.body.append(f, r)
+  }
+  const at = (x, y) => `translate(${x - 16}px, ${y - 1}px)`
+  window.__finger = {
+    show(x, y, fromX, fromY) {
+      make()
+      const f = document.getElementById('clip-finger')
+      f.style.transition = 'none'
+      f.style.transform = at(fromX, fromY)
+      void f.offsetWidth
+      f.style.transition = ''
+      f.style.opacity = '1'
+      f.style.transform = at(x, y)
+    },
+    move(x, y) { make(); document.getElementById('clip-finger').style.transform = at(x, y) },
+    press(x, y) {
+      document.getElementById('clip-finger').classList.add('down')
+      const r = document.getElementById('clip-ring')
+      r.style.left = `${x}px`
+      r.style.top = `${y}px`
+      r.classList.remove('on')
+      void r.offsetWidth
+      r.classList.add('on')
+    },
+    lift(x, y) {
+      const f = document.getElementById('clip-finger')
+      if (!f) return
+      f.classList.remove('down')
+      f.style.transform = at(x + 50, y + 80)
+      f.style.opacity = '0'
+    },
+  }
+}
+
 const pause = (page, ms) => page.waitForTimeout(ms)
 
-// Each clip: what it does in the app, step by step, at a person's pace.
+/** A tap a viewer can follow: the finger comes to it, presses, then it's tapped. */
+async function tap(page, loc) {
+  await loc.scrollIntoViewIfNeeded()
+  const b = await loc.boundingBox()
+  const [x, y] = [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]
+  await page.evaluate(([x, y]) => window.__finger.show(x, y, x + 70, y + 160), [x, y])
+  await pause(page, 800)
+  await page.evaluate(([x, y]) => window.__finger.press(x, y), [x, y])
+  await pause(page, 220)
+  await loc.click()
+  await page.evaluate(([x, y]) => window.__finger.lift(x, y), [x, y]).catch(() => {})
+  await pause(page, 900)
+}
+
+/** A swipe that scrolls: the finger drags up (or down) while the page moves. */
+async function swipe(page, dy) {
+  const x = 200
+  const [y0, y1] = dy > 0 ? [600, 300] : [300, 600]
+  await page.evaluate(([x, y0]) => window.__finger.show(x, y0, x + 60, y0 + 120), [x, y0])
+  await pause(page, 700)
+  await page.evaluate(() => document.getElementById('clip-finger').classList.add('down'))
+  await page.mouse.move(x, 400)
+  await page.evaluate(([x, y1]) => window.__finger.move(x, y1), [x, y1])
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.wheel(0, dy / 10)
+    await pause(page, 60)
+  }
+  await page.evaluate(([x, y1]) => window.__finger.lift(x, y1), [x, y1])
+  await pause(page, 900)
+}
+
+/** Typing, a letter at a time. */
+async function typeIn(page, loc, text) {
+  await tap(page, loc)
+  await loc.pressSequentially(text, { delay: 90 })
+  await pause(page, 700)
+}
+
+// Each clip: what it does in the app, step by step, slowly enough to follow.
+// practice, progress and share are on the welcome page; practice, collection,
+// sharedrill, share and friend are in the tutorial drills too.
 const CLIPS = {
   async practice(page, ready) {
     // One drill, start to finish: pick it, record a run, Mark completed, say how it felt.
     await page.goto(BASE + '/train')
     await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
     ready()
-    await pause(page, 1200)
-    await page.getByTestId('way-saved').click()
+    await pause(page, 1500)
+    await tap(page, page.getByTestId('way-saved'))
     await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor()
-    await pause(page, 600)
-    await page.getByRole('button', { name: 'Drills', exact: true }).click()
-    await pause(page, 700)
-    await page.getByTestId('pick-it_rio_anchor').getByRole('button').first().click()
-    await pause(page, 600)
-    await page.getByTestId('practice-start').click()
+    await pause(page, 900)
+    await tap(page, page.getByRole('button', { name: 'Drills', exact: true }))
+    await tap(page, page.getByTestId('pick-it_rio_anchor').getByRole('button').first())
+    await tap(page, page.getByTestId('practice-start'))
     await page.getByTestId('screen-train-play').waitFor()
-    await pause(page, 1300)
-    await page.getByTestId('screen-start').click()
+    await pause(page, 1500)
+    await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3500)
-    await page.getByTestId('camera-stop').click()
-    await pause(page, 600)
-    await page.getByTestId('player-next').click()
+    await tap(page, page.getByTestId('camera-stop'))
+    await tap(page, page.getByTestId('player-next'))
     await page.getByTestId('rate-drills').waitFor()
-    await pause(page, 1300)
-    await page.getByTestId('rate-drills').getByRole('button').nth(1).click()
+    await pause(page, 1200)
+    await tap(page, page.getByTestId('rate-drills').getByRole('button').nth(1))
     await pause(page, 1800)
   },
   async progress(page, ready) {
@@ -118,29 +217,69 @@ const CLIPS = {
     await page.getByTestId('calendar').waitFor()
     await page.getByTestId('recent-practice').locator('li').first().waitFor()
     ready()
-    await pause(page, 1800)
-    await page.mouse.wheel(0, 500)
-    await pause(page, 1400)
-    await page.mouse.wheel(0, -500)
-    await pause(page, 600)
-    // Within the app, as a person would: no page load in the middle.
-    await page.getByTestId('open-leaderboards').click()
+    await pause(page, 2000)
+    await swipe(page, 500)
+    await pause(page, 800)
+    await swipe(page, -500)
+    await tap(page, page.getByTestId('open-leaderboards'))
     await page.locator('#board-friends').waitFor()
-    await pause(page, 1600)
-    await page.mouse.wheel(0, 400)
-    await pause(page, 1600)
+    await pause(page, 1500)
+    await swipe(page, 400)
+    await pause(page, 1200)
   },
   async share(page, ready) {
+    // Discover: open a drill someone shared, save a copy to your library.
     await page.goto(BASE + '/discover')
     await page.locator('.lib-row-item').first().waitFor()
     ready()
+    await pause(page, 1800)
+    await swipe(page, 300)
+    await tap(page, page.locator('.lib-row-item a').first())
+    await pause(page, 1200)
+    const save = page.getByTestId('save-to-library')
+    if (await save.count()) await tap(page, save)
+    await pause(page, 1800)
+  },
+  async collection(page, ready) {
+    // Library › + Collection: a name, a few drills, Save.
+    await page.goto(BASE + '/library')
+    await page.getByTestId('library-add-circuit').waitFor()
+    ready()
+    await pause(page, 1500)
+    await tap(page, page.getByTestId('library-add-circuit'))
+    await typeIn(page, page.getByRole('textbox', { name: 'Name' }), 'Morning triples')
+    await tap(page, page.getByRole('button', { name: '+ Add drills' }))
+    const pick = page.getByTestId('circuit-candidates')
+    await tap(page, pick.getByRole('button').nth(0))
+    await tap(page, pick.getByRole('button').nth(1))
+    await tap(page, page.getByRole('button', { name: /^Add 2 drills/ }))
+    await pause(page, 600)
+    await tap(page, page.getByRole('button', { name: 'Save collection' }))
+    await pause(page, 2200)
+  },
+  async sharedrill(page, ready) {
+    // Your drill › Share › a link to send.
+    await page.goto(BASE + '/c/it_me_frame')
+    await page.getByRole('link', { name: 'Share this drill' }).waitFor()
+    ready()
     await pause(page, 1600)
-    await page.mouse.wheel(0, 300)
-    await pause(page, 1000)
-    await page.locator('.lib-row-item a').first().click()
-    await pause(page, 1600)
-    await page.mouse.wheel(0, 300)
-    await pause(page, 1600)
+    await tap(page, page.getByRole('link', { name: 'Share this drill' }))
+    await page.getByTestId('share-image').waitFor()
+    await pause(page, 1800)
+    await tap(page, page.getByTestId('share-sheet'))
+    await pause(page, 2200)
+  },
+  async friend(page, ready) {
+    // Friends › Share my dance card: a link and a QR code to scan.
+    await page.goto(BASE + '/friends')
+    await page.getByTestId('map-share').waitFor()
+    ready()
+    await pause(page, 1800)
+    await tap(page, page.getByTestId('map-share'))
+    await page.getByTestId('share-sheet').waitFor()
+    await pause(page, 2000)
+    await tap(page, page.getByTestId('share-sheet'))
+    await pause(page, 2500)
   },
 }
 
@@ -150,9 +289,17 @@ const browser = await chromium.launch()
 for (const [name, play] of Object.entries(CLIPS)) {
   if (only.length && !only.includes(name)) continue
   const dir = mkdtempSync(join(tmpdir(), 'clip-'))
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir, size: { width: W, height: H } } })
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir, size: { width: W, height: H } }, permissions: ['clipboard-read', 'clipboard-write'] })
   await ctx.addInitScript(fakeCamera)
+  await ctx.addInitScript(fakeFinger)
   const page = await ctx.newPage()
+  // Share pictures from the og service on the demo world (og-demo.ts), when it runs.
+  await page.route('**/img/**', async (route) => {
+    const u = new URL(route.request().url())
+    const res = await fetch(`http://localhost:5198${u.pathname}${u.search}`).catch(() => null)
+    if (!res?.ok) return route.continue()
+    await route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(await res.arrayBuffer()) })
+  })
   const t0 = Date.now()
   // The clip starts once its first screen is drawn: no blank page or spinner.
   let start = 0

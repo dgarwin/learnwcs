@@ -5,6 +5,7 @@
 // Under a player there's always a way to open it on its site, for when the
 // site won't play here (a private Drive file, say). A drill with no link yet
 // says so, and its owner gets a link to add one.
+import { TUTORIAL_CLIPS } from '@8bit/shared'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { DrillVideo } from './video.ts'
@@ -45,16 +46,19 @@ export function DrillVideoView({ video, title, editHref }: { video: DrillVideo |
   }
   if (video?.file && !broken) {
     const fail = () => setBroken(true)
+    const ours = video.url.startsWith(TUTORIAL_CLIPS)
     return (
       <figure className="media" data-testid="drill-video" data-provider={video.provider} data-file={video.file}>
-        {video.file === 'video' && (
-          <video className="media-frame media-file" src={video.url} controls playsInline preload="metadata" onError={fail} aria-label={`${title} (video)`} />
+        {video.file === 'video' && (ours
+          // The app's own how-to clips: served with the app, silent, on a loop.
+          ? <video className="media-frame media-file" src={new URL(video.url).pathname} autoPlay muted loop playsInline onError={fail} aria-label={`${title} (video)`} />
+          : <video className="media-frame media-file" src={video.url} controls playsInline preload="metadata" onError={fail} aria-label={`${title} (video)`} />
         )}
         {video.file === 'image' && (
           <img className="media-frame media-file" src={video.url} alt={`${title} (photo)`} loading="lazy" referrerPolicy="no-referrer" onError={fail} />
         )}
         {video.file === 'audio' && <audio className="media-audio" src={video.url} controls preload="metadata" onError={fail} aria-label={`${title} (sound)`} />}
-        <figcaption><OpenOn video={video} /></figcaption>
+        {!ours && <figcaption><OpenOn video={video} /></figcaption>}
       </figure>
     )
   }
