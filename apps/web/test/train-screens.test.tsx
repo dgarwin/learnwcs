@@ -60,7 +60,7 @@ describe('Practice: choose drills and collections, play them all', () => {
     expect(within(anchor).getByRole('button', { name: /^Anchor triple/ }).getAttribute('aria-pressed')).toBe('true')
     // No lengths to set: drills are counted, not timed.
     expect(screen.queryByRole('button', { name: /More time|Less time/ })).toBeNull()
-    await user.click(within(screen.getByTestId('pick-ci_rio_warmup')).getByRole('button', { name: /Ten-minute warm-up/ }))
+    await user.click(within(screen.getByTestId('pick-ci_rio_warmup')).getByRole('button', { name: /^Ten-minute warm-up/ }))
     // A collection counts as its drills.
     expect(start.textContent).toBe('Start · 4 drills')
     await user.click(start)
@@ -105,7 +105,7 @@ describe('Practice: choose drills and collections, play them all', () => {
     await user.click(screen.getByRole('button', { name: 'Collections' }))
     await user.clear(screen.getByLabelText('Search by name or tag'))
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(['pick-ci_rio_warmup']))
-    const toggle = within(list).getByRole('button', { name: /Ten-minute warm-up/ })
+    const toggle = within(list).getByRole('button', { name: /^Ten-minute warm-up/ })
     await user.click(toggle)
     expect(screen.getByTestId('practice-start').textContent).toBe('Start · 3 drills')
     await user.click(toggle)
@@ -590,5 +590,22 @@ describe('stars in the library', () => {
     expect(order()[0]).toBe(last)
     await user.click(screen.getByTestId(`star-${id}`))
     await waitFor(() => expect(client.db.library[`u_me/${id}`].starred).toBeUndefined())
+  })
+})
+
+describe('stars when picking what to practice', () => {
+  it('Practice shows each star; a starred drill comes first and can be unstarred there', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    await client.starInLibrary('it_wren_walk', true)
+    renderApp('/train/practice', client)
+    const list = await screen.findByTestId('practice-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem')[0].dataset.testid).toBe('pick-it_wren_walk'))
+    const star = within(screen.getByTestId('pick-it_wren_walk')).getByTestId('star-it_wren_walk')
+    expect(star.getAttribute('aria-pressed')).toBe('true')
+    // Starring doesn't pick it.
+    expect(within(screen.getByTestId('pick-it_wren_walk')).getAllByRole('button')[0].getAttribute('aria-pressed')).toBe('false')
+    await user.click(star)
+    await waitFor(() => expect(client.db.library['u_me/it_wren_walk'].starred).toBeUndefined())
   })
 })

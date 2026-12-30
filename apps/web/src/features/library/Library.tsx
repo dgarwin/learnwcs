@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe, useStarInLibrary } from '../../data/hooks.ts'
-import { Icon } from '../../pixel/icons.tsx'
+import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { StarButton } from './StarButton.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
 import { isMine } from './edit.ts'
@@ -83,23 +83,6 @@ export function Library() {
         </p>
       )}
     </Screen>
-  )
-}
-
-/** Star it to list it first, here and on Practice. */
-function StarButton({ id, title, on }: { id: string; title: string; on: boolean }) {
-  const star = useStarInLibrary()
-  return (
-    <button
-      type="button"
-      className={on ? 'btn lib-star is-on' : 'btn lib-star'}
-      aria-pressed={on}
-      aria-label={`Star ${title}`}
-      onClick={() => star.mutate({ id, starred: !on })}
-      data-testid={`star-${id}`}
-    >
-      <Icon name="star" size={24} color={on ? '#ffc94a' : '#6b6b78'} />
-    </button>
   )
 }
 

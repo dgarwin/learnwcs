@@ -5,6 +5,7 @@ import { useCircuitDrillsInLibrary, useLibrary } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, practiceOnly, tagsOf, titleOf, type KindFilter } from '../library/filter.ts'
 import { TagChips } from '../library/TagChips.tsx'
+import { StarButton } from '../library/StarButton.tsx'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recent, type SortBy } from '../library/assess.ts'
 import { AssessFilters, RecentBadge, SuggestedMark } from '../library/AssessParts.tsx'
 import { useRecents } from '../library/useRecents.ts'
@@ -129,6 +130,7 @@ function PickRow({ entry, order, rated, suggested, glow, onToggle }: {
           </span>
         </span>
       </button>
+      <StarButton id={entry.id} title={title} on={!!entry.starred} />
     </li>
   )
 }

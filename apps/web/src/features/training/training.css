@@ -1071,3 +1071,13 @@ body.cam-full-open {
 .lib-star.is-on {
   border-color: var(--gold);
 }
+/* Practice picks: the star sits beside the row's toggle. */
+li.lib-row:has(> .pick-toggle) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+li.lib-row > .pick-toggle {
+  flex: 1;
+  min-width: 0;
+}
