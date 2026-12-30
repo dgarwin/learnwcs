@@ -2,7 +2,7 @@
 // and everything under it (settings, library, drills, sessions, days, places,
 // blocks, stats), your handle, your items and circuits, your friendships,
 // pokes to and from you, your nearby entry, your Local board location and
-// board, your share ids, and finally your
+// board, your share ids, your AI keys, and finally your
 // sign-in. Reports you sent stay with the moderators, without your profile.
 // Check-ins expire on their own within hours (TTL).
 import { Hono } from 'hono'

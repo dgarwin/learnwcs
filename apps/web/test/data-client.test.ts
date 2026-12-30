@@ -112,6 +112,15 @@ describe('fake DataClient against the schemas', async () => {
     }
     ok(S.DiscoverTopDoc, { at: SEED.now, drills: await c.topDrills() })
     ok(S.SongRes, { title: await c.songTitle('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC') })
+    // Keys for AI assistants: made (shown once), listed without the key, revoked.
+    const made = await c.makeApiKey('Claude')
+    ok(S.MakeApiKeyRes, made)
+    const listed = { keys: await c.apiKeys() }
+    ok(S.ApiKeysRes, listed)
+    expect(listed.keys.map((k) => k.id)).toEqual([made.info.id])
+    expect(JSON.stringify(listed)).not.toContain(made.key)
+    await c.revokeApiKey(made.info.id)
+    expect(await c.apiKeys()).toEqual([])
     const ci = await c.saveCircuit({
       name: 'Mine', published: false,
       steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 90 }],

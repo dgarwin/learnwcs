@@ -54,6 +54,17 @@ export function Settings() {
           )}
           {me.data && <li><ShareHistory /></li>}
           {me.data && <li><SmartPreferRow /></li>}
+          {me.data && (
+            <li>
+              <Link to="/settings/ai" className="list-row" data-testid="settings-ai">
+                <span className="grow stack" style={{ gap: 2 }}>
+                  <b>Connect an AI</b>
+                  <small className="muted">Let Claude or another assistant use your drills</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          )}
           {ROWS.map((r) => (
             <li key={r.to}>
               <Link to={r.to} className="list-row">

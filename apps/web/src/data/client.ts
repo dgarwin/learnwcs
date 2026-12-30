@@ -3,7 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
-import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, BugReq, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, ApiKeyInfo, BugReq, MakeApiKeyRes, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -211,6 +211,11 @@ export interface DataClient {
   topDrills(): Promise<DiscoverTopDoc['drills']>
   /** A Spotify song's name, or null when it can't be found. No sign-in needed. */
   songTitle(url: string): Promise<string | null>
+  /** Your personal keys for AI assistants (MCP), newest first: names and hints, never the keys. */
+  apiKeys(): Promise<ApiKeyInfo[]>
+  /** A new key, shown this once. */
+  makeApiKey(name: string): Promise<MakeApiKeyRes>
+  revokeApiKey(id: string): Promise<void>
   circuits(owner: OwnerRef): Promise<WithId<CircuitDoc>[]>
   circuit(circuitId: string): Promise<WithId<CircuitDoc> | null>
   saveCircuit(input: CircuitInput, circuitId?: string): Promise<WithId<CircuitDoc>>

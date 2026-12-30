@@ -7,7 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill } from './drill.ts'
-import type { ShareDoc,
+import type { ApiKeyInfo, ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
 } from '@8bit/shared'
@@ -51,6 +51,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
   let counter = 0
   const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}`
   const iso = () => now().toISOString()
+  const apiKeys = new Map<string, ApiKeyInfo>()
   const wait = <T>(v: T): Promise<T> =>
     opts.latency ? new Promise((r) => setTimeout(() => r(v), opts.latency)) : Promise.resolve(v)
 
@@ -403,6 +404,24 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async songTitle(_url: string) {
       // No Spotify here: a stand-in name, so the button has something to show.
       return wait('Practice song')
+    },
+    async apiKeys() {
+      requireMe()
+      return wait([...apiKeys].map(([, k]) => k).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+    },
+    async makeApiKey(name: string) {
+      requireMe()
+      // A made-up key: the demo has no server to sign in to.
+      const key = `wcs_demo${String(apiKeys.size + 1).padStart(28, '0')}`
+      const id = [...key].map((ch) => ch.charCodeAt(0).toString(16)).join('').padEnd(64, '0').slice(0, 64)
+      const info = { id, name: name.trim(), hint: key.slice(-4), createdAt: now().toISOString() }
+      apiKeys.set(id, info)
+      return wait({ key, info })
+    },
+    async revokeApiKey(id: string) {
+      requireMe()
+      if (!apiKeys.delete(id)) throw new DataError('not_found', 'no such key')
+      return wait(undefined)
     },
     async topDrills() {
       requireMe()

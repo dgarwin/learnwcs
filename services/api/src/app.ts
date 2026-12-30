@@ -27,6 +27,8 @@ import { starterRoutes } from './routes/starter.ts'
 import { firstFriendRoutes } from './routes/firstFriend.ts'
 import { localRoutes } from './routes/local.ts'
 import { analyticsRoutes } from './routes/analytics.ts'
+import { keyRoutes } from './routes/keys.ts'
+import { mcpRoutes, requireKey } from './mcp/server.ts'
 import { defaultAnalyticsDeps } from './routes/analyticsSink.ts'
 // ---- WS-LAUNCH ----
 import { appCheckRequired, requireAppCheck } from './routes/appcheck.ts'
@@ -36,7 +38,7 @@ import { mountLaunch } from './routes/launch.ts'
 export { errorBody, fail, HttpError }
 
 /** Routes built here. The rest of API_ROUTES answer 501 until their workstream lands. */
-const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics', '/song'])
+const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '/places', '/push/register', '/reports', '/bugs', '/shares', '/shares/:id', '/checkins', '/nearby', '/world', '/me/starter', '/me/first-friend', '/me/local', '/analytics', '/song', '/me/keys', '/me/keys/:id'])
 
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
@@ -93,6 +95,8 @@ export function createApp(input: DepsInput | string = {}) {
   app.use('/analytics', requireAuth, limited)
   app.use('/analytics/activity', requireAuth, limited)
   mountLaunch(app, limited, strict) // WS-LAUNCH
+  // MCP: a personal key, not a Firebase token, says who's calling.
+  app.use('/mcp', requireKey, limited)
 
   app.route('/', profileRoutes)
   app.route('/', handleRoutes)
@@ -109,6 +113,8 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', starterRoutes)
   app.route('/', firstFriendRoutes)
   app.route('/', localRoutes)
+  app.route('/', keyRoutes)
+  app.route('/', mcpRoutes)
   app.route('/', analyticsRoutes(() => deps.analytics))
   // WS-INT's route reads `uid`, which requireAuth (mounted above) has set.
 

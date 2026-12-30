@@ -8,7 +8,8 @@ import type { Env } from '../http.ts'
 
 export const APP_CHECK_HEADER = 'x-firebase-appcheck'
 
-const OPEN = new Set(['/healthz', '/health', '/openapi.json'])
+// /mcp: AI assistants aren't our web app; they sign in with a personal key instead.
+const OPEN = new Set(['/healthz', '/health', '/openapi.json', '/mcp'])
 
 /** REQUIRE_APP_CHECK=true turns it on; anything else (unset in dev and tests) leaves it off. */
 export function appCheckRequired(env: Record<string, string | undefined> = process.env): boolean {

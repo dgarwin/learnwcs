@@ -54,7 +54,7 @@ describe('API contract', () => {
       [
         'GET /healthz', 'GET /u/:handle', 'POST /handles/claim', 'POST /friends', 'POST /places', 'POST /checkins',
         'POST /nearby', 'GET /nearby', 'POST /push/register', 'POST /reports', 'POST /bugs', 'POST /shares', 'DELETE /shares/:id', 'GET /song', 'GET /world',
-        'POST /me/starter', 'POST /me/first-friend', 'POST /me/local',
+        'POST /me/starter', 'POST /me/first-friend', 'POST /me/local', 'GET /me/keys', 'POST /me/keys', 'DELETE /me/keys/:id',
       ].sort(),
     )
   })

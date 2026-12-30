@@ -11,7 +11,7 @@ import {
 } from 'firebase/firestore'
 import { asDrill } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
-import type { AdminBug, ShareDoc } from '@8bit/shared'
+import type { AdminBug, ShareDoc, ApiKeyInfo, MakeApiKeyRes } from '@8bit/shared'
 import { ApiError, DISCOVER_LIMIT, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
@@ -436,6 +436,15 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async songTitle(url: string) {
       return (await api<{ title: string | null }>('GET', `/song?url=${encodeURIComponent(url)}`, undefined, false)).title
+    },
+    async apiKeys() {
+      return (await api<{ keys: ApiKeyInfo[] }>('GET', '/me/keys')).keys
+    },
+    makeApiKey(name: string) {
+      return api<MakeApiKeyRes>('POST', '/me/keys', { name })
+    },
+    async revokeApiKey(id: string) {
+      await api<{ ok: true }>('DELETE', `/me/keys/${encodeURIComponent(id)}`)
     },
     async topDrills() {
       await requireUser()

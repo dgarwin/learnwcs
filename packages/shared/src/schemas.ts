@@ -567,6 +567,38 @@ export const HealthRes = z.strictObject({ ok: z.literal(true), service: z.string
 export const SongRes = z.object({ title: z.string().max(200).nullable() })
 export type SongRes = z.infer<typeof SongRes>
 
+// ---------- personal keys for AI assistants (MCP) ----------
+
+/** A key's name, as you call it in Settings ("Claude"). */
+export const ApiKeyName = z.string().trim().min(1).max(40)
+
+/**
+ * apiKeys/{sha-256 of the key, hex} (api only): a personal key an AI assistant
+ * uses to act as you through /mcp. The key itself is shown once and never stored.
+ */
+export const ApiKeyDoc = z.strictObject({
+  uid: Id,
+  name: ApiKeyName,
+  /** The key's last 4 characters, so you can tell keys apart. */
+  hint: z.string().max(8),
+  createdAt: IsoTime,
+  /** When it was last used (to the hour). */
+  usedAt: IsoTime.optional(),
+})
+
+/** A key as Settings lists it: its id is the stored hash, never the key. */
+export const ApiKeyInfo = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{64}$/),
+  name: ApiKeyName,
+  hint: z.string().max(8),
+  createdAt: IsoTime,
+  usedAt: IsoTime.optional(),
+})
+export const ApiKeysRes = z.strictObject({ keys: z.array(ApiKeyInfo) })
+export const MakeApiKeyReq = z.strictObject({ name: ApiKeyName })
+/** The key, shown this once. */
+export const MakeApiKeyRes = z.strictObject({ key: z.string(), info: ApiKeyInfo })
+
 export const API_ROUTES = [
   { method: 'GET', path: '/healthz', auth: false, res: HealthRes },
   { method: 'GET', path: '/u/:handle', auth: false, res: PublicProfile },
@@ -586,6 +618,9 @@ export const API_ROUTES = [
   { method: 'POST', path: '/me/starter', auth: true, req: StarterReq, res: StarterRes },
   { method: 'POST', path: '/me/local', auth: true, req: LocalReq, res: LocalRes },
   { method: 'POST', path: '/me/first-friend', auth: true, req: FirstFriendReq, res: AddFriendRes },
+  { method: 'GET', path: '/me/keys', auth: true, res: ApiKeysRes },
+  { method: 'POST', path: '/me/keys', auth: true, req: MakeApiKeyReq, res: MakeApiKeyRes },
+  { method: 'DELETE', path: '/me/keys/:id', auth: true, res: OkRes },
 ] as const
 
 // ---------- types, inferred from the schemas (same names) ----------
@@ -598,6 +633,10 @@ export type Provider = z.infer<typeof Provider>
 export type Visibility = z.infer<typeof Visibility>
 export type Via = z.infer<typeof Via>
 export type SessionKind = z.infer<typeof SessionKind>
+export type ApiKeyDoc = z.infer<typeof ApiKeyDoc>
+export type ApiKeyInfo = z.infer<typeof ApiKeyInfo>
+export type ApiKeysRes = z.infer<typeof ApiKeysRes>
+export type MakeApiKeyRes = z.infer<typeof MakeApiKeyRes>
 export type CheckinStatus = z.infer<typeof CheckinStatus>
 export type Weekday = z.infer<typeof Weekday>
 export type OwnerRef = z.infer<typeof OwnerRef>

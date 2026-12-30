@@ -89,6 +89,24 @@ test('Settings lists reminders, blocked, privacy, terms and delete', async ({ pa
   await check(page, errors, 'settings.png')
 })
 
+test('Connect an AI: make a key, see how to add it to Claude, revoke it', async ({ page }) => {
+  const errors = watchErrors(page)
+  await page.goto('/s/u_me')
+  await go(page, '/settings')
+  await page.getByTestId('settings-ai').click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Connect an AI' })).toBeVisible()
+  await check(page, errors)
+  await page.getByTestId('ai-make-key').click()
+  await expect(page.getByTestId('ai-key')).toHaveText(/^wcs_/)
+  await expect(page.getByTestId('ai-url-key')).toContainText('/api/mcp?key=wcs_')
+  await check(page, errors, 'connect-ai.png')
+  await page.getByTestId('ai-done').click()
+  await page.getByTestId('ai-revoke').click()
+  await page.getByTestId('confirm-ok').click()
+  await expect(page.getByTestId('ai-keys')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('block from a studio: hidden, listed in Settings, unblock brings them back', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')

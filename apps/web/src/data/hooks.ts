@@ -175,6 +175,23 @@ export function useAssess() {
 }
 
 /** Whether friends may see your drill history. */
+/** Your keys for AI assistants (Settings › Connect an AI). */
+export function useApiKeys() {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: ['apiKeys'], queryFn: () => c.apiKeys(), enabled: !!me.data })
+}
+export function useMakeApiKey() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (name: string) => c.makeApiKey(name), onSuccess: () => qc.invalidateQueries({ queryKey: ['apiKeys'] }) })
+}
+export function useRevokeApiKey() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (id: string) => c.revokeApiKey(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['apiKeys'] }) })
+}
+
 export function useHistoryShared() {
   const c = useDataClient()
   const me = useMe()

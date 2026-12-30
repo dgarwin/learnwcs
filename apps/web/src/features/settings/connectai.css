@@ -1,0 +1,38 @@
+/* Settings › Connect an AI. */
+.ai-h {
+  margin: 0;
+  font: 700 16px/1.3 var(--font-body);
+}
+.ai-new {
+  border-color: var(--gold);
+}
+.ai-steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 4px;
+}
+.ai-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.ai-copy .btn {
+  min-height: 44px;
+}
+.ai-copy [role='status'] {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.ai-code {
+  display: block;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-md, 10px);
+  background: #050507;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
