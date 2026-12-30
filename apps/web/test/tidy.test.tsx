@@ -16,7 +16,7 @@ describe('starter content at sign-up (fake client)', () => {
     // A player who knows no coach still gets it.
     for (const id of Object.keys(c.db.friendships)) delete c.db.friendships[id]
     const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera' }, { random: () => 0.1 })
-    expect(res.starter).toEqual({ added: true, items: 5, circuits: 1 })
+    expect(res.starter).toEqual({ added: true, items: 3, circuits: 1 })
     const lib = await c.library()
     expect(lib.find((l) => l.id === TUTORIAL_CIRCUIT)?.circuit?.id).toBe(TUTORIAL_CIRCUIT)
     expect(await c.addStarter()).toEqual({ added: false, items: 0, circuits: 0 })
@@ -27,7 +27,7 @@ describe('starter content at sign-up (fake client)', () => {
     const pick = ['it_skill_frame_stretch', 'it_skill_char_triples']
     // An older draft's collection ids are left out.
     const res = await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', starter: [...pick, 'ci_starter_p3_lead'] }, { random: () => 0.1 })
-    expect(res.starter).toEqual({ added: true, items: 7, circuits: 1 })
+    expect(res.starter).toEqual({ added: true, items: 5, circuits: 1 })
     const lib = (await c.library()).map((l) => l.id)
     for (const id of [...pick, TUTORIAL_ITEM, TUTORIAL_CIRCUIT]) expect(lib).toContain(id)
     for (const d of STARTER_DRILLS) if (!pick.includes(d.id)) expect(lib).not.toContain(d.id)

@@ -1081,3 +1081,15 @@ li.lib-row > .pick-toggle {
   flex: 1;
   min-width: 0;
 }
+/* The tutorial: glowing text says what to tap next. */
+.tutorial-text {
+  color: var(--gold);
+  text-shadow: 0 0 10px rgba(255, 201, 74, 0.45);
+}
+.rate-glow {
+  padding: 8px;
+  border-radius: var(--r-md);
+}
+.tutorial-done {
+  border: 2px solid var(--gold);
+}

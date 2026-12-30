@@ -147,16 +147,16 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
 }
 
 /** Record, and a delayed replay (10 s to 3 min, in 10 s steps): each on or off. Set before you start. */
-export function ScreenSettings({ cam }: { cam: RunCamera }) {
+export function ScreenSettings({ cam, glow = false }: { cam: RunCamera; glow?: boolean }) {
   if (cam.access === 'unsupported') return <p className="muted cam-note">This browser can’t use the camera. Try Chrome or Safari.</p>
   return (
     <div className="cam-settings" data-testid="camera-settings">
       {cam.access === 'denied' && <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>}
       <div className="row cam-modes" role="group" aria-label="Camera">
-        <button type="button" className="chip" aria-pressed={cam.record} disabled={!recorderSupported()} onClick={() => cam.setRecord(!cam.record)} data-testid="mode-record">
+        <button type="button" className={glow ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.record} disabled={!recorderSupported()} onClick={() => cam.setRecord(!cam.record)} data-testid="mode-record">
           {cam.record ? '✓ ' : ''}Record
         </button>
-        <button type="button" className="chip" aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
+        <button type="button" className={glow ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
           {cam.delayOn ? '✓ ' : ''}Delay
         </button>
         <button type="button" className="chip" onClick={cam.flip} data-testid="mode-flip">

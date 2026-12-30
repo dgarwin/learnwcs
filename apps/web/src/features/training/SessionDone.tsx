@@ -11,6 +11,7 @@ import { Studio } from '../../pixel/Studio.tsx'
 import { SHARE_OUTCOME_TEXT, prefetchStudio, sharePicture, studioRequest } from '../../share/index.ts'
 import { ShareAction } from '../../ui/ShareAction.tsx'
 import { lastSevenDays } from './plan.ts'
+import { TUTORIAL_DRILLS } from './tutorial.ts'
 // ---- WS-ANALYTICS: feedback prompt mount ----
 import { FeedbackPrompt } from '../feedback/FeedbackPrompt.tsx'
 import { feedbackStore } from '../feedback/store.ts'
@@ -69,6 +70,11 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   const these = session.done ?? new Set(session.items).size
   // The sessions list refreshes once this one is saved; until then it's still loading.
   const ready = !!result && !!stats.data && !!sessions.data && !sessions.isFetching
+  // The tutorial: its last step is marking how each drill felt.
+  const toRate = session.toRate ?? session.items
+  const tutorialIds = [...new Set(toRate.filter((id) => TUTORIAL_DRILLS.has(id)))]
+  const assessments = useAssessments()
+  const tutorialDone = tutorialIds.length > 0 && tutorialIds.every((id) => ratedAt(assessments.data?.[id], session.startedAt))
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
   const handle = me.data?.handle
@@ -120,7 +126,12 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
           </div>
         </div>
       )}
-      {!failed && <RateDrills ids={session.toRate ?? session.items} at={session.startedAt} />}
+      {!failed && tutorialIds.length > 0 && (
+        tutorialDone
+          ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start training.</p>
+          : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this training.</b>
+      )}
+      {!failed && <RateDrills ids={toRate} at={session.startedAt} />}
       {fromShare && (
         <div className="card stack" style={{ gap: 8 }} data-testid="done-keep-shared">
           <span>Want to do it again? Save it to your library and it shows up on Practice.</span>
@@ -139,7 +150,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
 
       <div className="grow" />
       <div className="row player-actions">
-        <Link to="/train" className="btn btn-primary grow">Done</Link>
+        <Link to="/train" className={`btn btn-primary grow${tutorialDone ? ' tutorial-glow' : ''}`}>Done</Link>
       </div>
     </main>
   )
@@ -178,13 +189,20 @@ function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
     <section className="card stack rate-card" aria-labelledby="rate-head" data-testid="rate-drills">
       <h2 id="rate-head" className="rate-head">How did it feel?</h2>
       <ul className="stack" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
-        {drills.map((d) => <RateOne key={d.id} id={d.id} title={d.title} at={at} />)}
+        {drills.map((d) => <RateOne key={d.id} id={d.id} title={d.title} at={at} glow={TUTORIAL_DRILLS.has(d.id)} />)}
       </ul>
     </section>
   )
 }
 
-function RateOne({ id, title, at }: { id: string; title: string; at: string }) {
+type Assessed = NonNullable<ReturnType<typeof useAssessments>['data']>[string]
+
+/** Rated in this session (not last time). */
+function ratedAt(mine: Assessed | undefined, at: string) {
+  return mine?.history?.find((h) => h.at === at)?.rating ?? (mine?.at === at ? mine.rating : undefined)
+}
+
+function RateOne({ id, title, at, glow = false }: { id: string; title: string; at: string; glow?: boolean }) {
   const rated = useAssessments()
   const assess = useAssess()
   const mine = rated.data?.[id]
@@ -193,9 +211,9 @@ function RateOne({ id, title, at }: { id: string; title: string; at: string }) {
   // (a logged practice starts before a drill done minutes ago).
   const value = assess.isPending
     ? assess.variables?.rating
-    : mine?.history?.find((h) => h.at === at)?.rating ?? (mine?.at === at ? mine.rating : undefined)
+    : ratedAt(mine, at)
   return (
-    <li className="stack" style={{ gap: 6 }} data-testid={`rate-${id}`}>
+    <li className={glow && !value ? 'stack rate-glow tutorial-glow' : 'stack'} style={{ gap: 6 }} data-testid={`rate-${id}`}>
       <b className="rate-title">{title}</b>
       <RateButtons title={title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
       {assess.isError && <span className="muted" role="status">That didn’t save. Tap again.</span>}

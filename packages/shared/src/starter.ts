@@ -300,55 +300,45 @@ export function skillItems(): Record<string, ItemDoc> {
   return out
 }
 
-/** The tutorial collection: how the app works, in five drills. Every new dancer gets it, whatever else they pick. */
+/** The tutorial collection: the key parts of a drill, in three drills. Every new dancer gets it, whatever else they pick. */
 export const TUTORIAL_CIRCUIT = 'ci_tutorial'
-/** Its first drill: complete a drill. */
+/** Its first drill: a training session. */
 export const TUTORIAL_ITEM = 'it_tutorial'
+/** Its second: record yourself, or watch yourself on a delay. */
+export const TUTORIAL_CAMERA = 'it_tutorial_camera'
+/** Its last: say how hard each drill was. */
+export const TUTORIAL_RATE = 'it_tutorial_rate'
 
 /** Where the tutorial clips are: recorded from the app (scripts/landing/clips.mjs) and served with it. */
 export const TUTORIAL_CLIPS = 'https://trainwcs.com/landing/'
 
-// Each tutorial drill is a short clip of doing it in the app, and a line or two.
+// Each tutorial drill is a short clip of doing it in the app, and a few lines.
 const TUTORIAL: readonly { id: string; title: string; clip: string; text: string }[] = [
   {
     id: TUTORIAL_ITEM,
-    title: 'Tutorial 1: complete a drill',
+    title: 'Tutorial 1: a training session',
     clip: 'practice',
-    text: `Watch the video, then try it: start the camera if you like, walk to the beat for 8 counts, and tap ✓ Mark completed.
+    text: `You're doing a training session: drills, grouped into collections. Each drill has a video and what to do, like this one.
 
-At the end of a practice, say how each drill felt.`,
+Your task: watch the video. Which you did! Tap ✓ Mark completed to go to the next drill.`,
   },
   {
-    id: 'it_tutorial_collection',
-    title: 'Tutorial 2: make a collection',
-    clip: 'collection',
-    text: `A collection is drills you practice together. In Library, tap + Collection, name it, add drills and save.
+    id: TUTORIAL_CAMERA,
+    title: 'Tutorial 2: record and delay',
+    clip: 'camera',
+    text: `Record yourself, or watch yourself on a delay, right in the app: turn on Record or Delay, then start the camera. If you record, save your videos straight to your phone.
 
-Tap ✓ Mark completed when you've watched.`,
+Try it if you like, then tap ✓ Mark completed.`,
   },
   {
-    id: 'it_tutorial_share',
-    title: 'Tutorial 3: share your drills',
-    clip: 'sharedrill',
-    text: `Open a drill and tap Share for a link to send in any chat. Anyone with it can try the drill.
+    id: TUTORIAL_RATE,
+    title: 'Tutorial 3: how hard was it?',
+    clip: 'rate',
+    text: `At the end of a training, mark how each drill felt: Easy, Just right or Hard. That's how you know which drills to do next.
 
-Tap ✓ Mark completed when you've watched.`,
-  },
-  {
-    id: 'it_tutorial_discover',
-    title: 'Tutorial 4: discover drills',
-    clip: 'share',
-    text: `In Discover, open a drill other dancers shared and tap Save to my library.
+Smart collection picks them for you: drills at just the right level, from how recently you did them and how hard they were.
 
-Tap ✓ Mark completed when you've watched.`,
-  },
-  {
-    id: 'it_tutorial_friend',
-    title: 'Tutorial 5: add a friend',
-    clip: 'friend',
-    text: `In Friends, tap Share to send your dance card, or show its QR code at a social.
-
-That's the tutorial. Tap ✓ Mark completed, and see you on the dance floor.`,
+Tap ✓ Mark completed, then mark each drill's difficulty to complete this training.`,
   },
 ]
 

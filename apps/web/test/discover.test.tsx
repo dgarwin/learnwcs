@@ -43,8 +43,8 @@ describe('Discover', () => {
     expect(await screen.findByTestId('save-to-library')).toBeTruthy()
   })
 
-  it('the tutorial has a drill about Discover', () => {
+  it('the tutorial is the key parts of a drill: a session, record and delay, how hard it was', () => {
     const titles = tutorialCircuit().steps.map((s) => tutorialItems()[s.itemId].title)
-    expect(titles).toEqual(['Tutorial 1: complete a drill', 'Tutorial 2: make a collection', 'Tutorial 3: share your drills', 'Tutorial 4: discover drills', 'Tutorial 5: add a friend'])
+    expect(titles).toEqual(['Tutorial 1: a training session', 'Tutorial 2: record and delay', 'Tutorial 3: how hard was it?'])
   })
 })

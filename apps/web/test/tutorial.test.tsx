@@ -3,14 +3,24 @@
 // And step 1: social dancer or competitor, and a competitor's level.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SKILLS, STARTER_DRILLS, TUTORIAL_CIRCUIT, TUTORIAL_CLIPS, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, readDraft, resetDraft, writeDraft } from '../src/features/onboarding/draft.ts'
 import { finishOnboarding } from '../src/features/onboarding/finish.ts'
 import { renderApp } from './render.tsx'
 
-beforeEach(() => { resetDraft() })
+beforeEach(() => {
+  resetDraft()
+  localStorage.clear()
+  // A camera to offer (never started here): Record and Delay show.
+  vi.stubGlobal('MediaRecorder', class { static isTypeSupported() { return true } })
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(navigator, 'mediaDevices')
+})
 
 async function newDancer() {
   const c = createFakeClient({ newUser: true })
@@ -19,15 +29,73 @@ async function newDancer() {
 }
 
 describe('the tutorial drill', () => {
-  it('Train says to tap Saved collection, which glows, and the tutorial glows first there', async () => {
+  it('welcomes a new dancer once, then guides them by what glows: Saved collection, the tutorial, its drills, and how each felt', async () => {
     const user = userEvent.setup()
-    renderApp('/train', await newDancer())
-    expect((await screen.findByTestId('tutorial-hint')).textContent).toBe('Tap Saved collection or drill for your tutorial.')
+    const c = await newDancer()
+    const { router, unmount } = renderApp('/train', c)
+    const welcome = await screen.findByTestId('tutorial-welcome')
+    expect(within(welcome).getByRole('heading', { name: 'Congratulations!' })).toBeTruthy()
+    expect(welcome.textContent).toContain('You’re taking steps to grow your dance.')
+    expect(welcome.textContent).toContain('over 5 minutes')
+    expect(welcome.textContent).toContain('Tap the glowing buttons and text to go through the tutorial!')
+    await user.click(within(welcome).getByRole('button', { name: 'Let’s go' }))
+    expect(screen.queryByTestId('tutorial-welcome')).toBeNull()
+    expect(screen.getByTestId('tutorial-hint').textContent).toBe('Tap Saved collection or drill to start your tutorial.')
     expect(screen.getByTestId('way-saved').className).toContain('tutorial-glow')
+
+    // Practice: the tutorial first, glowing; one tap starts it.
     await user.click(screen.getByTestId('way-saved'))
     const list = await screen.findByTestId('practice-list')
     await waitFor(() => expect(within(list).getAllByRole('listitem')[0].dataset.testid).toBe(`pick-${TUTORIAL_CIRCUIT}`))
     expect(screen.getByTestId(`pick-${TUTORIAL_CIRCUIT}`).className).toContain('tutorial-glow')
+    expect(screen.getByTestId('practice-tutorial-hint')).toBeTruthy()
+    await user.click(within(screen.getByTestId(`pick-${TUTORIAL_CIRCUIT}`)).getAllByRole('button')[0])
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
+
+    // 1: a training session. Mark completed glows.
+    expect(await screen.findByText('Tutorial 1: a training session')).toBeTruthy()
+    expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
+    expect(screen.getByTestId('mode-record').className).not.toContain('tutorial-glow')
+    await user.click(screen.getByTestId('player-next'))
+    // 2: record and delay. They glow too.
+    expect(await screen.findByText('Tutorial 2: record and delay')).toBeTruthy()
+    expect(screen.getByTestId('mode-record').className).toContain('tutorial-glow')
+    expect(screen.getByTestId('mode-delay').className).toContain('tutorial-glow')
+    await user.click(screen.getByTestId('player-next'))
+    // 3: how hard was it.
+    expect(await screen.findByText('Tutorial 3: how hard was it?')).toBeTruthy()
+    await user.click(screen.getByTestId('player-next'))
+
+    // Done: each drill's difficulty glows until it's marked; then the tutorial is complete.
+    const rate = await screen.findByTestId('rate-drills')
+    expect(screen.getByTestId('tutorial-rate-hint')).toBeTruthy()
+    const rows = within(rate).getAllByRole('listitem')
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      expect(row.className).toContain('tutorial-glow')
+      await user.click(within(row).getAllByRole('button')[1])
+      await waitFor(() => expect(row.className).not.toContain('tutorial-glow'))
+    }
+    expect((await screen.findByTestId('tutorial-done')).textContent).toContain('Tutorial complete!')
+    expect(screen.getByRole('link', { name: 'Done' }).className).toContain('tutorial-glow')
+    unmount()
+
+    // Back on Train: no welcome, no hint.
+    renderApp('/train', c)
+    await waitFor(() => expect(screen.getByTestId('part-practice').dataset.ready).toBe('yes'))
+    expect(screen.queryByTestId('tutorial-welcome')).toBeNull()
+    expect(screen.queryByTestId('tutorial-hint')).toBeNull()
+  })
+
+  it('the welcome shows once: closed, it stays closed while the tutorial waits', async () => {
+    const user = userEvent.setup()
+    const c = await newDancer()
+    const first = renderApp('/train', c)
+    await user.click(await screen.findByTestId('tutorial-welcome-go'))
+    first.unmount()
+    renderApp('/train', c)
+    expect(await screen.findByTestId('tutorial-hint')).toBeTruthy()
+    expect(screen.queryByTestId('tutorial-welcome')).toBeNull()
   })
 
   it('once a session has it, no hint and no glow', async () => {

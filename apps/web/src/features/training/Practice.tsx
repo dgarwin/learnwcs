@@ -57,6 +57,11 @@ export function Practice() {
     if (ps.some((p) => p.id === e.id)) return ps.filter((p) => p.id !== e.id)
     return [...ps, e.circuit ? { kind: 'circuit', id: e.id } : { kind: 'item', id: e.id, seconds: stepSeconds(e.item) }]
   })
+  // The tutorial, not done yet: a tap on it starts it.
+  const startTutorial = () => {
+    track('practice_start', { drills: 0, circuits: 1 })
+    void navigate(`/train/play?mix=${encodeURIComponent(encodeMix([{ kind: 'circuit', id: TUTORIAL_CIRCUIT }]))}`)
+  }
   const start = () => {
     track('practice_start', { drills: picks.filter((p) => p.kind === 'item').length, circuits: picks.filter((p) => p.kind === 'circuit').length })
     void navigate(`/train/play?mix=${encodeURIComponent(encodeMix(picks))}`)
@@ -83,10 +88,11 @@ export function Practice() {
       <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
 
       <Status loading={library.isPending} error={library.error} />
+      {tutorial && <b className="train-tutorial tutorial-text" data-testid="practice-tutorial-hint">Tap the tutorial to start it.</b>}
       <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and collections">
         {shown.map((e) => {
           const at = picks.findIndex((p) => p.id === e.id)
-          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} glow={tutorial && e.id === TUTORIAL_CIRCUIT} onToggle={() => toggle(e)} />
+          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} glow={tutorial && e.id === TUTORIAL_CIRCUIT} onToggle={tutorial && e.id === TUTORIAL_CIRCUIT ? startTutorial : () => toggle(e)} />
         })}
       </ul>
       {library.data && shown.length === 0 && (

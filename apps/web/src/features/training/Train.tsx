@@ -7,7 +7,8 @@ import { useSmartPrefer } from './smartPrefer.ts'
 import { useRecents } from '../library/useRecents.ts'
 import { encodeMix, stepSeconds } from './plan.ts'
 import { track } from '../../analytics/activity.ts'
-import { useTutorialPending } from './tutorial.ts'
+import { useTutorialPending, useTutorialWelcome } from './tutorial.ts'
+import { TutorialWelcome } from './TutorialWelcome.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { SaveProgressCard } from '../settings/SaveProgressCard.tsx'
 import './training.css'
@@ -25,6 +26,7 @@ import './training.css'
 export function Train() {
   useCircuitDrillsInLibrary()
   const tutorial = useTutorialPending()
+  const welcome = useTutorialWelcome(tutorial)
   const library = useLibrary()
   const sessions = useMySessions()
   // Loaded: whether there's a tutorial hint is known (tests wait on it).
@@ -40,7 +42,8 @@ export function Train() {
   const smartMix = encodeMix(smart.map((d) => ({ kind: 'item', id: d.id, seconds: stepSeconds(d.item) })))
   return (
     <Screen name="train" title="Train">
-      {tutorial && <b className="train-tutorial" data-testid="tutorial-hint">Tap Saved collection or drill for your tutorial.</b>}
+      {welcome.open && <TutorialWelcome onClose={welcome.close} />}
+      {tutorial && <b className="train-tutorial tutorial-text" data-testid="tutorial-hint">Tap Saved collection or drill to start your tutorial.</b>}
       <section className="train-ways" aria-label="Ways to practice" data-testid="part-practice" data-ready={ready ? 'yes' : undefined}>
         <Link to="/train/play?quick=1" className="train-way" data-testid="start-practice" onClick={() => track('practice_start', { drills: 1, circuits: 0 })}>
           <h2><Icon name="bolt" size={28} />Quick practice</h2>
