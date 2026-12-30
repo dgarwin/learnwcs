@@ -98,12 +98,12 @@ describe('Practice: choose drills and collections, play them all', () => {
     // Drills and circuits only: a video saved before videos were removed isn't here.
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
     expect(screen.queryByTestId('pick-it_old_video')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Videos' })).toBeNull()
+    // No type chips: Type is a sort.
+    expect(screen.queryByRole('button', { name: 'Collections' })).toBeNull()
     await user.type(screen.getByLabelText('Search by name or tag'), '#footwork')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(expect.arrayContaining(['pick-it_wren_walk'])))
-    for (const li of within(list).getAllByRole('listitem')) expect(li.dataset.testid).not.toBe('pick-it_old_video')
-    await user.click(screen.getByRole('button', { name: 'Collections' }))
     await user.clear(screen.getByLabelText('Search by name or tag'))
+    await user.type(screen.getByLabelText('Search by name or tag'), 'warm-up')
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(['pick-ci_rio_warmup']))
     const toggle = within(list).getByRole('button', { name: /^Ten-minute warm-up/ })
     await user.click(toggle)
@@ -460,19 +460,23 @@ describe('collections are collections of drills', () => {
 })
 
 describe('quick tags', () => {
-  it('Practice filters by a tag, with counts, and More shows the rest', async () => {
+  it('Practice filters by any of the tags picked, each with its count', async () => {
     const user = userEvent.setup()
     renderApp('/train/practice')
-    const tags = await screen.findByTestId('practice-tags')
-    const footwork = within(tags).getByRole('button', { name: /^#footwork / })
-    expect(footwork.textContent).toMatch(/^#footwork \d+$/)
+    const list = await screen.findByTestId('practice-list')
+    await waitFor(() => expect(within(list).getByText('Sugar push stretch')).toBeTruthy())
+    await user.click(screen.getByTestId('library-tags'))
+    const menu = screen.getByRole('dialog', { name: 'Tags' })
+    const footwork = within(menu).getByRole('checkbox', { name: /#footwork/ })
+    expect(footwork.textContent).toMatch(/^#footwork\d+$/)
     await user.click(footwork)
-    const list = screen.getByTestId('practice-list')
     await waitFor(() => expect(within(list).queryByText('Sugar push stretch')).toBeNull())
     expect(within(list).getByText('Anchor triple, 8 counts')).toBeTruthy()
     await user.click(footwork)
+    await user.click(within(menu).getByRole('button', { name: 'Done' }))
     expect(within(list).getByText('Sugar push stretch')).toBeTruthy()
   })
+
 })
 
 describe('Train’s Smart and Saved collections', () => {
@@ -489,19 +493,20 @@ describe('Train’s Smart and Saved collections', () => {
     expect(mix.split(',').every((p) => p.startsWith('i.'))).toBe(true)
   })
 
-  it('Saved collection opens Practice showing only collections; Drills is a tap away', async () => {
+  it('Saved collection opens Practice with collections first; drills follow', async () => {
     const user = userEvent.setup()
     renderApp('/train')
     await waitFor(() => expect(screen.getByTestId('way-saved').getAttribute('href')).toBe('/train/practice?show=collections'))
     await user.click(screen.getByTestId('way-saved'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Collections' }).getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByTestId('sort-by') as HTMLSelectElement).value).toBe('type')
     const list = screen.getByTestId('practice-list')
-    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))
-    expect(within(list).getAllByRole('listitem').every((li) => li.className.includes('lib-row-circuit'))).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Drills' }))
-    expect(within(list).getAllByRole('listitem').some((li) => li.className.includes('lib-row-item'))).toBe(true)
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1))
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows[0].className).toContain('lib-row-circuit')
+    expect(rows.some((li) => li.className.includes('lib-row-item'))).toBe(true)
   })
+
 })
 
 describe('Quick practice: a drill that’s just an objective', () => {

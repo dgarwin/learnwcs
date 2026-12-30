@@ -918,21 +918,6 @@
   color: var(--gold);
 }
 
-.tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tag-n {
-  margin-left: 2px;
-  opacity: 0.6;
-  font-weight: 500;
-}
-.lib-tag.tag-more {
-  border-style: dashed;
-  color: var(--muted, #b2b2bd);
-}
-
 /* Train's three ways to practice: three cards, the same size and look, each a name, a sentence and its button. */
 .train-ways {
   display: grid;

@@ -11,21 +11,8 @@ import { titleOf } from './filter.ts'
 export const RATINGS: readonly Assessment[] = ['easy', 'right', 'hard']
 export const RATING_LABEL: Record<Assessment, string> = { easy: 'Easy', right: 'Just right', hard: 'Hard' }
 
-export const FEELS = ['any', 'easy', 'right', 'hard', 'unrated'] as const
-export type FeelFilter = (typeof FEELS)[number]
-export const FEEL_LABEL: Record<FeelFilter, string> = { any: 'Any', easy: 'Easy', right: 'Just right', hard: 'Hard', unrated: 'Not rated' }
-
-export const SORTS = ['suggested', 'saved', 'recent', 'oldest', 'hardest', 'easiest', 'name'] as const
-export type SortBy = (typeof SORTS)[number]
-export const SORT_LABEL: Record<SortBy, string> = {
-  suggested: 'Suggested',
-  saved: 'Newest added',
-  recent: 'Done recently',
-  oldest: 'Done longest ago',
-  hardest: 'Hardest',
-  easiest: 'Easiest',
-  name: 'A to Z',
-}
+/** The ways sortedBy orders things; sortLibrary picks one for each sort and direction. */
+type SortBy = 'suggested' | 'saved' | 'recent' | 'oldest' | 'hardest' | 'easiest' | 'name'
 
 export type Assessments = Readonly<Record<string, AssessmentDoc>>
 
@@ -123,21 +110,6 @@ export function assessLine(a: AssessmentDoc | undefined, now: Date = new Date())
   return a ? `${RATING_LABEL[a.rating]} · ${shortDate(a.at, now)}` : null
 }
 
-export interface AssessQuery {
-  feel: FeelFilter
-}
-
-export const ANY: AssessQuery = { feel: 'any' }
-
-/** Entries of that difficulty (or not rated yet); a circuit by its drills' latest rating. */
-export function filterByAssessment(entries: readonly LibraryEntry[], q: AssessQuery, map: Recents): LibraryEntry[] {
-  if (q.feel === 'any') return [...entries]
-  return entries.filter((e) => {
-    const r = recentOf(e, map)?.rating
-    return q.feel === 'unrated' ? !r : r === q.feel
-  })
-}
-
 const DAY_MS = 86_400_000
 
 /**
@@ -183,12 +155,7 @@ export function suggestions(entries: readonly LibraryEntry[], map: Recents, now:
   return picked.map((e) => e.id)
 }
 
-/** Sorted copy, starred first (each part in the chosen order). Ties, and entries with no rating, keep a stable order: newest saved first. */
-export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, now: Date = new Date()): LibraryEntry[] {
-  const out = sortedBy(entries, sort, map, now)
-  return [...out.filter((e) => e.starred), ...out.filter((e) => !e.starred)]
-}
-
+/** Sorted copy (no starred-first): ties, and entries with no rating, keep a stable order, newest saved first. */
 function sortedBy(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, now: Date): LibraryEntry[] {
   const saved = (a: LibraryEntry, b: LibraryEntry) => b.savedAt.localeCompare(a.savedAt)
   const at = (e: LibraryEntry) => recentOf(e, map)?.at

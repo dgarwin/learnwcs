@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
-import { assessLine, daysAgo, drillUrgency, dueLine, filterByAssessment, recentLine, recentOf, recentsOf, shortDate, sortEntries, suggestions, type Assessments } from '../src/features/library/assess.ts'
+import { assessLine, daysAgo, drillUrgency, dueLine, recentLine, recentOf, recentsOf, shortDate, sortLibrary, suggestions, type Assessments } from '../src/features/library/assess.ts'
 import { renderApp } from './render.tsx'
 
 const NOW = new Date('2026-12-14T18:00:00.000Z')
@@ -73,30 +73,29 @@ describe('the line on each row: latest difficulty and days since you did it', ()
   })
 })
 
-describe('filterByAssessment', () => {
-  it('any keeps everything, collections too', () => {
-    expect(ids(filterByAssessment(ALL, { feel: 'any' }, RECENTS))).toEqual(['a', 'b', 'c', 'd', 'ci'])
-  })
-  it('by difficulty, or not rated yet; a collection by its drills', () => {
-    expect(ids(filterByAssessment(ALL, { feel: 'hard' }, RECENTS))).toEqual(['a'])
-    expect(ids(filterByAssessment(ALL, { feel: 'easy' }, RECENTS))).toEqual(['b'])
-    expect(ids(filterByAssessment(ALL, { feel: 'right' }, RECENTS))).toEqual(['c'])
-    expect(ids(filterByAssessment(ALL, { feel: 'unrated' }, RECENTS))).toEqual(['d', 'ci'])
-  })
-})
-
-describe('sortEntries', () => {
+describe('sortLibrary', () => {
   it('newest saved, and by name', () => {
-    expect(ids(sortEntries(ALL, 'saved', RECENTS))).toEqual(['ci', 'd', 'b', 'c', 'a'])
-    expect(ids(sortEntries(ALL, 'name', RECENTS))).toEqual(['a', 'b', 'c', 'd', 'ci'])
+    expect(ids(sortLibrary(ALL, 'created', 'desc', RECENTS))).toEqual(['ci', 'd', 'b', 'c', 'a'])
+    expect(ids(sortLibrary(ALL, 'name', 'asc', RECENTS))).toEqual(['a', 'b', 'c', 'd', 'ci'])
   })
   it('by when you did it: most recent first, or what has waited longest (never done first)', () => {
-    expect(ids(sortEntries(ALL, 'recent', RECENTS))).toEqual(['a', 'c', 'b', 'ci', 'd'])
-    expect(ids(sortEntries(ALL, 'oldest', RECENTS))).toEqual(['ci', 'd', 'b', 'c', 'a'])
+    expect(ids(sortLibrary(ALL, 'done', 'desc', RECENTS))).toEqual(['a', 'c', 'b', 'ci', 'd'])
+    expect(ids(sortLibrary(ALL, 'done', 'asc', RECENTS))).toEqual(['ci', 'd', 'b', 'c', 'a'])
   })
   it('by how it felt: hardest or easiest first, unrated after', () => {
-    expect(ids(sortEntries(ALL, 'hardest', RECENTS))).toEqual(['a', 'c', 'b', 'ci', 'd'])
-    expect(ids(sortEntries(ALL, 'easiest', RECENTS))).toEqual(['b', 'c', 'a', 'ci', 'd'])
+    expect(ids(sortLibrary(ALL, 'difficulty', 'desc', RECENTS))).toEqual(['a', 'c', 'b', 'ci', 'd'])
+    expect(ids(sortLibrary(ALL, 'difficulty', 'asc', RECENTS))).toEqual(['b', 'c', 'a', 'ci', 'd'])
+  })
+  it('newest or oldest added; Z to A; by type, collections first or last', () => {
+    expect(ids(sortLibrary(ALL, 'created', 'asc', RECENTS))).toEqual(['a', 'c', 'b', 'd', 'ci'])
+    expect(ids(sortLibrary(ALL, 'name', 'desc', RECENTS))).toEqual(['ci', 'd', 'c', 'b', 'a'])
+    expect(ids(sortLibrary(ALL, 'type', 'asc', RECENTS))[0]).toBe('ci')
+    expect(ids(sortLibrary(ALL, 'type', 'desc', RECENTS)).at(-1)).toBe('ci')
+  })
+  it('starred first, whatever the sort', () => {
+    const starred = ALL.map((e) => (e.id === 'a' ? { ...e, starred: true as const } : e))
+    expect(ids(sortLibrary(starred, 'created', 'desc', RECENTS))[0]).toBe('a')
+    expect(ids(sortLibrary(starred, 'name', 'desc', RECENTS))[0]).toBe('a')
   })
 })
 
@@ -235,7 +234,7 @@ describe('Practice and the library show the last rating; sort by it or by when, 
   })
   afterEach(() => vi.useRealTimers())
 
-  it('Practice: each drill shows its difficulty and when; filter by difficulty, sort hardest first', async () => {
+  it('Practice: each drill shows its difficulty and when; sort hardest first, or easiest', async () => {
     const user = userEvent.setup()
     renderApp('/train/practice')
     await waitFor(async () => expect((await screen.findByTestId('feel-it_rio_anchor')).textContent).toBe('Hard · yesterday'))
@@ -244,21 +243,25 @@ describe('Practice and the library show the last rating; sort by it or by when, 
     // The circuit takes its drills' latest: the anchor, hard, yesterday.
     expect(screen.getByTestId('feel-ci_rio_warmup').textContent).toBe('Hard · yesterday')
     const list = screen.getByTestId('practice-list')
-    await user.selectOptions(screen.getByTestId('filter-feel'), 'hard')
-    await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toEqual(['pick-ci_rio_warmup', 'pick-it_rio_anchor']))
-    await user.selectOptions(screen.getByTestId('filter-feel'), 'any')
-    await user.selectOptions(screen.getByTestId('sort-by'), 'hardest')
-    await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).filter((t) => t?.startsWith('pick-it_')).slice(0, 2)).toEqual(['pick-it_rio_anchor', 'pick-it_wren_walk']))
+    const drills = () => within(list).getAllByRole('listitem').map((li) => li.dataset.testid).filter((t) => t?.startsWith('pick-it_'))
+    await user.selectOptions(screen.getByTestId('sort-by'), 'difficulty')
+    await waitFor(() => expect(drills().slice(0, 2)).toEqual(['pick-it_rio_anchor', 'pick-it_wren_walk']))
+    // Not rated stays last either way.
+    expect(drills().at(-1)).toBe('pick-it_rio_sugar')
+    await user.click(screen.getByTestId('sort-dir'))
+    expect(drills().slice(0, 2)).toEqual(['pick-it_wren_walk', 'pick-it_rio_anchor'])
+    expect(drills().at(-1)).toBe('pick-it_rio_sugar')
   })
 
-  it('the Difficulty filter and the Sort, and no Done filter any more', async () => {
+  it('Tags and Sort, with its direction; no Difficulty or Done filter any more', async () => {
     renderApp('/train/practice')
-    expect(await screen.findByLabelText('Difficulty')).toBeTruthy()
-    expect(screen.getByLabelText('Sort')).toBeTruthy()
-    expect(screen.queryByLabelText('Felt')).toBeNull()
+    expect(await screen.findByLabelText('Sort')).toBeTruthy()
+    expect(screen.getByTestId('library-tags')).toBeTruthy()
+    expect(screen.getByTestId('sort-dir').dataset.dir).toBe('desc')
+    expect(screen.queryByLabelText('Difficulty')).toBeNull()
     expect(screen.queryByLabelText('Done')).toBeNull()
-    expect(screen.queryByTestId('filter-when')).toBeNull()
-    expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Suggested', 'Newest added', 'Done recently', 'Done longest ago', 'Hardest', 'Easiest', 'A to Z'])
+    expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Created', 'Last done', 'Suggested', 'Difficulty', 'A to Z', 'Type'])
+    expect((screen.getByLabelText('Sort') as HTMLSelectElement).value).toBe('suggested')
   })
 
   it('library: the same badges, and sorts by when you last did it either way round', async () => {
@@ -291,7 +294,7 @@ describe('suggested: spaced practice picks three to do now', () => {
 
   it('the Suggested sort puts the three first', () => {
     const top = suggestions(ALL, recents, NOW)
-    expect(sortEntries(ALL, 'suggested', recents, NOW).slice(0, 3).map((e) => e.id)).toEqual(top)
+    expect(sortLibrary(ALL, 'suggested', 'desc', recents, NOW).slice(0, 3).map((e) => e.id)).toEqual(top)
   })
 
   it('urgency: overdue beats due beats not yet; never done is due now', () => {

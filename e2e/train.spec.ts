@@ -83,7 +83,8 @@ test.describe('training screens on the fake client', () => {
     await page.getByTestId('way-saved').click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
-    await page.getByRole('button', { name: 'All', exact: true }).click()
+    // Collections first (Type), then drills.
+    await expect(page.getByTestId('sort-by')).toHaveValue('type')
     await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()
     // Nothing to time: drills are counted.
     await expect(page.getByRole('button', { name: /More time|Less time/ })).toHaveCount(0)
@@ -348,11 +349,11 @@ test.describe('training against the emulators', () => {
     await rate.getByRole('button', { name: 'Hard' }).click()
     await expect(rate.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
     await expect.poll(async () => (await db.doc(`users/${ana.uid}/assessments/it_rio_anchor`).get()).data()).toMatchObject({ rating: 'hard', at: s.startedAt, reps: 1, history: [{ rating: 'hard', at: s.startedAt }] })
-    // Practice shows it on the drill, and filters by it.
+    // Practice shows it on the drill, and sorts by it: hardest first.
     await page.goto('/train/practice')
     await expect(page.getByTestId('feel-it_rio_anchor')).toHaveText('Hard · today')
-    await page.getByTestId('filter-feel').selectOption('hard')
-    await expect(page.getByTestId('practice-list').getByRole('listitem')).toHaveCount(1)
+    await page.getByTestId('sort-by').selectOption('difficulty')
+    await expect(page.getByTestId('practice-list').getByRole('listitem').first()).toHaveAttribute('data-testid', 'pick-it_rio_anchor')
     expect(errors).toEqual([])
   })
 
