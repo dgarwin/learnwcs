@@ -202,7 +202,8 @@ describe('skipping a drill', () => {
 })
 
 describe('library (S19)', () => {
-  it('lists drills and collections together, marked apart, with Add drill and Add collection', async () => {
+  it('lists drills and collections together, marked apart; Add offers a drill, a collection or a bulk import', async () => {
+    const user = userEvent.setup()
     renderApp('/library', withOldVideo())
     const list = await screen.findByRole('list', { name: 'Drills and collections' })
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
@@ -215,26 +216,51 @@ describe('library (S19)', () => {
     expect(screen.getByTestId('lib-it_rio_anchor').dataset.kind).toBe('item')
     expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Collection')).toBeTruthy()
     expect(within(screen.getByTestId('lib-it_rio_anchor')).getByText('Drill')).toBeTruthy()
-    expect(screen.getByRole('link', { name: '+ Drill' }).getAttribute('href')).toBe('/library/add?for=train')
-    expect(screen.getByRole('link', { name: '+ Collection' }).getAttribute('href')).toBe('/circuits/new')
+    // One Add beside search, and no row of type chips or tags.
+    expect(screen.queryByRole('button', { name: /^All/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Collections' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: '+ Add' }))
+    const menu = screen.getByRole('dialog', { name: 'Add to your library' })
+    expect(within(menu).getByRole('link', { name: 'Drill' }).getAttribute('href')).toBe('/library/add?for=train')
+    expect(within(menu).getByRole('link', { name: 'Collection' }).getAttribute('href')).toBe('/circuits/new')
+    expect(within(menu).getByRole('link', { name: 'Bulk import' }).getAttribute('href')).toBe('/library/import')
+    await user.click(within(menu).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     // No Edit buttons on the rows: a drill or collection is edited from its own page.
     expect(within(list).queryAllByRole('link', { name: /^Edit / })).toEqual([])
     expect(document.body.textContent).not.toMatch(/smart/i)
   })
 
-  it('filters by type and tag and searches by name or tag', async () => {
+  it('picks any number of tags, sorts by type either way round, and searches by name or tag', async () => {
     const user = userEvent.setup()
     renderApp('/library')
     const list = await screen.findByTestId('library-list')
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4))
-    await user.click(screen.getByRole('button', { name: 'Drills' }))
-    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3))
-    await user.click(screen.getByRole('button', { name: /^All/ }))
-    await user.click(screen.getByRole('button', { name: /^#footwork / }))
-    expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)).toEqual(
-      expect.arrayContaining(['Walk-walk on the line', 'Anchor triple, 8 counts']),
-    )
-    await user.click(screen.getByRole('button', { name: /^#footwork / }))
+    const titles = () => within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)
+    // Tags: things with any of those ticked.
+    await user.click(screen.getByTestId('library-tags'))
+    const menu = screen.getByRole('dialog', { name: 'Tags' })
+    await user.click(within(menu).getByRole('checkbox', { name: /#anchor/ }))
+    await waitFor(() => expect(titles()).toEqual(['Anchor triple, 8 counts']))
+    await user.click(within(menu).getByRole('checkbox', { name: /#connection/ }))
+    await waitFor(() => expect(titles()).toHaveLength(2))
+    expect(titles()).toEqual(expect.arrayContaining(['Anchor triple, 8 counts', 'Sugar push stretch']))
+    await user.click(within(menu).getByRole('button', { name: 'Done' }))
+    expect(screen.getByTestId('library-tags').textContent).toContain('2 tags')
+    await user.click(screen.getByTestId('library-tags'))
+    await user.click(within(screen.getByRole('dialog', { name: 'Tags' })).getByRole('button', { name: 'Clear' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Tags' })).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(titles()).toHaveLength(4))
+    // Type: collections first; the arrow turns it round.
+    await user.selectOptions(screen.getByTestId('sort-by'), 'type')
+    expect(within(list).getAllByRole('listitem')[0].dataset.kind).toBe('circuit')
+    await user.click(screen.getByTestId('sort-dir'))
+    expect(screen.getByTestId('sort-dir').dataset.dir).toBe('desc')
+    expect(within(list).getAllByRole('listitem').at(-1)?.dataset.kind).toBe('circuit')
+    // A to Z starts from A.
+    await user.selectOptions(screen.getByTestId('sort-by'), 'name')
+    expect(screen.getByTestId('sort-dir').dataset.dir).toBe('asc')
+    expect(titles()[0]).toBe('Anchor triple, 8 counts')
     const search = screen.getByLabelText('Search by name or tag')
     await user.type(search, 'stretch')
     await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThanOrEqual(1))

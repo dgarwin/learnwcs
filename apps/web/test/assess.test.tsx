@@ -261,19 +261,19 @@ describe('Practice and the library show the last rating; sort by it or by when, 
     expect([...(screen.getByLabelText('Sort') as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Suggested', 'Newest added', 'Done recently', 'Done longest ago', 'Hardest', 'Easiest', 'A to Z'])
   })
 
-  it('library: the same badges, filters and sort', async () => {
+  it('library: the same badges, and sorts by when you last did it either way round', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     client.db.assessments['u_me/it_rio_sugar'] = { rating: 'right', at: '2026-12-12T19:00:00.000Z' } satisfies AssessmentDoc
     renderApp('/library', client)
     await waitFor(async () => expect((await screen.findByTestId('feel-it_rio_sugar')).textContent).toBe('Just right · 2 days ago'))
     const list = screen.getByTestId('library-list')
-    await user.selectOptions(screen.getByTestId('filter-feel'), 'unrated')
-    await waitFor(() => expect(within(list).queryAllByRole('listitem')).toHaveLength(0))
-    expect(screen.getByTestId('library-empty').textContent).toContain('Nothing matches')
-    await user.selectOptions(screen.getByTestId('filter-feel'), 'any')
-    await user.selectOptions(screen.getByTestId('sort-by'), 'recent')
-    await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).slice(0, 4)).toEqual(['lib-ci_rio_warmup', 'lib-it_rio_anchor', 'lib-it_rio_sugar', 'lib-it_wren_walk']))
+    await user.selectOptions(screen.getByTestId('sort-by'), 'done')
+    const order = ['lib-ci_rio_warmup', 'lib-it_rio_anchor', 'lib-it_rio_sugar', 'lib-it_wren_walk']
+    await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).slice(0, 4)).toEqual(order))
+    // Ascending: done longest ago first.
+    await user.click(screen.getByTestId('sort-dir'))
+    expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid).at(0)).toBe('lib-it_wren_walk')
   })
 })
 

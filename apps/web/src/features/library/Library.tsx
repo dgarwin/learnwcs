@@ -4,11 +4,11 @@ import type { LibraryEntry } from '../../data/client.ts'
 import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { StarButton } from './StarButton.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
+import { filterLibrary, practiceOnly, tagsOf, titleOf, withAnyTag } from './filter.ts'
 import { isMine } from './edit.ts'
-import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
-import { AssessFilters, RecentBadge, SuggestedMark } from './AssessParts.tsx'
-import { TagChips } from './TagChips.tsx'
+import { recentOf, sortLibrary, suggestions, type LibSort, type Recents, type SortDir } from './assess.ts'
+import { RecentBadge, SuggestedMark } from './AssessParts.tsx'
+import { SearchAdd, TagsSort } from './LibraryControls.tsx'
 import { useRecents } from './useRecents.ts'
 import '../training/training.css'
 
@@ -17,8 +17,8 @@ import '../training/training.css'
  * S19. Library: your drills and your circuits in one list, circuits marked in
  * gold, and nothing else. A circuit is a collection of your drills, so
  * its drills are always here too (useCircuitDrillsInLibrary). Search by name or
- * tag, filter by kind or tag or by how a drill felt and when you last did it,
- * sort, add a drill or a circuit, and edit any of them.
+ * tag, filter by tags (any of those picked), sort six ways either way round
+ * (starred first), and Add a drill, a collection or a bulk import.
  * A circuit opens its own page, with its drills in order and a Start button.
  * Editing something someone else made changes your own copy (edit.ts).
  */
@@ -27,11 +27,10 @@ export function Library() {
   useCircuitDrillsInLibrary()
   const me = useMe()
   const friends = useFriends()
-  const [kind, setKind] = useState<KindFilter>('all')
-  const [tag, setTag] = useState<string | null>(null)
+  const [tags, setTags] = useState<string[]>([])
   const [q, setQ] = useState('')
-  const [sort, setSort] = useState<SortBy>('saved')
-  const [feel, setFeel] = useState<AssessQuery>(ANY)
+  const [sort, setSort] = useState<LibSort>('created')
+  const [dir, setDir] = useState<SortDir>('desc')
   const rated = useRecents()
 
   const names = new Map<string, string>((friends.data ?? []).map((f) => [f.id, f.displayName]))
@@ -39,37 +38,13 @@ export function Library() {
   const ownerName = (id: string) => names.get(id) ?? ''
 
   const entries = practiceOnly(library.data ?? [])
-  const counts = kindCounts(entries)
-  const shown = sortEntries(filterByAssessment(filterLibrary(entries, { kind, tag, q }, ownerName), feel, rated), sort, rated)
+  const shown = sortLibrary(withAnyTag(filterLibrary(entries, { kind: 'all', tag: null, q }, ownerName), tags), sort, dir, rated)
   const suggested = new Set(suggestions(entries, rated))
 
   return (
     <Screen name="library" title="Library">
-      <div className="row lib-adds">
-        <Link to="/library/add?for=train" className="btn grow" data-testid="library-add-drill">+ Drill</Link>
-        <Link to="/circuits/new" className="btn grow" data-testid="library-add-circuit">+ Collection</Link>
-        <Link to="/library/import" className="btn grow" data-testid="library-import">Import</Link>
-      </div>
-      <label className="sr-only" htmlFor="library-q">Search by name or tag</label>
-      <input
-        id="library-q"
-        className="input"
-        type="search"
-        placeholder="Search by name or #tag"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        data-testid="library-search"
-      />
-      <div className="chip-row" role="group" aria-label="Show">
-        {KINDS.filter((k) => k === 'all' || counts[k] > 0).map((k) => (
-          <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k === 'all' ? `All ${counts.all}` : KIND_LABEL[k]}
-          </button>
-        ))}
-      </div>
-      <TagChips entries={entries} tag={tag} onTag={setTag} testid="library-tags" />
-
-      <AssessFilters sort={sort} onSort={setSort} query={feel} onQuery={setFeel} />
+      <SearchAdd q={q} onQ={setQ} />
+      <TagsSort entries={entries} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} />
 
       <Status loading={library.isPending} error={library.error} />
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label="Drills and collections">

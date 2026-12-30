@@ -81,3 +81,9 @@ export function kindCounts(entries: readonly LibraryEntry[]): Record<KindFilter,
 
 
 export { missingDrills } from '../../data/client.ts'
+
+/** Things with any of these tags (none picked: everything). */
+export function withAnyTag(entries: readonly LibraryEntry[], tags: readonly string[]): LibraryEntry[] {
+  if (tags.length === 0) return [...entries]
+  return entries.filter((e) => tagsOf(e).some((t) => tags.includes(t)))
+}

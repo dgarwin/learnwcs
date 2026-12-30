@@ -102,6 +102,7 @@ describe('the import screen', () => {
     const user = userEvent.setup()
     const c = createFakeClient()
     const { router } = renderApp('/library', c)
+    await user.click(await screen.findByTestId('library-add'))
     await user.click(await screen.findByTestId('library-import'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/library/import'))
     await user.click(await screen.findByTestId('import-paste'))

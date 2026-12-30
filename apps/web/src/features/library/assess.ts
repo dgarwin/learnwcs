@@ -259,3 +259,43 @@ export function smartDrills(entries: readonly LibraryEntry[], map: Recents, pref
     .slice(0, n)
     .map((x) => x.e.id)
 }
+
+/** The library's sorts, each either way round (LibraryControls). */
+export const LIB_SORTS = ['created', 'done', 'suggested', 'difficulty', 'name', 'type'] as const
+export type LibSort = (typeof LIB_SORTS)[number]
+export type SortDir = 'asc' | 'desc'
+export const LIB_SORT_LABEL: Record<LibSort, string> = {
+  created: 'Created',
+  done: 'Last done',
+  suggested: 'Suggested',
+  difficulty: 'Difficulty',
+  name: 'A to Z',
+  type: 'Type',
+}
+/** Which way each starts: A to Z from A; the rest newest, most due, hardest or collections first. */
+export const LIB_SORT_DIR: Record<LibSort, SortDir> = { created: 'desc', done: 'desc', suggested: 'desc', difficulty: 'desc', name: 'asc', type: 'asc' }
+
+/**
+ * Sorted copy, starred first (each part in the chosen order). Descending is
+ * newest added, done most recently, most due, hardest; ascending the other
+ * way (never done first, easiest first). Not rated stays last either way.
+ * Type ascending is collections, then drills. Ties: newest added first.
+ */
+export function sortLibrary(entries: readonly LibraryEntry[], sort: LibSort, dir: SortDir, map: Recents, now: Date = new Date()): LibraryEntry[] {
+  const desc = dir === 'desc'
+  const saved = (a: LibraryEntry, b: LibraryEntry) => b.savedAt.localeCompare(a.savedAt)
+  let out: LibraryEntry[]
+  switch (sort) {
+    case 'created': out = sortedBy(entries, 'saved', map, now); if (!desc) out.reverse(); break
+    case 'done': out = sortedBy(entries, desc ? 'recent' : 'oldest', map, now); break
+    case 'suggested': out = sortedBy(entries, 'suggested', map, now); if (!desc) out.reverse(); break
+    case 'difficulty': out = sortedBy(entries, desc ? 'hardest' : 'easiest', map, now); break
+    case 'name': out = sortedBy(entries, 'name', map, now); if (desc) out.reverse(); break
+    case 'type': {
+      const k = (e: LibraryEntry) => (e.circuit ? 0 : 1)
+      out = [...entries].sort((a, b) => (desc ? k(b) - k(a) : k(a) - k(b)) || saved(a, b))
+      break
+    }
+  }
+  return [...out.filter((e) => e.starred), ...out.filter((e) => !e.starred)]
+}
