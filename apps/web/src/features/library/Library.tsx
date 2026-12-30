@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
-import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
+import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe, useStarInLibrary } from '../../data/hooks.ts'
+import { Icon } from '../../pixel/icons.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { filterLibrary, KIND_LABEL, kindCounts, KINDS, practiceOnly, tagsOf, titleOf, type KindFilter } from './filter.ts'
-import { editHref, isMine } from './edit.ts'
+import { isMine } from './edit.ts'
 import { ANY, filterByAssessment, recentOf, sortEntries, suggestions, type AssessQuery, type Recents, type SortBy } from './assess.ts'
 import { AssessFilters, RecentBadge, SuggestedMark } from './AssessParts.tsx'
 import { TagChips } from './TagChips.tsx'
@@ -85,6 +86,23 @@ export function Library() {
   )
 }
 
+/** Star it to list it first, here and on Practice. */
+function StarButton({ id, title, on }: { id: string; title: string; on: boolean }) {
+  const star = useStarInLibrary()
+  return (
+    <button
+      type="button"
+      className={on ? 'btn lib-star is-on' : 'btn lib-star'}
+      aria-pressed={on}
+      aria-label={`Star ${title}`}
+      onClick={() => star.mutate({ id, starred: !on })}
+      data-testid={`star-${id}`}
+    >
+      <Icon name="star" size={24} color={on ? '#ffc94a' : '#6b6b78'} />
+    </button>
+  )
+}
+
 function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; owner: string; mine: boolean; rated: Recents; suggested: boolean }) {
   const title = titleOf(entry)
   const tags = tagsOf(entry)
@@ -95,7 +113,6 @@ function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; ow
     : ''
   const meta = [what, mine ? 'Yours' : owner, ...tags.slice(0, 3).map((t) => `#${t}`)].filter(Boolean).join(' · ')
   const href = c ? `/circuits/${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null
-  const edit = editHref(entry)
 
   return (
     <li className={c ? 'lib-row lib-row-circuit' : 'lib-row lib-row-item'} data-testid={`lib-${entry.id}`} data-kind={c ? 'circuit' : 'item'}>
@@ -115,11 +132,7 @@ function Row({ entry, owner, mine, rated, suggested }: { entry: LibraryEntry; ow
         ) : (
           <span className="lib-main muted">{title}</span>
         )}
-        {edit && (
-          <Link to={edit} className="btn lib-edit-btn" aria-label={`Edit ${title}`} data-testid={`edit-${entry.id}`}>
-            Edit
-          </Link>
-        )}
+        <StarButton id={entry.id} title={title} on={!!entry.starred} />
       </div>
     </li>
   )

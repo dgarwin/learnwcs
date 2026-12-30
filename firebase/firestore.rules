@@ -202,10 +202,11 @@ service cloud.firestore {
       match /library/{refId} {
         function validLibrary(d) {
           // archivedAt: no longer written (archiving was removed), still allowed on older entries.
-          return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], ['archivedAt'])
+          return exactKeys(d, ['kind', 'id', 'tags', 'savedAt'], ['archivedAt', 'starred'])
             && d.kind in ['item', 'circuit'] && isId(d.id) && d.id == refId
             && isTags(d.tags) && isIso(d.savedAt)
-            && (!('archivedAt' in d) || isIso(d.archivedAt));
+            && (!('archivedAt' in d) || isIso(d.archivedAt))
+            && (!('starred' in d) || d.starred == true);
         }
         allow read: if isMe(uid);
         allow create, update: if isMe(uid) && validLibrary(request.resource.data)
@@ -519,7 +520,8 @@ service cloud.firestore {
     }
     match /users/{uid}/library/{refId} {
       allow create, update: if isMe(uid)
-        && exactKeys(request.resource.data, ['kind', 'id', 'tags', 'savedAt'], [])
+        && exactKeys(request.resource.data, ['kind', 'id', 'tags', 'savedAt'], ['starred'])
+        && (!('starred' in request.resource.data) || request.resource.data.starred == true)
         && request.resource.data.kind == 'circuit' && request.resource.data.id == refId
         && isTags(request.resource.data.tags) && isIso(request.resource.data.savedAt)
         && exists(/databases/$(database)/documents/circuits/$(refId))

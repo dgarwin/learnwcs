@@ -373,6 +373,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       db.library[`${uid}/${id}`] = doc
       return wait(libraryEntry(id, doc))
     },
+    async starInLibrary(refId, starred) {
+      const e = db.library[`${uid}/${refId}`]
+      if (!e) throw new DataError('not_found', 'not in your library')
+      if (starred) e.starred = true
+      else delete e.starred
+      return wait(undefined)
+    },
     async removeFromLibrary(refId) {
       delete db.library[`${uid}/${refId}`]
       return wait(undefined)

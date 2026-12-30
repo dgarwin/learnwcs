@@ -113,10 +113,25 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name ?? 'They'} itemId={item.id} />}
       <div className="grow" />
       {!owner.mine && <SaveButton item={item} quiet={!!next} />}
+      {!owner.mine && !next && <EditMyCopy item={item} />}
       {next ? (
         <Link to={next} replace className="btn btn-primary btn-block" data-testid="content-done">Done</Link>
       ) : owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
     </Screen>
+  )
+}
+
+/**
+ * Someone else's drill, saved in your library: Edit tags your entry, or
+ * makes your own copy for any other change (library/edit.ts).
+ */
+function EditMyCopy({ item }: { item: WithId<ItemDoc> }) {
+  const library = useLibrary()
+  if (!library.data?.some((l) => l.id === item.id)) return null
+  return (
+    <Link to={`/library/add?edit=${encodeURIComponent(item.id)}&back=${encodeURIComponent('/library')}`} className="btn btn-block" data-testid="content-edit">
+      Edit
+    </Link>
   )
 }
 

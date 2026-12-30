@@ -251,6 +251,8 @@ export const LibraryDoc = z.strictObject({
   savedAt: IsoTime,
   /** No longer used (archiving was removed); still accepted so older entries load. */
   archivedAt: IsoTime.optional(),
+  /** Starred: listed first in your library and on Practice. */
+  starred: z.literal(true).optional(),
 })
 
 /** users/{uid}/sessions/{id} */

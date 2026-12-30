@@ -23,6 +23,8 @@ export const PIXEL_ICONS = {
   settings: mono([16, 16], 'M4 4h8v8H4zM6 6h4v4H6zM7 1h2v3H7zM7 12h2v3H7zM1 7h3v2H1zM12 7h3v2h-3zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2z', true),
   // home choices (Home.dc.html)
   people: mono([16, 16], 'M3 2h3v3H3zM2 6h5v6H2zM10 2h3v3h-3zM9 6h5v6H9zM3 12h1v3H3zM5 12h1v3H5zM10 12h1v3h-1zM12 12h1v3h-1z'),
+  // Starred: listed first. Drawn in the color given (gold on, grey off).
+  star: mono([16, 16], 'M7 0h2v3H7zM6 3h4v2H6zM0 5h16v2H0zM1 7h14v1H1zM2 8h12v1H2zM3 9h10v2H3zM3 11h4v1H3zM9 11h4v1H9zM2 12h4v2H2zM10 12h4v2h-4zM2 14h2v1H2zM12 14h2v1h-2z'),
   sparkle: mono([16, 16], 'M7 1h2v4H7zM7 11h2v4H7zM1 7h4v2H1zM11 7h4v2h-4zM6 6h4v4H6z'),
   // library (Library.dc.html)
   list: mono([16, 16], 'M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z'),

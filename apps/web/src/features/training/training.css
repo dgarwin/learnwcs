@@ -490,11 +490,6 @@
   background: var(--gold);
   color: var(--ink);
 }
-.lib-edit-btn {
-  flex-shrink: 0;
-  padding: 0 12px;
-  font-size: 14px;
-}
 .circuit-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1062,4 +1057,17 @@ body.cam-full-open {
   .player-screen.is-full > .camera-feed {
     object-fit: cover;
   }
+}
+/* Library rows: the star (starred things are listed first). */
+.lib-star {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.lib-star.is-on {
+  border-color: var(--gold);
 }

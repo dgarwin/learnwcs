@@ -112,6 +112,12 @@ describe('fake DataClient against the schemas', async () => {
     }
     ok(S.DiscoverTopDoc, { at: SEED.now, drills: await c.topDrills() })
     ok(S.SongRes, { title: await c.songTitle('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC') })
+    // Star something in the library, and unstar it.
+    await c.saveToLibrary('item', 'it_rio_anchor')
+    await c.starInLibrary('it_rio_anchor', true)
+    expect((await c.library()).find((e) => e.id === 'it_rio_anchor')?.starred).toBe(true)
+    await c.starInLibrary('it_rio_anchor', false)
+    expect((await c.library()).find((e) => e.id === 'it_rio_anchor')?.starred).toBeUndefined()
     // Keys for AI assistants: made (shown once), listed without the key, revoked.
     const made = await c.makeApiKey('Claude')
     ok(S.MakeApiKeyRes, made)

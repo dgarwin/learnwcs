@@ -217,8 +217,8 @@ describe('library (S19)', () => {
     expect(within(screen.getByTestId('lib-it_rio_anchor')).getByText('Drill')).toBeTruthy()
     expect(screen.getByRole('link', { name: '+ Drill' }).getAttribute('href')).toBe('/library/add?for=train')
     expect(screen.getByRole('link', { name: '+ Collection' }).getAttribute('href')).toBe('/circuits/new')
-    // Every one of them can be edited.
-    for (const li of within(list).getAllByRole('listitem')) expect(within(li).getByRole('link', { name: /^Edit / })).toBeTruthy()
+    // No Edit buttons on the rows: a drill or collection is edited from its own page.
+    expect(within(list).queryAllByRole('link', { name: /^Edit / })).toEqual([])
     expect(document.body.textContent).not.toMatch(/smart/i)
   })
 
@@ -244,20 +244,21 @@ describe('library (S19)', () => {
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.dataset.testid)).toContain('lib-it_rio_anchor'))
   })
 
-  it('editing your own drill changes it in place, tags too, and goes back to the library', async () => {
+  it('editing your own drill (from its page) changes it in place, tags too, and goes back to it', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     const mine = await client.saveItem({ type: 'drill', url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', title: 'My sugar push', text: 'Compress on 3.', durationSec: 60, tags: ['basics'], inStudio: false, visibility: 'friends' })
     await client.saveToLibrary('item', mine.id, ['basics'])
     const { router } = renderApp('/library', client)
-    await user.click(await screen.findByRole('link', { name: 'Edit My sugar push' }))
+    await user.click(await screen.findByRole('link', { name: /^My sugar push/ }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
     const title = await screen.findByLabelText('Name')
     await user.clear(title)
     await user.type(title, 'Sugar push, slow')
     await user.click(screen.getByRole('button', { name: 'Remove tag basics' }))
     await user.type(screen.getByLabelText(/^Tags/), 'compression{Enter}')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${mine.id}`))
     expect(client.db.items[mine.id]).toMatchObject({ title: 'Sugar push, slow', tags: ['compression'] })
     expect(client.db.library[`u_me/${mine.id}`].tags).toEqual(['compression'])
   })
@@ -265,7 +266,8 @@ describe('library (S19)', () => {
   it('someone else’s drill: tags alone stay on your entry; any other change makes your own copy', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/library')
-    await user.click(await screen.findByRole('link', { name: 'Edit Walk-walk on the line' }))
+    await user.click(await screen.findByRole('link', { name: /^Walk-walk on the line/ }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
     expect(await screen.findByTestId('copy-note')).toBeTruthy()
     await user.type(screen.getByLabelText(/^Tags/), 'styling{Enter}')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -273,7 +275,8 @@ describe('library (S19)', () => {
     expect(client.db.library['u_me/it_wren_walk'].tags).toContain('styling')
     expect(client.db.items.it_wren_walk.tags).not.toContain('styling')
 
-    await user.click(await screen.findByRole('link', { name: 'Edit Anchor triple, 8 counts' }))
+    await user.click(await screen.findByRole('link', { name: /^Anchor triple, 8 counts/ }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
     const title = await screen.findByLabelText('Name')
     await user.clear(title)
     await user.type(title, 'My anchor triple')
@@ -287,7 +290,7 @@ describe('library (S19)', () => {
     // Theirs stays too: the warm-up circuit in your library still uses it.
     expect(client.db.library['u_me/it_rio_anchor']).toBeTruthy()
     expect(client.db.library[`u_me/${copyId}`]).toBeTruthy()
-    expect(await screen.findByRole('link', { name: 'Edit My anchor triple' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: /^My anchor triple/ })).toBeTruthy()
   })
 })
 
@@ -342,7 +345,8 @@ describe('collection editor (S21)', () => {
     const mine = await client.saveCircuit({ name: 'Mine', published: false, steps: [{ itemId: 'it_rio_anchor', seconds: 60 }, { itemId: 'it_wren_walk', seconds: 60 }] })
     await client.saveToLibrary('circuit', mine.id)
     const { router } = renderApp('/library', client)
-    await user.click(await screen.findByRole('link', { name: 'Edit Mine' }))
+    await user.click(await screen.findByRole('link', { name: /^Mine/ }))
+    await user.click(await screen.findByTestId('circuit-edit'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Edit collection' })).toBeTruthy()
     await waitFor(() => expect(screen.getByTestId('step-1').textContent).toContain('Anchor triple'))
     const name = screen.getByRole('textbox', { name: 'Name' })
@@ -354,7 +358,7 @@ describe('collection editor (S21)', () => {
     await user.click(within(await screen.findByTestId('circuit-candidates')).getByRole('button', { name: /Sugar push stretch/ }))
     await user.click(screen.getByRole('button', { name: 'Add 1 drill' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/circuits/${mine.id}`))
     expect(client.db.circuits[mine.id]).toMatchObject({
       name: 'Mine, longer', published: false,
       steps: [{ itemId: 'it_wren_walk', seconds: 60 }, { itemId: 'it_rio_sugar', seconds: 90 }],
@@ -561,5 +565,30 @@ describe('Smart collection: difficulty and recency, leaning the way Settings say
     expect(screen.getByTestId('smart-stale').getAttribute('aria-checked')).toBe('true')
     expect(localStorage.getItem('8bit.smartPrefer')).toBe('stale')
     localStorage.removeItem('8bit.smartPrefer')
+  })
+})
+
+describe('stars in the library', () => {
+  it('a star (where Edit was) lists the drill or collection first, in the library and on Practice; tap again to unstar', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/library', client)
+    const list = await screen.findByTestId('library-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(2))
+    const order = () => within(screen.getByTestId('library-list')).getAllByRole('listitem').map((li) => li.dataset.testid)
+    const last = order().at(-1)!
+    const id = last.replace(/^lib-/, '')
+    const star = screen.getByTestId(`star-${id}`)
+    expect(star.getAttribute('aria-pressed')).toBe('false')
+    expect(within(list).queryAllByRole('link', { name: /^Edit / })).toEqual([])
+    await user.click(star)
+    await waitFor(() => expect(order()[0]).toBe(last))
+    expect(screen.getByTestId(`star-${id}`).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(client.db.library[`u_me/${id}`].starred).toBe(true))
+    // Whatever the sort, starred stays first.
+    await user.selectOptions(screen.getByLabelText('Sort'), 'name')
+    expect(order()[0]).toBe(last)
+    await user.click(screen.getByTestId(`star-${id}`))
+    await waitFor(() => expect(client.db.library[`u_me/${id}`].starred).toBeUndefined())
   })
 })

@@ -183,8 +183,13 @@ export function suggestions(entries: readonly LibraryEntry[], map: Recents, now:
   return picked.map((e) => e.id)
 }
 
-/** Sorted copy. Ties, and entries with no rating, keep a stable order: newest saved first. */
+/** Sorted copy, starred first (each part in the chosen order). Ties, and entries with no rating, keep a stable order: newest saved first. */
 export function sortEntries(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, now: Date = new Date()): LibraryEntry[] {
+  const out = sortedBy(entries, sort, map, now)
+  return [...out.filter((e) => e.starred), ...out.filter((e) => !e.starred)]
+}
+
+function sortedBy(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, now: Date): LibraryEntry[] {
   const saved = (a: LibraryEntry, b: LibraryEntry) => b.savedAt.localeCompare(a.savedAt)
   const at = (e: LibraryEntry) => recentOf(e, map)?.at
   const hard = (e: LibraryEntry) => {

@@ -6,7 +6,7 @@
 // Sign-in itself is the onboarding screens' job: this client uses whoever is
 // signed in to the Firebase Auth instance it is given.
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where,
+  collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc, where,
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
 import { asDrill } from './drill.ts'
@@ -398,6 +398,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const entry: LibraryDoc = { kind, id, tags, savedAt: iso() }
       await fs(() => setDoc(mine(uid, 'library', id), entry))
       return libraryEntry(id, entry)
+    },
+    async starInLibrary(refId, starred) {
+      const uid = await myUid()
+      await fs(() => updateDoc(mine(uid, 'library', refId), { starred: starred ? true : deleteField() }))
     },
     async removeFromLibrary(refId) {
       const uid = await myUid()

@@ -168,7 +168,8 @@ test.describe('training screens on the fake client', () => {
 
     // Someone else's drill: a change becomes your own copy in its place.
     await page.getByLabel('Search by name or tag').fill('')
-    await page.getByRole('link', { name: 'Edit Anchor triple, 8 counts' }).click()
+    await list.getByRole('link', { name: /^Anchor triple, 8 counts/ }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await expect(page.getByTestId('copy-note')).toBeVisible()
     await checkScreen(page, 'S19-edit-drill.png')
     await page.getByLabel('Name').fill('My anchor triple')
@@ -402,10 +403,11 @@ test.describe('training against the emulators', () => {
 
     // Ana renames hers in place, under the rules.
     await a.page.goto('/library')
-    await a.page.getByRole('link', { name: 'Edit Ana’s warm-up' }).click()
+    await a.page.getByRole('link', { name: /^Ana’s warm-up/ }).click()
+    await a.page.getByTestId('circuit-edit').click()
     await a.page.getByRole('textbox', { name: 'Name' }).fill('Ana’s long warm-up')
     await a.page.getByRole('button', { name: 'Save changes' }).click()
-    await expect(a.page).toHaveURL(/\/library$/)
+    await expect(a.page).toHaveURL(new RegExp(`/circuits/${c.id}$`))
     await expect.poll(async () => (await db.doc(`circuits/${c.id}`).get()).get('name')).toBe('Ana’s long warm-up')
 
     // Ben can't change Ana's: dropping a step saves his own copy in its place.

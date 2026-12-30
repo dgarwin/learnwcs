@@ -203,6 +203,8 @@ export interface DataClient {
   library(): Promise<LibraryEntry[]>
   saveToLibrary(kind: LibraryDoc['kind'], id: string, tags?: string[]): Promise<LibraryEntry>
   removeFromLibrary(refId: string): Promise<void>
+  /** Star (or unstar) something in your library: starred things are listed first. */
+  starInLibrary(refId: string, starred: boolean): Promise<void>
   /** Discover: the newest public drills of other dancers (not the house coach's starter drills). */
   discoverDrills(): Promise<WithId<ItemDoc>[]>
   /** Discover: the newest public collections of other dancers. */

@@ -326,6 +326,13 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_p'), newItem('u_me', { visibility: 'private' })))
     })
+    it('a library entry may be starred (true), and only that', async () => {
+      const entry = { kind: 'item', id: 'it_rio_anchor', tags: [], savedAt: SEED.now }
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_rio_anchor'), { ...entry, starred: true }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_rio_anchor'), { ...entry, starred: false }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/library/it_rio_anchor'), { ...entry, starred: 'yes' }))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/library/it_rio_anchor'), entry))
+    })
     it('in Discover only when public, and only as true or false', async () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me', { visibility: 'public', discover: true })))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d2'), newItem('u_me', { visibility: 'private', discover: false })))

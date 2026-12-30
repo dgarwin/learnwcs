@@ -182,7 +182,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_library',
     title: 'Get my library',
-    description: 'Lists the drills and collections in your WCS Trainer library (yours and ones you saved), newest first. Use the ids with the other tools.',
+    description: 'Lists the drills and collections in your WCS Trainer library (yours and ones you saved): starred first, then newest. Use the ids with the other tools.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     readOnly: true,
     args: NoArgs,
@@ -195,8 +195,12 @@ export const TOOLS: Tool[] = [
         drillIds.length ? ctx.db.getAll(...drillIds.map((id) => ctx.db.doc(`items/${id}`))) : [],
         colIds.length ? ctx.db.getAll(...colIds.map((id) => ctx.db.doc(`circuits/${id}`))) : [],
       ])
-      const drills = ds.filter((s) => s.exists && s.get('type') === 'drill').map((s) => drillOut(ctx, { ...(s.data() as z.infer<typeof ItemDoc>), id: s.id }))
-      const collections = await Promise.all(cs.filter((s) => s.exists).map((s) => collectionOut(ctx, { ...(s.data() as z.infer<typeof CircuitDoc>), id: s.id })))
+      // Starred first, as the app lists them.
+      const starred = new Set(entries.filter((e) => e.starred).map((e) => e.id))
+      const star = <T extends { id: string }>(xs: T[]) => [...xs.filter((x) => starred.has(x.id)), ...xs.filter((x) => !starred.has(x.id))]
+        .map((x) => (starred.has(x.id) ? { ...x, starred: true } : x))
+      const drills = star(ds.filter((s) => s.exists && s.get('type') === 'drill').map((s) => drillOut(ctx, { ...(s.data() as z.infer<typeof ItemDoc>), id: s.id })))
+      const collections = star(await Promise.all(cs.filter((s) => s.exists).map((s) => collectionOut(ctx, { ...(s.data() as z.infer<typeof CircuitDoc>), id: s.id }))))
       return { drills, collections }
     },
   },

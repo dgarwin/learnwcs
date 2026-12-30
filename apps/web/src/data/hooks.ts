@@ -175,6 +175,29 @@ export function useAssess() {
 }
 
 /** Whether friends may see your drill history. */
+/** Star or unstar something in your library (starred is listed first). Shown at once, saved behind. */
+export function useStarInLibrary() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; starred: boolean }) => c.starInLibrary(v.id, v.starred),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: keys.library() })
+      const prev = qc.getQueryData<LibraryEntry[]>(keys.library())
+      if (prev) qc.setQueryData<LibraryEntry[]>(keys.library(), prev.map((e) => {
+        if (e.id !== v.id) return e
+        const { starred: _s, ...rest } = e
+        return v.starred ? { ...rest, starred: true as const } : rest
+      }))
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(keys.library(), ctx.prev)
+    },
+    onSettled: () => invalidate(qc, 'library'),
+  })
+}
+
 /** Your keys for AI assistants (Settings › Connect an AI). */
 export function useApiKeys() {
   const c = useDataClient()
