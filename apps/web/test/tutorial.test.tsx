@@ -189,7 +189,7 @@ describe('the tutorial clips', () => {
     }
     renderApp(`/c/${TUTORIAL_ITEM}`, createFakeClient())
     const video = (await screen.findByTestId('drill-video')).querySelector('video')!
-    expect(video.getAttribute('src')).toBe('/landing/practice.mp4')
+    expect(video.getAttribute('src')).toBe('/landing/next.mp4')
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
   })
