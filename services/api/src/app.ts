@@ -57,7 +57,7 @@ export function createApp(input: DepsInput | string = {}) {
     now: opts.now ?? (() => new Date()),
     log: opts.log ?? jsonLog,
     fetch: opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)),
-    // Made once, on first use; null without ANTHROPIC_API_KEY (the word match answers).
+    // Made once, on first use; null without the federation settings (the word match answers).
     get smartModel() {
       if (smartModel === undefined) smartModel = opts.smartModel !== undefined ? opts.smartModel : anthropicModel()
       return smartModel

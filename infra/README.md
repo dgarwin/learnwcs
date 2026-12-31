@@ -305,11 +305,21 @@ printf %s 'the-value' | gcloud secrets versions add share-link-signing-key --dat
 The secrets are `share-link-signing-key` (api, og), `youtube-data-api-key`
 (api) and `anthropic-api-key` (api). Change the list with `var.secret_ids`.
 
+### Smart training's model: no secret
+
 Smart training asks Claude (a cheap model) to pick drills for what a dancer
-describes. Until it has a key it matches words in drill names and tags instead.
-To turn the model on: add a version to `anthropic-api-key` as above, then set
-`smart_training_model = true` in `settings.auto.tfvars` and deploy. Don't set it
-before the secret has a version: the api's new revision wouldn't start.
+describes. The api signs in with Workload Identity Federation, not an API key:
+Cloud Run's metadata server gives it a Google identity token for its runtime
+service account (audience `https://api.anthropic.com`, `format=full`), and the
+Anthropic SDK exchanges that for a short-lived Claude API token
+(`services/api/src/smart/model.ts`). The federation rule, service account and
+workspace live in the Claude Console; their ids are in `local.anthropic_federation`
+in `main.tf`. None of them are secret.
+
+`smart_training_model` in `settings.auto.tfvars` turns it on (it sets those env
+vars on the api). Off, or if the exchange fails, Smart training matches words
+in drill names and tags instead. Never set `ANTHROPIC_API_KEY` on the api: the
+SDK prefers a key to federation.
 
 ## Gate 0 checks (TECH_DESIGN.md section 10)
 

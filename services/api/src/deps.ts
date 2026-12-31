@@ -49,7 +49,7 @@ export interface Deps {
   appCheck: AppCheckVerifier
   /** Outside requests (Spotify's song names). Default: fetch. */
   fetch: typeof fetch
-  /** Smart training's model. Default: Claude, when ANTHROPIC_API_KEY is set; null: the word match. */
+  /** Smart training's model. Default: Claude, signed in with Workload Identity Federation when ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID are set; null: the word match. */
   smartModel: SmartModel | null
 }
 

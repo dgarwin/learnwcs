@@ -141,7 +141,7 @@ variable "state_bucket" {
 }
 
 variable "smart_training_model" {
-  description = "Give the api the anthropic-api-key secret, so Smart training asks Claude. Turn on only after adding a version to that secret; off, it matches words instead."
+  description = "Let Smart training ask Claude: sets the Workload Identity Federation settings on the api (main.tf, local.anthropic_federation). Off, it matches words instead."
   type        = bool
   default     = false
 }

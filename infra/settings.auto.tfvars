@@ -6,5 +6,5 @@
 # reCAPTCHA site key; the api then rejects requests without App Check.
 require_app_check = false
 
-# Smart training asks Claude once anthropic-api-key has a value (README.md, "Secrets").
+# Smart training asks Claude, signed in with Workload Identity Federation (README.md, "Secrets").
 smart_training_model = false

@@ -91,13 +91,26 @@ module "service_accounts" {
   depends_on = [module.project_services]
 }
 
+# Smart training signs in to the Claude API with Workload Identity Federation:
+# no key. The federation rule in the Claude Console trusts the api's runtime
+# service account (README.md, "Smart training's model"). None of these are
+# secret. Never also set ANTHROPIC_API_KEY on the api: the SDK would use it.
+locals {
+  anthropic_federation = {
+    ANTHROPIC_FEDERATION_RULE_ID = "fdrl_01RZn4DsX9j6YWA7SAtizDsU"
+    ANTHROPIC_ORGANIZATION_ID    = "ffe65bc1-7132-457c-91f7-e5b656c2b238"
+    ANTHROPIC_SERVICE_ACCOUNT_ID = "svac_01VFhaSBWAAhzvTNhgR6ueed"
+    ANTHROPIC_WORKSPACE_ID       = "wrkspc_01YcGhHtmZ4SbJndYBqaFwMh"
+  }
+}
+
 module "run_api" {
   source                = "./modules/cloud-run-service"
   project_id            = var.project_id
   location              = var.region
   name                  = "api"
   service_account_email = module.service_accounts.emails["api-runtime"]
-  env = {
+  env = merge({
     GCP_PROJECT = var.project_id
     # WS-ANALYTICS: where POST /analytics streams events.
     ANALYTICS_DATASET        = module.analytics.dataset_id
@@ -106,9 +119,7 @@ module "run_api" {
     # WS-LAUNCH: refuse requests without an App Check token. Turn on once a
     # web build with VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is live.
     REQUIRE_APP_CHECK = tostring(var.require_app_check)
-  }
-  # Smart training's model key, once the secret has a value (README.md, "Secrets").
-  secret_env = var.smart_training_model ? { ANTHROPIC_API_KEY = "anthropic-api-key" } : {}
+  }, { for k, v in local.anthropic_federation : k => v if var.smart_training_model })
 
   depends_on = [module.project_services]
 }

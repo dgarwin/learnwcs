@@ -23,12 +23,6 @@ variable "env" {
   default = {}
 }
 
-variable "secret_env" {
-  description = "Env var name => Secret Manager secret id, read at its latest version. The secret needs a version first, or the revision won't start."
-  type        = map(string)
-  default     = {}
-}
-
 variable "initial_image" {
   type    = string
   default = "us-docker.pkg.dev/cloudrun/container/hello"
@@ -93,19 +87,6 @@ resource "google_cloud_run_v2_service" "this" {
         content {
           name  = env.key
           value = env.value
-        }
-      }
-
-      dynamic "env" {
-        for_each = var.secret_env
-        content {
-          name = env.key
-          value_source {
-            secret_key_ref {
-              secret  = env.value
-              version = "latest"
-            }
-          }
         }
       }
     }
