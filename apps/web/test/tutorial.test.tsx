@@ -40,7 +40,7 @@ describe('the tutorial drill', () => {
     expect(welcome.textContent).toContain('Tap the glowing buttons and text to go through the tutorial!')
     await user.click(within(welcome).getByRole('button', { name: 'Let’s go' }))
     expect(screen.queryByTestId('tutorial-welcome')).toBeNull()
-    expect(screen.getByTestId('tutorial-hint').textContent).toBe('Tap Saved training to start your tutorial.')
+    expect(screen.getByTestId('tutorial-hint').textContent).toBe('Tap Saved practice to start your tutorial.')
     expect(screen.getByTestId('way-saved').className).toContain('tutorial-glow')
 
     // Practice: the tutorial first, glowing; one tap starts it.
@@ -53,7 +53,7 @@ describe('the tutorial drill', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
 
     // 1: a training session. Mark completed glows.
-    expect(await screen.findByText('Tutorial 1: a training session')).toBeTruthy()
+    expect(await screen.findByText('Tutorial 1: a practice session')).toBeTruthy()
     expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
     expect(screen.getByTestId('screen-start').className).not.toContain('tutorial-glow')
     // The drill's video first.

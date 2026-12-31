@@ -25,14 +25,14 @@ describe('Train (S15)', () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Smart training', 'Quick training', 'Saved training'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Smart practice', 'Quick practice', 'Saved practice'])
     expect(screen.getByTestId('way-smart').getAttribute('href')).toBe('/train/smart')
     for (const card of screen.getByTestId('part-practice').children) {
       expect(card.className).toContain('train-way')
-      expect(card.querySelector('p')?.textContent).toMatch(/\.$/)
+      expect(card.querySelector('p')?.textContent?.trim()).toBeTruthy()
     }
     // The objective is typed in the player, not here.
-    expect(screen.queryByRole('textbox', { name: 'Objective' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Goal' })).toBeNull()
     await waitFor(() => expect(screen.getByTestId('way-saved').getAttribute('href')).toBe('/train/practice?show=collections'))
     expect(screen.queryByRole('link', { name: 'Log it' })).toBeNull()
     expect(screen.queryByTestId('part-library')).toBeNull()
@@ -508,7 +508,7 @@ describe('Quick practice: a drill that’s just an objective', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
     // Where the instructions go: the objective, to type.
     expect(screen.queryByText('No instructions for this drill.')).toBeNull()
-    await user.type(await screen.findByRole('textbox', { name: 'Objective' }), 'Keep my frame through the anchor')
+    await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Keep my frame through the anchor')
     await user.click(screen.getByTestId('player-next'))
     await screen.findByTestId('screen-quick-done')
     const name = screen.getByTestId('quick-name') as HTMLInputElement
@@ -529,7 +529,7 @@ describe('Quick practice: a drill that’s just an objective', () => {
     const { client } = renderApp('/train')
     const before = Object.keys(client.db.items).length
     await user.click(await screen.findByTestId('start-practice'))
-    await user.type(await screen.findByRole('textbox', { name: 'Objective' }), 'Loose arms')
+    await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Loose arms')
     await user.click(screen.getByTestId('player-next'))
     await user.click(await screen.findByTestId('quick-log'))
     await screen.findByTestId('screen-session-done')

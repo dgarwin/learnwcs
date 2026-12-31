@@ -226,7 +226,7 @@ export const boardRequest = (scope: BoardScope, opts: { uid?: string; handle?: s
   image: boardImageUrl(scope, { uid: opts.uid, size: opts.size ?? 'story' }),
   url: opts.handle ? profileLink(opts.handle) : `${PUBLIC_ORIGIN}/`,
   title: 'WCS Trainer',
-  text: 'Our training days on WCS Trainer. Join our crew!',
+  text: 'Our practice days on WCS Trainer. Join our crew!',
   filename: `wcstrainer-board-${boardImageId(scope, opts.uid).replace(/[^a-z0-9_-]/gi, '-')}.png`,
 })
 export const ME_FILENAME = 'wcstrainer-my-practice.png'

@@ -1,92 +1,133 @@
-// Smart training: library or new drills, then say what you want (the word
-// match stands in for the model in the fake) or Decide for me (two from the
-// library by spaced practice, one new). Picks are kept; skips make a drill
-// less likely.
+// Smart practice: library or new drills; what you write fills in the filters
+// (the word match stands in for the model in the fake), which you can always
+// set yourself; the drills that fit are listed best first with the top ones
+// ticked, and OK starts them. Picks are kept; skips rank a drill lower.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { skipWeight, wordPick, type SmartCandidate } from '@8bit/shared'
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanFilters, skipWeight, wordFilters } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
-import { decideForMe, discoverDrills, draw, likelihood } from '../src/features/training/smartPick.ts'
+import { fits, likelihood, ranked, tagOptions, discoverDrills } from '../src/features/training/smartPick.ts'
+import { SMART_PREFS_KEY } from '../src/features/training/smartPrefs.ts'
 import { renderApp } from './render.tsx'
 
-const picksShown = () => within(screen.getByTestId('smart-picks')).getAllByRole('listitem').map((li) => li.dataset.testid!.replace('smart-pick-', ''))
+const shown = () => within(screen.getByTestId('smart-picks')).getAllByRole('checkbox').map((b) => b.dataset.testid!.replace('smart-pick-', ''))
+const ticked = () => within(screen.getByTestId('smart-picks')).getAllByRole('checkbox').filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.testid!.replace('smart-pick-', ''))
 
-describe('Smart training', () => {
-  it('is first on Train and asks which drills, then what to train', async () => {
+afterEach(() => localStorage.removeItem(SMART_PREFS_KEY))
+
+describe('Smart practice', () => {
+  it('is first on Train, asks which drills, then lists them all with the top three ticked', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train')
     await user.click(await screen.findByTestId('way-smart'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/smart'))
     expect(await screen.findByText('Which drills?')).toBeTruthy()
     await user.click(screen.getByTestId('smart-library'))
-    expect(screen.getByText('What do you want to train?')).toBeTruthy()
-    // Nothing typed: Decide for me. Typed: Find drills.
-    expect(screen.getByTestId('smart-decide').textContent).toBe('Decide for me')
+    expect(screen.getByText('What do you want to practice?')).toBeTruthy()
+    // No filters: everything in your library, best first, three ticked.
+    expect(shown()).toHaveLength(3)
+    expect(ticked()).toHaveLength(3)
+    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 3')
+    // 140 characters at most, counted.
+    expect(screen.getByTestId('smart-ask').getAttribute('maxlength')).toBe('140')
     await user.type(screen.getByTestId('smart-ask'), 'anchor')
-    expect(screen.getByTestId('smart-find').textContent).toBe('Find drills')
+    expect(screen.getByTestId('smart-count').textContent).toBe('6/140')
     await user.click(screen.getByTestId('smart-change'))
     expect(screen.getByText('Which drills?')).toBeTruthy()
   })
 
-  it('Decide for me: two from your library and one new, kept as given; Start plays them', async () => {
+  it('what you write fills in the filters; the list follows; you can change them', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/smart')
+    await user.click(await screen.findByTestId('smart-library'))
+    expect(screen.getByTestId('smart-fill').hasAttribute('disabled')).toBe(true)
+    await user.type(screen.getByTestId('smart-ask'), 'my anchor')
+    await user.click(screen.getByTestId('smart-fill'))
+    await waitFor(() => expect(screen.getByTestId('smart-tag-anchor').getAttribute('aria-pressed')).toBe('true'))
+    expect(shown()).toEqual(['it_rio_anchor'])
+    expect(screen.getByTestId('smart-why').textContent).toBe('Filled in from what you wrote.')
+    // By hand: add #connection, then a feel.
+    await user.click(screen.getByTestId('smart-tag-connection'))
+    expect(shown().sort()).toEqual(['it_rio_anchor', 'it_rio_sugar'])
+    await user.click(screen.getByTestId('smart-feel-hard'))
+    expect(shown()).toEqual(['it_rio_anchor'])
+    await user.click(screen.getByTestId('smart-clear'))
+    expect(shown()).toHaveLength(3)
+  })
+
+  it('the special tags come first among the tag filters, always', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/smart')
+    await user.click(await screen.findByTestId('smart-library'))
+    const tags = within(screen.getByRole('group', { name: 'Tags' })).getAllByRole('button').map((b) => b.textContent)
+    expect(tags.slice(0, 5)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(tags).toContain('#anchor')
+  })
+
+  it('untick and tick; OK records the filters and the drills, then plays them', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     const { router } = renderApp('/train/smart', client)
     await user.click(await screen.findByTestId('smart-library'))
-    await user.click(screen.getByTestId('smart-decide'))
-    const ids = await waitFor(() => picksShown())
-    expect(ids).toHaveLength(3)
-    const mine = ['it_wren_walk', 'it_rio_anchor', 'it_rio_sugar']
-    expect(ids.slice(0, 2).every((id) => mine.includes(id))).toBe(true)
-    expect(['it_maya_stretch', 'it_maya_bop', 'it_rio_lead']).toContain(ids[2])
-    expect(within(screen.getByTestId(`smart-pick-${ids[2]}`)).getByText('New')).toBeTruthy()
-    const start = screen.getByTestId('smart-start')
-    const href = new URL(start.getAttribute('href')!, 'http://x')
-    expect(href.pathname).toBe('/train/play')
-    expect(href.searchParams.get('mix')!.split(',')).toHaveLength(3)
-    expect(href.searchParams.get('smart')).toMatch(/^pick_/)
-    await user.click(start)
+    const [first, second] = ticked()
+    await user.click(screen.getByTestId(`smart-pick-${first}`))
+    expect(ticked()).not.toContain(first)
+    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 2')
+    await user.click(screen.getByTestId(`smart-pick-${second}`))
+    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice this drill')
+    await user.click(screen.getByTestId('smart-start'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
+    const q = new URLSearchParams(router.state.location.search)
+    expect(q.get('mix')!.split(',')).toHaveLength(1)
+    expect(q.get('smart')).toMatch(/^pick_/)
   })
 
-  it('what you describe picks by names and tags, from the place you chose', async () => {
+  it('new drills: only ones you haven’t saved, marked New', async () => {
     const user = userEvent.setup()
     renderApp('/train/smart')
-    await user.click(await screen.findByTestId('smart-library'))
-    await user.type(screen.getByTestId('smart-ask'), 'my anchor')
-    await user.click(screen.getByTestId('smart-find'))
-    await waitFor(() => expect(picksShown()).toEqual(['it_rio_anchor']))
-    await user.click(screen.getByTestId('smart-again'))
-    await user.click(screen.getByTestId('smart-change'))
-    await user.click(screen.getByTestId('smart-discover'))
-    await user.clear(screen.getByTestId('smart-ask'))
-    await user.type(screen.getByTestId('smart-ask'), 'anchors')
-    await user.click(screen.getByTestId('smart-find'))
-    // New drills only: not the anchor drill you already saved.
-    await waitFor(() => expect(picksShown().sort()).toEqual(['it_maya_bop', 'it_maya_stretch']))
+    await user.click(await screen.findByTestId('smart-discover'))
+    const ids = shown()
+    expect(ids.length).toBeGreaterThan(0)
+    for (const id of ids) expect(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk']).not.toContain(id)
+    expect(within(screen.getByTestId(`smart-pick-${ids[0]}`)).getByText('New')).toBeTruthy()
   })
 
   it('says so when nothing fits', async () => {
     const user = userEvent.setup()
     renderApp('/train/smart')
     await user.click(await screen.findByTestId('smart-library'))
-    await user.type(screen.getByTestId('smart-ask'), 'tango')
-    await user.click(screen.getByTestId('smart-find'))
-    expect((await screen.findByTestId('smart-none')).textContent).toContain('Nothing in your library fits that.')
+    await user.click(screen.getByTestId('smart-tag-musicality'))
+    expect((await screen.findByTestId('smart-none')).textContent).toContain('No drills fit these filters.')
+  })
+
+  it('Settings > Smart practice: how many are ticked, and where drills come from', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/settings')
+    await user.click(await screen.findByTestId('settings-smart'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/smart'))
+    await user.selectOptions(screen.getByTestId('smart-pref-picks'), '1')
+    await user.selectOptions(screen.getByTestId('smart-pref-from'), 'library')
+    expect(JSON.parse(localStorage.getItem(SMART_PREFS_KEY)!)).toEqual({ picks: 1, from: 'library' })
+    await router.navigate('/train/smart')
+    // Straight to your library; one ticked.
+    await screen.findByTestId('smart-picks')
+    expect(screen.queryByText('Which drills?')).toBeNull()
+    expect(screen.queryByTestId('smart-change')).toBeNull()
+    expect(ticked()).toHaveLength(1)
   })
 
   it('a skip in a Smart session is kept, against that pick', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
-    const { pickId } = await client.smartPick({ mode: 'decide', source: 'library', given: [{ id: 'it_rio_anchor', title: 'Anchor triple, 8 counts', from: 'library' }, { id: 'it_rio_sugar', title: 'Sugar push stretch', from: 'library' }] })
+    const { pickId } = await client.smartPick({ mode: 'start', source: 'library', filters: { tags: [], feel: [] }, shown: 2, given: [{ id: 'it_rio_anchor', title: 'Anchor triple, 8 counts', from: 'library' }, { id: 'it_rio_sugar', title: 'Sugar push stretch', from: 'library' }] })
     renderApp(`/train/play?mix=${encodeURIComponent('i.it_rio_anchor.60,i.it_rio_sugar.60')}&smart=${pickId}`, client)
     await user.click(await screen.findByTestId('player-skip'))
     await user.click(await screen.findByTestId('confirm-ok'))
     await waitFor(async () => expect(await client.smartSkips()).toEqual({ it_rio_anchor: 1 }))
   })
 
-  it('a skip outside Smart training is not', async () => {
+  it('a skip outside Smart practice is not', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()
     renderApp(`/train/play?mix=${encodeURIComponent('i.it_rio_anchor.60,i.it_rio_sugar.60')}`, client)
@@ -97,47 +138,31 @@ describe('Smart training', () => {
   })
 })
 
-describe('Smart training picking', () => {
-  const entry = (id: string, tags: string[] = []) => ({ kind: 'item', id, tags, savedAt: '2026-01-01T00:00:00.000Z', item: { id, title: id, tags } }) as never
+describe('Smart practice picking', () => {
+  const item = (id: string, tags: string[] = []) => ({ id, title: id, tags }) as never
+  const pool = discoverDrills([item('a', ['Timing', 'anchor']), item('b', ['frame']), item('c')], new Set())
 
-  it('each skip halves how likely a drill is', () => {
+  it('each skip halves how high a drill ranks', () => {
     expect([0, 1, 2].map(skipWeight)).toEqual([1, 0.5, 0.25])
     expect(likelihood(0, 0)).toBeGreaterThan(likelihood(1, 0))
     expect(likelihood(0, 2)).toBeLessThan(likelihood(1, 0))
+    expect(ranked(pool, { tags: [], feel: [] }, {}, {}).map((d) => d.id)).toEqual(['a', 'b', 'c'])
+    expect(ranked(pool, { tags: [], feel: [] }, {}, { a: 3 }).map((d) => d.id)).toEqual(['b', 'c', 'a'])
   })
 
-  it('draws by weight, without repeats', () => {
-    let r = 0
-    const seq = [0.99, 0]
-    expect(draw(['a', 'b', 'c'], () => 1, 2, () => seq[r++])).toEqual(['c', 'a'])
-    expect(draw(['a', 'b'], (x) => (x === 'a' ? 0 : 1), 1, () => 0)).toEqual(['b'])
+  it('filters: any of the tags (case and # aside), any of the feels; none means any', () => {
+    expect(fits(pool[0], { tags: ['#TIMING'], feel: [] }, {})).toBe(true)
+    expect(fits(pool[1], { tags: ['timing'], feel: [] }, {})).toBe(false)
+    expect(fits(pool[2], { tags: [], feel: ['new'] }, {})).toBe(true)
+    expect(fits(pool[2], { tags: [], feel: ['hard'] }, { c: { rating: 'hard', at: '2026-01-01T00:00:00.000Z' } })).toBe(true)
+    expect(tagOptions(pool)).toEqual(['frame', 'movement', 'timing', 'musicality', 'style', 'anchor'])
   })
 
-  it('decide: a drill you keep skipping comes up less', () => {
-    const lib = [entry('a'), entry('b'), entry('c')]
-    const fresh = discoverDrills([{ id: 'n', title: 'n', tags: [] } as never], new Set())
-    let mostly = 0
-    for (let i = 0; i < 200; i++) {
-      const got = decideForMe(lib, {}, fresh, { a: 6 }).map((d) => d.id)
-      expect(got).toHaveLength(3)
-      expect(got[2]).toBe('n')
-      if (!got.includes('a')) mostly++
-    }
-    expect(mostly).toBeGreaterThan(150)
-  })
-
-  it('decide: short on Discover, the library fills in; short on the library, Discover does', () => {
-    expect(decideForMe([entry('a'), entry('b'), entry('c')], {}, [], {}).map((d) => d.id).sort()).toEqual(['a', 'b', 'c'])
-    const fresh = discoverDrills(['x', 'y', 'z'].map((id) => ({ id, title: id, tags: [] }) as never), new Set())
-    expect(decideForMe([entry('a')], {}, fresh, {}).map((d) => d.id)).toHaveLength(3)
-    expect(decideForMe([], {}, [], {})).toEqual([])
-  })
-
-  it('the word match counts tags over names, and skips against', () => {
-    const c = (id: string, title: string, tags: string[], skips = 0): SmartCandidate => ({ id, title, tags, from: 'library', skips })
-    const pool = [c('t', 'Triple steps', ['anchor']), c('n', 'Anchor drill', []), c('x', 'Whips', ['whip'])]
-    expect(wordPick('anchoring', pool)).toEqual(['t', 'n'])
-    expect(wordPick('anchor', [c('t', 'Triple steps', ['anchor'], 3), c('n', 'Anchor drill', [])])).toEqual(['n', 't'])
-    expect(wordPick('tango', pool)).toEqual([])
+  it('the word match: tags sharing a word, and feel words', () => {
+    const tags = ['anchor', 'sugar-push', 'timing', 'whip']
+    expect(wordFilters('my anchors and sugar pushes I find hard', tags)).toEqual({ tags: ['anchor', 'sugar-push'], feel: ['hard'] })
+    expect(wordFilters('something new for timing', tags)).toEqual({ tags: ['timing'], feel: ['new'] })
+    expect(wordFilters('tango', tags)).toEqual({ tags: [], feel: [] })
+    expect(cleanFilters({ tags: ['#Anchor', 'nope', 'anchor'], feel: ['easy', 'easy'] }, tags)).toEqual({ tags: ['anchor'], feel: ['easy'] })
   })
 })

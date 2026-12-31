@@ -11,23 +11,24 @@ import Anthropic from '@anthropic-ai/sdk'
 import { oidcFederationProvider } from '@anthropic-ai/sdk/lib/credentials/oidc-federation'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
-import type { SmartCandidate, SmartSource } from '@8bit/shared'
+import { SmartFeel, type SmartSource } from '@8bit/shared'
 import { PROMPT_VERSION, SYSTEM, userMessage } from './prompt.ts'
 
 export const SMART_MODEL_ID = 'claude-haiku-5-5'
 
 export interface SmartModelAnswer {
-  ids: string[]
+  tags: string[]
+  feel: SmartFeel[]
   why: string
 }
 export interface SmartModel {
   /** The model's name, kept with each pick. */
   name: string
   promptVersion: string
-  pick(ask: string, source: SmartSource, candidates: readonly SmartCandidate[]): Promise<SmartModelAnswer>
+  fill(ask: string, source: SmartSource, tags: readonly string[]): Promise<SmartModelAnswer>
 }
 
-const Answer = z.object({ ids: z.array(z.string()), why: z.string() })
+const Answer = z.object({ tags: z.array(z.string()), feel: z.array(SmartFeel), why: z.string() })
 
 /** The federation settings (infra/main.tf sets them on the api when smart_training_model is on). */
 export interface FederationEnv {
@@ -67,13 +68,13 @@ export function anthropicModel(env: FederationEnv = process.env, identityToken: 
   return {
     name: SMART_MODEL_ID,
     promptVersion: PROMPT_VERSION,
-    async pick(ask, source, candidates) {
+    async fill(ask, source, tags) {
       const res = await client.messages.parse({
         model: SMART_MODEL_ID,
         max_tokens: 4000,
         output_config: { effort: 'low', format: zodOutputFormat(Answer) },
         system: SYSTEM,
-        messages: [{ role: 'user', content: userMessage(ask, source, candidates) }],
+        messages: [{ role: 'user', content: userMessage(ask, source, tags) }],
       })
       if (res.stop_reason !== 'end_turn' || !res.parsed_output) throw new Error(`smart pick: no usable answer (${res.stop_reason})`)
       return res.parsed_output

@@ -83,6 +83,7 @@ export const routes: RouteObject[] = [
           // WS-LAUNCH: settings, blocked list, account, legal pages and moderation, loaded on demand.
           { path: 'settings/blocked', lazy: () => import('../features/block/Blocked.tsx').then((m) => ({ Component: m.Blocked })) },
           { path: 'settings/location', lazy: () => import('../features/settings/Location.tsx').then((m) => ({ Component: m.Location })) },
+          { path: 'settings/smart', lazy: () => import('../features/settings/SmartSettings.tsx').then((m) => ({ Component: m.SmartSettings })) },
           { path: 'settings/ai', lazy: () => import('../features/settings/ConnectAI.tsx').then((m) => ({ Component: m.ConnectAI })) },
           { path: 'settings/bug', lazy: () => import('../features/bugs/ReportBug.tsx').then((m) => ({ Component: m.ReportBug })) },
           // A dancer kept only on this phone signs in to keep it (the same account, linked).

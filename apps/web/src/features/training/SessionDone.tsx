@@ -132,7 +132,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
       {!failed && tutorialIds.length > 0 && (
         tutorialDone
           ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start training.</p>
-          : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this training.</b>
+          : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this practice.</b>
       )}
       {!failed && <RateDrills toRate={rateList} at={session.startedAt} />}
       {fromShare && (

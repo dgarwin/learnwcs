@@ -59,7 +59,7 @@ export function Privacy() {
         events you’ve added, and your check-ins (“I’m here” or “dancing from home”). Check-ins clear themselves after the night.
       </p>
 
-      <h3>Training</h3>
+      <h3>Practice</h3>
       <p>
         We keep your training sessions (when, how long, what you practised) and the drills and collections in your library. From those we work out your training days and drills for your calendar and the leaderboards.
       </p>
@@ -133,7 +133,7 @@ export function Privacy() {
           <b>Anyone with your link:</b> your dancer name and handle, your pixel dancer, your catchphrase, your studio room, your social media links, and how many
           things are in your studio.
         </li>
-        <li><b>Anyone signed in:</b> things you share as <i>Public</i>, and your name, dancer and training days on the leaderboards.</li>
+        <li><b>Anyone signed in:</b> things you share as <i>Public</i>, and your name, dancer and practice days on the leaderboards.</li>
         <li><b>Your friends:</b> things you share as <i>Friends</i>, your studio, whether you checked in tonight, and, only if you turn on <i>Share my practice history</i> in Settings, how your drills felt and when.</li>
         <li><b>Only you:</b> your email, your reminder settings, your library, who you blocked, and your practice history unless you share it.</li>
       </ul>

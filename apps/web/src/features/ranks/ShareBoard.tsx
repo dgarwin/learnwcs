@@ -61,7 +61,7 @@ export function ShareBoard() {
   return (
     <Screen name="share" title="Share your board" back={`/leaderboards/${tab}`}>
       {tabs}
-      <SharePicture image={image} alt={`The ${label(tab)} board as a story picture: training days in the last 4 weeks`} />
+      <SharePicture image={image} alt={`The ${label(tab)} board as a story picture: practice days in the last 4 weeks`} />
       <ShareButtons key={`${scope}:${boardId ?? ''}`} request={target ? boardShare(target) : null} />
     </Screen>
   )

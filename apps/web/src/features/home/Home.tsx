@@ -51,7 +51,7 @@ function Welcome() {
         </span>
         <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
       </div>
-      <p className="muted welcome-lede" data-testid="welcome-lede">A social training app for West Coast Swing.</p>
+      <p className="muted welcome-lede" data-testid="welcome-lede">A social practice app for West Coast Swing.</p>
       <div className="welcome-features" data-testid="welcome-points">
         {FEATURES.map((f) => (
           <section key={f.id} id={f.id} className="welcome-feature" aria-labelledby={`${f.id}-title`}>
@@ -68,7 +68,7 @@ function Welcome() {
       </div>
       <section className="welcome-end stack" aria-labelledby="welcome-end-title">
         <h2 id="welcome-end-title" style={{ margin: 0 }}>Ready to practice?</h2>
-        <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }} data-testid="welcome-start-end">Start training: it’s free</Link>
+        <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }} data-testid="welcome-start-end">Start practicing: it’s free</Link>
         <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free"><a href="https://github.com/dgarwin/learnwcs" target="_blank" rel="noopener noreferrer" data-testid="welcome-source">Open Source</a>. No account needed <InfoTip label="No account needed">Without an account, your data is deleted after 7 days of not opening the app.</InfoTip></p>
       </section>
       <nav className="lx-links" aria-label="Privacy and terms">

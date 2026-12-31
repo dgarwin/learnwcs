@@ -469,7 +469,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
       // First the welcome; Let's go, and the tutorial waits.
       await expect(page.getByTestId('tutorial-welcome')).toContainText('Congratulations!', { timeout: 30_000 })
       await page.getByTestId('tutorial-welcome-go').click()
-      await expect(page.getByTestId('tutorial-hint')).toHaveText('Tap Saved training to start your tutorial.')
+      await expect(page.getByTestId('tutorial-hint')).toHaveText('Tap Saved practice to start your tutorial.')
       // And at the bottom of Train, the offer to save it.
       await expect(page.getByTestId('train-save')).toBeVisible()
       await page.getByTestId('train-save').scrollIntoViewIfNeeded()

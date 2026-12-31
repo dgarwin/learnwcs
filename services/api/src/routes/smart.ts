@@ -1,15 +1,16 @@
 // Smart training.
-//  POST /smart/pick  {mode:'ask'}: picks up to 3 of the given drills for what
-//    the dancer described: the model (smart/model.ts) when there's a key, else
-//    the word match (wordPick). {mode:'decide'}: the app already chose (Decide
-//    for me); this only keeps the record.
+//  POST /smart/pick  {mode:'ask'}: turns what the dancer wrote into filters
+//    (tags from the ones given, and how drills felt): the model
+//    (smart/model.ts), else the word match (wordFilters). {mode:'start'}: they
+//    hit OK on these drills; added to the ask's record, or a record of its own.
 //  POST /smart/skip  a drill skipped in a Smart training session.
-//  GET  /smart/skips how often you skipped each drill, for the app's picking.
-// Every pick is kept in smartPicks (what was asked, what was given, how, which
-// prompt) and skips are added to it, so the picking can be tuned later.
+//  GET  /smart/skips how often you skipped each drill, for the app's sorting.
+// Every pick is kept in smartPicks (what was asked, the filters it became,
+// what was started, how, which prompt) and skips are added to it, so it can be
+// tuned later.
 import { Hono } from 'hono'
 import { FieldValue } from 'firebase-admin/firestore'
-import { SMART_PICKS, SmartPickReq, SmartSkipReq, wordPick, type SmartPickDoc, type SmartPickRes, type SmartSkipsDoc, type SmartSkipsRes } from '@8bit/shared'
+import { SmartPickReq, SmartSkipReq, cleanFilters, wordFilters, type SmartFilters, type SmartPickDoc, type SmartPickRes, type SmartSkipsDoc, type SmartSkipsRes } from '@8bit/shared'
 import { body, type Env } from '../http.ts'
 import type { SmartModel } from '../smart/model.ts'
 
@@ -19,43 +20,53 @@ export function smartRoutes(model: () => SmartModel | null) {
       const req = await body(c, SmartPickReq)
       const { db, now, log } = c.var.deps
       const uid = c.get('uid')
-      const started = Date.now()
-      let doc: SmartPickDoc
-      if (req.mode === 'decide') {
-        doc = { uid, mode: 'decide', source: req.source, candidates: 0, given: req.given, how: 'decide', at: now().toISOString() }
-      } else {
-        const byId = new Map(req.candidates.map((x) => [x.id, x]))
-        const m = model()
-        let ids: string[] | null = null
-        let why: string | undefined
-        if (m) {
-          try {
-            const answer = await m.pick(req.ask, req.source, [...byId.values()])
-            ids = [...new Set(answer.ids)].filter((id) => byId.has(id)).slice(0, SMART_PICKS)
-            why = answer.why.trim().slice(0, 300) || undefined
-          } catch (err) {
-            log({ severity: 'WARNING', message: `smart pick fell back to words: ${(err as Error).message}` })
-          }
+      const picks = db.collection('smartPicks')
+      if (req.mode === 'start') {
+        const kept = { filters: req.filters, shown: req.shown, given: req.given, startedAt: now().toISOString() }
+        if (req.pickId) {
+          const ref = picks.doc(req.pickId)
+          const done = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref)
+            if (!snap.exists || snap.get('uid') !== uid) return false
+            tx.update(ref, kept)
+            return true
+          })
+          if (done) return c.json({ pickId: ref.id, filters: req.filters } satisfies SmartPickRes)
         }
-        const how = ids ? 'model' : 'words'
-        ids ??= wordPick(req.ask, [...byId.values()])
-        doc = {
-          uid,
-          mode: 'ask',
-          source: req.source,
-          ask: req.ask,
-          candidates: byId.size,
-          given: ids.map((id) => ({ id, title: byId.get(id)!.title, from: byId.get(id)!.from })),
-          how,
-          ...(how === 'model' && m ? { model: m.name, promptVersion: m.promptVersion } : {}),
-          ...(why && how === 'model' ? { why } : {}),
-          ms: Date.now() - started,
-          at: now().toISOString(),
+        const ref = picks.doc()
+        await ref.create({ uid, source: req.source, ...kept, at: now().toISOString() } satisfies SmartPickDoc)
+        return c.json({ pickId: ref.id, filters: req.filters } satisfies SmartPickRes)
+      }
+      const started = Date.now()
+      const tags = [...new Set(req.tags)]
+      const m = model()
+      let filled: SmartFilters | null = null
+      let why: string | undefined
+      if (m) {
+        try {
+          const answer = await m.fill(req.ask, req.source, tags)
+          filled = cleanFilters(answer, tags)
+          why = answer.why.trim().slice(0, 300) || undefined
+        } catch (err) {
+          log({ severity: 'WARNING', message: `smart pick fell back to words: ${(err as Error).message}` })
         }
       }
-      const ref = db.collection('smartPicks').doc()
+      const how = filled ? 'model' : 'words'
+      filled ??= wordFilters(req.ask, tags)
+      const doc: SmartPickDoc = {
+        uid,
+        source: req.source,
+        ask: req.ask,
+        filled,
+        how,
+        ...(how === 'model' && m ? { model: m.name, promptVersion: m.promptVersion } : {}),
+        ...(why && how === 'model' ? { why } : {}),
+        ms: Date.now() - started,
+        at: now().toISOString(),
+      }
+      const ref = picks.doc()
       await ref.create(doc)
-      return c.json({ pickId: ref.id, ids: doc.given.map((g) => g.id), how: doc.how, ...(doc.why ? { why: doc.why } : {}) } satisfies SmartPickRes)
+      return c.json({ pickId: ref.id, filters: filled, how, ...(doc.why ? { why: doc.why } : {}) } satisfies SmartPickRes)
     })
     .post('/smart/skip', async (c) => {
       const req = await body(c, SmartSkipReq)

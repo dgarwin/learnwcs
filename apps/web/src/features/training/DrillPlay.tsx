@@ -228,7 +228,7 @@ function Session({ plan: initial }: { plan: Plan }) {
       cam={cam}
       objectiveField={plan.quick ? (
         <label className="field player-objective-field">
-          <span className="label">Objective</span>
+          <span className="label">Goal</span>
           <textarea
             className="input textarea"
             rows={3}

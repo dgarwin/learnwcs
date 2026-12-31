@@ -42,7 +42,7 @@ export function QuickDone({ objective, takes, onSaved, onLog }: {
       <ScreenHead />
       <span className="eyebrow">NICE WORK</span>
       <h1 className="done-title">Keep this drill?</h1>
-      {objective && <p className="muted" data-testid="quick-objective-done"><b>Objective:</b> {objective}</p>}
+      {objective && <p className="muted" data-testid="quick-objective-done"><b>Goal:</b> {objective}</p>}
       {/* Only the ones not on the phone yet (a save cancelled or failed): the rest saved as they ended. */}
       {unsavedTakes(takes).length > 0 && (
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="quick-takes" data-testid="done-takes">

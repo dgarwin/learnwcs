@@ -134,7 +134,7 @@ export function planImport(table: string[][]): ImportPlan {
     const objective = at(cells, 'objective')
     if (objective) {
       d.objective = clip(objective, MAX_OBJECTIVE)
-      if (d.objective.length < objective.length) notes.push({ row: n, text: `The objective was cut to ${MAX_OBJECTIVE} characters.` })
+      if (d.objective.length < objective.length) notes.push({ row: n, text: `The goal was cut to ${MAX_OBJECTIVE} characters.` })
     }
     const link = at(cells, 'link')
     if (link) {

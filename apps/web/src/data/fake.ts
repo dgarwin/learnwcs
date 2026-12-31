@@ -7,7 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill, asLibraryItem } from './drill.ts'
-import { SmartPickReq as SmartPickReqSchema, inDiscover, wordPick, type SmartPickDoc } from '@8bit/shared'
+import { SmartPickReq as SmartPickReqSchema, inDiscover, wordFilters, type SmartPickDoc } from '@8bit/shared'
 import type { ApiKeyInfo, ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
@@ -671,19 +671,22 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       const parsed = SmartPickReqSchema.safeParse(raw)
       if (!parsed.success) throw new DataError('bad_request', parsed.error.issues[0]?.message ?? 'invalid pick')
       const req = parsed.data
+      if (req.mode === 'start') {
+        const kept = { filters: req.filters, shown: req.shown, given: req.given, startedAt: iso() }
+        const had = req.pickId ? smartPicks[req.pickId] : undefined
+        if (req.pickId && had?.uid === uid) {
+          Object.assign(had, kept)
+          return wait({ pickId: req.pickId, filters: req.filters })
+        }
+        const pickId = newId('pick')
+        smartPicks[pickId] = { uid, source: req.source, ...kept, at: iso() }
+        return wait({ pickId, filters: req.filters })
+      }
+      // No model here: the word match, as the API does without one.
       const pickId = newId('pick')
-      if (req.mode === 'decide') {
-        smartPicks[pickId] = { uid, mode: 'decide', source: req.source, candidates: 0, given: req.given, how: 'decide', at: iso() }
-        return wait({ pickId, ids: req.given.map((g) => g.id), how: 'decide' as const })
-      }
-      // No model here: the word match, as the API does without a key.
-      const ids = wordPick(req.ask, req.candidates)
-      const byId = new Map(req.candidates.map((c) => [c.id, c]))
-      smartPicks[pickId] = {
-        uid, mode: 'ask', source: req.source, ask: req.ask, candidates: req.candidates.length,
-        given: ids.map((id) => ({ id, title: byId.get(id)!.title, from: byId.get(id)!.from })), how: 'words', at: iso(),
-      }
-      return wait({ pickId, ids, how: 'words' as const })
+      const filled = wordFilters(req.ask, req.tags)
+      smartPicks[pickId] = { uid, source: req.source, ask: req.ask, filled, how: 'words', at: iso() }
+      return wait({ pickId, filters: filled, how: 'words' as const })
     },
     async smartSkip(req) {
       requireMe()

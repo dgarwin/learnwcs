@@ -2,11 +2,22 @@
 .smart-ask { resize: vertical; min-height: 72px; font: inherit; }
 .smart-why { margin: 0 0 12px; }
 .smart-picks { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.smart-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; }
+.smart-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px; width: 100%; border: 2px solid var(--line); border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.smart-pick.is-on { border-color: var(--gold); }
+.smart-pick.is-on .lib-check { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.smart-feel { margin-top: 0; align-self: center; flex: none; }
 .smart-pick-name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .smart-pick-name b { overflow-wrap: anywhere; }
 .smart-new { font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--accent, #ffd23f); color: #111; }
-.smart-again { margin-top: 8px; }
 .smart-empty { gap: 12px; }
 button.train-way { text-align: left; font: inherit; color: inherit; width: 100%; cursor: pointer; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 24px; }
+
+.smart-ask-foot { gap: 8px; align-items: baseline; }
+.smart-filters { gap: 10px; margin: 20px 0 16px; }
+.smart-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.smart-chip { min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.smart-chip.is-special { font-weight: 700; }
+.smart-chip[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.smart-fit { margin: 0 0 8px; font-size: 13px; }
+.smart-go { position: sticky; bottom: calc(var(--tabbar-h, 0px) + 8px); padding-top: 8px; }

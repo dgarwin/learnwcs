@@ -208,7 +208,7 @@ function GroupCard({ index, group, target, mine, onTarget }: {
       <ol className="imp-drills">
         {group.drills.map((d) => {
           const v = d.url ? parseVideo(d.url) : null
-          const meta = [d.objective ? 'Objective' : '', d.text ? 'How to' : d.objective ? '' : 'Empty: fill it in later', v ? `${v.label} · ${v.site}` : '', ...d.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')
+          const meta = [d.objective ? 'Goal' : '', d.text ? 'How to' : d.objective ? '' : 'Empty: fill it in later', v ? `${v.label} · ${v.site}` : '', ...d.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ')
           return (
             <li key={d.row}>
               <b>{d.title}</b>

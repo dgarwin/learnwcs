@@ -318,7 +318,7 @@ export function InfoPanel({ title, owner, where, objective, objectiveField, text
         {shown === 'instructions' && (
           <>
             {objectiveField}
-            {!objectiveField && objective && <p className="content-text player-objective" data-testid="player-objective"><b>Objective:</b> {objective}</p>}
+            {!objectiveField && objective && <p className="content-text player-objective" data-testid="player-objective"><b>Goal:</b> {objective}</p>}
             {text ? <p className="content-text">{text}</p> : !objective && !objectiveField && <p className="muted">No instructions for this drill.</p>}
           </>
         )}

@@ -30,7 +30,7 @@ export function DeleteAccount() {
           <p>This removes, for good:</p>
           <ul className="lx-prose stack" style={{ gap: 4 }}>
             <li>your dancer, @{me.data.handle}, and your studio</li>
-            <li>everything you shared, your library, collections and training days</li>
+            <li>everything you shared, your library, collections and practice days</li>
             <li>your friendships, pokes and settings</li>
             <li>your sign-in</li>
           </ul>
@@ -46,7 +46,7 @@ export function DeleteAccount() {
           <div className="lx-sheet" role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-text"
             onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}>
             <h2 id="del-title">Delete everything?</h2>
-            <p id="del-text">Your dancer, studio and training days will be gone for good.</p>
+            <p id="del-text">Your dancer, studio and practice days will be gone for good.</p>
             {del.isError && <p role="alert">That didn’t work. Please try again.</p>}
             <div className="lx-actions">
               <button type="button" className="btn" autoFocus onClick={() => setAsking(false)}>Cancel</button>

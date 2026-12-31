@@ -189,8 +189,8 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
 
         <div className="field">
           <span className="label-row">
-            <label htmlFor={ids.objective} className="label">Objective</label>
-            <InfoTip label="Objective">What this drill is for: the one thing to get better at, like “keep my frame steady through the anchor”.</InfoTip>
+            <label htmlFor={ids.objective} className="label">Goal</label>
+            <InfoTip label="Goal">What this drill is for: the one thing to get better at, like “keep my frame steady through the anchor”.</InfoTip>
           </span>
           <textarea
             id={ids.objective}

@@ -31,7 +31,7 @@ export function ReportBug() {
           <b>Thanks, that’s sent.</b>
           <span className="muted">We read every one. A fix shows up as an update to the app.</span>
         </div>
-        <Link to="/" className="btn btn-primary btn-block">Back to training</Link>
+        <Link to="/" className="btn btn-primary btn-block">Back to practice</Link>
       </Screen>
     )
   }

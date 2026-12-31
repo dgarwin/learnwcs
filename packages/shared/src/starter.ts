@@ -313,7 +313,7 @@ export function skillItems(): Record<string, ItemDoc> {
 
 /** The tutorial collection: the key parts of a drill, in three drills. Every new dancer gets it, whatever else they pick. */
 export const TUTORIAL_CIRCUIT = 'ci_tutorial'
-/** Its first drill: a training session. */
+/** Its first drill: a practice session. */
 export const TUTORIAL_ITEM = 'it_tutorial'
 /** Its second: record yourself, or watch yourself on a delay. */
 export const TUTORIAL_CAMERA = 'it_tutorial_camera'
@@ -327,9 +327,9 @@ export const TUTORIAL_CLIPS = 'https://trainwcs.com/landing/'
 const TUTORIAL: readonly { id: string; title: string; clip: string; text: string }[] = [
   {
     id: TUTORIAL_ITEM,
-    title: 'Tutorial 1: a training session',
+    title: 'Tutorial 1: a practice session',
     clip: 'next',
-    text: `You're doing a training session: drills, grouped into collections. Each drill has a video and what to do, like this one.
+    text: `You're doing a practice session: drills, grouped into collections. Each drill has a video and what to do, like this one.
 
 Your task: watch the video. Which you did! Tap ✓ Mark completed to go to the next drill.`,
   },
@@ -345,9 +345,9 @@ When you tap Stop or ✓ Mark completed, the video saves straight to your phone.
     id: TUTORIAL_RATE,
     title: 'Tutorial 3: how hard was it?',
     clip: 'rate',
-    text: `At the end of a training, mark how each drill felt: Easy, Just right or Hard. That's how you know which drills to do next.
+    text: `At the end of a practice, mark how each drill felt: Easy, Just right or Hard. That's how you know which drills to do next.
 
-Smart training picks them for you: drills at just the right level, from how recently you did them and how hard they were.
+Smart practice picks them for you: drills at just the right level, from how recently you did them and how hard they were.
 
 Tap ✓ Mark completed, then mark each drill's difficulty to complete this training.`,
   },

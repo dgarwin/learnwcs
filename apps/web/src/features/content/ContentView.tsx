@@ -84,7 +84,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         <div className="media media-text card stack" style={{ gap: 10 }} data-testid="media-drill">
           {item.objective && (
             <div data-testid="drill-objective">
-              <h3 className="drill-sub">Objective</h3>
+              <h3 className="drill-sub">Goal</h3>
               <p className="media-body">{item.objective}</p>
             </div>
           )}

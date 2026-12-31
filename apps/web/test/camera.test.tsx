@@ -344,7 +344,7 @@ describe('the drill’s video while you record: picture in picture', () => {
     expect(request).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByTestId('tab-video').textContent).toBe('✕ Close video'))
     // The instructions stay in the player.
-    expect(screen.getByText(/You’re doing a training session|You're doing a training session/)).toBeTruthy()
+    expect(screen.getByText(/You’re doing a practice session|You're doing a practice session/)).toBeTruthy()
     await user.click(screen.getByTestId('tab-video'))
     expect(exit).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByTestId('tab-video').textContent).toContain('⧉'))

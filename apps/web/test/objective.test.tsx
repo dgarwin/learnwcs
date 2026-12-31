@@ -10,14 +10,14 @@ describe('a drill’s objective', () => {
     const user = userEvent.setup()
     const { router } = renderApp('/library/add?for=train')
     await user.type(await screen.findByLabelText('Name'), 'Anchor hold')
-    await user.type(screen.getByLabelText('Objective'), 'Keep my frame steady through the anchor')
+    await user.type(screen.getByLabelText('Goal'), 'Keep my frame steady through the anchor')
     await user.type(screen.getByLabelText('Instructions'), 'Triple, triple, settle.')
     await user.click(screen.getByRole('button', { name: 'Add drill' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
     await user.click((await screen.findAllByRole('link', { name: /Anchor hold/ }))[0])
     const card = await screen.findByTestId('media-drill')
     expect(within(card).getByTestId('drill-objective').textContent).toContain('Keep my frame steady through the anchor')
-    expect(within(card).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Objective', 'Instructions'])
+    expect(within(card).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Goal', 'Instructions'])
   })
 
   it('is limited to 300 characters', () => {
@@ -27,7 +27,7 @@ describe('a drill’s objective', () => {
   })
 
   it('comes from an Objective column when importing', () => {
-    const plan = planImport([['Drill', 'Objective', 'How to'], ['Wall sit', 'Find stretch', 'Sit back']])
+    const plan = planImport([['Drill', 'Goal', 'How to'], ['Wall sit', 'Find stretch', 'Sit back']])
     expect(plan.groups[0].drills[0]).toMatchObject({ title: 'Wall sit', objective: 'Find stretch', text: 'Sit back' })
   })
 })
