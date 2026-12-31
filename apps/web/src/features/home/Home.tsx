@@ -22,7 +22,7 @@ export function Home() {
 const FEATURES: { id: string; icon: IconName; title: string; line: string; shot: string; alt: string }[] = [
   {
     id: 'train', icon: 'play', title: 'Train',
-    line: 'A library for your drills and tools to make practice effective.',
+    line: 'Practice efficiently with the right drills at the right time, right in the app.',
     shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
   },
   {
