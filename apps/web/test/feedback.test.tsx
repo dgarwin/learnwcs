@@ -1,10 +1,11 @@
 // WS-ANALYTICS: the one-question feedback prompt. It shows from the 3rd
 // finished session, and never again once answered or dismissed.
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { FeedbackPrompt } from '../src/features/feedback/FeedbackPrompt.tsx'
 import { closePrompt, countSession, localFeedbackStore, shouldPrompt, type FeedbackState, type FeedbackStore } from '../src/features/feedback/store.ts'
+import { renderApp } from './render.tsx'
 
 function memStore(init: FeedbackState = { sessions: 0 }): FeedbackStore & { state: FeedbackState } {
   const s = { state: init } as FeedbackStore & { state: FeedbackState }
@@ -81,11 +82,27 @@ describe('feedback prompt', () => {
     const user = userEvent.setup()
     const st = memStore({ sessions: 2 })
     const view = await finish(st, 's3')
-    await user.click(await screen.findByRole('button', { name: 'Close, not now' }))
+    await user.click(await screen.findByRole('button', { name: 'Not now' }))
     expect(screen.queryByTestId('feedback-prompt')).toBeNull()
     await waitFor(() => expect(st.state.closed).toBe('dismissed'))
     view.unmount()
     await finish(st, 's4')
     expect(screen.queryByTestId('feedback-prompt')).toBeNull()
+  })
+})
+
+describe('Give feedback, in the main menu', () => {
+  it('opens the same question in a pop-up, any time', async () => {
+    const user = userEvent.setup()
+    renderApp('/train')
+    await user.click(await screen.findByRole('button', { name: 'Menu' }))
+    await user.click(screen.getByTestId('app-menu-feedback'))
+    const box = await screen.findByTestId('feedback-prompt')
+    expect(box.getAttribute('role')).toBe('dialog')
+    await user.click(within(box).getByRole('button', { name: 'Loving it' }))
+    await user.click(within(box).getByRole('button', { name: 'Send' }))
+    expect((await screen.findByTestId('feedback-thanks')).textContent).toContain('Thank you')
+    await user.click(screen.getByTestId('feedback-thanks-close'))
+    expect(screen.queryByTestId('feedback-thanks')).toBeNull()
   })
 })

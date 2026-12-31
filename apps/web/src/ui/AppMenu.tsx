@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useDataClient } from '../data/context.ts'
@@ -7,6 +7,9 @@ import { useAccount, useMe } from '../data/hooks.ts'
 import { MENU_PLACES } from '../app/tabs.ts'
 import { Icon } from '../pixel/icons.tsx'
 
+
+// Only loaded when asked for: the menu is on every page's first paint.
+const FeedbackSheet = lazy(() => import('../features/feedback/FeedbackPrompt.tsx').then((m) => ({ default: m.FeedbackSheet })))
 
 /** The WCS Trainer W, drawn in code like the app icons (scripts/icons). */
 export function BrandMark({ size = 28 }: { size?: number }) {
@@ -32,6 +35,7 @@ export function AppMenu() {
   const account = useAccount({ enabled: open && !!me.data })
   const setOpen = (on: boolean) => setOpenOn(on ? pathname : null)
   const [failed, setFailed] = useState(false)
+  const [feedback, setFeedback] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -108,6 +112,10 @@ export function AppMenu() {
                 {t.label}
               </NavLink>
             ))}
+            <button type="button" className="app-menu-item" onClick={() => { setOpen(false); setFeedback(true) }} data-testid="app-menu-feedback">
+              <Icon name="chat" size={24} />
+              Give feedback
+            </button>
           </nav>
           <div className="grow" />
           {saved && (
@@ -116,6 +124,11 @@ export function AppMenu() {
           {failed && <p className="app-menu-err" role="alert">Couldn’t log out. Try again.</p>}
         </div>,
         document.body,
+      )}
+      {feedback && (
+        <Suspense fallback={null}>
+          <FeedbackSheet onClose={() => setFeedback(false)} />
+        </Suspense>
       )}
     </>
   )

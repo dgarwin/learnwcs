@@ -100,9 +100,9 @@ let collector: Collector | null = null
 export const COLLECTOR_URL = (import.meta.env.VITE_ANALYTICS_URL as string | undefined) || '/api/analytics'
 
 /** Sends the one-question feedback answer (its own event, once per user). */
-export function recordFeedback(choice: FeedbackChoice, noteText: string | undefined, sessions: number): boolean {
+export function recordFeedback(choice: FeedbackChoice, noteText: string | undefined, sessions?: number): boolean {
   const n = noteText ? cleanNote(noteText) : ''
-  return collector?.record('feedback', { choice, sessions, ...(n ? { note: n } : {}) }) ?? false
+  return collector?.record('feedback', { choice, ...(sessions === undefined ? {} : { sessions }), ...(n ? { note: n } : {}) }) ?? false
 }
 
 export interface FunnelOptions {
