@@ -129,7 +129,7 @@ describe('the tutorial drill', () => {
     const drills = STARTER_DRILLS.map((d) => screen.getByTestId(`starter-${d.id}`))
     expect(drills.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
     // Tapping one adds it and says what it is.
-    await user.click(screen.getByRole('button', { name: 'Character: triple steps' }))
+    await user.click(screen.getByRole('button', { name: 'Style: non-swing' }))
     await user.click(screen.getByRole('button', { name: 'Frame: stretch' }))
     expect(screen.getByTestId('starter-about').textContent).toBe(STARTER_DRILLS[0].blurb)
     await user.click(screen.getByRole('button', { name: 'Next: add 2 drills' }))

@@ -132,7 +132,7 @@ test.describe('onboarding on the fake client', () => {
     // 2. Pick drills to start: skippable; the tutorial always, then ten drills, two a skill, none picked yet.
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
     await expect(page.getByTestId('starter-tutorial')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Frame', 2], ['Acceleration', 2], ['Timing', 2], ['Musicality', 2], ['Character', 2]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['Frame', 2], ['Movement', 2], ['Timing', 2], ['Musicality', 2], ['Style', 2]])
     await page.getByRole('button', { name: 'Skip: just the tutorial' }).click()
 
     // 3. Sign-in: no skip.

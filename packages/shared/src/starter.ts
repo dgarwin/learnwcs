@@ -112,10 +112,10 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (t
 /** The five skills the starter drills train, in the order they're offered. */
 export const SKILLS = [
   { id: 'frame', label: 'Frame' },
-  { id: 'acceleration', label: 'Acceleration' },
+  { id: 'movement', label: 'Movement' },
   { id: 'timing', label: 'Timing' },
   { id: 'musicality', label: 'Musicality' },
-  { id: 'character', label: 'Character' },
+  { id: 'style', label: 'Style' },
 ] as const
 export type Skill = (typeof SKILLS)[number]['id']
 
@@ -171,7 +171,7 @@ Leads: make it a bit bigger to invite it. Follows: answer with a smaller version
 Clear, but gentle: arms stay toned, the press comes from your core and feet.`,
   },
   {
-    id: 'it_skill_accel_linear', skill: 'acceleration', part: 'Linear', title: 'Acceleration: linear',
+    id: 'it_skill_accel_linear', skill: 'movement', part: 'Linear', title: 'Movement: linear',
     blurb: 'Drive steps speed you up, brake steps slow you down, along the slot.',
     objective: 'Speed up and slow down along the slot smoothly, from your feet and core, not your arms.',
     text: `Moving down the slot means speeding up and slowing down, on purpose. Drive steps add speed; brake steps take it away.
@@ -184,7 +184,7 @@ Follows: brake on 1 and 2 (let yourself be invited, don't run), then drive as yo
 That drive against the brake is what makes the stretch at the end.`,
   },
   {
-    id: 'it_skill_accel_rotational', skill: 'acceleration', part: 'Rotational', title: 'Acceleration: rotational',
+    id: 'it_skill_accel_rotational', skill: 'movement', part: 'Rotational', title: 'Movement: rotational',
     blurb: 'Turns get their speed from your feet and hips, not your arms.',
     objective: 'Turn with control: build rotation from your core and stop cleanly where you meant to.',
     text: `Turns get their speed from your body, not your arms.
@@ -198,7 +198,7 @@ Leads: invite with your body and keep the connection level; don't crank the arm.
 Start slow and small, then let it get bigger.`,
   },
   {
-    id: 'it_skill_timing_initiation', skill: 'timing', part: 'Initiation', title: 'Timing: initiation',
+    id: 'it_skill_timing_initiation', skill: 'timing', part: 'Acceleration', title: 'Timing: acceleration',
     blurb: 'Every pattern starts on 1, from the lead’s body; the follow waits for it.',
     objective: 'Start each pattern on time, with the lead’s initiation and the follow’s response on the same count.',
     text: `Every pattern starts on 1, from the lead's body, and the follow answers it. Not before.
@@ -210,7 +210,7 @@ Follows: wait in your stretch until you feel the invitation, then go. Don't gues
 Together: leads choose a left side pass or a right side under, in any order; follows wait and follow. After a song, talk: could you tell which one was asked for? Was the answer clear?`,
   },
   {
-    id: 'it_skill_timing_prep', skill: 'timing', part: 'Prep', title: 'Timing: prep',
+    id: 'it_skill_timing_prep', skill: 'timing', part: 'Settle', title: 'Timing: settle',
     blurb: 'The small wind-up before a turn: a hint for your partner, ready for your body.',
     objective: 'Prepare a turn early and clearly, so it starts on time and doesn’t surprise your partner.',
     text: `A prep is the small move just before a turn: it winds your body up and tells your partner what's coming.
@@ -224,7 +224,7 @@ Follows: feel the prep, turn as you pass on 3 and 4, and end back in stretch on 
 A prep is a hint, not a yank: small, and on time.`,
   },
   {
-    id: 'it_skill_music_swing', skill: 'musicality', part: 'In and out of swing', title: 'Musicality: entering and exiting swing',
+    id: 'it_skill_music_swing', skill: 'musicality', part: 'Micro', title: 'Musicality: micro',
     blurb: 'Move in and out of swung rhythm on the phrase: walks, then triples, then back.',
     objective: 'Hear when the music swings, and move into and out of swung rhythm with it.',
     text: `Music breaks, builds and changes. Practice moving into swung rhythm and back out of it, on purpose.
@@ -238,7 +238,7 @@ Follows: keep the rhythm you have until you feel the change, then join it on the
 Listen for the phrase: it tells you when to enter and when to leave.`,
   },
   {
-    id: 'it_skill_music_patterns', skill: 'musicality', part: 'Through patterns', title: 'Musicality: dancing through patterns',
+    id: 'it_skill_music_patterns', skill: 'musicality', part: 'Macro', title: 'Musicality: macro',
     blurb: 'Keep the music going through the patterns, with no pauses between them.',
     objective: 'Keep dancing to the music through a pattern, rather than just running the steps.',
     text: `Patterns are words; the dance is the sentence. Keep the rhythm going through them, with no pause between one and the next.
@@ -251,7 +251,7 @@ Follows: keep traveling down the slot and wait for each lead; the lead may chang
 Then the final boss: leads lead any order they like, and follows follow what they feel.`,
   },
   {
-    id: 'it_skill_char_swung', skill: 'character', part: 'Swung timing', title: 'Character: swung timing',
+    id: 'it_skill_char_swung', skill: 'style', part: 'Swing', title: 'Style: swing',
     blurb: 'Swing isn’t even: draw out the up beat, and land the next beat full.',
     objective: 'Make your rhythm swing: a long beat and a short one, not even steps.',
     text: `Swing rhythm isn't even: the up beat (the tick) is drawn out and the & lands late and quick. That's what makes WCS feel like swing.
@@ -265,7 +265,7 @@ Leads: keep the swing in your body even when you're only walking.
 Follows: match the lead's swing, and keep it through the turns.`,
   },
   {
-    id: 'it_skill_char_triples', skill: 'character', part: 'Triple steps', title: 'Character: triple steps',
+    id: 'it_skill_char_triples', skill: 'style', part: 'Non-Swing', title: 'Style: non-swing',
     blurb: 'Three small steps in two beats, under your body: what makes it look like WCS.',
     objective: 'Make your triple steps clear and grounded, with the rhythm and style you choose.',
     text: `A triple is three steps in two beats: 3 & 4, 5 & 6. Clean triples make the dance look like West Coast Swing.
