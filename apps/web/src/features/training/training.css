@@ -1206,3 +1206,9 @@ li.lib-row > .pick-toggle {
 /* The special tags lead the list; a line under the last of them. */
 .lib-tag-list > li[data-special] .lib-tag-option .grow { font-weight: 700; }
 .lib-tag-list > li.lib-tag-special-last { border-bottom: 2px solid var(--line); padding-bottom: 4px; margin-bottom: 4px; }
+
+/* Quick practice: the key tags you're working on. */
+.player-tags {
+  flex-wrap: wrap;
+  gap: 8px;
+}

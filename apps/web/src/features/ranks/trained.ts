@@ -1,7 +1,8 @@
 // What you trained in the last four weeks, by special tag, and how it felt.
 // Each drill done in a session counts once under each special tag it has
 // (Other if none); its feel is the rating you gave it after that session.
-import { SPECIAL_TAGS, isSpecialTag, scoring, type AssessmentDoc, type SessionDoc } from '@8bit/shared'
+// Quick practice counts under the key tags you chose that time.
+import { SPECIAL_TAGS, isQuickDrill, isSpecialTag, scoring, type AssessmentDoc, type SessionDoc } from '@8bit/shared'
 import { normTag } from '../library/filter.ts'
 
 export type Feel = 'easy' | 'right' | 'hard' | 'none'
@@ -31,7 +32,7 @@ function feelAt(a: AssessmentDoc | undefined, at: string): Feel {
  * left out.
  */
 export function trainedByTag(
-  sessions: readonly Pick<SessionDoc, 'startedAt' | 'tz' | 'items'>[],
+  sessions: readonly Pick<SessionDoc, 'startedAt' | 'tz' | 'items' | 'tags'>[],
   tagsOf: (itemId: string) => readonly string[] | undefined,
   ratings: Record<string, AssessmentDoc>,
   today: string,
@@ -43,7 +44,7 @@ export function trainedByTag(
     const day = scoring.localDay(s.startedAt, s.tz)
     if (day < from || day > today) continue
     for (const id of s.items) {
-      const tags = tagsOf(id)
+      const tags = isQuickDrill(id) ? (s.tags ?? []) : tagsOf(id)
       if (!tags) continue
       const special = [...new Set(tags.map(normTag).filter(isSpecialTag))]
       const feel = feelAt(ratings[id], s.startedAt)

@@ -1,10 +1,12 @@
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import { Confirm } from '../../ui/Confirm.tsx'
-import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
+import { drillNotes, quickDrillId, QUICK_TITLE, scoring, SPECIAL_TAGS, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
+import { useQueryClient } from '@tanstack/react-query'
+import { useDataClient } from '../../data/context.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
+import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useSetDrillNote, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
@@ -16,7 +18,6 @@ import {
   circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, MAX_OBJECTIVE, quickPlan, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import { plural } from '../ranks/progress.ts'
-import { QuickDone } from './QuickDone.tsx'
 import { tutorialGlow } from './tutorial.ts'
 import './training.css'
 
@@ -106,12 +107,13 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'quick'; seconds: number }
+type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'saving' }
 
 /** What's saved: the session as the rules take it. */
 const sessionOf = (f: FinishedSession): SessionDoc => ({
   startedAt: f.startedAt, seconds: f.seconds, kind: f.kind, items: f.items, tz: f.tz,
   ...(f.note ? { note: f.note } : {}), ...(f.circuits?.length ? { circuits: f.circuits } : {}),
+  ...(f.tags?.length ? { tags: f.tags } : {}),
 })
 
 function Session({ plan: initial }: { plan: Plan }) {
@@ -132,6 +134,36 @@ function Session({ plan: initial }: { plan: Plan }) {
   const cam = useRunCamera()
   // Quick practice: the objective, typed (or changed) in the player.
   const [objective, setObjective] = useState(initial.quick?.objective ?? '')
+  // …and the key tags you're working on.
+  const [quickTags, setQuickTags] = useState<string[]>([])
+  const client = useDataClient()
+  const qc = useQueryClient()
+  const setNote = useSetDrillNote()
+
+  /**
+   * Quick practice is your one Quick practice drill (shared quick.ts): made or
+   * updated now (its tags gather every key tag you've chosen), your goal saved
+   * as this time's note, then rated like any drill. If that fails, the
+   * practice still counts.
+   */
+  const finishQuick = async (seconds: number) => {
+    const uid = me.data?.id
+    if (!uid) return goBack()
+    setPhase({ name: 'saving' })
+    const id = quickDrillId(uid)
+    const tags = SPECIAL_TAGS.filter((t) => quickTags.includes(t))
+    const goal = objective.trim().slice(0, drillNotes.NOTE_MAX)
+    try {
+      const prev = await client.item(id)
+      const all = [...new Set([...(prev?.tags ?? []), ...tags])].slice(0, 10)
+      const saved = await client.saveItem({ type: 'drill', title: QUICK_TITLE, tags: all, inStudio: false, visibility: 'private' }, id)
+      qc.setQueryData(keys.item(id), saved)
+      if (goal) await setNote.mutateAsync({ itemId: id, at: startedAt, text: goal })
+    } catch {
+      // Logged all the same, below.
+    }
+    submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1, ...(tags.length ? { tags } : {}) })
+  }
 
   /** Saves the session (users/{uid}/sessions/{id}) and shows S18. */
   const submit = (s: Omit<FinishedSession, 'tz' | 'today'>) => {
@@ -150,8 +182,8 @@ function Session({ plan: initial }: { plan: Plan }) {
     // Skipped everything: there's nothing to log.
     if (!did.length) return goBack()
     const n = did.length
-    // Quick practice: save it as a drill, or log it without one; asked next.
-    if (plan.quick) return setPhase({ name: 'quick', seconds })
+    // Quick practice: your Quick practice drill, rated like the rest.
+    if (plan.quick) return void finishQuick(seconds)
     // A share's drills aren't yours: the day counts, but they're not listed or rated.
     if (plan.fromShare) return submit({ kind: plan.kind, seconds, items: [], startedAt, toRate: [], done: n })
     const items = [...new Set(did.map((s) => s.itemId))].slice(0, 100)
@@ -186,18 +218,7 @@ function Session({ plan: initial }: { plan: Plan }) {
     goBack()
   }
 
-  if (phase.name === 'quick') {
-    const seconds = phase.seconds
-    return (
-      <QuickDone
-        objective={objective.trim()}
-        takes={cam.takes}
-        onSaved={(id) => submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1 })}
-        // History names it by its objective, or Quick Practice.
-        onLog={() => submit({ kind: 'item', seconds, items: [], startedAt, toRate: [], done: 1, note: objective.trim().slice(0, 140) || 'Quick Practice' })}
-      />
-    )
-  }
+  if (phase.name === 'saving') return <main className="screen" data-testid="screen-quick-saving"><Status loading /></main>
   if (phase.name === 'done' && finished && guest && plan.fromShare) {
     return <GuestDone drills={finished.done ?? 1} share={plan.fromShare} title={plan.title} takes={cam.takes} />
   }
@@ -227,6 +248,7 @@ function Session({ plan: initial }: { plan: Plan }) {
       at={phase.index}
       cam={cam}
       objectiveField={plan.quick ? (
+        <>
         <label className="field player-objective-field">
           <span className="label">Goal</span>
           <textarea
@@ -239,6 +261,21 @@ function Session({ plan: initial }: { plan: Plan }) {
             data-testid="player-objective-input"
           />
         </label>
+        <div className="field player-tags-field" role="group" aria-labelledby="quick-tags-label">
+          <span className="label" id="quick-tags-label">Working on</span>
+          <div className="row player-tags">
+            {SPECIAL_TAGS.map((t) => {
+              const on = quickTags.includes(t)
+              return (
+                <button key={t} type="button" className="chip" aria-pressed={on} data-testid={`quick-tag-${t}`}
+                  onClick={() => setQuickTags((now) => (on ? now.filter((x) => x !== t) : [...now, t]))}>
+                  #{t}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        </>
       ) : undefined}
       onDone={() => endStep(phase.index)}
       // Quick practice is one drill: nothing to skip to.

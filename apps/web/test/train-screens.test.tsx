@@ -501,60 +501,84 @@ describe('Train’s Saved collections', () => {
 
 })
 
-describe('Quick practice: a drill that’s just an objective', () => {
-  it('plays it with the objective, then saves it as a new drill in your library, and the session lists it', async () => {
+describe('Quick practice: your one Quick practice drill, never in the library', () => {
+  it('pick key tags and a goal; then rated like any drill, the goal as its note, the tags with the practice', async () => {
     const user = userEvent.setup()
     const { router, client } = renderApp('/train')
+    const libBefore = (await client.library()).length
     await user.click(await screen.findByTestId('start-practice'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
-    // Where the instructions go: the objective, to type.
     expect(screen.queryByText('No instructions for this drill.')).toBeNull()
     await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Keep my frame through the anchor')
+    // The five key tags, to choose from.
+    const group = screen.getByRole('group', { name: 'Working on' })
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    await user.click(screen.getByTestId('quick-tag-timing'))
+    await user.click(screen.getByTestId('quick-tag-frame'))
+    expect(screen.getByTestId('quick-tag-frame').getAttribute('aria-pressed')).toBe('true')
     await user.click(screen.getByTestId('player-next'))
-    await screen.findByTestId('screen-quick-done')
-    const name = screen.getByTestId('quick-name') as HTMLInputElement
-    expect(name.value).toBe('Keep my frame through the anchor')
-    await user.clear(name)
-    await user.type(name, 'Anchor frame')
-    await user.click(screen.getByTestId('quick-save'))
+
+    // No "Keep this drill?": straight to the usual How did it feel?, pencil and all.
     await screen.findByTestId('screen-session-done')
-    const made = Object.entries(client.db.items).find(([, i]) => i.title === 'Anchor frame')
-    expect(made?.[1]).toMatchObject({ objective: 'Keep my frame through the anchor', type: 'drill' })
-    expect((await client.library()).some((l) => l.id === made![0])).toBe(true)
+    expect(screen.queryByText('Keep this drill?')).toBeNull()
+    const id = 'quick_u_me'
+    const row = await screen.findByTestId(`rate-${id}`)
+    expect(row.textContent).toContain('Quick practice')
+    expect(within(row).getByRole('button', { name: 'Hard' })).toBeTruthy()
+    expect(screen.getByTestId(`note-open-${id}`)).toBeTruthy()
+
+    expect(client.db.items[id]).toMatchObject({ title: 'Quick practice', type: 'drill', tags: ['frame', 'timing'], inStudio: false, visibility: 'private' })
     const sessions = await client.mySessions()
-    expect(sessions[0].items).toEqual([made![0]])
+    expect(sessions[0]).toMatchObject({ kind: 'item', items: [id], tags: ['frame', 'timing'] })
+    expect(sessions[0].note).toBeUndefined()
+    expect(await client.drillNotes(id)).toEqual([{ at: sessions[0].startedAt, text: 'Keep my frame through the anchor' }])
+    // Not in your library.
+    expect((await client.library()).length).toBe(libBefore)
+    expect((await client.library()).some((l) => l.id === id)).toBe(false)
   })
 
-  it('or logs it without saving a drill: the day counts, the objective is the note', async () => {
+  it('the same drill every time: its tags gather what you chose; no goal, no note', async () => {
     const user = userEvent.setup()
-    const { client } = renderApp('/train')
-    const before = Object.keys(client.db.items).length
-    await user.click(await screen.findByTestId('start-practice'))
-    await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Loose arms')
+    const client = createFakeClient()
+    renderApp('/train/play?quick=1', client)
+    await user.click(await screen.findByTestId('quick-tag-style'))
     await user.click(screen.getByTestId('player-next'))
-    await user.click(await screen.findByTestId('quick-log'))
-    await screen.findByTestId('screen-session-done')
-    expect(Object.keys(client.db.items).length).toBe(before)
-    const sessions = await client.mySessions()
-    expect(sessions[0]).toMatchObject({ items: [], note: 'Loose arms' })
-  })
-
-  it('no name or objective: saved and logged as Quick Practice, not Drill', async () => {
-    const user = userEvent.setup()
-    const { client } = renderApp('/train')
-    await user.click(await screen.findByTestId('start-practice'))
-    await user.click(await screen.findByTestId('player-next'))
-    await user.click(await screen.findByTestId('quick-save'))
-    await waitFor(() => expect(Object.values(client.db.items).some((x) => x.title === 'Quick Practice')).toBe(true))
-
+    await screen.findByTestId('rate-quick_u_me')
     cleanup()
-    const other = renderApp('/train')
-    await user.click(await screen.findByTestId('start-practice'))
-    await user.click(await screen.findByTestId('player-next'))
-    await user.click(await screen.findByTestId('quick-log'))
-    await waitFor(() => expect(Object.values(other.client.db.sessions).at(-1)).toMatchObject({ items: [], note: 'Quick Practice' }))
+    renderApp('/train/play?quick=1', client)
+    await user.click(await screen.findByTestId('quick-tag-timing'))
+    await user.click(screen.getByTestId('player-next'))
+    await screen.findByTestId('rate-quick_u_me')
+    expect(Object.keys(client.db.items).filter((k) => k.startsWith('quick_'))).toEqual(['quick_u_me'])
+    expect(client.db.items.quick_u_me.tags).toEqual(['style', 'timing'])
+    const [last, first] = await client.mySessions()
+    expect(first.tags).toEqual(['style'])
+    expect(last.tags).toEqual(['timing'])
+    expect(await client.drillNotes('quick_u_me')).toEqual([])
   })
 
+  it('in History it’s Quick practice, with the tags you chose, and opens its own page: no share, edit or delete', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/train/play?quick=1', client)
+    await user.click(await screen.findByTestId('quick-tag-musicality'))
+    await user.click(screen.getByTestId('player-next'))
+    await user.click(within(await screen.findByTestId('rate-quick_u_me')).getByRole('button', { name: 'Hard' }))
+    cleanup()
+    const { router } = renderApp('/ranks', client)
+    const link = await screen.findByRole('link', { name: 'Quick practice' })
+    const entry = link.closest('li')!
+    expect(within(entry).getByLabelText('Working on').textContent).toBe('#musicality')
+    await user.click(link)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/c/quick_u_me'))
+    expect((await screen.findByTestId('content-title')).textContent).toBe('Quick practice')
+    expect(screen.getByLabelText('Tags').textContent).toBe('#musicality')
+    expect(screen.queryByRole('link', { name: 'Share this drill' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Delete/ })).toBeNull()
+    expect(screen.queryByText(/Public/)).toBeNull()
+    expect(screen.queryByText(/No video/)).toBeNull()
+  })
 })
 
 describe('stars in the library', () => {

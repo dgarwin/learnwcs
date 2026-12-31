@@ -69,6 +69,12 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
         </span>
         {when && <span className="muted">{when}</span>}
         {alone && badge(drillIds[0], testid && `${testid}-feel`)}
+        {/* Quick practice: the key tags you chose. */}
+        {s.tags && s.tags.length > 0 && (
+          <ul className="tag-list" aria-label="Working on" data-testid={testid && `${testid}-tags`}>
+            {s.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
+          </ul>
+        )}
         {!alone && drillIds.length > 0 && (
           <span className="stack log-drills" style={{ gap: 4 }}>
             {groups.map((g, gi) => (

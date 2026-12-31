@@ -36,6 +36,8 @@ export interface FinishedSession {
   circuits?: string[]
   /** How many drills you went through this session (a shared link's aren't in `items`). */
   done?: number
+  /** Quick practice: the key tags you chose. */
+  tags?: string[]
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

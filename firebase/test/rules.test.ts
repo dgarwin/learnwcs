@@ -221,6 +221,10 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci'), { ...session, circuits: ['ci_rio_warmup'] }))
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci2'), { ...session, circuits: 'ci_rio_warmup' }))
       await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_ci3'), { ...session, circuits: Array.from({ length: 21 }, (_, i) => `ci_${i}`) }))
+      // Quick practice: the key tags chosen, up to ten.
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_qt'), { ...session, items: ['quick_u_me'], tags: ['frame', 'timing'] }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_qt2'), { ...session, tags: 'frame' }))
+      await assertFails(setDoc(doc(as('u_me'), 'users/u_me/sessions/s_qt3'), { ...session, tags: Array.from({ length: 11 }, (_, i) => `t${i}`) }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me/sessions/s0'), { seconds: 21600 }))
     })
     it('no longer lets a client write a smart session, but old ones still read', async () => {
@@ -345,6 +349,12 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(updateDoc(doc(as('u_me'), 'items/it_me_frame'), { visibility: 'public', inStudio: true }))
       await assertSucceeds(getDoc(doc(as('u_omar'), 'items/it_me_frame')))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_p'), newItem('u_me', { visibility: 'private' })))
+      // Your Quick practice drill: not there yet (reading it is refused, so the app takes it as missing), then made, then updated.
+      await assertFails(getDoc(doc(as('u_me'), 'items/quick_u_me')))
+      const quick = newItem('u_me', { visibility: 'private', title: 'Quick practice', tags: ['frame'] })
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/quick_u_me'), quick))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/quick_u_me'), { ...quick, tags: ['frame', 'style'] }))
+      await assertFails(setDoc(doc(as('u_rio'), 'items/quick_u_me'), newItem('u_rio', { visibility: 'private' })))
     })
     it('a library entry may be starred (true), and only that', async () => {
       const entry = { kind: 'item', id: 'it_rio_anchor', tags: [], savedAt: SEED.now }

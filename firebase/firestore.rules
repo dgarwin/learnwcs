@@ -219,7 +219,9 @@ service cloud.firestore {
       // of that kind stay readable, they are simply never created again.
       match /sessions/{id} {
         function validSession(d) {
-          return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], ['note', 'circuits'])
+          // tags: Quick practice's chosen key tags (shared quick.ts).
+          return exactKeys(d, ['startedAt', 'seconds', 'kind', 'items', 'tz'], ['note', 'circuits', 'tags'])
+            && optional(d, 'tags', isTags(d.tags))
             && isIso(d.startedAt)
             && d.seconds is int && d.seconds >= 0 && d.seconds <= 21600
             && d.kind in ['circuit', 'item', 'log']

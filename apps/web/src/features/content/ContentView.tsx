@@ -1,5 +1,5 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
-import { discoverNeeds, type ItemDoc, type SpriteLook, type WithId } from '@8bit/shared'
+import { discoverNeeds, isQuickDrill, type ItemDoc, type SpriteLook, type WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { InfoTip } from '../../ui/InfoTip.tsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -66,20 +66,22 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
   const back = ownerHref(item.owner)
   const meta = 'Drill'
   const top = useTopDrills().data?.find((t) => t.id === item.id)
+  // Your Quick practice: just its history; nothing to share, edit or delete.
+  const quick = isQuickDrill(item.id)
 
   return (
     <Screen
       name="content"
       title={<span className="content-head"><Icon name="drill" size={24} />{owner.mine ? 'Your drill' : owner.name ? `${possessive(owner.name)} drill` : 'Drill'}</span>}
       back={back}
-      action={myId ? <ShareAction to={`/share/drill/${encodeURIComponent(item.id)}`} label="Share this drill" /> : undefined}
+      action={myId && !quick ? <ShareAction to={`/share/drill/${encodeURIComponent(item.id)}`} label="Share this drill" /> : undefined}
     >
       <div className="stack" style={{ gap: 6 }}>
         <h2 className="content-title" data-testid="content-title">{item.title}</h2>
         <span className="muted" style={{ fontSize: 14 }}>{meta}</span>
         {top && <span><TopDrillMark copies={top.copies} /></span>}
       </div>
-      <DrillVideoView video={videoOf(item)} title={item.title} editHref={owner.mine ? `/library/add?edit=${encodeURIComponent(item.id)}` : null} />
+      {!quick && <DrillVideoView video={videoOf(item)} title={item.title} editHref={owner.mine ? `/library/add?edit=${encodeURIComponent(item.id)}` : null} />}
       {(item.objective || item.text) && (
         <div className="media media-text card stack" style={{ gap: 10 }} data-testid="media-drill">
           {item.objective && (
@@ -108,8 +110,8 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
         </ul>
       )}
-      {owner.mine && <MakePublic item={item} />}
-      {owner.mine && <DiscoverChoice item={item} />}
+      {owner.mine && !quick && <MakePublic item={item} />}
+      {owner.mine && !quick && <DiscoverChoice item={item} />}
       <MyDrillHistory itemId={item.id} />
       {!owner.mine && item.owner.kind === 'user' && <FriendDrillHistory uid={item.owner.id} name={owner.name ?? 'They'} itemId={item.id} />}
       <div className="grow" />
@@ -117,7 +119,7 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
       {!owner.mine && !next && <EditMyCopy item={item} />}
       {next ? (
         <Link to={next} replace className="btn btn-primary btn-block" data-testid="content-done">Done</Link>
-      ) : owner.mine ? <OwnerActions item={item} /> : <ReportAction item={item} />}
+      ) : owner.mine ? (quick ? null : <OwnerActions item={item} />) : <ReportAction item={item} />}
     </Screen>
   )
 }

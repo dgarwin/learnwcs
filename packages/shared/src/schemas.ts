@@ -267,6 +267,8 @@ export const SessionDoc = z.strictObject({
   note: z.string().max(140).optional(),
   /** The collections played, so the log can name them and list their drills under them. */
   circuits: z.array(Id).max(20).optional(),
+  /** Quick practice: the key tags you chose to work on that time (quick.ts). */
+  tags: z.array(z.string().min(1).max(24)).max(10).optional(),
 })
 
 /** How a drill felt, said after doing it. */
