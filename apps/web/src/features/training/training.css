@@ -1157,3 +1157,12 @@ li.lib-row > .pick-toggle {
   height: 100%;
   width: auto;
 }
+
+/* The hidden player a recording drill's video floats from (picture in picture). */
+.pip-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

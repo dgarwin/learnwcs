@@ -167,6 +167,7 @@ input:focus-visible {
 }
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'],
+.chip[aria-selected='true'],
 .chip[aria-current='page'] {
   background: var(--gold);
   color: var(--ink);

@@ -2,6 +2,7 @@
 // Record and Delay (two switches: either, both or neither) and the button
 // that starts it; and, once started, the screen (your camera: recording,
 // and/or a delayed replay of you) with Pause / Resume.
+import { TUTORIAL_CLIPS } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSongTitle } from '../../data/hooks.ts'
 import { DrillVideoView } from '../../media/index.ts'
@@ -202,6 +203,71 @@ export function ScreenButton({ cam }: { cam: RunCamera }) {
 
 type Tab = 'video' | 'instructions' | 'takes'
 
+/** Can this browser float a video over the page (picture in picture)? */
+const pipSupported = () =>
+  typeof document !== 'undefined' && document.pictureInPictureEnabled === true && typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function'
+
+/**
+ * While recording: the drill's video floats in its own window (picture in
+ * picture), as big as you like, over the camera. A button beside the tabs
+ * opens and closes it; the video itself plays from a hidden player.
+ */
+function PopOutVideo({ video, title }: { video: DrillVideo; title: string }) {
+  const el = useRef<HTMLVideoElement>(null)
+  const [open, setOpen] = useState(false)
+  const ours = video.url.startsWith(TUTORIAL_CLIPS)
+  const src = ours ? new URL(video.url).pathname : video.url
+  // Open or closed (also by the window's own close button).
+  useEffect(() => {
+    const v = el.current
+    if (!v) return
+    const enter = () => setOpen(true)
+    const leave = () => {
+      setOpen(false)
+      v.pause()
+    }
+    v.addEventListener('enterpictureinpicture', enter)
+    v.addEventListener('leavepictureinpicture', leave)
+    return () => {
+      v.removeEventListener('enterpictureinpicture', enter)
+      v.removeEventListener('leavepictureinpicture', leave)
+    }
+  }, [])
+  const toggle = async () => {
+    const v = el.current
+    if (!v) return
+    try {
+      if (document.pictureInPictureElement === v) {
+        await document.exitPictureInPicture()
+        return
+      }
+      await v.requestPictureInPicture()
+      void v.play().catch(() => {})
+    } catch {
+      // Refused (still loading, or not allowed here): the tab stays put to try again.
+    }
+  }
+  return (
+    <>
+      <button type="button" className="chip" onClick={() => void toggle()} data-testid="tab-video" data-pip={open ? 'open' : ''}>
+        {open ? '✕ Close video' : `⧉ ${video.label ?? 'Video'}`}
+      </button>
+      <video
+        ref={el}
+        className="pip-source"
+        src={src}
+        muted={ours}
+        loop={ours}
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        aria-label={`${title} (video)`}
+      />
+    </>
+  )
+}
+
 /** Under the screen: the instructions, or the drill's video (a button switches), and your takes. */
 export function InfoPanel({ title, owner, where, objective, objectiveField, text, video, song, takes, onWatch, compact }: {
   title: string; owner?: string; where: ReactNode; objective?: string; text?: string; video: DrillVideo | null; takes: Take[]; onWatch: (t: Take) => void
@@ -219,9 +285,11 @@ export function InfoPanel({ title, owner, where, objective, objectiveField, text
     setWasCompact(compact)
     if (compact) setTab(null)
   }
+  // Recording, a video file floats instead (picture in picture): the room under the camera is too small.
+  const pip = !!compact && video?.file === 'video' && pipSupported()
   const tab: Tab = picked ?? (video && !compact ? 'video' : 'instructions')
-  const shown: Tab = tab === 'video' && !video ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
-  const tabs: Tab[] = [...(video ? ['video' as const] : []), 'instructions', ...(takes.length ? ['takes' as const] : [])]
+  const shown: Tab = tab === 'video' && (!video || pip) ? 'instructions' : tab === 'takes' && !takes.length ? 'instructions' : tab
+  const tabs: Tab[] = [...(video && !pip ? ['video' as const] : []), 'instructions', ...(takes.length ? ['takes' as const] : [])]
   return (
     <section className={`card stack player-info${compact ? ' is-compact' : ''}`} data-testid="current-drill">
       <div className="row player-info-head">
@@ -231,13 +299,18 @@ export function InfoPanel({ title, owner, where, objective, objectiveField, text
         </span>
         <SpotifyButton song={song} />
       </div>
-        {tabs.length > 1 && (
-          <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>
-            {tabs.map((t) => (
-              <button key={t} type="button" role="tab" className="chip" aria-selected={shown === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
-                {t === 'video' ? (video?.label ?? 'Video') : t === 'instructions' ? 'Instructions' : `Takes (${takes.length})`}
-              </button>
-            ))}
+        {(tabs.length > 1 || pip) && (
+          <span className="row" style={{ gap: 4 }}>
+            {pip && video && <PopOutVideo video={video} title={title} />}
+            {tabs.length > 1 && (
+              <span className="row" role="tablist" aria-label="Show" style={{ gap: 4 }}>
+                {tabs.map((t) => (
+                  <button key={t} type="button" role="tab" className="chip" aria-selected={shown === t} onClick={() => setTab(t)} data-testid={`tab-${t}`}>
+                    {t === 'video' ? (video?.label ?? 'Video') : t === 'instructions' ? 'Instructions' : `Takes (${takes.length})`}
+                  </button>
+                ))}
+              </span>
+            )}
           </span>
         )}
       <div className={shown === 'video' ? 'player-info-body is-video' : 'player-info-body'} role="tabpanel">

@@ -291,3 +291,48 @@ describe('the drill while you record', () => {
     expect(screen.getByTestId('drill-video')).toBeTruthy()
   })
 })
+
+describe('the drill’s video while you record: picture in picture', () => {
+  it('its tab floats the video in its own window, and closes it again', async () => {
+    let pipEl: HTMLVideoElement | null = null
+    Object.defineProperty(document, 'pictureInPictureEnabled', { value: true, configurable: true })
+    Object.defineProperty(document, 'pictureInPictureElement', { get: () => pipEl, configurable: true })
+    const request = vi.fn(function (this: HTMLVideoElement) {
+      const v = this as HTMLVideoElement
+      pipEl = v
+      v.dispatchEvent(new Event('enterpictureinpicture'))
+      return Promise.resolve({} as PictureInPictureWindow)
+    })
+    const exit = vi.fn(() => {
+      const v = pipEl
+      pipEl = null
+      v?.dispatchEvent(new Event('leavepictureinpicture'))
+      return Promise.resolve()
+    })
+    HTMLVideoElement.prototype.requestPictureInPicture = request
+    document.exitPictureInPicture = exit
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_tutorial')
+    await screen.findByTestId('drill-video')
+    // Not recording: the video shows in the player, as before.
+    expect(screen.getByTestId('tab-video').getAttribute('role')).toBe('tab')
+    await user.click(screen.getByTestId('screen-start'))
+    await screen.findByTestId('camera-rec')
+    const tab = screen.getByTestId('tab-video')
+    expect(tab.getAttribute('role')).toBeNull()
+    expect(screen.queryByTestId('drill-video')).toBeNull()
+    await user.click(tab)
+    expect(request).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByTestId('tab-video').textContent).toBe('✕ Close video'))
+    // The instructions stay in the player.
+    expect(screen.getByText(/You’re doing a training session|You're doing a training session/)).toBeTruthy()
+    await user.click(screen.getByTestId('tab-video'))
+    expect(exit).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByTestId('tab-video').textContent).toContain('⧉'))
+    Reflect.deleteProperty(document, 'pictureInPictureEnabled')
+    Reflect.deleteProperty(document, 'pictureInPictureElement')
+  })
+})
