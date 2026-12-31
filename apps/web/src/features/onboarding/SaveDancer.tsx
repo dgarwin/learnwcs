@@ -221,7 +221,6 @@ export function SaveDancer() {
       {phase.kind === 'busy' && <p className="muted" aria-live="polite">{phase.what}</p>}
       {phase.kind === 'error' && <p className="onb-alert" role="alert">{phase.text}</p>}
       <div className="onb-spacer" />
-      <p className="onb-fine">No passwords. We never post for you, and reminders stay off unless you turn them on.</p>
       {/* WS-LAUNCH: what saving means, in plain words */}
       <nav className="lx-links" aria-label="Privacy and terms" data-testid="save-legal">
         <Link to="/privacy">Privacy</Link>

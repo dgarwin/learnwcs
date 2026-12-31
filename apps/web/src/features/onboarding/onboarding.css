@@ -491,3 +491,40 @@ textarea.input {
   font-size: 13px;
   min-height: 2.8em;
 }
+
+/* Make your dancer: the labels in one column, every row's buttons on one
+   12-column grid filling the rest, so their edges line up row to row
+   (four buttons take 3 columns each, three take 4, two take 6). */
+.onb-maker .onb-group-row,
+.onb-maker .chain-picker {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.onb-maker .onb-group-row > .onb-seg {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+}
+.onb-maker .onb-seg > .chip {
+  min-width: 0;
+  padding: 0 6px;
+  justify-content: center;
+  grid-column: span 12;
+}
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(2),
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(2) ~ .chip {
+  grid-column: span 6;
+}
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(3),
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(3) ~ .chip {
+  grid-column: span 4;
+}
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(4),
+.onb-maker .onb-seg > .chip:first-child:nth-last-child(4) ~ .chip {
+  grid-column: span 3;
+}
+.onb-maker .chain-picker .chain-row {
+  justify-self: start;
+}

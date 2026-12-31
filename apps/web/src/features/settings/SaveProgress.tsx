@@ -158,7 +158,6 @@ export function SaveProgress() {
           )}
           {phase.kind === 'busy' && <p className="muted" aria-live="polite">{phase.what}</p>}
           {phase.kind === 'error' && <p className="card" role="alert">{phase.text}</p>}
-          <p className="muted" style={{ fontSize: 14 }}>No passwords. We never post for you.</p>
         </>
       ) : null}
     </Screen>

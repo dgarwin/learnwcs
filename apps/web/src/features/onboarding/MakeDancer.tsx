@@ -28,7 +28,7 @@ export function MakeDancer({ back }: { back?: string }) {
   const ready = !competitor || (!!d.level && d.level !== 'social')
 
   return (
-    <main className="screen onb" data-testid="screen-start-dancer">
+    <main className="screen onb onb-maker" data-testid="screen-start-dancer">
       <StepHead step={1} back={back} />
       <div className="onb-maker-head">
         <h1>Make your dancer</h1>
