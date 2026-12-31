@@ -53,7 +53,7 @@ export function Practice() {
   }
 
   return (
-    <Screen name="train-practice" title="Practice" back="/train">
+    <Screen name="train-practice" title="Saved practice" back="/train">
       <label className="sr-only" htmlFor="practice-q">Search by name or tag</label>
       <input
         id="practice-q"

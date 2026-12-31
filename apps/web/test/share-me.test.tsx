@@ -15,8 +15,8 @@ describe('Share my practice', () => {
   })
 
   it('says day for one day', () => {
-    expect(ME_HEADLINE(1)).toBe('I trained 1 day this month')
-    expect(ME_HEADLINE(3)).toBe('I trained 3 days this month')
+    expect(ME_HEADLINE(1)).toBe('I practiced 1 day this month')
+    expect(ME_HEADLINE(3)).toBe('I practiced 3 days this month')
   })
 })
 

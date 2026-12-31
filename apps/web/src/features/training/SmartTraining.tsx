@@ -20,9 +20,9 @@ const FEEL_LABEL: Record<SmartFeel, string> = { ...RATING_LABEL, new: 'New' }
 
 /**
  * Smart practice: pick tags (the Library's picker), or none. Listed, best
- * first: your library's top few ticked (Settings > Smart practice, the gear)
- * and one more, and one new drill from Discover (smartList); Show more adds
- * more of each. OK starts the ticked ones. What was picked and started is
+ * first: some of your library's drills, the top three ticked, and some new
+ * ones from Discover (smartList; how many, and which come first, are
+ * Settings > Smart practice, the gear); Show more adds more of each. OK starts the ticked ones. What was picked and started is
  * kept, and a skip in the session makes that drill rank lower next time
  * (?smart=<pickId> on the player).
  */
@@ -52,9 +52,10 @@ export function SmartTraining() {
     for (const d of [...ours, ...fresh]) for (const t of d.tags) m.set(t, (m.get(t) ?? 0) + 1)
     return m
   }, [ours, fresh])
-  const fromLibrary = ranked(ours, filters, rated, skips.data ?? {}, mine)
-  const fromDiscover = ranked(fresh, filters, rated, skips.data ?? {})
-  const { shown, ticked: top, hasMore } = smartList(fromLibrary, fromDiscover, prefs.picks, more)
+  const prefer = { difficulty: prefs.difficulty, age: prefs.age }
+  const fromLibrary = ranked(ours, filters, rated, skips.data ?? {}, mine, undefined, prefer)
+  const fromDiscover = ranked(fresh, filters, rated, skips.data ?? {}, [], undefined, prefer)
+  const { shown, ticked: top, hasMore } = smartList(fromLibrary, fromDiscover, prefs, more)
   const picked = ticked ?? top
   const pickedDrills = shown.filter((d) => picked.includes(d.id))
   const loaded = !!library.data && !!discover.data && !!skips.data

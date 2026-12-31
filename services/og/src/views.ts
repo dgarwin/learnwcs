@@ -149,7 +149,7 @@ export function studioView(d: Dancer, shelf: Shelf, origin: string): StudioView 
 
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
 
-/** On the board's podium and numbers only once you have trained in the window, like the app's splitBoard. */
+/** On the board's podium and numbers only once you have practiced in the window, like the app's splitBoard. */
 const trained = (r: { days28: number; minutes28: number }) => r.days28 > 0 || r.minutes28 > 0
 
 /** The share board (S24): training days only, top 10. */
@@ -181,7 +181,7 @@ export function boardView(b: Board, origin: string): BoardView {
   return {
     kind: 'board',
     kicker: `${BRAND.toUpperCase()} · ${month}`,
-    headline: `${who} trained ${days} in the last 4 weeks`,
+    headline: `${who} practiced ${days} in the last 4 weeks`,
     rows: ranked.slice(0, 10).map((r) => ({ name: r.displayName, days: r.days28, sprite: r.sprite, ...(r.move ? { move: r.move } : {}) })),
     warming: b.rows.filter((r) => !trained(r)).map((r) => r.displayName),
     join,
@@ -190,7 +190,7 @@ export function boardView(b: Board, origin: string): BoardView {
 }
 
 /** The headline on the Me picture, the same words the app uses. */
-export const meHeadline = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`
+export const meHeadline = (days: number) => `I practiced ${days} ${days === 1 ? 'day' : 'days'} this month`
 
 /** "Me" (S24): days and drills this month and drills this week, as of `day` (the dancer's local today). */
 export function meView(p: Practice, day: string, origin: string): MeView {
@@ -256,6 +256,6 @@ export function eventCardView(eventId: string, e: EventDoc, origin: string): Car
 
 export const GENERIC_META = {
   title: BRAND,
-  description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a drill a day.',
+  description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, practice a drill a day.',
   alt: `${BRAND}: a pixel dancer in a cozy studio`,
 }

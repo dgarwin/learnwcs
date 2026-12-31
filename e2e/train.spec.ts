@@ -75,14 +75,14 @@ test.describe('training screens on the fake client', () => {
   test('Train: three ways; Practice: pick a drill and a collection, play them, counted in drills; session done shows days and drills', async ({ page }) => {
     const errors = watchErrors(page)
     await page.goto('/train')
-    await expect(page.getByRole('heading', { level: 1, name: 'Train' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Smart practice', 'Quick practice', 'Saved practice'])
     await expect(page.getByTestId('part-practice')).toHaveAttribute('data-ready', 'yes')
     await checkScreen(page, 'S15-train.png')
     expect(await page.textContent('body')).not.toMatch(NO_GUILT)
     await page.getByTestId('way-saved').click()
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Saved practice' })).toBeVisible()
     // Collections first (Type), then drills.
     await expect(page.getByTestId('sort-by')).toHaveValue('type')
     await page.getByTestId('pick-it_rio_anchor').getByRole('button', { name: /^Anchor triple, 8 counts/ }).click()

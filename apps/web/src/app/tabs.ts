@@ -4,7 +4,7 @@ export type TabId = 'train' | 'library' | 'history' | 'discover' | 'friends' | '
 
 interface Place { id: TabId; label: string; to: string; icon: IconName }
 
-const TRAIN: Place = { id: 'train', label: 'Train', to: '/train', icon: 'train' }
+const TRAIN: Place = { id: 'train', label: 'Practice', to: '/train', icon: 'train' }
 const LIBRARY: Place = { id: 'library', label: 'Library', to: '/library', icon: 'list' }
 // Your practice by day; the leaderboards open from it.
 const HISTORY: Place = { id: 'history', label: 'History', to: '/ranks', icon: 'ranks' }

@@ -13,7 +13,7 @@ describe('Back', () => {
     await user.click(within(tabs).getByRole('link', { name: 'Library' }))
     await screen.findByRole('heading', { level: 1, name: 'Library' })
     expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
-    await user.click(within(tabs).getByRole('link', { name: 'Train' }))
+    await user.click(within(tabs).getByRole('link', { name: 'Practice' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
   })
 
@@ -29,7 +29,7 @@ describe('Back', () => {
   it('opened directly, goes to the fallback in place', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/train/practice')
-    await screen.findByRole('heading', { level: 1, name: 'Practice' })
+    await screen.findByRole('heading', { level: 1, name: 'Saved practice' })
     await user.click(screen.getByRole('link', { name: 'Back' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
   })

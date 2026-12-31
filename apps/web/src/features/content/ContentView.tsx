@@ -161,7 +161,7 @@ function SaveButton({ item, quiet = false }: { item: WithId<ItemDoc>; quiet?: bo
         <InfoTip label="Save to my library">
           {saved
             ? 'It’s in your library and on Practice. Tap the button again to take it out.'
-            : 'Save it to practice it on Train, or put it in a collection.'}
+            : 'Save it to practice it, or put it in a collection.'}
         </InfoTip>
       </span>
       {(save.isError || remove.isError) && <p className="field-error" role="alert">That didn’t work. Please try again.</p>}

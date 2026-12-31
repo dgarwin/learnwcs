@@ -80,7 +80,7 @@ function Board({ tab, meId, full = false }: { tab: BoardTab; meId: string | unde
       {split && !noLocation && (
         <>
           {split.ranked.length === 0 ? (
-            <p className="card rk-empty">{tab === 'local' ? 'Nobody within 100 miles has trained yet. Your board updates every hour.' : 'The board fills up as people train. Every day counts!'}</p>
+            <p className="card rk-empty">{tab === 'local' ? 'Nobody within 100 miles has practiced yet. Your board updates every hour.' : 'The board fills up as people practice. Every day counts!'}</p>
           ) : (
             <Podium rows={split.ranked} meId={meId} linked {...(full ? {} : { size: 30, scale: 0.8 })} />
           )}

@@ -23,7 +23,7 @@ function withOldVideo() {
 describe('Train (S15)', () => {
   it('is three ways to practice; Library and History are tabs; nothing about the studio', async () => {
     renderApp('/train')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Smart practice', 'Quick practice', 'Saved practice'])
     expect(screen.getByTestId('way-smart').getAttribute('href')).toBe('/train/smart')
@@ -52,7 +52,7 @@ describe('Practice: choose drills and collections, play them all', () => {
   it('picks a drill and a collection in order and plays them as one session, counted in drills', async () => {
     const user = userEvent.setup()
     const { client, router } = renderApp('/train/practice')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Saved practice' })).toBeTruthy()
     const start = screen.getByTestId('practice-start') as HTMLButtonElement
     expect(start.disabled).toBe(true)
     const anchor = await screen.findByTestId('pick-it_rio_anchor')
@@ -489,7 +489,7 @@ describe('Train’s Saved collections', () => {
     renderApp('/train')
     await waitFor(() => expect(screen.getByTestId('way-saved').getAttribute('href')).toBe('/train/practice?show=collections'))
     await user.click(screen.getByTestId('way-saved'))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Practice' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Saved practice' })).toBeTruthy()
     expect((screen.getByTestId('sort-by') as HTMLSelectElement).value).toBe('type')
     const list = screen.getByTestId('practice-list')
     await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(1))

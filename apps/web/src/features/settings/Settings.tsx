@@ -54,10 +54,7 @@ export function Settings() {
           {me.data && <li><ShareHistory /></li>}
           <li>
             <Link to="/settings/smart" className="list-row" data-testid="settings-smart">
-              <span className="grow stack" style={{ gap: 2 }}>
-                <b>Smart practice</b>
-                <small className="muted">How many drills it picks</small>
-              </span>
+              <b className="grow">Smart practice</b>
               <span aria-hidden="true">›</span>
             </Link>
           </li>

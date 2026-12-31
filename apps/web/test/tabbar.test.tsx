@@ -1,4 +1,4 @@
-// The bottom tab bar: three tabs (no Home: Train is home), the right one lit, and moving between them.
+// The bottom tab bar: three tabs (no Home: Practice is home), the right one lit, and moving between them.
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -8,31 +8,31 @@ const tabs = () => within(screen.getByTestId('tabbar')).getAllByRole('link')
 const current = () => tabs().find((a) => a.getAttribute('aria-current') === 'page')?.textContent
 
 describe('tab bar', () => {
-  it('has Library, History, Train (big, in the middle), Discover and Friends (Settings is in the W menu)', async () => {
+  it('has Library, History, Practice (big, in the middle), Discover and Friends (Settings is in the W menu)', async () => {
     renderApp('/')
     await screen.findByTestId('tabbar')
     expect(tabs().map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Library', '/library'],
       ['History', '/ranks'],
-      ['Train', '/train'],
+      ['Practice', '/train'],
       ['Discover', '/discover'],
       ['Friends', '/friends'],
     ])
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
-    expect(tabs().filter((a) => a.className.includes('tab-main')).map((a) => a.textContent)).toEqual(['Train'])
+    expect(tabs().filter((a) => a.className.includes('tab-main')).map((a) => a.textContent)).toEqual(['Practice'])
   })
 
-  it('opens on Train, moves between the areas and lights the current tab', async () => {
+  it('opens on Practice, moves between the areas and lights the current tab', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/')
     await screen.findByTestId('screen-train')
     expect(router.state.location.pathname).toBe('/train')
-    expect(current()).toBe('Train')
+    expect(current()).toBe('Practice')
 
     for (const [label, path, testid] of [
       ['Friends', '/friends', 'screen-map'],
       ['Discover', '/discover', 'screen-discover'],
-      ['Train', '/train', 'screen-train'],
+      ['Practice', '/train', 'screen-train'],
     ] as const) {
       await user.click(within(screen.getByTestId('tabbar')).getByRole('link', { name: label }))
       expect(await screen.findByTestId(testid)).toBeTruthy()

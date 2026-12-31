@@ -52,9 +52,24 @@ export function fits(d: SmartDrill, f: SmartFilters, rated: Recents): boolean {
  * The drills that fit, best first by `likelihood`. Your library comes in
  * spaced-practice order (Suggested: due and hard first); Discover in its own.
  */
+/** What comes first (Settings > Smart practice): drills that felt like this, and done in the last month or not. */
+export interface SmartPrefer {
+  difficulty: SmartFeel
+  age: 'month' | 'older'
+}
+
+const MONTH_MS = 30 * 24 * 3600 * 1000
+/** How much a preference lifts a drill: each one it meets doubles it. */
+export const PREFER_WEIGHT = 2
+
+/**
+ * The drills that fit, best first by `likelihood`. Your library comes in
+ * spaced-practice order (Suggested: due and hard first); Discover in its own.
+ * Each preference a drill meets (`prefer`) doubles how high it ranks.
+ */
 export function ranked(
   drills: readonly SmartDrill[], f: SmartFilters, rated: Recents, skips: Skips,
-  library: readonly LibraryEntry[] = [], now: Date = new Date(),
+  library: readonly LibraryEntry[] = [], now: Date = new Date(), prefer?: SmartPrefer,
 ): SmartDrill[] {
   const fit = drills.filter((d) => fits(d, f, rated))
   let order = fit
@@ -64,30 +79,38 @@ export function ranked(
     const at = new Map(ranking.map((id, i) => [id, i]))
     order = [...fit].sort((a, b) => (at.get(a.id) ?? Infinity) - (at.get(b.id) ?? Infinity))
   }
+  const lift = (d: SmartDrill) => {
+    if (!prefer) return 1
+    const last = rated[d.id]?.at
+    const recent = !!last && now.getTime() - Date.parse(last) < MONTH_MS
+    return (feelOf(d.id, rated) === prefer.difficulty ? PREFER_WEIGHT : 1) * (recent === (prefer.age === 'month') ? PREFER_WEIGHT : 1)
+  }
   return order
-    .map((d, i) => ({ d, w: likelihood(i, skips[d.id] ?? 0) }))
+    .map((d, i) => ({ d, w: likelihood(i, skips[d.id] ?? 0) * lift(d) }))
     .sort((a, b) => b.w - a.w)
     .map((x) => x.d)
 }
 
 /** What Show more adds each time: up to this many from your library, and as many from Discover. */
 export const SMART_MORE = 2
+/** How many are ticked to start. */
+export const SMART_TICKED = 3
 
 /**
- * What's listed, and what's ticked to start: the best `picks` from your
- * library ticked, and one more of them; one from Discover, not ticked. Short
- * of `picks` in your library: Discover's best fill the ticked places (so
- * fewer may be listed). Each Show more (`more`) adds up to SMART_MORE of each.
+ * What's listed, and what's ticked to start: `counts.library` of your best
+ * (the first SMART_TICKED ticked), and `counts.discover` from Discover, not
+ * ticked. Short of SMART_TICKED ticked from your library: Discover's best
+ * fill the ticked places. Each Show more (`more`) adds up to SMART_MORE of each.
  */
-export function smartList(library: readonly SmartDrill[], discover: readonly SmartDrill[], picks: number, more: number): {
+export function smartList(library: readonly SmartDrill[], discover: readonly SmartDrill[], counts: { library: number; discover: number }, more: number): {
   shown: SmartDrill[]
   ticked: string[]
   hasMore: boolean
 } {
-  const libTicked = library.slice(0, picks)
-  const discTicked = discover.slice(0, picks - libTicked.length)
-  const lib = library.slice(0, picks + 1 + more * SMART_MORE)
-  const disc = discover.slice(0, Math.max(discTicked.length, 1) + more * SMART_MORE)
+  const lib = library.slice(0, counts.library + more * SMART_MORE)
+  const libTicked = lib.slice(0, SMART_TICKED)
+  const discTicked = discover.slice(0, SMART_TICKED - libTicked.length)
+  const disc = discover.slice(0, Math.max(discTicked.length, counts.discover) + more * SMART_MORE)
   return {
     shown: [...lib, ...disc],
     ticked: [...libTicked, ...discTicked].map((d) => d.id),

@@ -121,7 +121,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
         <div className="done-stats" data-testid="done-stats" aria-busy={!ready}>
           <div className="card stat-tile">
             <b data-testid="done-days">{ready ? plural(week.days, 'day') : '…'}</b>
-            <span className="muted">trained in the last 7 days</span>
+            <span className="muted">practiced in the last 7 days</span>
           </div>
           <div className="card stat-tile">
             <b data-testid="done-drills">{ready ? plural(weekDrills, 'drill') : '…'}</b>
@@ -131,7 +131,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
       )}
       {!failed && tutorialIds.length > 0 && (
         tutorialDone
-          ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start training.</p>
+          ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start practicing.</p>
           : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this practice.</b>
       )}
       {!failed && <RateDrills toRate={rateList} at={session.startedAt} />}

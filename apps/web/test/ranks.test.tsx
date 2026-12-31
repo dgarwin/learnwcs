@@ -1,4 +1,3 @@
-import { monthStats, today as progressToday } from '../src/features/ranks/progress.ts'
 // WS-RANKS (S22–S24): the friends board holds only you and your friends, the
 // DC board only homeScene: dc people, the Me calendar and weekly minutes, and
 // sharing a board (the picture, else the link copied).
@@ -140,21 +139,15 @@ describe('screens', () => {
     expect(await screen.findByTestId('board-global')).toBeTruthy()
   })
 
-  it('S23 shows days and drills, what you trained and recent practice; no minutes', async () => {
+  it('S23 shows what you practiced, the leaderboards and recent practice; no counts, no minutes', async () => {
     renderApp('/ranks')
-    const stats = await screen.findByTestId('my-stats')
-    const today = progressToday(new Date())
-    const mine = Object.fromEntries(Object.entries(SEED.days).filter(([k]) => k.startsWith('u_me/')).map(([k, d]) => [k.slice(5), d]))
-    const month = monthStats(mine, today)
-    expect(within(stats).getByTestId('stat-days').textContent).toBe(String(month.days))
-    expect(within(stats).getByTestId('stat-drills')).toBeTruthy()
-    expect(within(stats).queryByTestId('stat-minutes')).toBeNull()
-    expect(within(stats).getByText('days this month')).toBeTruthy()
-    expect(screen.getByTestId('trained')).toBeTruthy()
+    expect(await screen.findByTestId('trained')).toBeTruthy()
+    expect(screen.queryByTestId('my-stats')).toBeNull()
+    expect(screen.queryByText('days this month')).toBeNull()
     expect(screen.queryByTestId('weeks')).toBeNull()
     expect(screen.queryByText('Minutes each week')).toBeNull()
     expect(screen.getByTestId('recent-practice')).toBeTruthy()
-    expect(within(stats).queryByText(/min/)).toBeNull()
+    expect(screen.getByTestId("screen-ranks-me").textContent).not.toMatch(/\bmin\b/)
     expect(document.body.textContent).not.toMatch(/moves|streak|learned/i)
   })
 
@@ -209,7 +202,7 @@ describe('what you trained', () => {
     renderApp('/ranks', client)
     const chart = await screen.findByTestId('trained')
     expect(screen.queryByTestId('calendar')).toBeNull()
-    expect(within(chart).getByText('What you trained')).toBeTruthy()
+    expect(within(chart).getByText('What you practiced')).toBeTruthy()
     await waitFor(() => expect(screen.getByTestId('trained-style').getAttribute('aria-label')).toMatch(/^#style: \d+ drills?, /))
     const style = screen.getByTestId('trained-style')
     expect(style.getAttribute('aria-label')).toContain('1 hard')

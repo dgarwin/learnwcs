@@ -21,14 +21,14 @@ export function Home() {
 // What it does, in order, each with a short clip of the app in use (scripts/landing/clips.mjs).
 const FEATURES: { id: string; icon: IconName; title: string; line: string; shot: string; alt: string }[] = [
   {
-    id: 'train', icon: 'play', title: 'Train',
+    id: 'train', icon: 'play', title: 'Practice',
     line: 'Practice efficiently with the right drills at the right time, right in the app.',
     shot: '/landing/practice.webp', alt: 'Smart practice: say what to work on, the filters fill in, and the best drills are ticked to start',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track',
     line: 'Track your progress, share with friends, climb the leaderboards.',
-    shot: '/landing/progress.webp', alt: 'History: what you trained these four weeks by tag and how it felt, days and drills, and each practice',
+    shot: '/landing/progress.webp', alt: 'History: what you practiced these four weeks by tag and how it felt, the leaderboards, and each practice',
   },
   {
     id: 'share', icon: 'people', title: 'Share',

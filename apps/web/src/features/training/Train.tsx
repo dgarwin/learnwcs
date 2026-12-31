@@ -30,17 +30,17 @@ export function Train() {
   const entries = practiceOnly(library.data ?? [])
   const collections = entries.filter((e) => e.circuit).length
   return (
-    <Screen name="train" title="Train">
+    <Screen name="train" title="Practice">
       {welcome.open && <TutorialWelcome onClose={welcome.close} />}
       {tutorial && <b className="train-tutorial tutorial-text" data-testid="tutorial-hint">Tap Smart practice to start your tutorial.</b>}
       <section className="train-ways" aria-label="Ways to practice" data-testid="part-practice" data-ready={ready ? 'yes' : undefined}>
         <Link to="/train/smart" className={`train-way${tutorial ? ' tutorial-glow' : ''}`} data-testid="way-smart">
           <h2><Icon name="brain" size={28} />Smart practice</h2>
-          <p data-testid="smart-drills">Maximize results based on past progress.</p>
+          <p data-testid="smart-drills">Choose your topics, we do the rest</p>
         </Link>
         <Link to="/train/play?quick=1" className="train-way" data-testid="start-practice" onClick={() => track('practice_start', { drills: 1, circuits: 0 })}>
           <h2><Icon name="bolt" size={28} />Quick practice</h2>
-          <p>Choose a goal and just go</p>
+          <p>Start freestyle practice now</p>
         </Link>
         <Link
           // Collections first (drills a tap away), unless you only have drills; nothing saved yet: add one.
@@ -49,7 +49,7 @@ export function Train() {
           data-testid="way-saved"
         >
           <h2><Icon name="book" size={28} />Saved practice</h2>
-          <p>Choose a saved collection or drill from your library.</p>
+          <p>Choose from your library</p>
           {library.data && entries.length === 0 && <span className="train-way-note">Add a drill first</span>}
         </Link>
       </section>

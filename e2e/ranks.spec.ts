@@ -67,16 +67,6 @@ const shot = async (page: Page, name: string) => {
 
 const name = (uid: string) => (uid === SEED.me ? 'You' : SEED.users[uid as keyof typeof SEED.users].displayName)
 
-/** u_me's days and minutes this calendar month, as the Me stats show them. */
-function meMonth(): { days: number; minutes: number } {
-  const today = SEED.now.slice(0, 10)
-  const mine = Object.entries(SEED.days).filter(([k]) => k.startsWith('u_me/') && k.slice(5, 12) === today.slice(0, 7) && k.slice(5) <= today)
-  return {
-    days: mine.filter(([, d]) => d.seconds > 0).length,
-    minutes: Math.ceil(mine.reduce((n, [, d]) => n + d.seconds, 0) / 60),
-  }
-}
-
 test('S22 Leaderboards: friends, local and global boards on one screen, from History', async ({ page }) => {
   const errors = watchErrors(page)
   await start(page, '/ranks')
@@ -143,19 +133,15 @@ test('S23 Me: days and drills, what you trained, recent practice; no minutes', a
   await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Boards' })).toHaveCount(0)
   await expect(page.getByTestId('open-leaderboards')).toHaveCount(1)
-  const stats = page.getByTestId('my-stats')
-  await expect(stats.getByTestId('stat-days')).toHaveText(String(meMonth().days))
-  // The seed's sessions name no drills: practice days, 0 drills.
-  await expect(stats.getByTestId('stat-drills')).toHaveText('0')
-  await expect(stats.getByTestId('stat-week')).toHaveText('0')
-  await expect(stats).not.toContainText(/min/)
+  // No counts of days and drills: what you practiced, then the leaderboards.
+  await expect(page.getByTestId('my-stats')).toHaveCount(0)
   await expect(page.getByTestId('open-log')).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'Practice log' })).toHaveCount(0)
 
-  // What you trained replaces the calendar: the five special tags, in order.
+  // What you practiced replaces the calendar: the five special tags, in order.
   await expect(page.getByTestId('calendar')).toHaveCount(0)
   const trained = page.getByTestId('trained')
-  await expect(trained.getByRole('heading', { name: 'What you trained' })).toBeVisible()
+  await expect(trained.getByRole('heading', { name: 'What you practiced' })).toBeVisible()
   // The seed's sessions name no drills: nothing to chart yet (the bars are in the unit tests).
   await expect(trained.getByTestId('trained-empty')).toBeVisible()
   await expect(page.getByTestId('weeks')).toHaveCount(0)

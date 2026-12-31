@@ -37,8 +37,8 @@ export function TrainedChart({ today }: { today: string }) {
 
   return (
     <section className="card stack rk-trained" aria-labelledby="rk-trained-h" data-testid="trained">
-      <h3 id="rk-trained-h" className="rk-h">What you trained</h3>
-      <p className="muted rk-trained-sub">Last 4 weeks, and how it felt</p>
+      <h3 id="rk-trained-h" className="rk-h">What you practiced</h3>
+      <p className="muted rk-trained-sub">Last 4 weeks</p>
       {any && <div className="rk-legend" aria-hidden="true">
         {FEELS.map((f) => <span key={f}><i className={`rk-feel-${f}`} />{FEEL_LABEL[f]}</span>)}
       </div>}

@@ -269,7 +269,7 @@ describe('board data', () => {
     expect(b.rows.map((r) => r.uid).sort()).toEqual(['u_jun', 'u_lena', 'u_maya', 'u_me', 'u_priya', 'u_rio', 'u_theo', 'u_wren'])
     const v = boardView(b, ORIGIN)
     expect(v.rows.map((r) => r.days)).toEqual([...v.rows.map((r) => r.days)].sort((x, y) => y - x))
-    expect(v.headline).toMatch(/^Our crew trained \d+ days in the last 4 weeks$/)
+    expect(v.headline).toMatch(/^Our crew practiced \d+ days in the last 4 weeks$/)
     expect(v.url).toBe('https://trainwcs.com/u/dani')
   })
   it('the DC board has only DC dancers; boards talk about days, never moves', async () => {
@@ -278,7 +278,7 @@ describe('board data', () => {
     expect(v.rows.length).toBeLessThanOrEqual(10)
     // The words (each dancer's move is only how they are drawn).
     expect(JSON.stringify({ ...v, rows: v.rows.map(({ move: _m, ...r }) => r) })).not.toMatch(/move/i)
-    expect(v.headline).toMatch(/^The DC scene trained \d+ days/)
+    expect(v.headline).toMatch(/^The DC scene practiced \d+ days/)
   })
   it('only people who trained are ranked; the rest are warming up, never on the podium', async () => {
     const zero = { days28: 0, minutes28: 0 }
@@ -324,7 +324,7 @@ describe('me picture', () => {
     const owner = (await memoryStore().dancer('u_me'))!
     const v = meView({ owner, days: { '2026-11-30': day('600'), '2026-12-01': day('61'), '2026-12-14': day('120'), '2026-12-15': day('300') }, drills: { '2026-11-30': 4, '2026-12-01': 2, '2026-12-14': 1, '2026-12-15': 3 } }, '2026-12-15', ORIGIN)
     // Mon 14 Dec starts the week: 1 + 3 drills. December: 3 days, 6 drills. Minutes don't show.
-    expect(v).toMatchObject({ kicker: 'WCS TRAINER · DECEMBER', headline: 'I trained 3 days this month', name: 'Dani', url: 'https://trainwcs.com/u/dani' })
+    expect(v).toMatchObject({ kicker: 'WCS TRAINER · DECEMBER', headline: 'I practiced 3 days this month', name: 'Dani', url: 'https://trainwcs.com/u/dani' })
     expect(v.stats).toEqual([[3, 'days this month'], [6, 'drills this month'], [4, 'drills this week']])
     expect(v.sprite).toEqual(owner.user.sprite)
     expect(await memoryStore().practice('u_me', '2026-01-01')).toBeUndefined()

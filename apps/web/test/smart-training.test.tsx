@@ -138,14 +138,21 @@ describe('Smart practice', () => {
     const { router } = renderApp('/settings')
     await user.click(await screen.findByTestId('settings-smart'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/smart'))
-    expect(screen.queryByTestId('smart-pref-from')).toBeNull()
-    await user.selectOptions(screen.getByTestId('smart-pref-picks'), '1')
-    expect(JSON.parse(localStorage.getItem(SMART_PREFS_KEY)!)).toEqual({ picks: 1 })
+    // Four settings, their defaults, and no text to explain them.
+    const value = (t: string) => (screen.getByTestId(t) as HTMLSelectElement).value
+    expect([value('smart-pref-library'), value('smart-pref-discover'), value('smart-pref-difficulty'), value('smart-pref-age')]).toEqual(['4', '1', 'right', 'month'])
+    expect(screen.getByTestId('screen-settings-smart').querySelector('small')).toBeNull()
+    await user.selectOptions(screen.getByTestId('smart-pref-library'), '1')
+    await user.selectOptions(screen.getByTestId('smart-pref-discover'), '3')
+    await user.selectOptions(screen.getByTestId('smart-pref-difficulty'), 'hard')
+    await user.selectOptions(screen.getByTestId('smart-pref-age'), 'older')
+    expect(JSON.parse(localStorage.getItem(SMART_PREFS_KEY)!)).toEqual({ library: 1, discover: 3, difficulty: 'hard', age: 'older' })
     await router.navigate('/train/smart')
-    // One ticked, one more of yours, and one new.
+    // One of yours (the hard one first), ticked; Discover's best two fill the other ticked places, and one more.
     await screen.findByTestId('smart-picks')
-    expect(ticked()).toHaveLength(1)
-    expect(shown()).toHaveLength(3)
+    expect(shown()).toHaveLength(4)
+    expect(shown()[0]).toBe('it_rio_anchor')
+    expect(ticked()).toHaveLength(3)
   })
 
   it('a skip in a Smart session is kept, against that pick', async () => {
@@ -188,20 +195,38 @@ describe('Smart practice picking', () => {
     expect(fits(pool[2], { tags: [], feel: ['hard'] }, { c: { rating: 'hard', at: '2026-01-01T00:00:00.000Z' } })).toBe(true)
   })
 
-  it('lists your best few ticked and one more, and one new drill; short of them, new ones are ticked', () => {
+  it('lists as many as set from each place, three ticked; short of them in your library, new ones are ticked', () => {
     const lib = discoverDrills(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7'].map((id) => item(id)), new Set())
     const disc = discoverDrills(['d1', 'd2', 'd3', 'd4'].map((id) => item(id)), new Set())
     const ids = (r: ReturnType<typeof smartList>) => r.shown.map((d) => d.id)
-    expect(ids(smartList(lib, disc, 3, 0))).toEqual(['l1', 'l2', 'l3', 'l4', 'd1'])
-    expect(smartList(lib, disc, 3, 0).ticked).toEqual(['l1', 'l2', 'l3'])
-    expect(ids(smartList(lib, disc, 3, 1))).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'd1', 'd2', 'd3'])
-    expect(smartList(lib, disc, 3, 2).hasMore).toBe(false)
+    const DEFAULT = { library: 4, discover: 1 }
+    expect(ids(smartList(lib, disc, DEFAULT, 0))).toEqual(['l1', 'l2', 'l3', 'l4', 'd1'])
+    expect(smartList(lib, disc, DEFAULT, 0).ticked).toEqual(['l1', 'l2', 'l3'])
+    expect(ids(smartList(lib, disc, DEFAULT, 1))).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'd1', 'd2', 'd3'])
+    expect(smartList(lib, disc, DEFAULT, 2).hasMore).toBe(false)
+    expect(ids(smartList(lib, disc, { library: 2, discover: 0 }, 0))).toEqual(['l1', 'l2', 'd1'])
     // One of yours fits: two new ones ticked, nothing more listed.
-    const short = smartList(lib.slice(0, 1), disc, 3, 0)
+    const short = smartList(lib.slice(0, 1), disc, DEFAULT, 0)
     expect(ids(short)).toEqual(['l1', 'd1', 'd2'])
     expect(short.ticked).toEqual(['l1', 'd1', 'd2'])
     expect(short.hasMore).toBe(true)
-    expect(smartList([], [], 3, 0)).toEqual({ shown: [], ticked: [], hasMore: false })
+    expect(smartList([], [], DEFAULT, 0)).toEqual({ shown: [], ticked: [], hasMore: false })
+  })
+
+  it('the preferred difficulty, and done this month or not, each lift a drill', () => {
+    const now = new Date('2026-12-31T12:00:00.000Z')
+    const rated = {
+      a: { rating: 'hard' as const, at: '2026-10-15T10:00:00.000Z' },
+      b: { rating: 'right' as const, at: '2026-12-29T10:00:00.000Z' },
+      c: { rating: 'right' as const, at: '2026-10-01T10:00:00.000Z' },
+    }
+    const order = (prefer?: { difficulty: 'easy' | 'right' | 'hard'; age: 'month' | 'older' }) =>
+      ranked(pool, { tags: [], feel: [] }, rated, {}, [], now, prefer).map((d) => d.id)
+    expect(order()).toEqual(['a', 'b', 'c'])
+    // Just right, done this month: b meets both, c one.
+    expect(order({ difficulty: 'right', age: 'month' })).toEqual(['b', 'a', 'c'])
+    // Just right, not done this month: c meets both, and passes b.
+    expect(order({ difficulty: 'right', age: 'older' })).toEqual(['a', 'c', 'b'])
   })
 
   it('the word match: tags sharing a word, and feel words', () => {

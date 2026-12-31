@@ -13,7 +13,7 @@ describe('the W menu', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false')
     await user.click(btn)
     const list = screen.getByTestId('app-menu-list')
-    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Train', 'Library', 'History', 'Discover', 'Friends', 'Settings'])
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Practice', 'Library', 'History', 'Discover', 'Friends', 'Settings'])
     await user.click(within(list).getByRole('link', { name: 'Discover' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/discover'))
     expect(screen.queryByTestId('app-menu-list')).toBeNull()

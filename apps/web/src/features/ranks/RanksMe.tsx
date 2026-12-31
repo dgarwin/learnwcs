@@ -1,42 +1,30 @@
 import { Link } from 'react-router'
 import { scoring } from '@8bit/shared'
 import { useMyStats, useMySessions } from '../../data/hooks.ts'
-import { useDrillCounts } from './useSessions.ts'
 import { LogEntry } from './LogEntry.tsx'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { useToday } from './useToday.ts'
-import { calendar, monthStats } from './progress.ts'
 import { TrainedChart } from './TrainedChart.tsx'
 import { Icon } from '../../pixel/icons.tsx'
 import './ranks.css'
 
 /**
- * S23 My progress (MyProgress.dc.html): training days and drills done, what
- * you trained in the last four weeks by special tag and how it felt, then
- * your latest practice. No minutes, no
- * streaks, nothing that runs out: rest days are just rest.
+ * S23 My progress (MyProgress.dc.html): what you practiced in the last four
+ * weeks by special tag and how it felt, the leaderboards, then your latest
+ * practice. No minutes, no streaks, nothing that runs out: rest days are just rest.
  */
 export function RanksMe() {
   const progress = useMyStats()
   const s = progress.data?.stats
   const day = useToday()
-  const drills = useDrillCounts()
-  const weeks = progress.data ? calendar(progress.data.days, day, 4, drills) : []
-  const thisWeek = weeks.at(-1)
-  const month = monthStats(progress.data?.days ?? {}, day, drills)
 
   return (
     <Screen name="ranks-me" title="History">
       <h2 className="sr-only">My progress</h2>
       <Status loading={progress.isPending} error={progress.error} />
-      {s && thisWeek && (
+      {s && (
         <>
           <TrainedChart today={day} />
-          <div className="rk-stats" data-testid="my-stats">
-            <div className="rk-stat"><b data-testid="stat-days">{month.days}</b><span>days this month</span></div>
-            <div className="rk-stat"><b data-testid="stat-drills">{month.drills}</b><span>{month.drills === 1 ? 'drill' : 'drills'} this month</span></div>
-            <div className="rk-stat"><b data-testid="stat-week">{thisWeek.drills}</b><span>{thisWeek.drills === 1 ? 'drill' : 'drills'} this week</span></div>
-          </div>
           <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
             <Icon name="ranks" size={20} />
             <span className="grow stack" style={{ gap: 2 }}>
