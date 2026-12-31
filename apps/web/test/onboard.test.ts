@@ -7,7 +7,7 @@ import { DataError } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
 import { DEFAULT_DRAFT, _resetDraftCache, readDraft, resetDraft, writeDraft, type Draft } from '../src/features/onboarding/draft.ts'
 import { afterSave, finishOnboarding, handleBase, handleCandidates, starterItem } from '../src/features/onboarding/finish.ts'
-import { previewShelf, shareReady, tourTarget } from '../src/features/onboarding/helpers.ts'
+import { previewShelf, randomDancerName, shareReady, tourTarget } from '../src/features/onboarding/helpers.ts'
 import { decodeFrame } from '../src/features/scan/decode.ts'
 import { parseScan } from '../src/features/scan/parse.ts'
 import { qrPath } from '../src/features/share/qr.ts'
@@ -193,3 +193,11 @@ describe('QR codes', () => {
   })
 })
 
+
+describe('a dancer name to start with', () => {
+  it('is two words from the lists, like Smooth Anchor', () => {
+    expect(randomDancerName(() => 0)).toBe('Smooth Anchor')
+    expect(randomDancerName(() => 0.999)).toBe('Nimble Turn')
+    for (let i = 0; i < 50; i++) expect(randomDancerName().length).toBeLessThanOrEqual(40)
+  })
+})

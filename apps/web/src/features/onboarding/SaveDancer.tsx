@@ -9,6 +9,7 @@ import '../block/block.css' // WS-LAUNCH: the privacy and terms links
 import { readDraft, useDraft, writeDraft } from './draft.ts'
 import { cardNudgePending } from '../home/cardNudge.ts'
 import { afterSave, finishOnboarding } from './finish.ts'
+import { randomDancerName } from './helpers.ts'
 import { journey } from './journey.ts'
 import { StepHead } from './parts.tsx'
 
@@ -33,6 +34,10 @@ export function SaveDancer() {
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [email, setEmail] = useState(d.email ?? '')
   const [nameError, setNameError] = useState(false)
+  // A name to start with, theirs to change. Only once: a name they cleared stays cleared.
+  useEffect(() => {
+    if (readDraft().name === undefined) writeDraft({ name: randomDancerName() })
+  }, [])
   const linkChecked = useRef(false)
   const auth = onboardAuth()
   const friend = inviter.data

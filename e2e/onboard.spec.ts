@@ -140,7 +140,9 @@ test.describe('onboarding on the fake client', () => {
     await expectAtMostSixChoices(page)
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
-    // A name is needed first.
+    // A random name to start with; cleared, a name is needed first.
+    await expect(page.getByRole('textbox', { name: 'Your dancer name' })).toHaveValue(/^[A-Z][a-z]+ [A-Z][a-z]+$/)
+    await page.getByRole('textbox', { name: 'Your dancer name' }).fill('')
     await page.getByRole('button', { name: 'Continue with Google' }).click()
     await expect(page.getByRole('alert')).toContainText('Pick a name first')
     await page.getByRole('textbox', { name: 'Your dancer name' }).fill('Sam')

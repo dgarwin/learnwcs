@@ -95,8 +95,12 @@ describe('a dancer kept only on this phone', () => {
     setOnboardAuth(fakeAuth())
     const client = createFakeClient({ newUser: true })
     const { router } = renderApp('/start/save', client)
-    expect((await screen.findByTestId('screen-start-save')).textContent).toMatch(/Or skip it: it stays on this phone \(for as long as you open the app at least once a week\)/)
-    await user.type(screen.getByRole('textbox', { name: 'Your dancer name' }), 'Gus')
+    expect((await screen.findByTestId('screen-start-save')).textContent).toContain('Create an account now or try it out for now.')
+    // A random name to start with, theirs to change.
+    const name = screen.getByRole('textbox', { name: 'Your dancer name' }) as HTMLInputElement
+    await waitFor(() => expect(name.value).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/))
+    await user.clear(name)
+    await user.type(name, 'Gus')
     await user.click(screen.getByTestId('save-later'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
     expect((await client.me())?.displayName).toBe('Gus')

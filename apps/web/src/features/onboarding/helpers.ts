@@ -21,3 +21,12 @@ export function tourTarget(items: readonly WithId<ItemDoc>[], circuits: readonly
 export function shareReady(s: StarterShare | undefined): boolean {
   return !!s?.title?.trim()
 }
+
+const NAME_FIRST = ['Smooth', 'Swift', 'Silky', 'Groovy', 'Sly', 'Snappy', 'Mellow', 'Bouncy', 'Slinky', 'Jazzy', 'Breezy', 'Zesty', 'Lucky', 'Sunny', 'Velvet', 'Cosmic', 'Funky', 'Sassy', 'Dapper', 'Nimble']
+const NAME_SECOND = ['Anchor', 'Whip', 'Sugar', 'Tuck', 'Slot', 'Ripple', 'Swivel', 'Sway', 'Glide', 'Groove', 'Spin', 'Shimmy', 'Pulse', 'Stretch', 'Twist', 'Bounce', 'Slide', 'Rhythm', 'Step', 'Turn']
+
+/** A dancer name to start with (S5), which they can change: two dance-ish words, like Smooth Anchor. */
+export function randomDancerName(rand: () => number = Math.random): string {
+  const pick = (xs: readonly string[]) => xs[Math.floor(rand() * xs.length) % xs.length]
+  return `${pick(NAME_FIRST)} ${pick(NAME_SECOND)}`
+}
