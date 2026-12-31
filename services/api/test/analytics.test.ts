@@ -69,7 +69,7 @@ describe('POST /analytics', () => {
       ev('link_opened'), ev('character_made'), ev('account', { method: 'email' }), ev('first_visit', { friend: true }),
       ev('first_share', { what: 'card', how: 'shared-link' }), ev('first_scan', { side: 'given', kind: 'user' }),
       ev('day2_return', { day: 2 }), ev('day7_return', { day: 9 }),
-      ev('feedback', { choice: 'pretty_good', note: 'The drills feel nice and short.', sessions: 3 }),
+      ev('feedback', { choice: 'neutral', note: 'The drills feel nice and short.', sessions: 3 }),
     ]
     const res = await post({ events: all })
     expect(res.status).toBe(200)
@@ -112,9 +112,9 @@ describe('POST /analytics', () => {
       ev('account', { method: 'sam@example.com' }),
       ev('first_share', { how: 'sam@example.com' }),
       ev('first_share', { what: 'a long free text sentence' }),
-      ev('feedback', { choice: 'loving_it', note: 'write me at sam@example.com' }),
-      ev('feedback', { choice: 'loving_it', note: 'I dance at 38.9072, -77.0369 most weeks' }),
-      ev('feedback', { choice: 'loving_it', note: 'x'.repeat(NOTE_MAX + 1) }),
+      ev('feedback', { choice: 'happy', note: 'write me at sam@example.com' }),
+      ev('feedback', { choice: 'happy', note: 'I dance at 38.9072, -77.0369 most weeks' }),
+      ev('feedback', { choice: 'happy', note: 'x'.repeat(NOTE_MAX + 1) }),
       ev('feedback', { choice: 'meh' }),
       ev('first_scan', { side: 'received', geo: { lat: 1, lng: 2 } }),
       ev('account', undefined, { uid: 'someone-else' }),
@@ -125,7 +125,7 @@ describe('POST /analytics', () => {
     for (const b of bad) await expectError(await post({ events: [b] }), 400, 'bad_request')
     expect(sink.rows).toEqual([])
     // A 280-character note is fine.
-    expect((await post({ events: [ev('feedback', { choice: 'loving_it', note: 'y'.repeat(NOTE_MAX) })] })).status).toBe(200)
+    expect((await post({ events: [ev('feedback', { choice: 'happy', note: 'y'.repeat(NOTE_MAX) })] })).status).toBe(200)
   })
 
   it('is rate-limited like the other routes', async () => {
@@ -182,7 +182,7 @@ describe('the web app and the collector agree', () => {
   it('a note cleaned by the app is always accepted', () => {
     const notes = ['mail me: sam@example.com please', 'near 38.9072, -77.0369 :)', 'z'.repeat(400), '  plain  ']
     for (const n of notes) {
-      const r = AnalyticsEvent.safeParse({ name: 'feedback', at: AT, entry: 'direct', props: { choice: 'loving_it', note: web.cleanNote(n) } })
+      const r = AnalyticsEvent.safeParse({ name: 'feedback', at: AT, entry: 'direct', props: { choice: 'happy', note: web.cleanNote(n) } })
       expect(r.success, n).toBe(true)
     }
   })

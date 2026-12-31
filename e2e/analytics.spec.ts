@@ -278,7 +278,7 @@ test.describe('the feedback prompt', () => {
     expect(await smallTargets(page)).toEqual([])
     expect(await page.textContent('body')).not.toMatch(/streak|missed|you haven/i)
 
-    await page.getByRole('button', { name: 'Finding my feet' }).click()
+    await page.getByRole('button', { name: 'Okay' }).click()
     await page.getByRole('textbox', { name: /Anything else/ }).fill('More slow songs please! Write me at sam@example.com')
     await prompt(page).scrollIntoViewIfNeeded()
     await shot(page, 's18-feedback-choice.png')
@@ -290,7 +290,7 @@ test.describe('the feedback prompt', () => {
 
     // The answer waits for the collector as one feedback event, the email taken out of the note.
     const fb = (await outbox(page)).filter((e) => e.name === 'feedback')
-    expect(fb).toEqual([expect.objectContaining({ name: 'feedback', props: { choice: 'finding_my_feet', sessions: 3, note: 'More slow songs please! Write me at …' } })])
+    expect(fb).toEqual([expect.objectContaining({ name: 'feedback', props: { choice: 'neutral', sessions: 3, note: 'More slow songs please! Write me at …' } })])
 
     await logSession(page)
     await page.waitForTimeout(300)

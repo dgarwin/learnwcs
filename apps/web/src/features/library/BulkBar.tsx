@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { LibraryEntry } from '../../data/client.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { useBulkDelete, useBulkTag } from './bulk.ts'
+import { useBulkDelete, useBulkTag, useBulkVisibility, type Visibility } from './bulk.ts'
 import { isMine } from './edit.ts'
 import { tagsOf } from './filter.ts'
 
@@ -17,16 +17,18 @@ const what = (es: readonly LibraryEntry[]) => {
 export function BulkBar({ picked, all, meId, onAll, onDone }: {
   picked: LibraryEntry[]; all: number; meId: string | undefined; onAll: () => void; onDone: () => void
 }) {
-  const [open, setOpen] = useState<'tag' | 'delete' | null>(null)
+  const [open, setOpen] = useState<'tag' | 'share' | 'delete' | null>(null)
   const n = picked.length
   return (
     <div className="lib-bulk card" role="region" aria-label="Picked" data-testid="library-bulk">
       <b className="grow" role="status" data-testid="bulk-count">{n} picked</b>
       {n < all && <button type="button" className="chip" onClick={onAll} data-testid="bulk-all">All</button>}
       <button type="button" className="chip" disabled={!n} onClick={() => setOpen('tag')} data-testid="bulk-tag">Tag</button>
+      <button type="button" className="chip" disabled={!n} onClick={() => setOpen('share')} data-testid="bulk-share">Visibility</button>
       <button type="button" className="chip lib-bulk-delete" disabled={!n} onClick={() => setOpen('delete')} data-testid="bulk-delete">Delete</button>
       <button type="button" className="chip" onClick={onDone} data-testid="bulk-done">Done</button>
       {open === 'tag' && <TagSheet picked={picked} meId={meId} onClose={() => setOpen(null)} />}
+      {open === 'share' && <VisibilitySheet picked={picked} meId={meId} onClose={() => setOpen(null)} />}
       {open === 'delete' && <DeleteSheet picked={picked} meId={meId} onClose={() => setOpen(null)} onDeleted={onDone} />}
     </div>
   )
@@ -60,6 +62,40 @@ function TagSheet({ picked, meId, onClose }: { picked: LibraryEntry[]; meId: str
       </div>
       {msg && <p className="muted" role="status" data-testid="bulk-tag-msg" style={{ margin: 0 }}>{msg}</p>}
       {run.isError && <p role="alert" style={{ margin: 0 }}>That didn’t save. Try again.</p>}
+    </Sheet>
+  )
+}
+
+const VIS: { to: Visibility; label: string; hint: string }[] = [
+  { to: 'public', label: 'Public', hint: 'On your profile; anyone with the link can see it.' },
+  { to: 'private', label: 'Private', hint: 'Just you. Share links stop working.' },
+  { to: 'discover', label: 'On Discover', hint: 'Public, and found by dancers in Discover.' },
+  { to: 'undiscover', label: 'Off Discover', hint: 'Still public, not in Discover.' },
+]
+
+function VisibilitySheet({ picked, meId, onClose }: { picked: LibraryEntry[]; meId: string | undefined; onClose: () => void }) {
+  const run = useBulkVisibility()
+  const [msg, setMsg] = useState('')
+  const mine = picked.filter((e) => isMine(e, meId))
+  const go = async (to: Visibility, label: string) => {
+    const r = await run.mutateAsync({ entries: picked, to, meId })
+    setMsg(`${label}: ${r.changed} changed${r.changed < mine.length ? `, ${mine.length - r.changed} already were` : ''}.`)
+  }
+  return (
+    <Sheet title={`Visibility of ${what(picked)}`} onClose={onClose} testid="bulk-share-sheet">
+      {mine.length < picked.length && (
+        <p className="muted" style={{ margin: 0 }} data-testid="bulk-share-skip">
+          {mine.length ? `Only the ${what(mine)} you made change.` : 'You didn’t make any of these, so their visibility isn’t yours to change.'}
+        </p>
+      )}
+      {mine.length > 0 && VIS.map((v) => (
+        <button key={v.to} type="button" className="btn btn-block lib-vis" disabled={run.isPending} onClick={() => void go(v.to, v.label)} data-testid={`bulk-${v.to}`}>
+          <b>{v.label}</b>
+          <small className="muted">{v.hint}</small>
+        </button>
+      ))}
+      {msg && <p className="muted" role="status" data-testid="bulk-share-msg" style={{ margin: 0 }}>{msg}</p>}
+      {run.isError && <p role="alert" style={{ margin: 0 }}>Some of it didn’t save. Try again.</p>}
     </Sheet>
   )
 }

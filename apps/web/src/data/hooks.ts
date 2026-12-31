@@ -426,27 +426,32 @@ export function useSetDiscover() {
  * collection public makes its drills of yours public too, so whoever opens it
  * can see them. Making something private takes its share link down.
  */
+export type PublicTarget = { kind: 'item'; item: WithId<ItemDoc>; pub: boolean } | { kind: 'circuit'; circuit: WithId<CircuitDoc>; pub: boolean }
+
+/** useSetPublic's work, for one thing at a time (the library's bulk edit uses it too). */
+export async function setPublic(c: DataClient, t: PublicTarget): Promise<void> {
+  const me = await c.me()
+  if (!me) throw new DataError('unauthenticated', 'make your dancer first')
+  if (t.kind === 'item') {
+    await c.saveItem({ ...itemInput(t.item), ...itemPublicity(t.pub) }, t.item.id)
+    if (!t.pub) await c.unshare(linkId('d', me.id, t.item.id)).catch(() => {})
+    return
+  }
+  if (t.pub) {
+    const drills = await Promise.all([...new Set(t.circuit.steps.map((s) => s.itemId))].map((id) => c.item(id).catch(() => null)))
+    for (const it of drills) {
+      if (it && it.owner.kind === 'user' && it.owner.id === me.id && !isPublicItem(it)) await c.saveItem({ ...itemInput(it), ...itemPublicity(true) }, it.id)
+    }
+  }
+  await c.saveCircuit({ ...circuitInput(t.circuit), ...circuitPublicity(t.pub) }, t.circuit.id)
+  if (!t.pub) await c.unshare(linkId('c', me.id, t.circuit.id)).catch(() => {})
+}
+
 export function useSetPublic() {
   const c = useDataClient()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (t: { kind: 'item'; item: WithId<ItemDoc>; pub: boolean } | { kind: 'circuit'; circuit: WithId<CircuitDoc>; pub: boolean }) => {
-      const me = await c.me()
-      if (!me) throw new DataError('unauthenticated', 'make your dancer first')
-      if (t.kind === 'item') {
-        await c.saveItem({ ...itemInput(t.item), ...itemPublicity(t.pub) }, t.item.id)
-        if (!t.pub) await c.unshare(linkId('d', me.id, t.item.id)).catch(() => {})
-        return
-      }
-      if (t.pub) {
-        const drills = await Promise.all([...new Set(t.circuit.steps.map((s) => s.itemId))].map((id) => c.item(id).catch(() => null)))
-        for (const it of drills) {
-          if (it && it.owner.kind === 'user' && it.owner.id === me.id && !isPublicItem(it)) await c.saveItem({ ...itemInput(it), ...itemPublicity(true) }, it.id)
-        }
-      }
-      await c.saveCircuit({ ...circuitInput(t.circuit), ...circuitPublicity(t.pub) }, t.circuit.id)
-      if (!t.pub) await c.unshare(linkId('c', me.id, t.circuit.id)).catch(() => {})
-    },
+    mutationFn: (t: PublicTarget) => setPublic(c, t),
     onSuccess: () => invalidate(qc, 'items', 'item', 'circuits', 'circuit', 'library', 'profile'),
   })
 }

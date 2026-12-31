@@ -40,7 +40,7 @@ describe('the tutorial drill', () => {
     expect(welcome.textContent).toContain('Tap the glowing buttons and text to go through the tutorial!')
     await user.click(within(welcome).getByRole('button', { name: 'Let’s go' }))
     expect(screen.queryByTestId('tutorial-welcome')).toBeNull()
-    expect(screen.getByTestId('tutorial-hint').textContent).toBe('Tap Saved collection or drill to start your tutorial.')
+    expect(screen.getByTestId('tutorial-hint').textContent).toBe('Tap Saved training to start your tutorial.')
     expect(screen.getByTestId('way-saved').className).toContain('tutorial-glow')
 
     // Practice: the tutorial first, glowing; one tap starts it.

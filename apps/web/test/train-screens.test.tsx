@@ -25,7 +25,7 @@ describe('Train (S15)', () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick practice', 'Saved collection or drill', 'Smart collection'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick training', 'Saved training', 'Smart training'])
     await waitFor(() => expect(screen.getByTestId('way-smart').getAttribute('href')).toContain('/train/play?mix='))
     for (const card of screen.getByTestId('part-practice').children) {
       expect(card.className).toContain('train-way')

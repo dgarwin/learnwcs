@@ -96,3 +96,37 @@ describe('library: pick by long press', () => {
     expect(await c.circuit(theirs.circuit!.id)).not.toBeNull()
   })
 })
+
+describe('library: bulk visibility', () => {
+  it('makes what you made public, puts it on Discover, takes it off, and makes it private; others’ are left alone', async () => {
+    const c = createFakeClient()
+    const a = await c.saveItem({ type: 'drill', title: 'Bulk A', tags: [], inStudio: false, visibility: 'private' })
+    const b = await c.saveItem({ type: 'drill', title: 'Bulk B', tags: [], inStudio: false, visibility: 'private' })
+    await c.saveToLibrary('item', a.id)
+    await c.saveToLibrary('item', b.id)
+    const user = userEvent.setup()
+    renderApp('/library', c)
+    const list = await screen.findByTestId('library-list')
+    fireEvent.contextMenu(await within(list).findByTestId(`lib-${a.id}`))
+    await user.click(within(list).getByTestId(`pick-${b.id}`))
+    await user.click(within(list).getByTestId('pick-ci_rio_warmup'))
+    await user.click(screen.getByTestId('bulk-share'))
+    expect(screen.getByTestId('bulk-share-skip').textContent).toBe('Only the 2 drills you made change.')
+    await user.click(screen.getByTestId('bulk-discover'))
+    expect((await screen.findByTestId('bulk-share-msg')).textContent).toBe('On Discover: 2 changed.')
+    for (const id of [a.id, b.id]) {
+      const it = (await c.item(id))!
+      expect([it.visibility, it.discover]).toEqual(['public', true])
+    }
+    await user.click(screen.getByTestId('bulk-undiscover'))
+    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Off Discover: 2 changed.'))
+    expect([(await c.item(a.id))!.visibility, (await c.item(a.id))!.discover]).toEqual(['public', false])
+    await user.click(screen.getByTestId('bulk-private'))
+    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Private: 2 changed.'))
+    expect((await c.item(b.id))!.visibility).toBe('private')
+    // Done again: nothing to change.
+    await user.click(screen.getByTestId('bulk-private'))
+    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Private: 0 changed, 2 already were.'))
+    expect((await c.circuit('ci_rio_warmup'))!.visibility).toBe('public')
+  })
+})

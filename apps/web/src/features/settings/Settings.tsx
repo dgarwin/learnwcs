@@ -155,7 +155,7 @@ function SmartPreferRow() {
   return (
     <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }} data-testid="settings-smart">
       <span className="stack" style={{ gap: 2 }}>
-        <b id="smart-prefer-label">Smart collection</b>
+        <b id="smart-prefer-label">Smart training</b>
         <small className="muted">How we prioritize drills</small>
       </span>
       <div className="chip-row" role="radiogroup" aria-labelledby="smart-prefer-label">

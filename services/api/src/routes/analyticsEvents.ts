@@ -29,7 +29,7 @@ export type EventName = (typeof EVENT_NAMES)[number]
 export const ENTRIES = ['friend', 'poster', 'direct'] as const
 export type Entry = (typeof ENTRIES)[number]
 
-export const FEEDBACK_CHOICES = ['loving_it', 'pretty_good', 'finding_my_feet', 'not_for_me_yet'] as const
+export const FEEDBACK_CHOICES = ['sad', 'neutral', 'happy'] as const
 export const NOTE_MAX = 280
 export const BATCH_MAX = 50
 

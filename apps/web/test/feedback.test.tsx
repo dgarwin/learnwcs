@@ -55,7 +55,7 @@ describe('feedback prompt', () => {
     await finish(st, 's3')
     expect(await screen.findByRole('heading', { name: 'How’s WCS Trainer feeling?' })).toBeTruthy()
     const choices = screen.getByRole('group', { name: 'How it feels' }).querySelectorAll('button')
-    expect([...choices].map((b) => b.textContent)).toEqual(['Loving it', 'Pretty good', 'Finding my feet', 'Not for me yet'])
+    expect([...choices].map((b) => b.getAttribute('aria-label'))).toEqual(['Not great', 'Okay', 'Loving it'])
     expect(screen.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/streak|missed|you haven|sorry to see/i)
@@ -65,7 +65,7 @@ describe('feedback prompt', () => {
     const user = userEvent.setup()
     const st = memStore({ sessions: 2 })
     const view = await finish(st, 's3')
-    await user.click(await screen.findByRole('button', { name: 'Pretty good' }))
+    await user.click(await screen.findByRole('button', { name: 'Okay' }))
     const note = screen.getByRole('textbox', { name: /Anything else/ }) as HTMLTextAreaElement
     expect(note.maxLength).toBe(280)
     await user.type(note, 'Short drills are great')

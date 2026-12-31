@@ -5,16 +5,16 @@
 // the note is optional. The answer goes to the collector as a `feedback` event.
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { Icon, type IconName } from '../../pixel/icons.tsx'
 import { recordFeedback } from '../../analytics/funnel.ts'
 import { FEEDBACK_CHOICES, NOTE_MAX, type FeedbackChoice } from '../../analytics/events.ts'
 import { closePrompt, countSession, shouldPrompt, type FeedbackStore } from './store.ts'
 import './feedback.css'
 
-const CHOICE_LABELS: Record<FeedbackChoice, string> = {
-  loving_it: 'Loving it',
-  pretty_good: 'Pretty good',
-  finding_my_feet: 'Finding my feet',
-  not_for_me_yet: 'Not for me yet',
+const CHOICES: Record<FeedbackChoice, { label: string; icon: IconName }> = {
+  sad: { label: 'Not great', icon: 'faceSad' },
+  neutral: { label: 'Okay', icon: 'faceNeutral' },
+  happy: { label: 'Loving it', icon: 'faceHappy' },
 }
 
 type Phase = { name: 'hidden' } | { name: 'asking'; sessions: number } | { name: 'closed' }
@@ -95,8 +95,8 @@ export function FeedbackSheet({ sessions, onAnswered, onClose }: {
         <p className="muted feedback-sub">One tap, only if you feel like it.</p>
         <div className="feedback-choices" role="group" aria-label="How it feels" data-choice="How it feels">
           {FEEDBACK_CHOICES.map((c) => (
-            <button key={c} type="button" className="chip" aria-pressed={choice === c} onClick={() => setChoice(c)}>
-              {CHOICE_LABELS[c]}
+            <button key={c} type="button" className="chip feedback-face" aria-pressed={choice === c} aria-label={CHOICES[c].label} onClick={() => setChoice(c)} data-choice-id={c}>
+              <Icon name={CHOICES[c].icon} size={40} />
             </button>
           ))}
         </div>

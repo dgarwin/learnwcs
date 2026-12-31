@@ -1,10 +1,12 @@
 // Bulk edits in the library (long press a row to pick): add or remove a tag
-// on everything picked, or delete it all. Deleting takes what you made away
-// for good, and takes what others made out of your library.
+// on everything picked, make what you made public or private, put it on
+// Discover or take it off, or delete it all. Deleting takes what you made
+// away for good, and takes what others made out of your library.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { DataClient, LibraryEntry } from '../../data/client.ts'
 import { useDataClient } from '../../data/context.ts'
-import { itemInput } from '../content/publicity.ts'
+import { setPublic } from '../../data/hooks.ts'
+import { circuitInput, circuitPublicity, isPublicCircuit, isPublicItem, itemInput, itemPublicity } from '../content/publicity.ts'
 import { isMine } from './edit.ts'
 import { normTag, tagsOf } from './filter.ts'
 
@@ -40,6 +42,46 @@ export async function bulkTag(c: DataClient, entries: readonly LibraryEntry[], r
   return { changed, full }
 }
 
+export type Visibility = 'public' | 'private' | 'discover' | 'undiscover'
+
+/**
+ * Public or private, on Discover or off, for each entry you made (others'
+ * aren't yours to change: they're counted as skipped). Discover needs public,
+ * so putting something private on Discover makes it public too.
+ */
+export async function bulkVisibility(c: DataClient, entries: readonly LibraryEntry[], to: Visibility, meId: string | undefined): Promise<{ changed: number; skipped: number }> {
+  let changed = 0
+  let skipped = 0
+  for (const e of entries) {
+    if (!isMine(e, meId)) {
+      skipped++
+      continue
+    }
+    const it = e.item
+    const ci = e.circuit
+    const pub = it ? isPublicItem(it) : ci ? isPublicCircuit(ci) : false
+    const disc = !!(it?.discover ?? ci?.discover)
+    if (to === 'public' || to === 'private') {
+      if (pub === (to === 'public')) continue
+      if (it) await setPublic(c, { kind: 'item', item: it, pub: to === 'public' })
+      else if (ci) await setPublic(c, { kind: 'circuit', circuit: ci, pub: to === 'public' })
+      changed++
+      continue
+    }
+    const on = to === 'discover'
+    if (disc === on && (pub || !on)) continue
+    if (on && !pub) {
+      // Public first (a collection's drills of yours too), then on Discover.
+      if (it) await setPublic(c, { kind: 'item', item: it, pub: true })
+      else if (ci) await setPublic(c, { kind: 'circuit', circuit: ci, pub: true })
+    }
+    if (it) await c.saveItem({ ...itemInput(it), ...(on ? itemPublicity(true) : {}), discover: on }, it.id)
+    else if (ci) await c.saveCircuit({ ...circuitInput(ci), ...(on ? circuitPublicity(true) : {}), discover: on }, ci.id)
+    changed++
+  }
+  return { changed, skipped }
+}
+
 /** Deletes each entry: yours for good, someone else's from your library. */
 export async function bulkDelete(c: DataClient, entries: readonly LibraryEntry[], meId: string | undefined): Promise<void> {
   for (const e of entries) {
@@ -58,6 +100,15 @@ export function useBulkTag() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: { entries: readonly LibraryEntry[]; tag: string; add: boolean; meId: string | undefined }) => bulkTag(c, v.entries, v.tag, v.add, v.meId),
+    onSettled: () => refresh(qc),
+  })
+}
+
+export function useBulkVisibility() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { entries: readonly LibraryEntry[]; to: Visibility; meId: string | undefined }) => bulkVisibility(c, v.entries, v.to, v.meId),
     onSettled: () => refresh(qc),
   })
 }

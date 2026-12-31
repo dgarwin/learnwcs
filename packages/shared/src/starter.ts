@@ -336,7 +336,7 @@ When you tap Stop or ✓ Mark completed, the video saves straight to your phone.
     clip: 'rate',
     text: `At the end of a training, mark how each drill felt: Easy, Just right or Hard. That's how you know which drills to do next.
 
-Smart collection picks them for you: drills at just the right level, from how recently you did them and how hard they were.
+Smart training picks them for you: drills at just the right level, from how recently you did them and how hard they were.
 
 Tap ✓ Mark completed, then mark each drill's difficulty to complete this training.`,
   },

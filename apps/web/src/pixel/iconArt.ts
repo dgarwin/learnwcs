@@ -25,6 +25,10 @@ export const PIXEL_ICONS = {
   people: mono([16, 16], 'M3 2h3v3H3zM2 6h5v6H2zM10 2h3v3h-3zM9 6h5v6H9zM3 12h1v3H3zM5 12h1v3H5zM10 12h1v3h-1zM12 12h1v3h-1z'),
   // Starred: listed first. Drawn in the color given (gold on, grey off).
   star: mono([16, 16], 'M7 0h2v3H7zM6 3h4v2H6zM0 5h16v2H0zM1 7h14v1H1zM2 8h12v1H2zM3 9h10v2H3zM3 11h4v1H3zM9 11h4v1H9zM2 12h4v2H2zM10 12h4v2h-4zM2 14h2v1H2zM12 14h2v1h-2z'),
+  // How it feels (the feedback question): three faces.
+  faceSad: mono([16, 16], 'M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5zM5 5h2v2H5zM9 5h2v2H9zM6 9h4v1H6zM5 10h1v1H5zM10 10h1v1h-1zM4 11h1v1H4zM11 11h1v1h-1z'),
+  faceNeutral: mono([16, 16], 'M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5zM5 5h2v2H5zM9 5h2v2H9zM5 10h6v1H5z'),
+  faceHappy: mono([16, 16], 'M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5zM5 5h2v2H5zM9 5h2v2H9zM4 9h1v1H4zM11 9h1v1h-1zM5 10h1v1H5zM10 10h1v1h-1zM6 11h4v1H6z'),
   // Give feedback (main menu): a speech bubble with three dots.
   chat: mono([16, 16], 'M2 2h12v1H2zM1 3h14v7H1zM2 10h12v1H2zM4 11h3v2H4zM4 13h1v1H4zM4 6h2v2H4zM7 6h2v2H7zM10 6h2v2h-2z', true),
   sparkle: mono([16, 16], 'M7 1h2v4H7zM7 11h2v4H7zM1 7h4v2H1zM11 7h4v2h-4zM6 6h4v4H6z'),

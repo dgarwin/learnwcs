@@ -1200,3 +1200,10 @@ li.lib-row > .pick-toggle {
 .lib-bulk-delete:not(:disabled) {
   color: #ff9a9f;
 }
+.lib-vis {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  text-align: left;
+}
