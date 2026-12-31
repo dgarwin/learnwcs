@@ -3,7 +3,7 @@
 // dance on your map; after that, neither asks again.
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { geohash } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { fakeSession } from '../src/data/fakeSession.ts'
@@ -71,12 +71,30 @@ describe('Save your progress', () => {
     const user = userEvent.setup()
     const c = createFakeClient() // a new client signs in again: be a guest after it
     fakeSession.email = null
+    // A dancer made an hour ago.
+    const me = await c.me()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse(me!.createdAt) + 60 * 60 * 1000)
     const { router } = renderApp('/train', c)
     await screen.findByTestId('start-practice')
     const card = await screen.findByTestId('train-save')
     expect(card.textContent).toMatch(/Save your progress/)
+    // Not outlined yet.
+    expect(card.className).not.toContain('is-urgent')
+    vi.useRealTimers()
     await user.click(card)
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings/save'))
+    fakeSession.email = 'you@example.com'
+  })
+  it('outlined in gold once the dancer is 48 hours old', async () => {
+    const c = createFakeClient()
+    fakeSession.email = null
+    const me = await c.me()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse(me!.createdAt) + 48 * 60 * 60 * 1000)
+    renderApp('/train', c)
+    expect((await screen.findByTestId('train-save')).className).toContain('is-urgent')
+    vi.useRealTimers()
     fakeSession.email = 'you@example.com'
   })
   it('signed in, Train has no such card', async () => {
