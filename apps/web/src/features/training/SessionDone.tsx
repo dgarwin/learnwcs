@@ -75,6 +75,9 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   const tutorialIds = [...new Set(toRate.filter((id) => TUTORIAL_DRILLS.has(id)))]
   const assessments = useAssessments()
   const tutorialDone = tutorialIds.length > 0 && tutorialIds.every((id) => ratedAt(assessments.data?.[id], session.startedAt))
+  // Every drill gets a difficulty, so each one in your log says how it went: Done waits for them.
+  const rateList = useToRate(toRate)
+  const unrated = failed ? 0 : rateList.drills.filter((d) => !ratedAt(assessments.data?.[d.id], session.startedAt)).length
   const uid = me.data?.id
   const fbStore = useMemo(() => (uid ? feedbackStore(uid) : null), [uid]) // WS-ANALYTICS
   const handle = me.data?.handle
@@ -131,7 +134,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
           ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start training.</p>
           : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this training.</b>
       )}
-      {!failed && <RateDrills ids={toRate} at={session.startedAt} />}
+      {!failed && <RateDrills toRate={rateList} at={session.startedAt} />}
       {fromShare && (
         <div className="card stack" style={{ gap: 8 }} data-testid="done-keep-shared">
           <span>Want to do it again? Save it to your library and it shows up on Practice.</span>
@@ -150,7 +153,13 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
 
       <div className="grow" />
       <div className="row player-actions">
-        <Link to="/train" className={`btn btn-primary grow${tutorialDone ? ' tutorial-glow' : ''}`}>Done</Link>
+        {unrated > 0 ? (
+          <button type="button" className="btn btn-primary grow" disabled data-testid="done-locked">
+            {rateList.drills.length === 1 ? 'Rate the drill to finish' : unrated === rateList.drills.length ? 'Rate each drill to finish' : unrated === 1 ? 'Rate 1 more drill to finish' : `Rate ${unrated} more drills to finish`}
+          </button>
+        ) : (
+          <Link to="/train" className={`btn btn-primary grow${tutorialDone ? ' tutorial-glow' : ''}`}>Done</Link>
+        )}
       </div>
     </main>
   )
@@ -163,7 +172,8 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
  * only drills that aren't in it are fetched. Anything that isn't a drill (one
  * deleted since, or an old note) has nothing to rate; if none are, a line says so.
  */
-function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
+/** The drills of a session that can be rated, with their names; `loading` until that's known. */
+function useToRate(ids: readonly string[]): { drills: { id: string; title: string }[]; unique: string[]; loading: boolean } {
   const unique = [...new Set(ids)]
   const library = useLibrary()
   const known = new Map<string, string>()
@@ -176,9 +186,14 @@ function RateDrills({ ids, at }: { ids: readonly string[]; at: string }) {
     const title = known.get(id) ?? fetched.get(id)
     return title ? [{ id, title }] : []
   })
+  return { drills, unique, loading: library.isPending || items.some((q) => q.isPending) }
+}
+
+function RateDrills({ toRate, at }: { toRate: ReturnType<typeof useToRate>; at: string }) {
+  const { drills, unique, loading } = toRate
   if (drills.length === 0) {
     // Nothing to ask about yet (still loading), or ever (logged practice).
-    if (unique.length === 0 || library.isPending || items.some((q) => q.isPending)) return null
+    if (unique.length === 0 || loading) return null
     return (
       <p className="card muted" data-testid="rate-none">
         {unique.length === 1 ? 'This drill can’t be rated: it was deleted or isn’t a drill any more.' : 'These drills can’t be rated: they were deleted or aren’t drills any more.'}

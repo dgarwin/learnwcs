@@ -28,7 +28,7 @@ const FEATURES: { id: string; icon: IconName; title: string; line: string; shot:
   {
     id: 'progress', icon: 'ranks', title: 'Track',
     line: 'Track your progress, share with friends, climb the leaderboards.',
-    shot: '/landing/progress.webp', alt: 'Leaderboards: you, your friends and dancers near you, by days practiced',
+    shot: '/landing/progress.webp', alt: 'History: days and drills this month, a calendar of the last four weeks, and recent practice',
   },
   {
     id: 'share', icon: 'people', title: 'Share',

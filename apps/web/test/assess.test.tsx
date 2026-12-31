@@ -125,6 +125,24 @@ describe('rating on session done', () => {
     await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].rating).toBe('easy'))
   })
 
+  it('Done waits until every drill has a difficulty', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?mode=log', createFakeClient())
+    const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
+    await user.click(within(circuits).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
+    const card = await screen.findByTestId('rate-drills')
+    await waitFor(() => expect(within(card).getAllByRole('group').length).toBeGreaterThan(1))
+    const groups = within(card).getAllByRole('group')
+    expect((await screen.findByTestId('done-locked')).textContent).toBe('Rate each drill to finish')
+    expect(screen.queryByRole('link', { name: 'Done' })).toBeNull()
+    for (const [i, g] of groups.entries()) {
+      await user.click(within(g).getByRole('button', { name: 'Just right' }))
+      if (i < groups.length - 1) await waitFor(() => expect(screen.getByTestId('done-locked').textContent).toMatch(/more drills? to finish/))
+    }
+    expect((await screen.findByRole('link', { name: 'Done' })).getAttribute('href')).toBe('/train')
+  })
+
   it('when none of the session’s drills can be rated (deleted, or an old note), it says so', async () => {
     const user = userEvent.setup()
     const client = createFakeClient()

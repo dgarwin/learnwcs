@@ -257,19 +257,26 @@ const CLIPS = {
     await pause(page, 1500)
   },
   async progress(page, ready) {
-    await page.goto(BASE + '/ranks')
+    // First some practice, so the log has drills and how each felt (in the app, so it's kept).
+    await page.goto(BASE + '/train/play?mode=log')
+    await page.getByRole('radiogroup', { name: 'Your collections' }).getByRole('radio').first().click()
+    await page.getByRole('button', { name: /^Log/ }).click()
+    const card = page.getByTestId('rate-drills')
+    await card.getByRole('group').first().waitFor()
+    const feels = ['Just right', 'Hard', 'Easy', 'Just right']
+    const groups = await card.getByRole('group').all()
+    for (const [i, g] of groups.entries()) await g.getByRole('button', { name: feels[i % feels.length] }).click()
+    await page.getByRole('link', { name: 'Done' }).click()
+    await page.getByRole('link', { name: 'History' }).click()
     await page.getByTestId('calendar').waitFor()
     await page.getByTestId('recent-practice').locator('li').first().waitFor()
     ready()
-    await pause(page, 2000)
+    // History is the point: the month's numbers and calendar, then what you practiced lately.
+    await pause(page, 2500)
     await swipe(page, 500)
-    await pause(page, 800)
+    await pause(page, 2000)
     await swipe(page, -500)
-    await tap(page, page.getByTestId('open-leaderboards'))
-    await page.locator('#board-friends').waitFor()
     await pause(page, 1500)
-    await swipe(page, 400)
-    await pause(page, 1200)
   },
   async share(page, ready) {
     // Discover: open a drill someone shared, save a copy to your library.
