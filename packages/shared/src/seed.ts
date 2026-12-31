@@ -85,18 +85,18 @@ const item = (
 
 const items: Record<string, ItemDoc> = {
   it_maya_stretch: item('u_maya', 'drill', 'Stretch and anchor', {
-    text: 'Stretch into the anchor, then settle into it. Breathe on 5.', durationSec: 120, tags: ['anchor', 'stretch'], inStudio: true, visibility: 'public', discover: true,
+    url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Stretch into the anchor, then settle into it. Breathe on 5. Keep your frame steady and let the stretch come from your feet, not your arms.', durationSec: 120, tags: ['anchor', 'stretch', 'frame'], inStudio: true, visibility: 'public', discover: true,
     createdAt: '2026-12-13T22:00:00.000Z',
   }),
-  it_maya_bop: item('u_maya', 'drill', 'Small anchors from Bop Night', { text: 'Keep the anchor small. Breathe on 5.', durationSec: 60, tags: ['anchor'], inStudio: true, visibility: 'public', discover: true }),
+  it_maya_bop: item('u_maya', 'drill', 'Small anchors from Bop Night', { url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Keep the anchor small. Breathe on 5. Land the 6 full, settle into your partner, and be ready for the next 1 before it comes.', durationSec: 60, tags: ['anchor', 'timing'], inStudio: true, visibility: 'public', discover: true }),
   it_rio_anchor: item('u_rio', 'drill', 'Anchor triple, 8 counts', {
-    text: 'Triple in place on 5&6, keep your weight back.', durationSec: 60, tags: ['anchor', 'footwork'], inStudio: true, visibility: 'public', discover: true,
+    url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Triple in place on 5&6, keep your weight back. Small steps under your body, rolling through each foot, knees soft and head still.', durationSec: 60, tags: ['anchor', 'footwork', 'style'], inStudio: true, visibility: 'public', discover: true,
   }),
   it_rio_sugar: item('u_rio', 'drill', 'Sugar push stretch', {
     text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], inStudio: true, visibility: 'public', discover: true,
   }),
   it_rio_lead: item('u_rio', 'drill', 'Leading from the body', {
-    text: 'Walk your partner down the slot with your torso, not your arms.', durationSec: 120, tags: ['lead'], inStudio: true, visibility: 'public', discover: true,
+    url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Walk your partner down the slot with your torso, not your arms. Start each move from your feet and core, and let your arms just pass it on.', durationSec: 120, tags: ['lead', 'movement'], inStudio: true, visibility: 'public', discover: true,
   }),
   it_wren_walk: item('u_wren', 'drill', 'Walk-walk on the line', {
     text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], inStudio: true, visibility: 'public', discover: true,

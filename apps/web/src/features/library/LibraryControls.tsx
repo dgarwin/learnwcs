@@ -4,6 +4,7 @@ import type { LibraryEntry } from '../../data/client.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { LIB_SORT_DIR, LIB_SORT_LABEL, LIB_SORTS, type LibSort, type SortDir } from './assess.ts'
 import { tagsOf } from './filter.ts'
+import { SPECIAL_TAGS, isSpecialTag } from '@8bit/shared'
 
 /** Search, and Add beside it (a drill, a collection, or a bulk import). */
 export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) => void; add?: boolean }) {
@@ -35,9 +36,14 @@ export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) 
   )
 }
 
-/** Tags (pick any number: things with any of them show), Sort, and which way round. */
-export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir }: {
+/**
+ * Tags (pick any number: things with any of them show), Sort, and which way
+ * round. The special tags always come first, all five; `specialOnly` (Discover)
+ * offers nothing else.
+ */
+export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir, specialOnly = false }: {
   entries: readonly LibraryEntry[]
+  specialOnly?: boolean
   tags: readonly string[]
   onTags: (t: string[]) => void
   sort: LibSort
@@ -49,7 +55,8 @@ export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir }: {
   const [open, setOpen] = useState(false)
   const counts = new Map<string, number>()
   for (const e of entries) for (const t of tagsOf(e)) counts.set(t, (counts.get(t) ?? 0) + 1)
-  const all = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t)
+  const rest = specialOnly ? [] : [...counts.entries()].filter(([t]) => !isSpecialTag(t)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t)
+  const all = [...SPECIAL_TAGS, ...rest]
   const label = tags.length === 0 ? 'All tags' : tags.length === 1 ? `#${tags[0]}` : `${tags.length} tags`
   const toggle = (t: string) => onTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])
   const up = dir === 'asc'
@@ -99,12 +106,12 @@ export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir }: {
           )}
         >
           <ul className="stack lib-tag-list" aria-label="Show things with any of these tags">
-            {all.map((t) => (
-              <li key={t}>
+            {all.map((t, i) => (
+              <li key={t} className={i === SPECIAL_TAGS.length - 1 && rest.length > 0 ? 'lib-tag-special-last' : undefined} data-special={isSpecialTag(t) ? 'yes' : undefined}>
                 <button type="button" role="checkbox" aria-checked={tags.includes(t)} className="row lib-tag-option" onClick={() => toggle(t)}>
                   <span className="lib-check" aria-hidden="true">{tags.includes(t) ? '✓' : ''}</span>
                   <span className="grow">#{t}</span>
-                  <span className="muted">{counts.get(t)}</span>
+                  <span className="muted">{counts.get(t) ?? 0}</span>
                 </button>
               </li>
             ))}

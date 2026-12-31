@@ -2,7 +2,7 @@ import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import { InfoTip } from '../../ui/InfoTip.tsx'
 import { DiscoverSwitch, PublicSwitch } from '../content/PublicSwitch.tsx'
 import { linkId } from '../content/publicity.ts'
-import type { ItemDoc, WithId } from '@8bit/shared'
+import { discoverNeeds, type ItemDoc, type WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useDeleteItem, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary, useUnshare } from '../../data/hooks.ts'
@@ -310,7 +310,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
 
         {!trainOnly && (<>
         <PublicSwitch on={form.isPublic} onChange={(isPublic) => set({ isPublic })} testid="drill-public" />
-        {form.isPublic && <DiscoverSwitch on={form.discover} onChange={(discover) => set({ discover })} />}
+        {form.isPublic && <DiscoverSwitch on={form.discover} onChange={(discover) => set({ discover })} needs={discoverNeeds({ type: 'drill', url: form.video.trim() || undefined, text: form.text, tags: form.tags })} />}
         </>)}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={save.isPending || toLibrary.isPending || unLibrary.isPending}>

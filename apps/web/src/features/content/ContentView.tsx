@@ -1,5 +1,5 @@
 import { DeleteThing } from '../../ui/DeleteThing.tsx'
-import type { ItemDoc, SpriteLook, WithId } from '@8bit/shared'
+import { discoverNeeds, type ItemDoc, type SpriteLook, type WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { InfoTip } from '../../ui/InfoTip.tsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -194,6 +194,7 @@ function DiscoverChoice({ item }: { item: WithId<ItemDoc> }) {
       disabled={set.isPending}
       error={set.isError ? 'That didn’t save. Please try again.' : null}
       onChange={(v) => set.mutate({ kind: 'item', item, on: v })}
+      needs={discoverNeeds(item)}
     />
   )
 }

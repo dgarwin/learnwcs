@@ -11,7 +11,9 @@ import { LibraryRow } from './LibraryRow.tsx'
 import { useRecents } from './useRecents.ts'
 import '../training/training.css'
 
-export function PublicList({ label, entries, ownerOf, badge, empty, loaded = true }: {
+export function PublicList({ label, entries, ownerOf, badge, empty, loaded = true, specialOnly = false }: {
+  /** Filter by the special tags only (Discover). */
+  specialOnly?: boolean
   /** The list's accessible name. */
   label: string
   entries: readonly LibraryEntry[]
@@ -39,7 +41,7 @@ export function PublicList({ label, entries, ownerOf, badge, empty, loaded = tru
   return (
     <>
       <SearchAdd q={q} onQ={setQ} add={false} />
-      {entries.length > 0 && <TagsSort entries={entries} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} />}
+      {entries.length > 0 && <TagsSort entries={entries} specialOnly={specialOnly} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} />}
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label={label}>
         {shown.map((e) => {
           const title = titleOf(e)

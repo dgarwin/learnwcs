@@ -8,6 +8,7 @@ import {
   CircuitDoc, ItemDoc, LibraryDoc, SessionDoc, STARTER_OWNER, scoring, srs,
 } from '@8bit/shared'
 import type { AssessmentDoc, DiscoverTopDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import { inDiscover } from '@8bit/shared'
 
 export interface ToolCtx {
   db: Firestore
@@ -467,14 +468,19 @@ export const TOOLS: Tool[] = [
         const copies = new Map(((top.exists ? (top.data() as DiscoverTopDoc).drills : []) ?? []).map((t) => [t.id, t.copies]))
         out.drills = snap.docs
           .map((d) => ({ ...(d.data() as z.infer<typeof ItemDoc>), id: d.id }))
-          .filter((d) => d.type === 'drill' && others(d) && hit(d.title, d.objective, d.text, d.tags.join(' ')))
+          .filter((d) => inDiscover(d) && others(d) && hit(d.title, d.objective, d.text, d.tags.join(' ')))
           .sort((a, b) => (copies.get(b.id) ?? 0) - (copies.get(a.id) ?? 0))
           .slice(0, 30)
           .map((d) => ({ ...drillOut(ctx, d), ...(copies.has(d.id) ? { saved_by: copies.get(d.id) } : {}) }))
       }
       if (kind !== 'drills') {
         const snap = await ctx.db.collection('circuits').where('visibility', '==', 'public').where('discover', '==', true).orderBy('createdAt', 'desc').limit(150).get()
-        const cs = snap.docs.map((d) => ({ ...(d.data() as z.infer<typeof CircuitDoc>), id: d.id })).filter((c) => others(c) && hit(c.name))
+        const cs0 = snap.docs.map((d) => ({ ...(d.data() as z.infer<typeof CircuitDoc>), id: d.id })).filter((c) => others(c) && hit(c.name))
+        // A collection is in Discover while at least one of its drills is.
+        const stepIds = [...new Set(cs0.flatMap((c) => c.steps.map((s) => s.itemId)))]
+        const stepDocs = stepIds.length ? await ctx.db.getAll(...stepIds.map((id) => ctx.db.doc(`items/${id}`))) : []
+        const ready = new Set(stepDocs.filter((d) => d.exists && inDiscover(d.data() as z.infer<typeof ItemDoc>)).map((d) => d.id))
+        const cs = cs0.filter((c) => c.steps.some((s) => ready.has(s.itemId)))
         out.collections = await Promise.all(cs.slice(0, 15).map((c) => collectionOut(ctx, c)))
       }
       return out

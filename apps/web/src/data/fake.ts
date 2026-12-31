@@ -7,7 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill, asLibraryItem } from './drill.ts'
-import { SmartPickReq as SmartPickReqSchema, wordPick, type SmartPickDoc } from '@8bit/shared'
+import { SmartPickReq as SmartPickReqSchema, inDiscover, wordPick, type SmartPickDoc } from '@8bit/shared'
 import type { ApiKeyInfo, ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
@@ -406,7 +406,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async discoverDrills() {
       requireMe()
       const out = Object.entries(db.items)
-        .filter(([, it]) => it.visibility === 'public' && it.discover === true && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+        .filter(([, it]) => inDiscover(it) && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
         .map(([id, it]) => asDrill(withId(id, it)))
         .filter((it): it is WithId<ItemDoc> => !!it)
         .sort(newestFirst)

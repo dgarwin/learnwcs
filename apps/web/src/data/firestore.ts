@@ -13,7 +13,7 @@ import { asDrill, asLibraryItem } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
 import type { SmartPickRes, SmartSkipsRes } from '@8bit/shared'
 import type { AdminBug, ShareDoc, ApiKeyInfo, MakeApiKeyRes } from '@8bit/shared'
-import { ApiError, DISCOVER_LIMIT, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
+import { ApiError, DISCOVER_LIMIT, inDiscover, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
@@ -431,10 +431,12 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async discoverDrills() {
       const uid = await myUid()
-      const snap = await fs(() => getDocs(query(collection(db, 'items'), where('visibility', '==', 'public'), where('discover', '==', true), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT))))
+      // Read more than are shown: some turned Discover on but aren't ready for it (inDiscover).
+      const snap = await fs(() => getDocs(query(collection(db, 'items'), where('visibility', '==', 'public'), where('discover', '==', true), orderBy('createdAt', 'desc'), limit(DISCOVER_LIMIT * 3))))
       return snap.docs
         .map((d) => drillOnly({ ...(d.data() as ItemDoc), id: d.id }))
-        .filter((it): it is WithId<ItemDoc> => !!it && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+        .filter((it): it is WithId<ItemDoc> => !!it && inDiscover(it) && it.owner.id !== uid && it.owner.id !== STARTER_OWNER)
+        .slice(0, DISCOVER_LIMIT)
     },
     async discoverCollections() {
       const uid = await myUid()
