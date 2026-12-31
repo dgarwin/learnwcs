@@ -189,7 +189,7 @@ async function typeIn(page, loc, text) {
 // tutorial's drill (next, camera, rate, collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
-    // Smart practice, start to finish: say what to work on, the filters fill in,
+    // Smart practice, start to finish: pick a tag, the best drills are ticked,
     // OK; record a run, Mark completed, say how it felt.
     await page.goto(BASE + '/train')
     await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
@@ -198,9 +198,10 @@ const CLIPS = {
     await tap(page, page.getByTestId('way-smart'))
     await page.getByTestId('smart-picks').waitFor()
     await pause(page, 900)
-    await typeIn(page, page.getByTestId('smart-ask'), 'anchors I find hard')
-    await tap(page, page.getByTestId('smart-fill'))
-    await page.locator('[data-testid=smart-filters][data-filled=yes]').waitFor()
+    // Tags: #anchor.
+    await tap(page, page.getByTestId('smart-tags'))
+    await tap(page, page.getByTestId('smart-tags-anchor'))
+    await tap(page, page.getByTestId('smart-tags-done'))
     await pause(page, 1500)
     // Just one today: untick the new ones.
     for (const b of await page.locator('[data-testid=smart-picks] [role=checkbox]').all()) {
@@ -228,9 +229,9 @@ const CLIPS = {
     await tap(page, page.getByTestId('way-smart'))
     await page.getByTestId('smart-picks').waitFor()
     await pause(page, 1200)
-    await typeIn(page, page.getByTestId('smart-ask'), 'my anchor, the hard ones')
-    await tap(page, page.getByTestId('smart-fill'))
-    await page.locator('[data-testid=smart-filters][data-filled=yes]').waitFor()
+    await tap(page, page.getByTestId('smart-tags'))
+    await tap(page, page.getByTestId('smart-tags-anchor'))
+    await tap(page, page.getByTestId('smart-tags-done'))
     await pause(page, 2200)
     await tap(page, page.getByTestId('smart-start'))
     await page.getByTestId('screen-train-play').waitFor()

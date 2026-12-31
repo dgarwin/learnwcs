@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useSearchParams } from 'react-router'
 import { Screen } from '../../ui/Screen.tsx'
 import { PICKS_MAX, PICKS_MIN, useSmartPrefs } from '../training/smartPrefs.ts'
 
@@ -6,8 +7,10 @@ import { PICKS_MAX, PICKS_MIN, useSmartPrefs } from '../training/smartPrefs.ts'
 export function SmartSettings() {
   const [prefs, set] = useSmartPrefs()
   const id = useId()
+  // From Smart practice's gear: back goes there.
+  const [q] = useSearchParams()
   return (
-    <Screen name="settings-smart" title="Smart practice" back="/settings">
+    <Screen name="settings-smart" title="Smart practice" back={q.get('from') === 'smart' ? '/train/smart' : '/settings'}>
       <section className="card stack" style={{ gap: 16 }}>
         <label className="stack" style={{ gap: 4 }} htmlFor={`${id}-picks`}>
           <b>Drills to start with</b>

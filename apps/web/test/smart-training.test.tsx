@@ -29,7 +29,6 @@ describe('Smart practice', () => {
     const { router } = renderApp('/train')
     await user.click(await screen.findByTestId('way-smart'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/smart'))
-    expect(await screen.findByRole('textbox', { name: 'What do you want to practice?' })).toBeTruthy()
     await screen.findByTestId('smart-picks')
     // No filters: your three drills ticked, and one from Discover, not ticked.
     expect(shown()).toHaveLength(4)
@@ -37,14 +36,8 @@ describe('Smart practice', () => {
     const extra = shown().find((id) => !LIBRARY.includes(id))!
     expect(within(screen.getByTestId(`smart-pick-${extra}`)).getByText('New')).toBeTruthy()
     expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 3')
-    // One line, asking; 140 characters at most, counted near the end.
-    expect(screen.getByTestId('smart-ask').getAttribute('placeholder')).toMatch(/^What do you want to practice\?\ne\.g\./)
-    expect(screen.getByTestId('smart-ask').getAttribute('maxlength')).toBe('140')
-    await user.type(screen.getByTestId('smart-ask'), 'anchor')
-    expect(screen.queryByTestId('smart-count')).toBeNull()
-    await user.type(screen.getByTestId('smart-ask'), 'x'.repeat(100))
-    expect(screen.getByTestId('smart-count').textContent).toBe('106/140')
-    // Nothing else to read: no Filters heading, no count of what's ticked, no Felt.
+    // No box to type in for now: just the tags. Nothing else to read: no Filters heading, no count of what's ticked, no Felt.
+    expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByText('Filters')).toBeNull()
     expect(screen.queryByText(/ticked/)).toBeNull()
     expect(screen.queryByTestId('smart-feel')).toBeNull()
@@ -61,15 +54,12 @@ describe('Smart practice', () => {
     expect(screen.queryByTestId('smart-more')).toBeNull()
   })
 
-  it('what you write fills in the tags, the Library’s picker; the list follows; you can change them', async () => {
+  it('tags, the Library’s picker, narrow the list; you can change them', async () => {
     const user = userEvent.setup()
     renderApp('/train/smart')
     await screen.findByTestId('smart-picks')
-    expect(screen.getByTestId('smart-fill').hasAttribute('disabled')).toBe(true)
-    // Enter searches.
-    await user.type(screen.getByTestId('smart-ask'), 'my anchor{Enter}')
-    expect(screen.getByTestId('smart-fill').getAttribute('aria-label')).toBe('Fill in the filters')
-    await waitFor(() => expect(screen.getByTestId('smart-tags').textContent).toContain('#anchor'))
+    await pickTags(user, 'smart-tags', ['anchor'])
+    expect(screen.getByTestId('smart-tags').textContent).toContain('#anchor')
     // One of yours has it: Discover's two fill the ticked places.
     expect(shown()).toEqual(['it_rio_anchor', 'it_maya_stretch', 'it_maya_bop'])
     expect(ticked()).toHaveLength(3)
@@ -130,6 +120,17 @@ describe('Smart practice', () => {
     await screen.findByTestId('smart-picks')
     await pickTags(user, 'smart-tags', ['musicality'])
     expect((await screen.findByTestId('smart-none')).textContent).toContain('No drills fit these filters.')
+  })
+
+  it('the gear beside the tags goes straight to Settings > Smart practice, and back', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/train/smart')
+    await screen.findByTestId('smart-picks')
+    expect(screen.getByTestId('smart-settings').getAttribute('aria-label')).toBe('Smart practice settings')
+    await user.click(screen.getByTestId('smart-settings'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/smart'))
+    await user.click(screen.getByRole('link', { name: /back/i }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/train/smart'))
   })
 
   it('Settings > Smart practice: how many are ticked', async () => {
