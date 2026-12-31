@@ -2,7 +2,7 @@ import { monthStats, today as progressToday } from '../src/features/ranks/progre
 // WS-RANKS (S22–S24): the friends board holds only you and your friends, the
 // DC board only homeScene: dc people, the Me calendar and weekly minutes, and
 // sharing a board (the picture, else the link copied).
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SEED, scoring, type BoardRow, type DayDoc } from '@8bit/shared'
@@ -140,7 +140,7 @@ describe('screens', () => {
     expect(await screen.findByTestId('board-global')).toBeTruthy()
   })
 
-  it('S23 shows days and drills, the calendar and recent practice; no minutes', async () => {
+  it('S23 shows days and drills, what you trained and recent practice; no minutes', async () => {
     renderApp('/ranks')
     const stats = await screen.findByTestId('my-stats')
     const today = progressToday(new Date())
@@ -150,7 +150,7 @@ describe('screens', () => {
     expect(within(stats).getByTestId('stat-drills')).toBeTruthy()
     expect(within(stats).queryByTestId('stat-minutes')).toBeNull()
     expect(within(stats).getByText('days this month')).toBeTruthy()
-    expect(screen.getByTestId('calendar').querySelectorAll('li')).toHaveLength(28)
+    expect(screen.getByTestId('trained')).toBeTruthy()
     expect(screen.queryByTestId('weeks')).toBeNull()
     expect(screen.queryByText('Minutes each week')).toBeNull()
     expect(screen.getByTestId('recent-practice')).toBeTruthy()
@@ -196,34 +196,28 @@ describe('screens', () => {
   })
 })
 
-describe('a day on the calendar', () => {
-  it('holding a day’s square shows that day’s drills; a short tap doesn’t; Enter does too', async () => {
+describe('what you trained', () => {
+  it('one bar per special tag, split by how each drill felt in that session; Other for the rest; older than 4 weeks left out', async () => {
     const client = createFakeClient()
-    const startedAt = new Date(Date.now() - 60_000).toISOString()
-    await client.logSession({ startedAt, seconds: 600, kind: 'log', items: ['it_rio_anchor'], tz: 'UTC' })
+    const now = new Date(Date.now() - 600_000).toISOString()
+    // it_rio_anchor is #style (seed), it_maya_stretch #frame; it_rio_sugar has no special tag.
+    await client.logSession({ startedAt: now, seconds: 600, kind: 'log', items: ['it_rio_anchor', 'it_maya_stretch', 'it_rio_sugar'], tz: 'UTC' })
+    await client.assess('it_rio_anchor', 'hard', now)
+    await client.assess('it_maya_stretch', 'easy', now)
+    const old = new Date(Date.now() - 40 * 86_400_000).toISOString()
+    await client.logSession({ startedAt: old, seconds: 600, kind: 'log', items: ['it_rio_anchor'], tz: 'UTC' })
     renderApp('/ranks', client)
-    const today = scoring.localDay(startedAt, 'UTC')
-    await screen.findByTestId('calendar')
-    const sq = () => screen.getByTestId('calendar').querySelector(`[data-day="${today}"] button`)!
-    expect(sq().textContent).toMatch(/Hold to see the drills/)
-
-    // A short tap: nothing.
-    fireEvent.pointerDown(sq())
-    fireEvent.pointerUp(sq())
-    fireEvent.click(sq(), { detail: 1 })
-    await new Promise((r) => setTimeout(r, 600))
-    expect(screen.queryByTestId('day-drills')).toBeNull()
-
-    // Held: the day's drills.
-    fireEvent.pointerDown(sq())
-    const sheet = await screen.findByTestId('day-drills', {}, { timeout: 2000 })
-    fireEvent.pointerUp(sq())
-    await waitFor(() => expect(within(sheet).getByText(/Anchor triple/)).toBeTruthy())
-    await userEvent.setup().keyboard('{Escape}')
-    expect(screen.queryByTestId('day-drills')).toBeNull()
-
-    // From the keyboard (a click with no pointer).
-    fireEvent.click(sq(), { detail: 0 })
-    expect(await screen.findByTestId('day-drills')).toBeTruthy()
+    const chart = await screen.findByTestId('trained')
+    expect(screen.queryByTestId('calendar')).toBeNull()
+    expect(within(chart).getByText('What you trained')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('trained-style').getAttribute('aria-label')).toMatch(/^#style: \d+ drills?, /))
+    const style = screen.getByTestId('trained-style')
+    expect(style.getAttribute('aria-label')).toContain('1 hard')
+    expect(screen.getByTestId('trained-frame').getAttribute('aria-label')).toContain('1 easy')
+    expect(screen.getByTestId('trained-other').getAttribute('aria-label')).toContain('not rated')
+    // All five special tags, in order, then Other.
+    expect([...chart.querySelectorAll('li[data-testid^="trained-"]')].map((li) => li.getAttribute('data-testid'))).toEqual(
+      ['trained-frame', 'trained-movement', 'trained-timing', 'trained-musicality', 'trained-style', 'trained-other'])
+    expect(screen.getByTestId('trained-movement').getAttribute('aria-label')).toBe('#movement: 0 drills')
   })
 })

@@ -136,7 +136,7 @@ test('S22 Leaderboards: friends, local and global boards on one screen, from His
   expect(errors).toEqual([])
 })
 
-test('S23 Me: days and drills, calendar, recent practice; no minutes', async ({ page }) => {
+test('S23 Me: days and drills, what you trained, recent practice; no minutes', async ({ page }) => {
   const errors = watchErrors(page)
   // History: no tabs, one button to the leaderboards.
   await start(page, '/ranks')
@@ -152,14 +152,12 @@ test('S23 Me: days and drills, calendar, recent practice; no minutes', async ({ 
   await expect(page.getByTestId('open-log')).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'Practice log' })).toHaveCount(0)
 
-  const cal = page.getByTestId('calendar')
-  await expect(cal.locator('li')).toHaveCount(28)
-  await expect(cal.locator('li').first()).toHaveAttribute('data-day', '2026-11-23')
-  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveClass(/rk-today/)
-  await expect(cal.locator('li[data-day="2026-12-14"]')).toHaveAttribute('data-shade', 'some')
-  await expect(cal.locator('li[data-day="2026-12-12"]')).toHaveAttribute('data-shade', 'rest')
-  await expect(cal.locator('li[data-day="2026-12-15"]')).toHaveAttribute('data-shade', 'ahead')
-  await expect(cal.locator('li[data-day="2026-12-13"]')).toContainText('Sunday, December 13: practiced')
+  // What you trained replaces the calendar: the five special tags, in order.
+  await expect(page.getByTestId('calendar')).toHaveCount(0)
+  const trained = page.getByTestId('trained')
+  await expect(trained.getByRole('heading', { name: 'What you trained' })).toBeVisible()
+  await expect(trained.locator('li[data-testid^="trained-"]').first()).toHaveAttribute('data-testid', 'trained-frame')
+  await expect(page.getByTestId('trained-timing')).toBeVisible()
   await expect(page.getByTestId('weeks')).toHaveCount(0)
   await expect(page.getByText('Minutes each week')).toHaveCount(0)
   const recent = page.getByTestId('recent-practice')

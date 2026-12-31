@@ -262,6 +262,7 @@
   outline-offset: 1px;
 }
 .rk-legend {
+  flex-wrap: wrap;
   display: flex;
   gap: 12px;
   font-size: 12px;
@@ -415,3 +416,20 @@
   font-weight: 700;
   color: var(--muted);
 }
+
+/* What you trained: one bar per special tag, split by feel (the feel chip colors). */
+.rk-trained-sub { margin: -6px 0 0; font-size: 13px; }
+.rk-trained-rows { list-style: none; margin: 0; padding: 0; }
+.rk-trained-head { gap: 8px; font-size: 14px; margin-bottom: 4px; }
+.rk-bar { display: flex; gap: 2px; height: 14px; align-items: stretch; }
+.rk-seg { display: block; min-width: 4px; }
+.rk-seg:first-child { border-radius: 4px 0 0 4px; }
+.rk-seg:last-child { border-radius: 0 4px 4px 0; }
+.rk-seg:only-child { border-radius: 4px; }
+.rk-bar-zero { display: block; width: 100%; border-bottom: 2px dashed var(--line-soft); height: 7px; }
+.rk-trained-line { display: block; margin-top: 3px; font-size: 12px; }
+.rk-feel-easy { background: var(--teal); }
+.rk-feel-right { background: var(--gold); }
+.rk-feel-hard { background: var(--coral); }
+.rk-feel-none { background: var(--dim); }
+.rk-legend i.rk-feel-easy, .rk-legend i.rk-feel-right, .rk-legend i.rk-feel-hard, .rk-legend i.rk-feel-none { border: 0; }
