@@ -1,15 +1,13 @@
 // The drill player's parts: the drill's instructions or video and your takes;
-// Record and Delay (two switches: either, both or neither) and the button
-// that starts it; and, once started, the screen (your camera: recording,
-// and/or a delayed replay of you) with Pause / Resume on it. The take ends
-// when the practice does (or the camera flips); there's no Stop.
+// Start recording; and, once started, the screen (your camera, recording).
+// Pause / Resume and Stop sit at the bottom beside Complete (in full screen,
+// in its own bar); a take also ends when the drill does, or the camera flips.
 import { TUTORIAL_CLIPS } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSongTitle } from '../../data/hooks.ts'
 import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
 import { recorderSupported, saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
-import { DELAY_MAX_SEC, DELAY_MIN_SEC, DELAY_STEP_SEC, delayLabel } from './delay.ts'
 
 /**
  * Full screen for the camera: the browser's own where it allows it (not on an
@@ -63,8 +61,6 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   const mirror = cam.facing === 'user' ? ' is-mirrored' : ''
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
-  const replay = cam.live.replay && running
-  const filling = replay && (now - cam.replaySince) / 1000 < cam.delay
 
   useEffect(() => {
     const v = live.current
@@ -99,10 +95,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
         <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
       ) : (
         <>
-          {cam.stream && (!replay || filling) && (
-            <video ref={live} className={`camera-feed${mirror}${filling ? ' is-dim' : ''}`} autoPlay muted playsInline aria-label="Your camera" />
-          )}
-          {replay && <canvas ref={cam.replayCanvas} className={`camera-feed${mirror}${filling ? ' is-hidden' : ''}`} aria-label={`You, ${cam.delay} seconds ago`} data-testid="replay-canvas" />}
+          {cam.stream && <video ref={live} className={`camera-feed${mirror}`} autoPlay muted playsInline aria-label="Your camera" />}
           {!cam.stream && (
             <div className="camera-off">
               <svg viewBox="0 0 12 9" width="60" height="45" shapeRendering="crispEdges" aria-hidden="true">
@@ -122,22 +115,18 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           {/* The red dot only while it's really recording (not paused); no words, just the time. */}
           <span className="cam-rec" role="status" aria-label={cam.phase === 'paused' ? 'Paused' : cam.live.take ? 'Recording' : undefined} data-testid="camera-rec">
             {cam.live.take && cam.phase === 'on' && <span className="cam-dot is-blinking" data-testid="camera-rec-dot" />}
-            {[
-              cam.live.take ? takeClock(elapsed) : '',
-              replay ? (filling ? `Replay in ${Math.ceil(cam.delay - Math.max(0, (now - cam.replaySince) / 1000))}s` : `${delayLabel(cam.delay)} behind`) : '',
-            ].filter(Boolean).join(' · ')}
+            {cam.live.take ? takeClock(elapsed) : ''}
           </span>
           <span className="row" style={{ gap: 6 }}>
             <button type="button" className="chip" onClick={cam.flip} aria-label={flipLabel(cam.facing)} disabled={cam.phase === 'starting'} data-testid="camera-flip">⇄</button>
             {!full.on && <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
-            <button type="button" className="chip cam-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} disabled={cam.phase === 'starting'} data-testid="screen-run">
-              {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
-            </button>
           </span>
         </div>
       )}
       {full.on && (
         <div className="row cam-full-bar">
+          {running && <RunButton cam={cam} testid="camera-full-run" />}
+          {running && <StopButton cam={cam} onStop={full.exit} testid="camera-full-stop" />}
           <button type="button" className="btn grow" onClick={full.exit} data-testid="camera-full-exit">Exit full screen</button>
         </div>
       )}
@@ -152,23 +141,21 @@ export function CameraNote({ cam }: { cam: RunCamera }) {
   return null
 }
 
-/** With the camera recording: a delayed replay of you (10 s to 3 min, in 10 s steps), on or off. */
-export function ScreenSettings({ cam, glow = false }: { cam: RunCamera; glow?: boolean }) {
+/** Recording: Pause, or Resume once paused. */
+export function RunButton({ cam, testid = 'screen-run' }: { cam: RunCamera; testid?: string }) {
   return (
-    <div className="cam-settings" data-testid="camera-settings">
-      <div className="row cam-modes" role="group" aria-label="Camera">
-        <button type="button" className={glow && !cam.delayOn ? 'chip tutorial-glow' : 'chip'} aria-pressed={cam.delayOn} onClick={() => cam.setDelayOn(!cam.delayOn)} data-testid="mode-delay">
-          {cam.delayOn ? '✓ ' : ''}Delay
-        </button>
-        {cam.delayOn && (
-          <span className="row cam-delay" role="group" aria-label="Delay">
-            <button type="button" className="icon-btn" aria-label="10 seconds less" disabled={cam.delay <= DELAY_MIN_SEC} onClick={() => cam.setDelay(cam.delay - DELAY_STEP_SEC)}>−</button>
-            <b data-testid="delay-value">{delayLabel(cam.delay)}</b>
-            <button type="button" className="icon-btn" aria-label="10 seconds more" disabled={cam.delay >= DELAY_MAX_SEC} onClick={() => cam.setDelay(cam.delay + DELAY_STEP_SEC)}>+</button>
-          </span>
-        )}
-      </div>
-    </div>
+    <button type="button" className="btn grow player-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} disabled={cam.phase === 'starting'} data-testid={testid}>
+      {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
+    </button>
+  )
+}
+
+/** Ends the take (it's saved to the phone) and turns the camera off; Start recording is back. */
+export function StopButton({ cam, onStop, testid = 'camera-stop' }: { cam: RunCamera; onStop?: () => void; testid?: string }) {
+  return (
+    <button type="button" className="btn grow player-stop" onClick={() => { onStop?.(); cam.stop() }} data-testid={testid}>
+      ■ Stop
+    </button>
   )
 }
 
@@ -179,13 +166,14 @@ export function StartButton({ cam, step, title, glow = false }: { cam: RunCamera
   return (
     <button
       type="button"
-      className={glow ? 'btn player-start tutorial-glow' : 'btn player-start'}
+      className={glow ? 'btn grow player-start tutorial-glow' : 'btn grow player-start'}
+      aria-label="Start recording"
       disabled={cam.phase === 'starting' || cam.access === 'unsupported' || !recorderSupported()}
       onClick={() => void cam.start(step, title)}
       data-testid="screen-start"
     >
       <span className="cam-dot" aria-hidden="true" />
-      {cam.phase === 'starting' ? 'Starting…' : 'Start recording'}
+      {cam.phase === 'starting' ? 'Starting…' : 'Start'}
     </button>
   )
 }

@@ -186,11 +186,11 @@ async function typeIn(page, loc, text) {
 
 // Each clip: what it does in the app, step by step, slowly enough to follow.
 // practice, progress and share are on the welcome page; smart is the
-// tutorial's drill (next, camera, rate, collection, sharedrill and friend are spare).
+// tutorial's drill (next, rate, collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
     // Smart practice, start to finish: pick a tag, the best drills are ticked,
-    // OK; record a run, Mark completed, say how it felt.
+    // OK; record a run, Complete, say how it felt.
     await page.goto(BASE + '/train')
     await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
     ready()
@@ -238,7 +238,7 @@ const CLIPS = {
   },
   // Spare now (the tutorial was three drills): each only the very next thing to do on a drill.
   async next(page, ready) {
-    // Tutorial 1: watched it? Mark completed, and on to the next drill.
+    // Tutorial 1: watched it? Complete, and on to the next drill.
     await page.goto(BASE + '/train/play?mix=' + encodeURIComponent('i.it_rio_anchor.60,i.it_wren_walk.60'))
     await page.getByTestId('player-next').waitFor()
     ready()
@@ -247,27 +247,8 @@ const CLIPS = {
     await page.getByText('2 of 2', { exact: true }).waitFor()
     await pause(page, 2000)
   },
-  async camera(page, ready) {
-    // Tutorial 2: Start recording, then Delay to see yourself a few seconds behind.
-    await page.goto(BASE + '/train/play?item=it_rio_anchor')
-    await page.getByTestId('screen-start').waitFor()
-    ready()
-    await pause(page, 1500)
-    await tap(page, page.getByTestId('screen-start'))
-    await page.getByTestId('drill-camera').waitFor()
-    await pause(page, 1500)
-    await tap(page, page.getByTestId('mode-delay'))
-    const less = page.getByRole('button', { name: '10 seconds less' })
-    while (!(await less.isDisabled())) await tap(page, less)
-    // Until the replay catches up, and a little of it.
-    await page.waitForFunction(() => {
-      const c = document.querySelector('[data-testid=replay-canvas]')
-      return c && !c.classList.contains('is-hidden')
-    }, null, { timeout: 30000 })
-    await pause(page, 3500)
-  },
   async rate(page, ready) {
-    // Tutorial 3: Mark completed, say how it felt, Done.
+    // Tutorial 3: Complete, say how it felt, Done.
     await page.goto(BASE + '/train/play?item=it_rio_anchor')
     await page.getByTestId('player-next').waitFor()
     ready()

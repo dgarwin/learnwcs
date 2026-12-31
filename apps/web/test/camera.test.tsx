@@ -1,13 +1,11 @@
-// The player's screen: your camera, always recording your run, and with it
-// running a replay of you N seconds behind if you like. It asks for the camera
-// only on Start; Start, Pause and Resume are one button; a take ends with its
-// drill (or Stop) and is saved to the phone.
+// The player's screen: your camera, always recording your run. It asks for
+// the camera only on Start; Pause and Resume are on the camera; a take ends
+// with its drill (or a flip) and is saved to the phone. No delayed replay.
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fileName } from '../src/features/training/camera.ts'
 import { renderApp } from './render.tsx'
-import { clampDelay, DelayBuffer, delayLabel } from '../src/features/training/delay.ts'
 
 class FakeRecorder {
   static isTypeSupported = (m: string) => m === 'video/webm'
@@ -60,7 +58,7 @@ afterEach(() => {
 })
 
 describe('recording your run', () => {
-  it('asks for the camera only on Start; Pause and Resume are on the camera, no Stop; finishing keeps the take', async () => {
+  it('asks for the camera only on Start; Pause / Resume and Stop sit beside Complete; Stop keeps the take', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     await screen.findByTestId('screen-start')
@@ -89,11 +87,12 @@ describe('recording your run', () => {
     expect(run.textContent).toContain('Pause')
     expect(screen.getByTestId('camera-rec-dot')).toBeTruthy()
 
-    // Pause sits on the camera itself, where Stop was; there's no Stop.
-    expect(screen.getByTestId('drill-camera').contains(run)).toBe(true)
-    expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull()
-    // The previous-drill button stays at the bottom.
-    expect(screen.getByRole('button', { name: 'Previous drill' })).toBeTruthy()
+    // Pause, Stop and Complete at the bottom, in a row; nothing of them on the camera.
+    const row = screen.getByTestId('player-next').parentElement!
+    expect([...row.children].map((b) => b.textContent)).toEqual(['❚❚ Pause', '■ Stop', 'Skip', '✓ Complete'])
+    expect(screen.getByTestId('drill-camera').contains(run)).toBe(false)
+    // One drill: no drill before it, so no back arrow.
+    expect(screen.queryByRole('button', { name: 'Previous drill' })).toBeNull()
 
     // Flipping the camera ends a take: it's listed, saved to the phone as it ended (a download here).
     await user.click(screen.getByRole('button', { name: 'Use the back camera' }))
@@ -110,11 +109,12 @@ describe('recording your run', () => {
     // Named for the drill and when the take started.
     expect(fileName({ title: 'Quick practice', at: new Date(2026, 11, 31, 14, 32, 5).getTime(), blob: new Blob([], { type: 'video/mp4' }) })).toBe('quick-practice-2026-12-31-14-32-05.mp4')
 
-    await user.click(screen.getByTestId('player-next'))
-    // Finished: the camera itself off, and the second take saved too.
-    await screen.findByTestId('screen-session-done')
+    // Stop: the take is saved, the camera's off, and Start is back beside Complete.
+    await user.click(screen.getByTestId('camera-stop'))
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(tracks.every((t) => t.stop.mock.calls.length > 0)).toBe(true)
     await waitFor(() => expect(downloads).toEqual(['sugar', 'sugar']))
+    expect([...row.children].map((b) => b.textContent)).toEqual(['Start', 'Skip', '✓ Complete'])
   })
 
   it('flips between the front and back camera while recording, and remembers it', async () => {
@@ -135,7 +135,7 @@ describe('recording your run', () => {
     await waitFor(() => expect(screen.getByTestId('drill-camera').querySelector('video.is-mirrored')).toBeNull())
   })
 
-  it('full screen: the camera fills the screen with Pause on it, and Exit or Escape leaves', async () => {
+  it('full screen: the camera fills the screen with Pause and Stop in its bar, and Exit or Escape leaves', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     await user.click(await screen.findByTestId('screen-start'))
@@ -146,7 +146,7 @@ describe('recording your run', () => {
     expect(cam.className).toContain('is-full')
     expect(screen.getByRole('dialog', { name: 'Camera, full screen' })).toBe(cam)
     expect(screen.queryByTestId('camera-full')).toBeNull()
-    const run = within(cam).getByTestId('screen-run')
+    const run = within(cam).getByTestId('camera-full-run')
     expect(run.textContent).toContain('Pause')
     await user.click(run)
     expect(FakeRecorder.made[0].state).toBe('paused')
@@ -157,6 +157,11 @@ describe('recording your run', () => {
     await user.click(screen.getByTestId('camera-full'))
     await user.keyboard('{Escape}')
     expect(cam.className).not.toContain('is-full')
+
+    // Stop in full screen leaves it too.
+    await user.click(screen.getByTestId('camera-full'))
+    await user.click(within(cam).getByTestId('camera-full-stop'))
+    expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(document.body.classList.contains('cam-full-open')).toBe(false)
   })
 
@@ -198,12 +203,13 @@ describe('recording your run', () => {
 
 })
 
-describe('the camera is always a recording; Delay turns on and off while it runs', () => {
-  it('Start recording is the only start: the red dot, REC in the badge, and no Record switch or camera alone', async () => {
+describe('the camera is always a recording', () => {
+  it('Start recording is the only start: the red dot and the time, no Record switch, no Delay', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     const start = await screen.findByTestId('screen-start')
-    expect(start.textContent).toContain('Start recording')
+    expect(start.textContent).toBe('Start')
+    expect(start.getAttribute('aria-label')).toBe('Start recording')
     expect(start.querySelector('.cam-dot')).toBeTruthy()
     // Before the camera's on: no switches.
     expect(screen.queryByTestId('mode-record')).toBeNull()
@@ -214,45 +220,8 @@ describe('the camera is always a recording; Delay turns on and off while it runs
     expect(screen.getByTestId('camera-rec-dot')).toBeTruthy()
     expect(cam.className).toContain('is-recording')
     expect(screen.queryByTestId('mode-record')).toBeNull()
-    expect(screen.getByTestId('mode-delay')).toBeTruthy()
-  })
-
-  it('Delay on and off while recording, without cutting the take; 10 s to 3 min in 10 s steps, remembered', async () => {
-    const user = userEvent.setup()
-    const { unmount } = renderApp('/train/play?item=it_rio_sugar')
-    await user.click(await screen.findByTestId('screen-start'))
-    await screen.findByTestId('camera-rec')
-    await user.click(screen.getByTestId('mode-delay'))
-    expect(screen.getByTestId('mode-delay').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('replay-canvas')).toBeTruthy()
-    expect(screen.getByTestId('camera-rec').textContent).toMatch(/^0:\d\d · Replay in \d+s/)
-    expect(FakeRecorder.made).toHaveLength(1)
-    expect(FakeRecorder.made[0].state).toBe('recording')
-    expect(screen.getByTestId('delay-value').textContent).toBe('30s')
-    const less = screen.getByRole('button', { name: '10 seconds less' })
-    const more = screen.getByRole('button', { name: '10 seconds more' })
-    await user.click(less)
-    await user.click(less)
-    expect(screen.getByTestId('delay-value').textContent).toBe('10s')
-    expect((less as HTMLButtonElement).disabled).toBe(true)
-    for (let i = 0; i < 20; i++) await user.click(more)
-    expect(screen.getByTestId('delay-value').textContent).toBe('3:00')
-    expect((more as HTMLButtonElement).disabled).toBe(true)
-    await user.click(less)
-    // Off again: the take carries on.
-    await user.click(screen.getByTestId('mode-delay'))
-    expect(screen.queryByTestId('replay-canvas')).toBeNull()
-    expect(FakeRecorder.made).toHaveLength(1)
-    expect(FakeRecorder.made[0].state).toBe('recording')
-    unmount()
-
-    renderApp('/train/play?item=it_rio_sugar')
-    await user.click(await screen.findByTestId('screen-start'))
-    await screen.findByTestId('camera-rec')
-    // Off to begin with, at the delay you set last.
-    expect(screen.getByTestId('mode-delay').getAttribute('aria-pressed')).toBe('false')
-    await user.click(screen.getByTestId('mode-delay'))
-    expect(screen.getByTestId('delay-value').textContent).toBe('2:50')
+    expect(screen.queryByTestId('mode-delay')).toBeNull()
+    expect(screen.queryByText(/Delay/)).toBeNull()
   })
 
   it('the camera goes off with the drill: the take is saved, and the next drill starts with Start recording', async () => {
@@ -285,23 +254,6 @@ describe('the camera is always a recording; Delay turns on and off while it runs
     expect((start as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText(/can’t record from the camera/)).toBeTruthy()
     await act(async () => {})
-  })
-})
-
-describe('the replay buffer', () => {
-  it('the buffer hands back the frame from N seconds ago and lets older ones go', () => {
-    const b = new DelayBuffer<string>()
-    expect(b.at(1000, 500)).toBeNull()
-    for (let t = 0; t <= 3000; t += 100) b.push(t, `f${t}`)
-    expect(b.at(1000, 2000)).toBeNull()
-    expect(b.at(2550, 1000)).toBe('f1500')
-    expect(b.size).toBe(31 - 15)
-    expect(b.at(3000, 1000)).toBe('f2000')
-  })
-
-  it('delays are whole 10 s steps from 10 s to 3 min', () => {
-    expect([clampDelay(0), clampDelay(44), clampDelay(46), clampDelay(999), clampDelay(Number.NaN)]).toEqual([10, 40, 50, 180, 30])
-    expect([delayLabel(10), delayLabel(60), delayLabel(130)]).toEqual(['10s', '1:00', '2:10'])
   })
 })
 

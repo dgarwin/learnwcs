@@ -90,16 +90,15 @@ describe('drill videos', () => {
     expect(screen.queryByText(/BPM/)).toBeNull()
   })
 
-  it('without a video, the player starts with the instructions, then Start recording, Mark completed and Skip', async () => {
+  it('without a video, the player starts with the instructions, then Start recording, Complete and Skip', async () => {
     renderApp('/train/play?item=it_rio_sugar')
     const current = await screen.findByTestId('current-drill')
     expect(current.textContent).toContain('Feel the stretch build')
     expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(screen.queryByTestId('drill-video')).toBeNull()
     expect(screen.queryByTestId('tab-video')).toBeNull()
-    // (No MediaRecorder here, so it offers the delayed replay instead.)
-    expect(screen.getByTestId('screen-start').textContent).toMatch(/^Start (recording|replay)/)
-    expect(screen.getByTestId('player-next').textContent).toContain('Mark completed')
+    expect(screen.getByTestId('screen-start').textContent).toBe('Start')
+    expect(screen.getByTestId('player-next').textContent).toContain('Complete')
     expect(screen.getByTestId('player-skip').textContent).toBe('Skip')
   })
 

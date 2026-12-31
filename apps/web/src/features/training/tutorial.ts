@@ -3,7 +3,7 @@
 // they've practiced it, Train first welcomes them (once, TutorialWelcome),
 // then Smart practice glows; on it, tips pop up one after another
 // (TutorialTips) as each step glows, and the tutorial drill is what fits. In
-// the player its Mark completed glows; at the end, the difficulty buttons glow
+// the player its Complete glows; at the end, the difficulty buttons glow
 // until it's marked.
 import { useState } from 'react'
 import { TUTORIAL_CIRCUIT, tutorialCircuit } from '@8bit/shared'
@@ -21,7 +21,7 @@ export function useTutorialPending(): boolean {
   return !sessions.data.some((s) => s.items.some((id) => TUTORIAL_DRILLS.has(id)))
 }
 
-/** In the player, what glows on the tutorial drill: Mark completed. */
+/** In the player, what glows on the tutorial drill: Complete. */
 export function tutorialGlow(itemId: string): { done: boolean; camera: boolean } {
   return { done: TUTORIAL_DRILLS.has(itemId), camera: false }
 }

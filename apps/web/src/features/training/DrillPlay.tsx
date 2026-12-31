@@ -8,7 +8,7 @@ import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, u
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { CameraNote, InfoPanel, PlayerScreen, ScreenSettings, StartButton, TakeList } from './CameraStage.tsx'
+import { CameraNote, InfoPanel, PlayerScreen, RunButton, StartButton, StopButton, TakeList } from './CameraStage.tsx'
 import { unsavedTakes, useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
@@ -303,7 +303,7 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
   const [watching, setWatching] = useState<Take | null>(null)
   const glow = tutorialGlow(step.itemId)
 
-  // The drill is over: a take ends with it, under this drill; a replay carries on.
+  // The drill is over: a take ends with it, under this drill.
   const { endDrill } = cam
   useEffect(() => () => endDrill(), [endDrill])
 
@@ -332,12 +332,21 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
       {!live && next && <UpNext step={next} />}
       <div className="stack player-controls">
         {!running && <CameraNote cam={cam} />}
-        {running && <ScreenSettings cam={cam} glow={glow.camera} />}
-        {!running && <StartButton cam={cam} step={at} title={title} glow={glow.camera} />}
         <div className="row player-actions">
-          <button type="button" className="btn player-prev" onClick={onPrev} disabled={!onPrev} aria-label="Previous drill">‹</button>
+          {/* Recording: Pause / Resume and Stop. Otherwise back to the drill before (only when there is one), and Start. */}
+          {running ? (
+            <>
+              <RunButton cam={cam} />
+              <StopButton cam={cam} />
+            </>
+          ) : (
+            <>
+              {onPrev && <button type="button" className="btn player-prev" onClick={onPrev} aria-label="Previous drill">‹</button>}
+              <StartButton cam={cam} step={at} title={title} glow={glow.camera} />
+            </>
+          )}
           {onSkip && <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>}
-          <button type="button" className={`btn btn-primary grow-2 player-done${glow.done ? ' tutorial-glow' : ''}`} onClick={onDone} data-testid="player-next" aria-label={last ? 'Mark completed, and finish' : 'Mark completed'}>✓ Mark completed</button>
+          <button type="button" className={`btn btn-primary grow-2 player-done${glow.done ? ' tutorial-glow' : ''}`} onClick={onDone} data-testid="player-next" aria-label={last ? 'Complete, and finish' : 'Complete'}>✓ Complete</button>
         </div>
       </div>
       {asking}

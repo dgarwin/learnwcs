@@ -13,7 +13,7 @@ import { renderApp } from './render.tsx'
 beforeEach(() => {
   resetDraft()
   localStorage.clear()
-  // A camera to offer (never started here): Record and Delay show.
+  // A camera to offer (never started here): Start recording shows.
   vi.stubGlobal('MediaRecorder', class { static isTypeSupported() { return true } })
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } })
 })
@@ -58,7 +58,7 @@ describe('the tutorial drill', () => {
     await user.click(ok)
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
 
-    // The drill: a video of all that, and Mark completed glows.
+    // The drill: a video of all that, and Complete glows.
     expect(await screen.findByText('Tutorial: Smart practice')).toBeTruthy()
     expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
     expect(screen.getByTestId('tab-video').getAttribute('aria-selected')).toBe('true')

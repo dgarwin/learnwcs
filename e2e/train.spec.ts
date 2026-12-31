@@ -93,13 +93,13 @@ test.describe('training screens on the fake client', () => {
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the drill first (its instructions), then Start recording, Mark completed and Skip. No timer.
+    // S16: the drill first (its instructions), then Start recording, Complete and Skip. No timer.
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
-    // The drill first: its instructions, then Start recording, Mark completed and Skip.
+    // The drill first: its instructions, then Start recording, Complete and Skip.
     await expect(page.getByTestId('drill-camera')).toHaveCount(0)
-    await expect(page.getByTestId('screen-start')).toHaveText(/Start recording/)
-    await expect(page.getByTestId('player-next')).toHaveText(/Mark completed/)
+    await expect(page.getByTestId('screen-start')).toHaveAccessibleName('Start recording')
+    await expect(page.getByTestId('player-next')).toHaveText(/Complete/)
     await expect(page.getByTestId('player-skip')).toHaveText('Skip')
     await expect(page.getByTestId('drill-timer')).toHaveCount(0)
     await expect(page.getByTestId('beat-badge')).toHaveCount(0)

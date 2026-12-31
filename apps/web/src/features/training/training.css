@@ -757,12 +757,6 @@
 .camera-feed.is-mirrored {
   transform: scaleX(-1);
 }
-.camera-feed.is-dim {
-  opacity: 0.45;
-}
-.camera-feed.is-hidden {
-  visibility: hidden;
-}
 .camera-off {
   display: grid;
   justify-items: center;
@@ -784,26 +778,6 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-}
-.cam-settings {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-}
-.cam-modes,
-.cam-delay {
-  gap: 4px;
-  align-items: center;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
-}
-.cam-delay b {
-  min-width: 48px;
-  text-align: center;
-  font: 700 16px/1 var(--font-head);
 }
 .player-info {
   /* Before the camera starts, the drill has the room: all of its instructions, or its video. */
@@ -829,7 +803,7 @@
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 52px;
   font-size: 17px;
 }
