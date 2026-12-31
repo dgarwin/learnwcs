@@ -5,7 +5,7 @@ import { SEED, SessionDoc, scoring, type ItemDoc, type WithId } from '@8bit/shar
 import { describe, expect, it } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
-import { allTags, filterLibrary, kindCounts, missingDrills, normTag, practiceOnly } from '../src/features/library/filter.ts'
+import { allTags, filterLibrary, kindCounts, libraryOnly, missingDrills, normTag, practiceOnly } from '../src/features/library/filter.ts'
 import { editHref, entryTagsFor, isMine, startTags } from '../src/features/library/edit.ts'
 import {
   circuitPlan, clock, decodeMix, encodeMix, lastSevenDays, lengthLabel, mixPlan, parseMinutes, stepSeconds, totalSeconds,
@@ -104,10 +104,15 @@ describe('library filters (S19)', () => {
     expect(ids({ kind: 'all', tag: null, q: '' })).toEqual(['triples', 'video', 'morning'])
     expect(ids({ kind: 'drill', tag: null, q: '' })).toEqual(['triples', 'video'])
     expect(ids({ kind: 'circuit', tag: null, q: '' })).toEqual(['morning'])
-    expect(kindCounts(lib)).toEqual({ all: 3, drill: 2, circuit: 1 })
+    expect(kindCounts(lib)).toEqual({ all: 3, drill: 2, circuit: 1, playlist: 0 })
     expect(practiceOnly(lib).map((e) => e.id)).toEqual(['triples', 'video', 'morning'])
     const vid = entry('clip', 'item', [], { title: 'A clip', type: 'video' })
     expect(practiceOnly([vid])).toEqual([])
+    // A playlist with its link is in the library, not on Practice; one without a link (old ones) isn't anywhere.
+    const pl = entry('mix', 'item', [], { title: 'Mix', type: 'playlist', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M' })
+    expect(libraryOnly([...lib, pl]).map((e) => e.id)).toEqual(['triples', 'video', 'morning', 'mix'])
+    expect(practiceOnly([...lib, pl]).map((e) => e.id)).toEqual(['triples', 'video', 'morning'])
+    expect(kindCounts([pl])).toEqual({ all: 1, drill: 0, circuit: 0, playlist: 1 })
   })
   it('filters by tag, mine and the owner’s, case and # ignored', () => {
     expect(normTag('#Anchor ')).toBe('anchor')

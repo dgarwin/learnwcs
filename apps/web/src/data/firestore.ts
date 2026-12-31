@@ -9,7 +9,7 @@ import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc, where,
   type DocumentReference, type Firestore, type QueryConstraint,
 } from 'firebase/firestore'
-import { asDrill } from './drill.ts'
+import { asDrill, asLibraryItem } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
 import type { AdminBug, ShareDoc, ApiKeyInfo, MakeApiKeyRes } from '@8bit/shared'
 import { ApiError, DISCOVER_LIMIT, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
@@ -171,7 +171,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     // Drills only (an old video with a link we can show counts: data/drill.ts); songs and notes are never shown.
     const run = async (cs: QueryConstraint[]) =>
       (await getDocs(query(collection(db, 'items'), ...cs))).docs
-        .flatMap((d) => asDrill({ ...(d.data() as ItemDoc), id: d.id }) ?? [])
+        .flatMap((d) => asLibraryItem({ ...(d.data() as ItemDoc), id: d.id }) ?? [])
     // All of your own; only the public ones of anyone else's.
     const me = (await currentUser())?.uid
     if (owner.kind === 'user' && owner.id === me) return fs(() => run(base))
@@ -183,7 +183,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
 
   async function libraryEntry(id: string, l: LibraryDoc): Promise<LibraryEntry> {
     const target = l.kind === 'item'
-      ? { item: drillOnly(await readOrNull<ItemDoc>(doc(db, 'items', l.id))) ?? undefined }
+      ? { item: asLibraryItem(await readOrNull<ItemDoc>(doc(db, 'items', l.id))) ?? undefined }
       : { circuit: (await readOrNull<CircuitDoc>(doc(db, 'circuits', l.id))) ?? undefined }
     return { ...l, id, ...target }
   }
@@ -365,7 +365,7 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       return (await fs(() => ownerItems(owner))).sort(newestFirst)
     },
     async item(itemId) {
-      return drillOnly(await readOrNull<ItemDoc>(doc(db, 'items', itemId)))
+      return asLibraryItem(await readOrNull<ItemDoc>(doc(db, 'items', itemId)))
     },
     async saveItem(input: ItemInput, itemId?: string) {
       const uid = await myUid()

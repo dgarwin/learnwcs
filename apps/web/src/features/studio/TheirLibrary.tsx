@@ -1,4 +1,4 @@
-// Someone else's studio, as a library: their public drills and collections in
+// Someone else's studio, as a library: their public drills, collections and playlists in
 // the same list as your own library (search, tags, sort), each with Save to put
 // it in yours (or Saved, to take it out again).
 import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
@@ -17,7 +17,7 @@ import '../training/training.css'
 function asEntries(items: readonly WithId<ItemDoc>[], circuits: readonly WithId<CircuitDoc>[]): LibraryEntry[] {
   return [
     ...circuits.filter(isPublicCircuit).map((c): LibraryEntry => ({ id: c.id, kind: 'circuit', tags: [], savedAt: c.createdAt, circuit: c })),
-    ...items.filter((it) => it.type === 'drill' && isPublicItem(it)).map((it): LibraryEntry => ({ id: it.id, kind: 'item', tags: [], savedAt: it.createdAt, item: it })),
+    ...items.filter((it) => (it.type === 'drill' || it.type === 'playlist') && isPublicItem(it)).map((it): LibraryEntry => ({ id: it.id, kind: 'item', tags: [], savedAt: it.createdAt, item: it })),
   ]
 }
 

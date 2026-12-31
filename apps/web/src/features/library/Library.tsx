@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCircuitDrillsInLibrary, useFriends, useLibrary, useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
-import { filterLibrary, practiceOnly, withAnyTag } from './filter.ts'
+import { filterLibrary, libraryOnly, practiceOnly, withAnyTag } from './filter.ts'
 import { isMine } from './edit.ts'
 import { sortLibrary, suggestions, type LibSort, type SortDir } from './assess.ts'
 import { SearchAdd, TagsSort } from './LibraryControls.tsx'
@@ -45,9 +45,9 @@ export function Library() {
   if (me.data) names.set(me.data.id, 'Yours')
   const ownerName = (id: string) => names.get(id) ?? ''
 
-  const entries = practiceOnly(library.data ?? [])
+  const entries = libraryOnly(library.data ?? [])
   const shown = sortLibrary(withAnyTag(filterLibrary(entries, { kind: 'all', tag: null, q }, ownerName), tags), sort, dir, rated)
-  const suggested = new Set(suggestions(entries, rated))
+  const suggested = new Set(suggestions(practiceOnly(entries), rated))
 
   return (
     <Screen name="library" title="Library">

@@ -7,6 +7,7 @@ import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
 import {
   useDeleteItem, useEvent, useItem, useLibrary, useMe, useRemoveFromLibrary, useReport, useSaveToLibrary, useSetDiscover, useSetPublic, useSongTitle, useTopDrills, useUser, } from '../../data/hooks.ts'
 import { TopDrillMark } from '../discover/TopDrillMark.tsx'
+import { spotifyEmbed } from '../../media/spotify.ts'
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../pixel/icons.tsx'
 import { Sprite } from '../../pixel/Sprite.tsx'
@@ -36,7 +37,7 @@ export function ContentView() {
       </Screen>
     )
   }
-  return <ContentBody item={item.data} />
+  return item.data.type === 'playlist' ? <PlaylistBody item={item.data} /> : <ContentBody item={item.data} />
 }
 
 function useOwner(item: ItemDoc): { name?: string; sprite?: SpriteLook; mine: boolean; loading: boolean } {
@@ -256,5 +257,55 @@ function SongLink({ song }: { song: string }) {
       <span className="spotify-title">{title ? `♪ ${title}` : 'Practice it to its song'}</span>
       <span aria-hidden="true"> · </span>Open in Spotify
     </a>
+  )
+}
+
+/** A playlist: Spotify's player right here, or a button to open any other link in its own app. */
+function PlaylistBody({ item }: { item: WithId<ItemDoc> }) {
+  const owner = useOwner(item)
+  const back = owner.mine ? '/library' : ownerHref(item.owner)
+  const embed = spotifyEmbed(item.url)
+  const navigate = useNavigate()
+  const del = useDeleteItem()
+  return (
+    <Screen
+      name="content"
+      title={<span className="content-head"><Icon name="playlist" size={24} />{owner.mine ? 'Your playlist' : owner.name ? `${possessive(owner.name)} playlist` : 'Playlist'}</span>}
+      back={back}
+    >
+      <h2 className="content-title" data-testid="content-title">{item.title}</h2>
+      {embed ? (
+        <iframe className="spotify-embed" src={embed} title={`${item.title}: Spotify player`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" data-testid="playlist-player" />
+      ) : (
+        <a className="btn btn-primary btn-block" href={item.url} target="_blank" rel="noopener noreferrer" data-testid="playlist-open">Open playlist</a>
+      )}
+      {embed && <a className="btn btn-block" href={item.url} target="_blank" rel="noopener noreferrer" data-testid="playlist-open">Open in Spotify</a>}
+      {(owner.mine || owner.name) && <Link to={ownerHref(item.owner)} className="content-owner" aria-label={owner.mine ? 'Added by you: your studio' : `Added by ${owner.name}: visit their studio`}>
+        {owner.sprite && <Sprite look={owner.sprite} size={1} />}
+        <span>{owner.mine ? 'You' : owner.name}</span>
+      </Link>}
+      {item.tags.length > 0 && (
+        <ul className="tag-list" aria-label="Tags">
+          {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
+        </ul>
+      )}
+      <div className="grow" />
+      {!owner.mine && <SaveButton item={item} />}
+      {owner.mine ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <Link to={`/library/playlist?edit=${encodeURIComponent(item.id)}`} className="btn btn-block">Edit</Link>
+          <DeleteThing
+            what="playlist"
+            name={item.title}
+            note="It goes from your library, and from anyone else’s library who saved it."
+            testid="delete-playlist"
+            onDelete={async () => {
+              await del.mutateAsync(item.id)
+              void navigate('/library', { replace: true })
+            }}
+          />
+        </div>
+      ) : <ReportAction item={item} />}
+    </Screen>
   )
 }

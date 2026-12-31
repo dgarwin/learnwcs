@@ -4,13 +4,17 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { useBulkDelete, useBulkTag, useBulkVisibility, type Visibility } from './bulk.ts'
 import { isMine } from './edit.ts'
 import { tagsOf } from './filter.ts'
+import { DiscoverSwitch, PublicSwitch } from '../content/PublicSwitch.tsx'
+import { isPublicCircuit, isPublicItem } from '../content/publicity.ts'
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 /** "2 drills and 1 collection". */
 const what = (es: readonly LibraryEntry[]) => {
   const c = es.filter((e) => e.circuit).length
-  const d = es.length - c
-  return [d ? count(d, 'drill') : '', c ? count(c, 'collection') : ''].filter(Boolean).join(' and ') || 'nothing'
+  const p = es.filter((e) => e.item?.type === 'playlist').length
+  const d = es.length - c - p
+  const parts = [d ? count(d, 'drill') : '', c ? count(c, 'collection') : '', p ? count(p, 'playlist') : ''].filter(Boolean)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? 'nothing'
 }
 
 /** Picking in the library (after a long press): how many, Tag, Delete, Done. */
@@ -66,21 +70,23 @@ function TagSheet({ picked, meId, onClose }: { picked: LibraryEntry[]; meId: str
   )
 }
 
-const VIS: { to: Visibility; label: string; hint: string }[] = [
-  { to: 'public', label: 'Public', hint: 'On your profile; anyone with the link can see it.' },
-  { to: 'private', label: 'Private', hint: 'Just you. Share links stop working.' },
-  { to: 'discover', label: 'On Discover', hint: 'Public, and found by dancers in Discover.' },
-  { to: 'undiscover', label: 'Off Discover', hint: 'Still public, not in Discover.' },
-]
+/** Whether a picked thing is public, and whether it's on Discover. */
+function pubOf(e: LibraryEntry): { pub: boolean; disc: boolean } {
+  const pub = e.item ? isPublicItem(e.item) : e.circuit ? isPublicCircuit(e.circuit) : false
+  return { pub, disc: pub && !!(e.item?.discover ?? e.circuit?.discover) }
+}
 
+/**
+ * The same two switches a drill's page has, for everything picked that you
+ * made: on when all of them are. Discover needs public, so turning it on makes
+ * them public, and making them private takes them off Discover.
+ */
 function VisibilitySheet({ picked, meId, onClose }: { picked: LibraryEntry[]; meId: string | undefined; onClose: () => void }) {
   const run = useBulkVisibility()
-  const [msg, setMsg] = useState('')
   const mine = picked.filter((e) => isMine(e, meId))
-  const go = async (to: Visibility, label: string) => {
-    const r = await run.mutateAsync({ entries: picked, to, meId })
-    setMsg(`${label}: ${r.changed} changed${r.changed < mine.length ? `, ${mine.length - r.changed} already were` : ''}.`)
-  }
+  const allPublic = mine.length > 0 && mine.every((e) => pubOf(e).pub)
+  const allDiscover = mine.length > 0 && mine.every((e) => pubOf(e).disc)
+  const go = (to: Visibility) => run.mutate({ entries: picked, to, meId })
   return (
     <Sheet title={`Visibility of ${what(picked)}`} onClose={onClose} testid="bulk-share-sheet">
       {mine.length < picked.length && (
@@ -88,13 +94,12 @@ function VisibilitySheet({ picked, meId, onClose }: { picked: LibraryEntry[]; me
           {mine.length ? `Only the ${what(mine)} you made change.` : 'You didn’t make any of these, so their visibility isn’t yours to change.'}
         </p>
       )}
-      {mine.length > 0 && VIS.map((v) => (
-        <button key={v.to} type="button" className="btn btn-block lib-vis" disabled={run.isPending} onClick={() => void go(v.to, v.label)} data-testid={`bulk-${v.to}`}>
-          <b>{v.label}</b>
-          <small className="muted">{v.hint}</small>
-        </button>
-      ))}
-      {msg && <p className="muted" role="status" data-testid="bulk-share-msg" style={{ margin: 0 }}>{msg}</p>}
+      {mine.length > 0 && (
+        <>
+          <PublicSwitch on={allPublic} disabled={run.isPending} testid="bulk-public" onChange={(on) => go(on ? 'public' : 'private')} />
+          <DiscoverSwitch on={allDiscover} disabled={run.isPending} onChange={(on) => go(on ? 'discover' : 'undiscover')} />
+        </>
+      )}
       {run.isError && <p role="alert" style={{ margin: 0 }}>Some of it didn’t save. Try again.</p>}
     </Sheet>
   )

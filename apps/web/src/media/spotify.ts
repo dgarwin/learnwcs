@@ -26,5 +26,24 @@ export function parseSong(raw: string | undefined | null): { url: string; kind: 
   return { kind, url: `https://open.spotify.com/${kind}/${m[2]}` }
 }
 
+/** Spotify's player for a link, to show in the app; null for anything not on Spotify. */
+export function spotifyEmbed(raw: string | undefined | null): string | null {
+  const s = parseSong(raw)
+  return s ? s.url.replace('https://open.spotify.com/', 'https://open.spotify.com/embed/') : null
+}
+
 /** Spotify itself, for "Open Spotify" when a drill has no song: the app on a phone, the web player elsewhere. */
 export const SPOTIFY_HOME = 'https://open.spotify.com/'
+
+/** A playlist link as kept: Spotify's tidied, any other https link as typed; null if it isn't a web link. */
+export function playlistUrl(raw: string): string | null {
+  const s = raw.trim()
+  const spotify = parseSong(s)
+  if (spotify) return spotify.url
+  try {
+    const u = new URL(s)
+    return u.protocol === 'https:' && /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname) && s.length <= 2048 ? s : null
+  } catch {
+    return null
+  }
+}

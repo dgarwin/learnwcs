@@ -26,6 +26,7 @@ export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) 
           <div className="stack" style={{ gap: 8 }}>
             <Link to="/library/add?for=train" className="btn btn-block" data-testid="library-add-drill">Drill</Link>
             <Link to="/circuits/new" className="btn btn-block" data-testid="library-add-circuit">Collection</Link>
+            <Link to="/library/playlist" className="btn btn-block" data-testid="library-add-playlist">Playlist</Link>
             <Link to="/library/import" className="btn btn-block" data-testid="library-import">Bulk import</Link>
           </div>
         </Sheet>

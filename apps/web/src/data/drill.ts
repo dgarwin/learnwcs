@@ -5,6 +5,12 @@ import type { ItemDoc } from '@8bit/shared'
 import { parseVideo } from '../media/video.ts'
 
 /** A drill as screens see it, or null for anything that isn't one. */
+/** What the library holds besides collections: a drill (as asDrill), or a playlist with its link. */
+export function asLibraryItem<T extends ItemDoc>(it: T | null | undefined): T | null {
+  if (it?.type === 'playlist') return it.url ? it : null
+  return asDrill(it)
+}
+
 export function asDrill<T extends ItemDoc>(it: T | null | undefined): T | null {
   if (!it) return null
   if (it.type === 'drill') return it

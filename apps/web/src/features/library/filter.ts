@@ -2,10 +2,10 @@
 // and owners. Pure, so it is unit tested without the screen.
 import type { LibraryEntry } from '../../data/client.ts'
 
-export const KINDS = ['all', 'drill', 'circuit'] as const
+export const KINDS = ['all', 'drill', 'circuit', 'playlist'] as const
 export type KindFilter = (typeof KINDS)[number]
 
-export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Drills', circuit: 'Collections' }
+export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Drills', circuit: 'Collections', playlist: 'Playlists' }
 
 /**
  * The library is drills and circuits, nothing else: no videos, notes or
@@ -13,11 +13,17 @@ export const KIND_LABEL: Record<KindFilter, string> = { all: 'All', drill: 'Dril
  */
 export function kindOf(e: LibraryEntry): Exclude<KindFilter, 'all'> | null {
   if (e.circuit) return 'circuit'
+  if (e.item?.type === 'playlist') return e.item.url ? 'playlist' : null
   return isDrill(e.item) ? 'drill' : null
 }
 
-/** Only drills and circuits: what the library, Practice and Log it list. */
+/** Only drills and circuits: what Practice and Log it list. */
 export function practiceOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  return entries.filter((e) => { const k = kindOf(e); return k === 'drill' || k === 'circuit' })
+}
+
+/** Everything the library lists: drills, collections and playlists. */
+export function libraryOnly(entries: readonly LibraryEntry[]): LibraryEntry[] {
   return entries.filter((e) => kindOf(e) !== null)
 }
 
@@ -69,7 +75,7 @@ export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQu
 
 /** How many entries each kind chip would show. */
 export function kindCounts(entries: readonly LibraryEntry[]): Record<KindFilter, number> {
-  const c = { all: 0, drill: 0, circuit: 0 }
+  const c = { all: 0, drill: 0, circuit: 0, playlist: 0 }
   for (const e of entries) {
     const k = kindOf(e)
     if (!k) continue

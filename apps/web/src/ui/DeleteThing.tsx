@@ -2,7 +2,7 @@
 import { useState } from 'react'
 
 export function DeleteThing({ what, name, note, onDelete, testid }: {
-  what: 'drill' | 'collection'
+  what: 'drill' | 'collection' | 'playlist'
   name: string
   /** What else goes with it, said in the confirmation. */
   note?: string

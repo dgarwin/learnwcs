@@ -475,7 +475,7 @@
 }
 .lib-kind {
   flex-shrink: 0;
-  min-width: 58px;
+  width: 58px;
   padding: 3px 0;
   border: 2px solid var(--teal);
   border-radius: 3px;
@@ -484,6 +484,20 @@
   letter-spacing: 0.5px;
   text-align: center;
   text-transform: uppercase;
+}
+.lib-row-playlist {
+  border-left: 4px solid #1ed760;
+}
+.lib-kind-playlist {
+  border-color: #1ed760;
+  color: #1ed760;
+}
+.spotify-embed {
+  width: 100%;
+  height: 352px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
 }
 .lib-kind-circuit {
   border-color: var(--gold);
@@ -1199,13 +1213,6 @@ li.lib-row > .pick-toggle {
 }
 .lib-bulk-delete:not(:disabled) {
   color: #ff9a9f;
-}
-.lib-vis {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 56px;
-  text-align: left;
 }
 .lib-save { min-width: 72px; }
 .lib-save.is-saved { color: var(--muted); }

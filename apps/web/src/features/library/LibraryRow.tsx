@@ -21,7 +21,8 @@ export function LibraryRow({ entry, owner, mine, rated, suggested, picking = fal
   const title = titleOf(entry)
   const tags = tagsOf(entry)
   const c = entry.circuit
-  const badge = c ? 'Collection' : 'Drill'
+  const list = entry.item?.type === 'playlist'
+  const badge = c ? 'Coll.' : list ? 'Music' : 'Drill'
   const what = c
     ? `${c.steps.length} ${c.steps.length === 1 ? 'drill' : 'drills'}`
     : ''
@@ -29,7 +30,7 @@ export function LibraryRow({ entry, owner, mine, rated, suggested, picking = fal
   const href = c ? `/circuits/${encodeURIComponent(c.id)}` : entry.item ? `/c/${encodeURIComponent(entry.item.id)}` : null
 
   return (
-    <li className={`${c ? 'lib-row lib-row-circuit' : 'lib-row lib-row-item'}${picked ? ' is-picked' : ''}`} data-testid={`lib-${entry.id}`} data-kind={c ? 'circuit' : 'item'} {...(onPick ? hold : {})}>
+    <li className={`${c ? 'lib-row lib-row-circuit' : list ? 'lib-row lib-row-playlist' : 'lib-row lib-row-item'}${picked ? ' is-picked' : ''}`} data-testid={`lib-${entry.id}`} data-kind={c ? 'circuit' : 'item'} {...(onPick ? hold : {})}>
       <div className="row" style={{ gap: 8 }}>
         {picking ? (
           <button type="button" role="checkbox" aria-checked={picked} className="lib-main lib-pick" onClick={onPick} data-testid={`pick-${entry.id}`}>
@@ -41,14 +42,14 @@ export function LibraryRow({ entry, owner, mine, rated, suggested, picking = fal
           </button>
         ) : href ? (
           <Link to={href} className="lib-main">
-            <span className={c ? 'lib-kind lib-kind-circuit' : 'lib-kind'} aria-hidden="true">{badge}</span>
+            <span className={c ? 'lib-kind lib-kind-circuit' : list ? 'lib-kind lib-kind-playlist' : 'lib-kind'} aria-hidden="true">{badge}</span>
             <span className="stack grow" style={{ gap: 0, minWidth: 0 }}>
               <b className="lib-title">{title}</b>
               {meta && <span className="muted lib-meta">{meta}</span>}
-              <span className="row badge-row">
+              {!list && <span className="row badge-row">
                 {suggested && <SuggestedMark testid={`suggested-${entry.id}`} />}
                 <RecentBadge r={recentOf(entry, rated)} testid={`feel-${entry.id}`} />
-              </span>
+              </span>}
             </span>
           </Link>
         ) : (

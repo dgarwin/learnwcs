@@ -6,7 +6,7 @@ import { fakeSession } from './fakeSession.ts'
 import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
-import { asDrill } from './drill.ts'
+import { asDrill, asLibraryItem } from './drill.ts'
 import type { ApiKeyInfo, ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
@@ -66,7 +66,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     Object.values(db.friendships).flatMap((f) => (f.a === of ? [f.b] : f.b === of ? [f.a] : []))
   // Drills only (an old video with a link we can show counts: data/drill.ts); songs and notes are never shown.
   // As the rules: public ones, and my own.
-  const canSeeItem = (it: ItemDoc) => !!asDrill(it) && (isPublicItem(it) || (it.owner.kind === 'user' && it.owner.id === uid))
+  const canSeeItem = (it: ItemDoc) => !!asLibraryItem(it) && (isPublicItem(it) || (it.owner.kind === 'user' && it.owner.id === uid))
 
   // As the rules: my own circuits, public ones (and events' published ones),
   // and the starter circuits (a coach's, published) for everyone.
@@ -87,7 +87,7 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
 
   const libraryEntry = (refId: string, l: LibraryDoc): LibraryEntry => ({
     ...withId(refId, l),
-    item: l.kind === 'item' && db.items[l.id] ? asDrill(withId(l.id, db.items[l.id])) ?? undefined : undefined,
+    item: l.kind === 'item' && db.items[l.id] ? asLibraryItem(withId(l.id, db.items[l.id])) ?? undefined : undefined,
     circuit: l.kind === 'circuit' && db.circuits[l.id] ? withId(l.id, db.circuits[l.id]) : undefined,
   })
   const myDays = () => {
@@ -320,21 +320,22 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
     async items(owner) {
       const out = Object.entries(db.items)
         .filter(([, it]) => it.owner.kind === owner.kind && it.owner.id === owner.id && canSeeItem(it))
-        .map(([id, it]) => asDrill(withId(id, it))!)
+        .map(([id, it]) => asLibraryItem(withId(id, it))!)
         .sort(newestFirst)
       return wait(out)
     },
     async item(id) {
       const it = db.items[id]
-      return wait(it && canSeeItem(it) ? asDrill(withId(id, it)) : null)
+      return wait(it && canSeeItem(it) ? asLibraryItem(withId(id, it)) : null)
     },
     async saveItem(input: ItemInput, itemId?: string) {
       requireMe()
       const id = itemId ?? newId('it')
       const prev = db.items[id]
       if (prev && (prev.owner.kind !== 'user' || prev.owner.id !== uid)) throw new DataError('forbidden', 'not your item')
-      // As the rules: drills only (an old video becomes one when saved).
-      if (input.type !== 'drill' || (prev && !asDrill(prev))) throw new DataError('forbidden', 'only drills can be saved')
+      // As the rules: drills and playlists only (an old video becomes a drill when saved); a playlist needs its link.
+      const ok = input.type === 'drill' ? !prev || !!asDrill(prev) : input.type === 'playlist' && !!input.url && (!prev || prev.type === 'playlist')
+      if (!ok) throw new DataError('forbidden', 'only drills and playlists can be saved')
       const { ownerName: _n, ...rest } = input as ItemInput & { ownerName?: string }
       const name = input.visibility === 'public' && db.users[uid]?.displayName
       const doc: ItemDoc = { ...rest, owner: { kind: 'user', id: uid }, createdAt: prev?.createdAt ?? iso(), ...(name ? { ownerName: name } : {}) }

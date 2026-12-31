@@ -214,7 +214,7 @@ describe('library (S19)', () => {
     expect(screen.getByTestId('lib-ci_rio_warmup').dataset.kind).toBe('circuit')
     expect(screen.getByTestId('lib-ci_rio_warmup').className).toContain('lib-row-circuit')
     expect(screen.getByTestId('lib-it_rio_anchor').dataset.kind).toBe('item')
-    expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Collection')).toBeTruthy()
+    expect(within(screen.getByTestId('lib-ci_rio_warmup')).getByText('Coll.')).toBeTruthy()
     expect(within(screen.getByTestId('lib-it_rio_anchor')).getByText('Drill')).toBeTruthy()
     // One Add beside search, and no row of type chips or tags.
     expect(screen.queryByRole('button', { name: /^All/ })).toBeNull()

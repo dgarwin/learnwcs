@@ -66,6 +66,7 @@ export const routes: RouteObject[] = [
           { path: 'map/search', element: <KeepQuery to="/friends/search" /> },
           // WS-STUDIO: S20 add/edit content and the S7 content view, loaded on demand.
           { path: 'library/import', lazy: () => import('../features/import/ImportDrills.tsx').then((m) => ({ Component: m.ImportDrills })) },
+          { path: 'library/playlist', lazy: () => import('../features/library/AddPlaylist.tsx').then((m) => ({ Component: m.AddPlaylist })) },
           { path: 'library/add', lazy: () => import('../features/library/AddContent.tsx').then((m) => ({ Component: m.AddContent })) },
           { path: 'c/:itemId', lazy: () => import('../features/content/ContentView.tsx').then((m) => ({ Component: m.ContentView })) },
           { path: 'circuits/new', lazy: () => import('../features/training/CircuitNew.tsx').then((m) => ({ Component: m.CircuitNew })) },

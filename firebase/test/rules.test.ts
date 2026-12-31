@@ -385,6 +385,9 @@ describe.skipIf(!host)('firestore.rules', () => {
       for (const type of ['video', 'song', 'playlist', 'note'] as const) {
         await assertFails(setDoc(doc(as('u_me'), `items/it_${type}`), newItem('u_me', { type })))
       }
+      // A playlist, with its link: yes. Without one (above): no.
+      await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_pl'), newItem('u_me', { type: 'playlist', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M' })))
+      await assertFails(setDoc(doc(as('u_me'), 'items/it_pl2'), newItem('u_me', { type: 'playlist', url: 'http://example.com/list' })))
       await assertFails(setDoc(doc(as('u_me'), 'items/it_v'), newItem('u_me', { type: 'video', url: 'https://youtu.be/x', provider: 'youtube' })))
       await assertSucceeds(setDoc(doc(as('u_me'), 'items/it_d1'), newItem('u_me')))
       // A song to practice it to: a Spotify track, album or playlist, nothing else.

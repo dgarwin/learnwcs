@@ -32,14 +32,40 @@ cleanupOutdatedCaches()
 clientsClaim()
 
 const shell = createHandlerBoundToURL('index.html')
-registerRoute(({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin && isAppRoute(url.pathname), shell)
+/**
+ * A page load must never get a redirected response: the browser fails it
+ * (ERR_FAILED). Hosting redirects /index.html to / (clean URLs), so when the
+ * saved shell is missing and Workbox fetches index.html itself, the answer is
+ * a redirect. Strip that, and if the shell fails at all, ask for the page
+ * itself (hosting rewrites every app path to the app), else the offline page.
+ */
+async function unredirect(res: Response): Promise<Response> {
+  if (!res.redirected) return res
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers })
+}
+registerRoute(
+  ({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin && isAppRoute(url.pathname),
+  async (options) => {
+    try {
+      const res = await shell(options)
+      if (res.ok) return await unredirect(res)
+    } catch {
+      // fall through to the network
+    }
+    try {
+      return await unredirect(await fetch(options.request))
+    } catch {
+      return (await matchPrecache('offline.html')) ?? Response.error()
+    }
+  },
+)
 
 // Other navigations (unknown paths, /og/…): the network, else the offline page.
 registerRoute(
   ({ request }) => request.mode === 'navigate',
   async ({ request }) => {
     try {
-      return await fetch(request)
+      return await unredirect(await fetch(request))
     } catch {
       return (await matchPrecache('offline.html')) ?? Response.error()
     }

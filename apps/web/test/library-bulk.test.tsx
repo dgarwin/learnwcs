@@ -112,21 +112,22 @@ describe('library: bulk visibility', () => {
     await user.click(within(list).getByTestId('pick-ci_rio_warmup'))
     await user.click(screen.getByTestId('bulk-share'))
     expect(screen.getByTestId('bulk-share-skip').textContent).toBe('Only the 2 drills you made change.')
-    await user.click(screen.getByTestId('bulk-discover'))
-    expect((await screen.findByTestId('bulk-share-msg')).textContent).toBe('On Discover: 2 changed.')
+    const pub = () => screen.getByTestId('bulk-public').getAttribute('aria-checked')
+    const disc = () => screen.getByTestId('show-discover').getAttribute('aria-checked')
+    expect([pub(), disc()]).toEqual(['false', 'false'])
+    // Discover on makes them public too.
+    await user.click(screen.getByTestId('show-discover'))
+    await waitFor(() => expect([pub(), disc()]).toEqual(['true', 'true']))
     for (const id of [a.id, b.id]) {
       const it = (await c.item(id))!
       expect([it.visibility, it.discover]).toEqual(['public', true])
     }
-    await user.click(screen.getByTestId('bulk-undiscover'))
-    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Off Discover: 2 changed.'))
+    await user.click(screen.getByTestId('show-discover'))
+    await waitFor(() => expect([pub(), disc()]).toEqual(['true', 'false']))
     expect([(await c.item(a.id))!.visibility, (await c.item(a.id))!.discover]).toEqual(['public', false])
-    await user.click(screen.getByTestId('bulk-private'))
-    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Private: 2 changed.'))
+    await user.click(screen.getByTestId('bulk-public'))
+    await waitFor(() => expect(pub()).toBe('false'))
     expect((await c.item(b.id))!.visibility).toBe('private')
-    // Done again: nothing to change.
-    await user.click(screen.getByTestId('bulk-private'))
-    await waitFor(() => expect(screen.getByTestId('bulk-share-msg').textContent).toBe('Private: 0 changed, 2 already were.'))
     expect((await c.circuit('ci_rio_warmup'))!.visibility).toBe('public')
   })
 })
