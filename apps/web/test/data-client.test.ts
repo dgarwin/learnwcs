@@ -118,6 +118,9 @@ describe('fake DataClient against the schemas', async () => {
     expect((await c.library()).find((e) => e.id === 'it_rio_anchor')?.starred).toBe(true)
     await c.starInLibrary('it_rio_anchor', false)
     expect((await c.library()).find((e) => e.id === 'it_rio_anchor')?.starred).toBeUndefined()
+    // Your own tags on it, replaced.
+    await c.tagInLibrary('it_rio_anchor', ['footwork', 'warmup'])
+    expect((await c.library()).find((e) => e.id === 'it_rio_anchor')?.tags).toEqual(['footwork', 'warmup'])
     // Keys for AI assistants: made (shown once), listed without the key, revoked.
     const made = await c.makeApiKey('Claude')
     ok(S.MakeApiKeyRes, made)

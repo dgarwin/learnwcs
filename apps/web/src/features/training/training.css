@@ -1166,3 +1166,37 @@ li.lib-row > .pick-toggle {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Library picking (long press a row): a bar of what to do with them, and ticks. */
+.lib-row {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.lib-row.is-picked {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.lib-pick {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.lib-pick .lib-check { flex-shrink: 0; }
+.lib-pick .lib-check.is-on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.lib-bulk {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  border: 2px solid var(--gold);
+}
+.lib-bulk-delete:not(:disabled) {
+  color: #ff9a9f;
+}

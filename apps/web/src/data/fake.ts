@@ -380,6 +380,13 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       else delete e.starred
       return wait(undefined)
     },
+    async tagInLibrary(refId, tags) {
+      const e = db.library[`${uid}/${refId}`]
+      if (!e) throw new DataError('not_found', 'not in your library')
+      if (tags.length > 10) throw new DataError('bad_request', 'up to 10 tags')
+      e.tags = [...tags]
+      return wait(undefined)
+    },
     async removeFromLibrary(refId) {
       delete db.library[`${uid}/${refId}`]
       return wait(undefined)

@@ -403,6 +403,10 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const uid = await myUid()
       await fs(() => updateDoc(mine(uid, 'library', refId), { starred: starred ? true : deleteField() }))
     },
+    async tagInLibrary(refId, tags) {
+      const uid = await myUid()
+      await fs(() => updateDoc(mine(uid, 'library', refId), { tags }))
+    },
     async removeFromLibrary(refId) {
       const uid = await myUid()
       await fs(() => deleteDoc(mine(uid, 'library', refId)))
