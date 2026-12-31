@@ -6,7 +6,7 @@ import { LIB_SORT_DIR, LIB_SORT_LABEL, LIB_SORTS, type LibSort, type SortDir } f
 import { tagsOf } from './filter.ts'
 
 /** Search, and Add beside it (a drill, a collection, or a bulk import). */
-export function SearchAdd({ q, onQ }: { q: string; onQ: (q: string) => void }) {
+export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) => void; add?: boolean }) {
   const [adding, setAdding] = useState(false)
   return (
     <div className="row lib-search-row">
@@ -20,7 +20,7 @@ export function SearchAdd({ q, onQ }: { q: string; onQ: (q: string) => void }) {
         onChange={(e) => onQ(e.target.value)}
         data-testid="library-search"
       />
-      <button type="button" className="btn btn-primary lib-add" aria-haspopup="dialog" onClick={() => setAdding(true)} data-testid="library-add">+ Add</button>
+      {add && <button type="button" className="btn btn-primary lib-add" aria-haspopup="dialog" onClick={() => setAdding(true)} data-testid="library-add">+ Add</button>}
       {adding && (
         <Sheet title="Add to your library" onClose={() => setAdding(false)} testid="library-add-menu">
           <div className="stack" style={{ gap: 8 }}>

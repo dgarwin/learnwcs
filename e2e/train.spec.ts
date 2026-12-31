@@ -400,7 +400,7 @@ test.describe('training against the emulators', () => {
 
     const b = await phone(browser, ben)
     await b.page.goto(`/s/${ana.uid}`)
-    const list = b.page.getByTestId('studio-circuits')
+    const list = b.page.getByTestId('library-list')
     await expect(list).toContainText('Ana’s warm-up')
     await list.getByRole('button', { name: 'Save Ana’s warm-up to your library' }).click()
     await expect(list.getByRole('button', { name: 'Ana’s warm-up: saved to your library' })).toBeVisible()

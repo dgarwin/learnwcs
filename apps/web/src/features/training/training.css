@@ -1207,3 +1207,5 @@ li.lib-row > .pick-toggle {
   min-height: 56px;
   text-align: left;
 }
+.lib-save { min-width: 72px; }
+.lib-save.is-saved { color: var(--muted); }

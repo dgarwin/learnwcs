@@ -13,12 +13,13 @@ describe('studio (S6)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeTruthy()
     expect(screen.getByTestId('studio-bubble').textContent).toContain('Stretch it out!')
     expect(screen.getByTestId('studio-room').getAttribute('data-room')).toBe('loft')
-    const list = await screen.findByTestId('studio-items')
-    expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/c/it_maya_stretch', '/c/it_maya_bop'])
-    // Her public collection is on the shelf (a book) and in the list, above her drills.
-    const circuits = await screen.findByTestId('studio-circuits')
-    expect(within(circuits).getByRole('link', { name: /Anchor practice/ }).getAttribute('href')).toBe('/circuits/ci_maya_anchors')
-    expect(circuits.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Her public drills and collections, listed like a library: newest first, each with Save.
+    const list = await screen.findByTestId('library-list')
+    await waitFor(() => expect(within(list).getAllByRole('link').length).toBe(3))
+    expect(within(list).getAllByRole('link').map((l) => l.getAttribute('href')).sort()).toEqual(['/c/it_maya_bop', '/c/it_maya_stretch', '/circuits/ci_maya_anchors'])
+    expect(within(list).getByRole('button', { name: /Anchor practice/ }).textContent).toMatch(/^Save/)
+    expect(screen.getByTestId('library-search')).toBeTruthy()
+    expect(screen.queryByTestId('library-add')).toBeNull()
     expect(screen.getByTestId('studio-room').querySelector('g[data-shelf]')?.getAttribute('data-shelf')).toBe('book drill drill')
     expect(screen.getByTestId('studio-shelf').textContent).toBe('On the shelf: 1 collection and 2 drills')
     // The room is a picture: the list opens things.
@@ -29,22 +30,27 @@ describe('studio (S6)', () => {
 
   it('a friend sees only what you made public', async () => {
     const { client } = renderApp('/s/u_maya')
-    await screen.findByTestId('studio-items')
+    await screen.findByTestId('library-list')
     // As Maya would see Dani: her private drill is not there.
     client.db.items.it_maya_bop.visibility = 'private'
     expect((await client.items({ kind: 'user', id: 'u_maya' })).map((i) => i.id)).toEqual(['it_maya_stretch'])
   })
 
-  it('lists a coach’s published collections with a save toggle', async () => {
+  it('lists a coach’s drills and collections with a save toggle, and searches them', async () => {
     const user = userEvent.setup()
     const { client } = renderApp('/s/u_rio')
-    const circuits = await screen.findByTestId('studio-circuits')
+    const circuits = await screen.findByTestId('library-list')
     const btn = await within(circuits).findByRole('button', { name: 'Ten-minute warm-up: saved to your library' })
     expect(btn.getAttribute('aria-pressed')).toBe('true')
     await user.click(btn)
     await waitFor(async () => expect((await client.library()).some((l) => l.id === 'ci_rio_warmup')).toBe(false))
     await user.click(await within(circuits).findByRole('button', { name: 'Save Ten-minute warm-up to your library' }))
     await waitFor(async () => expect((await client.library()).some((l) => l.id === 'ci_rio_warmup')).toBe(true))
+    // A drill saves the same way.
+    expect(within(circuits).getByTestId('save-it_rio_anchor').textContent).toBe('Saved')
+    // Search, like your own library.
+    await user.type(screen.getByTestId('library-search'), 'warm')
+    await waitFor(() => expect(within(circuits).getAllByRole('listitem').map((li) => li.getAttribute('data-testid'))).toEqual(['lib-ci_rio_warmup']))
   })
 
   it('edits my name, room, catchphrase, look and what is in the room', async () => {

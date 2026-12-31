@@ -82,12 +82,12 @@ test('a friend’s studio: tap the mat, see the drill, save it to the library', 
   await expect(page.getByRole('heading', { level: 1, name: 'Maya’s studio' })).toBeVisible()
   await expect(page.getByTestId('studio-bubble')).toContainText('Stretch it out!')
   // Her public collection, then her public drills: a book and two drills on the shelf.
-  await expect(page.getByTestId('studio-items').getByRole('link')).toHaveCount(2)
-  await expect(page.getByTestId('studio-circuits')).toContainText('Anchor practice')
+  await expect(page.getByTestId('library-list').getByRole('link')).toHaveCount(3)
+  await expect(page.getByTestId('library-list')).toContainText('Anchor practice')
   await expect(page.locator('g[data-shelf]')).toHaveAttribute('data-shelf', 'book drill drill')
   await checkScreen(page, 'S6-studio-maya.png')
 
-  await page.getByTestId('studio-items').getByRole('link', { name: /Stretch and anchor/ }).click()
+  await page.getByTestId('library-list').getByRole('link', { name: /Stretch and anchor/ }).click()
   await expect(page).toHaveURL('/c/it_maya_stretch')
   await expect(page.getByRole('heading', { level: 1, name: 'Maya’s drill' })).toBeVisible()
   await expect(page.getByTestId('content-title')).toHaveText('Stretch and anchor')
@@ -112,7 +112,7 @@ test('a friend’s studio: tap the mat, see the drill, save it to the library', 
 test('a friend’s collection in her studio, a report, and an event’s studio', async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('/s/u_maya')
-  await page.getByTestId('studio-circuits').getByRole('link', { name: /Anchor practice/ }).click()
+  await page.getByTestId('library-list').getByRole('link', { name: /Anchor practice/ }).click()
   await expect(page).toHaveURL('/circuits/ci_maya_anchors')
   await expect(page.getByTestId('circuit-drills')).toContainText('Small anchors from Bop Night')
 

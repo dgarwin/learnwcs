@@ -5,6 +5,7 @@ import { Screen, Status } from '../../ui/Screen.tsx'
 import { possessive } from '../content/format.ts'
 import { SocialLinks } from './SocialLinks.tsx'
 import { StudioEditor } from './StudioEditor.tsx'
+import { TheirLibrary } from './TheirLibrary.tsx'
 import { StudioContents, StudioRoom } from './StudioRoom.tsx'
 import { BlockButton } from '../block/BlockButton.tsx' // WS-LAUNCH
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
@@ -84,14 +85,11 @@ export function StudioScreen() {
       )}
       {!mine && isFriend && <FriendPractice uid={uid} name={u.displayName} titles={new Map((items.data ?? []).map((i) => [i.id, i.title]))} />}
       <Status loading={items.isPending} error={items.error} />
-      {items.data && (
-        <StudioContents
-          items={items.data}
-          circuits={circuits.data ?? []}
-          mine={mine}
-          empty={mine ? 'No drills here yet. Tap Edit my studio to add one.' : 'Nothing shared here yet.'}
-        />
+      {items.data && mine && (
+        <StudioContents items={items.data} circuits={circuits.data ?? []} mine empty="No drills here yet. Tap Edit my studio to add one." />
       )}
+      {/* Someone else's: their public drills and collections, searched and saved like your library. */}
+      {items.data && !mine && <TheirLibrary name={u.displayName} items={items.data} circuits={circuits.data ?? []} />}
       {!mine && me.data && <BlockButton uid={uid} name={u.displayName} />}
     </Screen>
   )
