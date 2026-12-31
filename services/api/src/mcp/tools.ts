@@ -7,7 +7,7 @@ import { z } from 'zod'
 import {
   CircuitDoc, ItemDoc, LibraryDoc, SessionDoc, STARTER_OWNER, scoring, srs,
 } from '@8bit/shared'
-import type { AssessmentDoc, DiscoverTopDoc, StatsDoc, UserDoc } from '@8bit/shared'
+import type { AssessmentDoc, DiscoverTopDoc, DrillNotesDoc, StatsDoc, UserDoc } from '@8bit/shared'
 import { inDiscover } from '@8bit/shared'
 
 export interface ToolCtx {
@@ -208,16 +208,21 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_drill',
     title: 'Get a drill',
-    description: 'One drill: its objective, instructions, link and tags, and how it felt the times you rated it.',
+    description: 'One drill: its objective, instructions, link and tags, how it felt the times you rated it, and the notes you wrote about it.',
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The drill\'s id.' } }, required: ['id'], additionalProperties: false },
     readOnly: true,
     args: IdArg,
     async run(ctx, { id }: z.infer<typeof IdArg>) {
       const d = await readableDrill(ctx, id)
-      const a = await ctx.db.doc(`users/${ctx.uid}/assessments/${id}`).get()
+      const [a, n] = await Promise.all([
+        ctx.db.doc(`users/${ctx.uid}/assessments/${id}`).get(),
+        ctx.db.doc(`users/${ctx.uid}/drillNotes/${id}`).get(),
+      ])
       const rated = a.exists ? (a.data() as AssessmentDoc) : null
+      const notes = n.exists ? (n.data() as DrillNotesDoc).notes : []
       return {
         ...drillOut(ctx, d),
+        ...(notes.length ? { notes: notes.map((x) => ({ at: x.at, text: x.text })) } : {}),
         ...(rated ? { last_felt: rated.rating, last_rated: rated.at, ...(rated.due ? { next_due: rated.due } : {}), ratings: (rated.history ?? []).map((h) => ({ felt: h.rating, at: h.at })) } : {}),
       }
     },

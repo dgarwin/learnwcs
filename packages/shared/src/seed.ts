@@ -9,7 +9,7 @@ import * as srs from './srs.ts'
 import * as geo from './geo.ts'
 import { TUTORIAL_CIRCUIT, starterCircuits, starterItems, tutorialCircuit } from './starter.ts'
 import type {
-  AssessmentDoc, BlockDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
+  AssessmentDoc, BlockDoc, DrillNotesDoc, CheckinDoc, CircuitDoc, DayDoc, EventDoc, FriendshipDoc, HandleDoc, ItemDoc,
   LeaderboardDoc, LibraryDoc, NearbyDoc, PlaceDoc, PokeDoc, ReminderStateDoc, BugDoc, ReportDoc, ShareDoc, SessionDoc,
   SettingsDoc, SpriteLook, StatsDoc, UserDoc,
   HistoryShareDoc,
@@ -222,6 +222,10 @@ const assessments: Record<string, AssessmentDoc> = {
   'u_me/it_wren_walk': { rating: 'easy', at: '2026-12-06T19:00:00.000Z' },
   'u_maya/it_maya_stretch': srs.withRating(srs.withRating(null, { rating: 'hard', at: '2026-12-08T19:00:00.000Z' }), { rating: 'right', at: '2026-12-12T19:00:00.000Z' }),
 }
+// What I wrote after the anchor drill last time.
+const drillNotes: Record<string, DrillNotesDoc> = {
+  'u_me/it_rio_anchor': { notes: [{ at: '2026-12-13T19:00:00.000Z', text: 'Weight back on 5 felt better. Still rushing the 6.' }] },
+}
 const historyShare: Record<string, HistoryShareDoc> = { u_maya: { shared: true } }
 const reports: Record<string, ReportDoc> = {}
 const bugReports: Record<string, BugDoc> = {}
@@ -244,5 +248,5 @@ export const SEED = {
   now: SEED_NOW,
   me: 'u_me',
   users, settings, reminderState, stats, handles, friendships, events, places, items, circuits, library,
-  sessions, assessments, historyShare, locations, days, checkins, nearby, pokes, leaderboards, reports, bugReports, shares, blocks,
+  sessions, assessments, drillNotes, historyShare, locations, days, checkins, nearby, pokes, leaderboards, reports, bugReports, shares, blocks,
 }

@@ -265,6 +265,20 @@ service cloud.firestore {
         allow create, update: if isMe(uid) && isId(itemId) && validAssessment(request.resource.data);
       }
 
+      // What you wrote about how a drill went, one note per session. Owner only, never shared.
+      // Rules can't loop: the list is counted and its first and last notes checked.
+      match /drillNotes/{itemId} {
+        function validNote(n) {
+          return n is map && exactKeys(n, ['at', 'text'], []) && isIso(n.at) && strLen(n.text, 1, 280);
+        }
+        function validNotes(d) {
+          return exactKeys(d, ['notes'], []) && d.notes is list && d.notes.size() <= 100
+            && (d.notes.size() == 0 || (validNote(d.notes[0]) && validNote(d.notes[d.notes.size() - 1])));
+        }
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid) && isId(itemId) && validNotes(request.resource.data);
+      }
+
       // Written by the api (places, blocks) and jobs (days); the owner reads them.
       match /places/{eventId} {
         allow read: if isMe(uid);

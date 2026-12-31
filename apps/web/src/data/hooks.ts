@@ -31,6 +31,7 @@ export const keys = {
   myStats: () => ['myStats'] as const,
   mySessions: () => ['mySessions'] as const,
   assessments: () => ['assessments'] as const,
+  drillNotes: (itemId: string) => ['drillNotes', itemId] as const,
   historyShared: () => ['historyShared'] as const,
   friendHistory: (uid: string) => ['friendHistory', uid] as const,
   leaderboard: (scope: BoardScope) => ['leaderboard', scope] as const,
@@ -190,6 +191,25 @@ export function useAssess() {
     onSuccess: (doc, { itemId }) => {
       track('drill_rated', { drill: itemId, rating: doc.rating })
       qc.setQueryData(keys.assessments(), (prev: Record<string, AssessmentDoc> | undefined) => ({ ...prev, [itemId]: doc }))
+    },
+  })
+}
+
+/** What you wrote about a drill, oldest first. Only yours. */
+export function useDrillNotes(itemId: string) {
+  const c = useDataClient()
+  const me = useMe()
+  return useQuery({ queryKey: keys.drillNotes(itemId), queryFn: () => c.drillNotes(itemId), enabled: !!me.data && !!itemId })
+}
+
+/** Writes this session's note on a drill (empty takes it away). */
+export function useSetDrillNote() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ itemId, at, text }: { itemId: string; at: string; text: string }) => c.setDrillNote(itemId, at, text),
+    onSuccess: (notes, { itemId }) => {
+      qc.setQueryData(keys.drillNotes(itemId), notes)
     },
   })
 }

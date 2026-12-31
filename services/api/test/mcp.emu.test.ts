@@ -135,9 +135,14 @@ describe.skipIf(!hasEmulator)('personal keys and MCP (emulator)', () => {
     const hist = (await tool(key, 'get_practice_history', { days: 7 })).structuredContent as { sessions: { note: string; drills: { title: string }[] }[]; drill_ratings: { id: string; last_felt: string }[] }
     expect(hist.sessions[0]).toMatchObject({ note: 'Anchors', drills: [{ title: `Anchor ${tag}` }, { title: 'Anchor triple, 8 counts' }] })
     expect(hist.drill_ratings.find((r) => r.id === drill.id)?.last_felt).toBe('hard')
-    const one = (await tool(key, 'get_drill', { id: drill.id })).structuredContent as { last_felt: string; ratings: unknown[] }
+    const one = (await tool(key, 'get_drill', { id: drill.id })).structuredContent as { last_felt: string; ratings: unknown[]; notes?: unknown }
     expect(one.last_felt).toBe('hard')
     expect(one.ratings).toHaveLength(1)
+    expect(one.notes).toBeUndefined()
+    // What you wrote about it comes back with it.
+    const note = { at: '2026-12-14T18:00:00.000Z', text: 'Rushed the 6' }
+    await h.db.doc(`users/${me.uid}/drillNotes/${drill.id}`).set({ notes: [note] })
+    expect(((await tool(key, 'get_drill', { id: drill.id })).structuredContent as { notes: unknown }).notes).toEqual([note])
   })
 
   it('finds Discover drills and saves one; can’t edit or read others’ private drills; bad input is a tool error', async () => {

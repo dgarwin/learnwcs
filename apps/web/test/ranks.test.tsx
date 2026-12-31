@@ -164,6 +164,11 @@ describe('screens', () => {
     renderApp('/ranks', client)
     const drills = await screen.findByTestId(`recent-${s.id}-drills-0`)
     await waitFor(() => expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Anchor triple, 8 countsEasy', expect.stringMatching(/Hard$/)]))
+    // Each drill opens its page, with your history and notes.
+    const link = screen.getByTestId(`recent-${s.id}-link-it_rio_anchor`)
+    expect(link.getAttribute('href')).toBe('/c/it_rio_anchor')
+    await userEvent.setup().click(link)
+    expect(await screen.findByTestId('history-mine')).toBeTruthy()
   })
 
   it('a collection: named, no difficulty of its own, the drills you did of it underneath', async () => {

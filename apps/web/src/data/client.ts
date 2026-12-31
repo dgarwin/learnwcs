@@ -4,7 +4,7 @@
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
 import type { SmartPickReq, SmartPickRes, SmartSkipReq } from '@8bit/shared'
-import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, ApiKeyInfo, BugReq, MakeApiKeyRes, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
+import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, ApiKeyInfo, BugReq, MakeApiKeyRes, ShareDoc, Assessment, AssessmentDoc, DrillNote, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
   EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, NearbyReq, NearbyRes, OwnerRef, PublicProfile,
@@ -245,6 +245,10 @@ export interface DataClient {
   assessments(): Promise<Record<string, AssessmentDoc>>
   /** Rates a drill you did (`at` is when you did it); a new rating replaces the old. */
   assess(itemId: string, rating: Assessment, at: string): Promise<AssessmentDoc>
+  /** What you wrote about how a drill went, one note per session, oldest first. Only yours. */
+  drillNotes(itemId: string): Promise<DrillNote[]>
+  /** Writes the note for the session that started at `at`; empty text takes it away. Returns them all. */
+  setDrillNote(itemId: string, at: string, text: string): Promise<DrillNote[]>
   /** Whether friends may see your drill history (off unless you turn it on). */
   historyShared(): Promise<boolean>
   setHistoryShared(shared: boolean): Promise<void>

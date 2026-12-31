@@ -1,20 +1,29 @@
-// A drill's practice history: every time you rated it, newest first, and when
+// A drill's practice history: every time you rated it and what you wrote, newest first, and when
 // spaced practice (srs.ts) says it's next worth doing. Yours on your drill
 // pages; a friend's on their drills and studio, when they choose to share it.
-import { srs, type AssessmentDoc } from '@8bit/shared'
-import { useAssessments, useFriendHistory } from '../../data/hooks.ts'
+import { useState } from 'react'
+import { srs, type AssessmentDoc, type DrillNote } from '@8bit/shared'
+import { useAssessments, useDrillNotes, useFriendHistory } from '../../data/hooks.ts'
 import { RATING_LABEL, daysAgo, dueLine } from './assess.ts'
 
 const SHOWN = 8
 
-function historyOf(a: AssessmentDoc) {
-  const history = a.history ?? [{ rating: a.rating, at: a.at }]
-  const s = a.due ? { due: a.due } : srs.replay(history)
-  return { history: [...history].reverse(), due: s?.due }
+type Row = { at: string; rating?: AssessmentDoc['rating']; note?: string }
+
+/** Ratings and your notes, joined by session, newest first. A note with no rating of its own still shows. */
+function historyOf(a: AssessmentDoc | undefined, notes: readonly DrillNote[] = []) {
+  const history = a ? a.history ?? [{ rating: a.rating, at: a.at }] : []
+  const s = a ? (a.due ? { due: a.due } : srs.replay(history)) : undefined
+  const rows = new Map<string, Row>()
+  for (const h of history) rows.set(h.at, { at: h.at, rating: h.rating })
+  for (const n of notes) rows.set(n.at, { ...rows.get(n.at), at: n.at, note: n.text })
+  return { rows: [...rows.values()].sort((x, y) => y.at.localeCompare(x.at)), due: s?.due }
 }
 
-export function HistoryCard({ title, a, testid }: { title: string; a: AssessmentDoc; testid: string }) {
-  const { history, due } = historyOf(a)
+export function HistoryCard({ title, a, notes, testid }: { title: string; a?: AssessmentDoc; notes?: readonly DrillNote[]; testid: string }) {
+  const { rows, due } = historyOf(a, notes)
+  const [all, setAll] = useState(false)
+  const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <section className="card stack history-card" aria-label={title} data-testid={testid}>
       <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
@@ -22,22 +31,28 @@ export function HistoryCard({ title, a, testid }: { title: string; a: Assessment
         {due && <span className="muted" data-testid={`${testid}-due`}>{dueLine(due)}</span>}
       </div>
       <ol className="history-list">
-        {history.slice(0, SHOWN).map((h) => (
-          <li key={h.at} className={`history-row rating-${h.rating}`}>
-            <b>{RATING_LABEL[h.rating]}</b>
+        {shown.map((h) => (
+          <li key={h.at} className={`history-row${h.rating ? ` rating-${h.rating}` : ''}${h.note ? ' has-note' : ''}`}>
+            <b>{h.rating ? RATING_LABEL[h.rating] : 'Note'}</b>
             <span className="muted">{daysAgo(h.at)}</span>
+            {h.note && <p className="history-note" data-testid={`${testid}-note`}>{h.note}</p>}
           </li>
         ))}
       </ol>
-      {history.length > SHOWN && <small className="muted">and {history.length - SHOWN} more</small>}
+      {rows.length > SHOWN && (
+        <button type="button" className="btn" onClick={() => setAll((x) => !x)} data-testid={`${testid}-all`}>
+          {all ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
+      )}
     </section>
   )
 }
 
-/** Your history with a drill, once you've rated it. */
+/** Your history with a drill, and what you wrote each time, once there's any. */
 export function MyDrillHistory({ itemId }: { itemId: string }) {
   const a = useAssessments().data?.[itemId]
-  return a ? <HistoryCard title="Your history" a={a} testid="history-mine" /> : null
+  const notes = useDrillNotes(itemId).data
+  return a || notes?.length ? <HistoryCard title="Your history" a={a} notes={notes} testid="history-mine" /> : null
 }
 
 /** A friend's history with one of their drills, if they share it. */

@@ -31,6 +31,8 @@ export const PIXEL_ICONS = {
   faceHappy: mono([16, 16], 'M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5zM5 5h2v2H5zM9 5h2v2H9zM4 9h1v1H4zM11 9h1v1h-1zM5 10h1v1H5zM10 10h1v1h-1zM6 11h4v1H6z'),
   // Give feedback (main menu): a speech bubble with three dots.
   chat: mono([16, 16], 'M2 2h12v1H2zM1 3h14v7H1zM2 10h12v1H2zM4 11h3v2H4zM4 13h1v1H4zM4 6h2v2H4zM7 6h2v2H7zM10 6h2v2h-2z', true),
+  // A note on how a drill went (Session done, beside How did it feel?).
+  pencil: mono([16, 16], 'M11 1h4v1h-4zM10 2h4v1h-4zM9 3h1v1h-1zM12 3h1v1h-1zM8 4h4v1h-4zM7 5h4v1h-4zM6 6h4v1h-4zM5 7h4v1h-4zM4 8h4v1h-4zM3 9h4v1h-4zM2 10h4v1h-4zM1 11h4v1h-4zM1 12h3v1H1zM1 13h2v1H1zM1 14h1v1H1z'),
   sparkle: mono([16, 16], 'M7 1h2v4H7zM7 11h2v4H7zM1 7h4v2H1zM11 7h4v2h-4zM6 6h4v4H6z'),
   // library (Library.dc.html)
   list: mono([16, 16], 'M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z'),

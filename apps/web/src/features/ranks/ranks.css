@@ -432,3 +432,7 @@
 .rk-feel-hard { background: var(--coral); }
 .rk-feel-none { background: var(--dim); }
 .rk-legend i.rk-feel-easy, .rk-legend i.rk-feel-right, .rk-legend i.rk-feel-hard, .rk-legend i.rk-feel-none { border: 0; }
+
+/* A drill in the log opens its page. */
+.log-drill-link { color: inherit; text-decoration: underline; text-decoration-color: var(--muted, currentColor); text-underline-offset: 3px; }
+.log-drill-link:hover, .log-drill-link:focus-visible { color: var(--gold); }

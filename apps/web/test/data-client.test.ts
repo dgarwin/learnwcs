@@ -172,6 +172,8 @@ describe('fake DataClient against the schemas', async () => {
     expect(before.it_rio_anchor).toEqual({ rating: 'hard', at: '2026-12-13T19:00:00.000Z' })
     for (const a of Object.values(before)) ok(S.AssessmentDoc, a)
     ok(S.AssessmentDoc, await c.assess('it_rio_anchor', 'easy', '2026-12-14T18:00:00.000Z'))
+    ok(S.DrillNotesDoc, { notes: await c.setDrillNote('it_rio_anchor', '2026-12-14T18:00:00.000Z', 'Rushed the 6') })
+    ok(S.DrillNotesDoc, { notes: await c.drillNotes('it_rio_anchor') })
     expect((await c.assessments()).it_rio_anchor).toMatchObject({ rating: 'easy', at: '2026-12-14T18:00:00.000Z', reps: 2 })
     expect(await c.historyShared()).toBe(false)
     await c.setHistoryShared(true)

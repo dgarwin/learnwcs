@@ -125,6 +125,33 @@ describe('rating on session done', () => {
     await waitFor(() => expect(client.db.assessments['u_me/it_rio_anchor'].rating).toBe('easy'))
   })
 
+  it('the pencil beside How did it feel? opens two lines for details, saved as this session’s note', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/train/play?mode=log', client)
+    const circuits = await screen.findByRole('radiogroup', { name: 'Your collections' })
+    await user.click(within(circuits).getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: /^Log/ }))
+    const card = await screen.findByTestId('rate-drills')
+    const pencil = await within(card).findByRole('button', { name: 'Write a note about Anchor triple, 8 counts' })
+    expect(pencil.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('note-it_rio_anchor')).toBeNull()
+    await user.click(pencil)
+    const box = screen.getByTestId('note-it_rio_anchor') as HTMLTextAreaElement
+    expect(box.getAttribute('rows')).toBe('2')
+    expect(document.activeElement).toBe(box)
+    await user.type(box, 'Rushed the 6 again')
+    await user.click(within(card).getByRole('heading', { name: 'How did it feel?' }))
+    const session = Object.values(client.db.sessions).at(-1)!
+    await waitFor(() => expect(client.db.drillNotes['u_me/it_rio_anchor'].notes.at(-1)).toEqual({ at: session.startedAt, text: 'Rushed the 6 again' }))
+    // Last time's note stays; this session's is its own.
+    expect(client.db.drillNotes['u_me/it_rio_anchor'].notes).toHaveLength(2)
+    // Emptied, it's taken away.
+    await user.clear(box)
+    await user.tab()
+    await waitFor(() => expect(client.db.drillNotes['u_me/it_rio_anchor'].notes).toHaveLength(1))
+  })
+
   it('Done waits until every drill has a difficulty', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?mode=log', createFakeClient())
@@ -343,6 +370,29 @@ describe('practice history, yours and, if they share it, a friend’s', () => {
     const card = await screen.findByTestId('history-mine')
     expect(within(card).getAllByRole('listitem')).toHaveLength(2)
     expect(within(card).getByTestId('history-mine-due').textContent).toMatch(/^Due /)
+  })
+
+  it('your notes show with your history, under the rating from that session; never a friend’s', async () => {
+    const client = createFakeClient()
+    await client.setDrillNote('it_wren_walk', '2026-12-10T10:00:00.000Z', 'Only a note, no rating')
+    renderApp('/c/it_rio_anchor', client)
+    const card = await screen.findByTestId('history-mine')
+    const note = await within(card).findByTestId('history-mine-note')
+    expect(note.textContent).toBe('Weight back on 5 felt better. Still rushing the 6.')
+    expect(note.closest('li')!.textContent).toMatch(/^Hard/)
+  })
+
+  it('a drill with notes and no rating still shows them; many rows fold under Show all', async () => {
+    const client = createFakeClient()
+    for (let d = 1; d <= 10; d++) await client.setDrillNote('it_wren_walk', new Date(Date.UTC(2026, 10, d)).toISOString(), `Note ${d}`)
+    delete client.db.assessments['u_me/it_wren_walk']
+    const user = userEvent.setup()
+    renderApp('/c/it_wren_walk', client)
+    const card = await screen.findByTestId('history-mine')
+    await waitFor(() => expect(within(card).getAllByRole('listitem')).toHaveLength(8))
+    expect(within(card).getAllByTestId('history-mine-note')[0].textContent).toBe('Note 10')
+    await user.click(within(card).getByTestId('history-mine-all'))
+    expect(within(card).getAllByRole('listitem')).toHaveLength(10)
   })
 
   it('a friend who shares shows their history on their drill and studio', async () => {

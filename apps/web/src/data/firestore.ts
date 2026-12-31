@@ -13,7 +13,7 @@ import { asDrill, asLibraryItem } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
 import type { SmartPickRes, SmartSkipsRes } from '@8bit/shared'
 import type { AdminBug, ShareDoc, ApiKeyInfo, MakeApiKeyRes } from '@8bit/shared'
-import { ApiError, DISCOVER_LIMIT, inDiscover, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
+import { ApiError, DISCOVER_LIMIT, inDiscover, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, drillNotes, type DiscoverTopDoc, type DrillNotesDoc, type HistoryShareDoc } from '@8bit/shared'
 import type {
   AssessmentDoc,
   AddFriendReq, AddFriendRes, AdminEvent, AdminPerson, LocalRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
@@ -511,6 +511,17 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
       const doc: AssessmentDoc = srs.withRating(await readOrNull<AssessmentDoc>(ref), { rating, at })
       await fs(() => setDoc(ref, doc))
       return doc
+    },
+    async drillNotes(itemId) {
+      const uid = await myUid()
+      return (await readOrNull<DrillNotesDoc>(mine(uid, 'drillNotes', itemId)))?.notes ?? []
+    },
+    async setDrillNote(itemId, at, text) {
+      const uid = await myUid()
+      const ref = mine(uid, 'drillNotes', itemId)
+      const notes = drillNotes.withNote((await readOrNull<DrillNotesDoc>(ref))?.notes, at, text)
+      await fs(() => setDoc(ref, { notes } satisfies DrillNotesDoc))
+      return notes
     },
     async historyShared() {
       const uid = await myUid()

@@ -13,7 +13,7 @@ import {
   collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { SEED, srs } from '@8bit/shared'
+import { SEED, drillNotes, srs } from '@8bit/shared'
 import type { CircuitDoc, ItemDoc, UserDoc } from '@8bit/shared'
 import { seedDocs } from '../../scripts/seed/paths.ts'
 
@@ -285,6 +285,26 @@ describe.skipIf(!host)('firestore.rules', () => {
       await assertSucceeds(getDoc(doc(as('u_maya'), mine)))
       await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/public/history'), { shared: false }))
       await assertFails(getDoc(doc(as('u_maya'), mine)))
+    })
+  })
+
+  describe('drill notes', () => {
+    it('yours alone, read and written; at most 100 of 280 characters; never a friend’s, even when you share your history', async () => {
+      const path = 'users/u_me/drillNotes/it_rio_anchor'
+      const one = drillNotes.withNote([], NOW, 'Rushed the 6')
+      await assertSucceeds(setDoc(doc(as('u_me'), path), { notes: one }))
+      await assertSucceeds(getDoc(doc(as('u_me'), path)))
+      await assertSucceeds(setDoc(doc(as('u_me'), path), { notes: [] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: [{ at: NOW, text: '' }] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: [{ at: NOW, text: 'x'.repeat(281) }] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: [{ at: 'yesterday', text: 'hi' }] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: [{ at: NOW, text: 'hi', rating: 'hard' }] }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: one, extra: 1 }))
+      await assertFails(setDoc(doc(as('u_me'), path), { notes: Array.from({ length: 101 }, () => ({ at: NOW, text: 'x' })) }))
+      await assertFails(setDoc(doc(as('u_maya'), path), { notes: one }))
+      await assertSucceeds(setDoc(doc(as('u_me'), 'users/u_me/public/history'), { shared: true }))
+      await assertFails(getDoc(doc(as('u_maya'), path)))
+      await assertFails(getDoc(doc(as('u_maya'), 'users/u_me/drillNotes/it_wren_walk')))
     })
   })
 

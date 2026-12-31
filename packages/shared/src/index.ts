@@ -6,6 +6,7 @@ export type { ApiErrorCode, WithId } from "./types.ts"
 export * as scoring from './scoring.ts'
 export * as backoff from './backoff.ts'
 export * as srs from './srs.ts'
+export * as drillNotes from './drillNotes.ts'
 export * from './ids.ts'
 export { SEED } from './seed.ts'
 export { STARTER, STARTER_AT, STARTER_DRILLS, SKILLS, DANCE_EXPERIENCES, STARTER_OWNER, TUTORIAL_CLIPS, WSDC_LEVELS, allStarterCircuits, levelCircuits, roleCircuits, skillItems, starterCircuitIds, starterCircuits, starterItems, starterPick, TUTORIAL_CIRCUIT, TUTORIAL_ITEM, tutorialCircuit, tutorialItems } from './starter.ts'

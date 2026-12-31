@@ -4,7 +4,7 @@
 // only, and every item is a drill: older videos, songs and notes never show).
 import { fakeSession } from './fakeSession.ts'
 import {
-  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
+  AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, drillNotes, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill, asLibraryItem } from './drill.ts'
 import { SmartPickReq as SmartPickReqSchema, inDiscover, wordFilters, type SmartPickDoc } from '@8bit/shared'
@@ -498,6 +498,16 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       const doc: AssessmentDoc = srs.withRating(db.assessments[`${uid}/${itemId}`], { rating, at })
       db.assessments[`${uid}/${itemId}`] = doc
       return wait(structuredClone(doc))
+    },
+    async drillNotes(itemId) {
+      requireMe()
+      return wait(structuredClone(db.drillNotes[`${uid}/${itemId}`]?.notes ?? []))
+    },
+    async setDrillNote(itemId, at, text) {
+      requireMe()
+      const notes = drillNotes.withNote(db.drillNotes[`${uid}/${itemId}`]?.notes, at, text)
+      db.drillNotes[`${uid}/${itemId}`] = { notes }
+      return wait(structuredClone(notes))
     },
     async historyShared() {
       requireMe()

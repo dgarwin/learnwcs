@@ -303,6 +303,16 @@ export const AssessmentDoc = z.strictObject({
   history: z.array(RatedEntry).max(50).optional(),
 })
 
+/** One note on how a drill went: written on Session done, at that session's start. */
+export const DrillNote = z.strictObject({ at: IsoTime, text: z.string().min(1).max(280) })
+
+/**
+ * users/{uid}/drillNotes/{itemId}: what you wrote about a drill, one note per
+ * session, oldest first, the last 100. Owner only: never shared, even when
+ * your ratings are.
+ */
+export const DrillNotesDoc = z.strictObject({ notes: z.array(DrillNote).max(100) })
+
 /** users/{uid}/public/history: whether friends may see your drill history (off unless you turn it on). */
 export const HistoryShareDoc = z.strictObject({ shared: z.boolean() })
 
@@ -425,6 +435,7 @@ export const COLLECTIONS = {
   library: { path: 'users/{uid}/library/{refId}', schema: LibraryDoc },
   sessions: { path: 'users/{uid}/sessions/{id}', schema: SessionDoc },
   assessments: { path: 'users/{uid}/assessments/{itemId}', schema: AssessmentDoc },
+  drillNotes: { path: 'users/{uid}/drillNotes/{itemId}', schema: DrillNotesDoc },
   days: { path: 'users/{uid}/days/{day}', schema: DayDoc },
   checkins: { path: 'checkins/{eventDay}/people/{uid}', schema: CheckinDoc },
   nearby: { path: 'nearby/{uid}', schema: NearbyDoc },
@@ -661,6 +672,8 @@ export type SessionDoc = z.infer<typeof SessionDoc>
 export type Assessment = z.infer<typeof Assessment>
 export type AssessmentDoc = z.infer<typeof AssessmentDoc>
 export type RatedEntry = z.infer<typeof RatedEntry>
+export type DrillNote = z.infer<typeof DrillNote>
+export type DrillNotesDoc = z.infer<typeof DrillNotesDoc>
 export type LocationDoc = z.infer<typeof LocationDoc>
 export type HistoryShareDoc = z.infer<typeof HistoryShareDoc>
 export type DayDoc = z.infer<typeof DayDoc>

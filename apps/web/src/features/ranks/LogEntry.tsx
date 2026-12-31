@@ -2,6 +2,7 @@
 // a collection shows no difficulty of its own, just its drills underneath,
 // each with how it felt.
 import { useMemo } from 'react'
+import { Link } from 'react-router'
 import type { SessionDoc, WithId } from '@8bit/shared'
 import { useAssessments, useCircuitsById, useItemsById, useLibrary } from '../../data/hooks.ts'
 import { feelAt, RATING_LABEL } from '../library/assess.ts'
@@ -37,7 +38,12 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
   const drillIds = [...new Set(s.items)]
   const missingDrills = drillIds.filter((id) => !mine.titles.has(id))
   const fetchedDrills = useItemsById(missingDrills)
-  const nameOf = (id: string) => mine.titles.get(id) ?? fetchedDrills[missingDrills.indexOf(id)]?.data?.title ?? 'A drill'
+  const knownName = (id: string) => mine.titles.get(id) ?? fetchedDrills[missingDrills.indexOf(id)]?.data?.title
+  const nameOf = (id: string) => knownName(id) ?? 'A drill'
+  // A drill that's still there opens its page: how it felt each time, and what you wrote.
+  const drillLink = (id: string, t?: string) => knownName(id)
+    ? <Link to={`/c/${encodeURIComponent(id)}`} className="log-drill-link" data-testid={t}>{nameOf(id)}</Link>
+    : nameOf(id)
 
   const circuitGroups = groups.filter((g) => g.circuit)
   const named = circuitGroups.map((g) => g.circuit!.name ?? 'Collection')
@@ -58,7 +64,7 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
     <li className="list-row log-entry" data-testid={testid}>
       <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
         <span className="row" style={{ gap: 8 }}>
-          <span className="rk-log-title grow">{title}</span>
+          <span className="rk-log-title grow">{alone && !s.note ? drillLink(drillIds[0], testid && `${testid}-link`) : title}</span>
           <span className="muted">{drillCount(drillIds.length)}</span>
         </span>
         {when && <span className="muted">{when}</span>}
@@ -74,7 +80,7 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
                 <ul className="stack" style={{ gap: 4 }} aria-label={g.circuit ? `Drills of ${g.circuit.name ?? 'the collection'}` : 'Drills'} data-testid={testid && `${testid}-drills-${gi}`}>
                   {g.drills.map((id) => (
                     <li key={id} className="row log-drill">
-                      <span className="grow">{nameOf(id)}</span>
+                      <span className="grow">{drillLink(id, testid && `${testid}-link-${id}`)}</span>
                       {badge(id)}
                     </li>
                   ))}

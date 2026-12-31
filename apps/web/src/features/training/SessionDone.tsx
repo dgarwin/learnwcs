@@ -2,9 +2,11 @@ import { TakeList } from './CameraStage.tsx'
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { unsavedTakes, type Take } from './camera.ts'
 import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { useAssess, useAssessments, useItemsById, useLibrary, useMe, useMyStats, useMySessions } from '../../data/hooks.ts'
+import { useAssess, useAssessments, useDrillNotes, useItemsById, useLibrary, useMe, useMyStats, useMySessions, useSetDrillNote } from '../../data/hooks.ts'
+import { drillNotes } from '@8bit/shared'
+import { Icon } from '../../pixel/icons.tsx'
 import { drillsByDay } from '../ranks/progress.ts'
 import { RateButtons } from '../library/AssessParts.tsx'
 import { Studio } from '../../pixel/Studio.tsx'
@@ -230,8 +232,70 @@ function RateOne({ id, title, at, glow = false }: { id: string; title: string; a
   return (
     <li className={glow && !value ? 'stack rate-glow tutorial-glow' : 'stack'} style={{ gap: 6 }} data-testid={`rate-${id}`}>
       <b className="rate-title">{title}</b>
-      <RateButtons title={title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
+      <div className="row rate-with-note">
+        <RateButtons title={title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
+        <NoteToggle id={id} title={title} at={at} />
+      </div>
       {assess.isError && <span className="muted" role="status">That didn’t save. Tap again.</span>}
     </li>
+  )
+}
+
+const NOTE_WAIT = 800
+
+/**
+ * The pencil beside How did it feel?: opens two lines for details, saved as
+ * you type (and when you leave the box) as this session's note on the drill.
+ * Shown on the drill's page with its history.
+ */
+function NoteToggle({ id, title, at }: { id: string; title: string; at: string }) {
+  const notes = useDrillNotes(id)
+  const save = useSetDrillNote()
+  const saved = drillNotes.noteAt(notes.data, at) ?? ''
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const value = text ?? saved
+  const flush = (next = value) => {
+    clearTimeout(timer.current)
+    if (next.trim() !== saved) save.mutate({ itemId: id, at, text: next })
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const boxId = `note-${id}`
+  return (
+    <>
+      <button
+        type="button"
+        className={`btn btn-icon note-pencil${saved ? ' has-note' : ''}`}
+        aria-label={`Write a note about ${title}`}
+        aria-expanded={open}
+        aria-controls={open ? boxId : undefined}
+        onClick={() => setOpen((o) => !o)}
+        data-testid={`note-open-${id}`}
+      >
+        <Icon name="pencil" size={16} />
+      </button>
+      {open && (
+        <textarea
+          id={boxId}
+          className="note-box"
+          rows={2}
+          maxLength={drillNotes.NOTE_MAX}
+          placeholder="Details: what worked, what to fix next time"
+          aria-label={`Notes on ${title}`}
+          value={value}
+          autoFocus
+          onChange={(e) => {
+            const next = e.target.value
+            setText(next)
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => flush(next), NOTE_WAIT)
+          }}
+          onBlur={() => flush()}
+          data-testid={`note-${id}`}
+        />
+      )}
+      {save.isError && <span className="muted" role="status">That note didn’t save. Try again.</span>}
+    </>
   )
 }

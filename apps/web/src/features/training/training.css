@@ -673,6 +673,19 @@
   gap: 8px;
 }
 .rate-row .chip { min-height: var(--tap); justify-content: center; }
+/* The three ratings, the pencil beside them, and the note box (when open) on its own line under them. */
+.rate-with-note { flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.rate-with-note .rate-row { flex: 1 1 0; min-width: 0; }
+.note-pencil { min-width: var(--tap); min-height: var(--tap); }
+.note-pencil.has-note { border-color: var(--gold); color: var(--gold); }
+.note-box {
+  flex: 1 0 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
 .rate-easy[aria-pressed='true'] { background: var(--teal); border-color: var(--teal); color: var(--ink); }
 .rate-right[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .rate-hard[aria-pressed='true'] { background: var(--coral); border-color: var(--coral); color: var(--ink); }
@@ -704,6 +717,9 @@
 .history-row b { min-width: 76px; }
 .history-row.rating-easy b { color: var(--teal); }
 .history-row.rating-hard b { color: var(--coral); }
+.history-row { flex-wrap: wrap; }
+/* What you wrote that session, under its rating, in your own words. */
+.history-note { flex: 1 0 100%; box-sizing: border-box; margin: 0 0 4px; padding-left: 86px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
 
 /* The drill player: the screen takes every bit of height the rest leaves. */
 .screen.player {
