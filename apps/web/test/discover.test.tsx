@@ -55,9 +55,9 @@ describe('Discover', () => {
     expect(await screen.findByTestId('save-to-library')).toBeTruthy()
   })
 
-  it('the tutorial is the key parts of a drill: a session, record and delay, how hard it was', () => {
+  it('the tutorial is one drill: Smart practice', () => {
     const titles = tutorialCircuit().steps.map((s) => tutorialItems()[s.itemId].title)
-    expect(titles).toEqual(['Tutorial 1: a practice session', 'Tutorial 2: record and delay', 'Tutorial 3: how hard was it?'])
+    expect(titles).toEqual(['Tutorial: Smart practice'])
   })
 
   it('only drills with a special tag, a video and 100+ characters of instructions; removing the tag takes it out', async () => {

@@ -12,8 +12,6 @@ import { useRecents } from '../library/useRecents.ts'
 import { plural } from '../ranks/progress.ts'
 import { encodeMix, stepSeconds, type PracticePick } from './plan.ts'
 import { track } from '../../analytics/activity.ts'
-import { TUTORIAL_CIRCUIT } from '@8bit/shared'
-import { useTutorialPending } from './tutorial.ts'
 import './training.css'
 
 /**
@@ -35,12 +33,10 @@ export function Practice() {
   const [sort, setSort] = useState<LibSort>(collectionsFirst ? 'type' : 'suggested')
   const [dir, setDir] = useState<SortDir>(collectionsFirst ? 'asc' : 'desc')
   const rated = useRecents()
-  const tutorial = useTutorialPending()
 
   const entries = practiceOnly(library.data ?? [])
   const sorted = sortLibrary(withAnyTag(filterLibrary(entries, { kind: 'all', tag: null, q }), tags), sort, dir, rated)
-  // Not done yet: the tutorial comes first, and glows.
-  const shown = tutorial ? [...sorted.filter((e) => e.id === TUTORIAL_CIRCUIT), ...sorted.filter((e) => e.id !== TUTORIAL_CIRCUIT)] : sorted
+  const shown = sorted
   // Spaced practice: the three most due, from everything you have (not just what's filtered).
   const suggested = new Set(suggestions(entries, rated))
   const byId = new Map(entries.map((e) => [e.id, e]))
@@ -51,11 +47,6 @@ export function Practice() {
     if (ps.some((p) => p.id === e.id)) return ps.filter((p) => p.id !== e.id)
     return [...ps, e.circuit ? { kind: 'circuit', id: e.id } : { kind: 'item', id: e.id, seconds: stepSeconds(e.item) }]
   })
-  // The tutorial, not done yet: a tap on it starts it.
-  const startTutorial = () => {
-    track('practice_start', { drills: 0, circuits: 1 })
-    void navigate(`/train/play?mix=${encodeURIComponent(encodeMix([{ kind: 'circuit', id: TUTORIAL_CIRCUIT }]))}`)
-  }
   const start = () => {
     track('practice_start', { drills: picks.filter((p) => p.kind === 'item').length, circuits: picks.filter((p) => p.kind === 'circuit').length })
     void navigate(`/train/play?mix=${encodeURIComponent(encodeMix(picks))}`)
@@ -76,11 +67,10 @@ export function Practice() {
       <TagsSort entries={entries} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} />
 
       <Status loading={library.isPending} error={library.error} />
-      {tutorial && <b className="train-tutorial tutorial-text" data-testid="practice-tutorial-hint">Tap the tutorial to start it.</b>}
       <ul className="stack" style={{ gap: 8 }} data-testid="practice-list" aria-label="Your drills and collections">
         {shown.map((e) => {
           const at = picks.findIndex((p) => p.id === e.id)
-          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} glow={tutorial && e.id === TUTORIAL_CIRCUIT} onToggle={tutorial && e.id === TUTORIAL_CIRCUIT ? startTutorial : () => toggle(e)} />
+          return <PickRow key={e.id} entry={e} order={at + 1} rated={recentOf(e, rated)} suggested={suggested.has(e.id)} onToggle={() => toggle(e)} />
         })}
       </ul>
       {library.data && shown.length === 0 && (

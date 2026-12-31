@@ -11,6 +11,8 @@ import { useRecents } from '../library/useRecents.ts'
 import { encodeMix, stepSeconds } from './plan.ts'
 import { NO_FILTERS, discoverDrills, feelOf, libraryDrills, ranked, tagOptions } from './smartPick.ts'
 import { useSmartPrefs } from './smartPrefs.ts'
+import { useTutorialPending } from './tutorial.ts'
+import { TutorialTips } from './TutorialTips.tsx'
 import './smart.css'
 
 const FEEL_LABEL: Record<SmartFeel, string> = { ...RATING_LABEL, new: 'New' }
@@ -33,9 +35,13 @@ export function SmartTraining() {
   const start = useSmartPick()
   const navigate = useNavigate()
   const [prefs] = useSmartPrefs()
+  // The tutorial, not done yet: tips pop up, each next step glows, and the ask is written for you.
+  const tutorial = useTutorialPending()
+  const [askTouched, setAskTouched] = useState(false)
   const [chosen, setSource] = useState<SmartSource | null>(null)
   const source: SmartSource | null = prefs.from === 'ask' ? chosen : prefs.from
-  const [ask, setAsk] = useState('')
+  const [typed, setAsk] = useState('')
+  const ask = tutorial && !askTouched ? 'the tutorial' : typed
   const [filters, setFiltersRaw] = useState<SmartFilters>(NO_FILTERS)
   const [filled, setFilled] = useState<{ pickId: string; why?: string; how?: string } | null>(null)
   // Ticked by hand; null: the top ones.
@@ -86,7 +92,7 @@ export function SmartTraining() {
       <Screen name="train-smart" title="Smart practice" back="/train">
         <p className="smart-q"><b>Which drills?</b></p>
         <div className="train-ways">
-          <button type="button" className="train-way" onClick={() => setSource('library')} data-testid="smart-library">
+          <button type="button" className={`train-way${tutorial ? ' tutorial-glow' : ''}`} onClick={() => setSource('library')} data-testid="smart-library">
             <h2><Icon name="book" size={28} />My library</h2>
             <p>Drills you’ve saved.</p>
           </button>
@@ -95,6 +101,7 @@ export function SmartTraining() {
             <p>Drills other dancers shared.</p>
           </button>
         </div>
+        {tutorial && <TutorialTips step="source" tips={['Smart practice picks the right drills for you.', 'Start with My library: the drills you’ve saved.']} />}
       </Screen>
     )
   }
@@ -111,7 +118,7 @@ export function SmartTraining() {
             value={ask}
             maxLength={SMART_ASK_MAX}
             placeholder="e.g. my anchor, or the timing drills I find hard"
-            onChange={(e) => setAsk(e.target.value)}
+            onChange={(e) => { setAskTouched(true); setAsk(e.target.value) }}
             data-testid="smart-ask"
           />
         </label>
@@ -123,7 +130,7 @@ export function SmartTraining() {
           <span className="muted" style={{ fontSize: 13 }} data-testid="smart-count">{ask.length}/{SMART_ASK_MAX}</span>
         </div>
         {pick.isError && <p role="alert" className="muted">Couldn’t fill in the filters just now. Try again, or set them yourself.</p>}
-        <button type="submit" className="btn btn-block" disabled={pick.isPending || !ask.trim()} data-testid="smart-fill">
+        <button type="submit" className={`btn btn-block${tutorial && !filled ? ' tutorial-glow' : ''}`} disabled={pick.isPending || !ask.trim()} data-testid="smart-fill">
           {pick.isPending ? 'Filling in…' : 'Fill in the filters'}
         </button>
       </form>
@@ -175,12 +182,15 @@ export function SmartTraining() {
             })}
           </ol>
           <div className="smart-go">
-            <button type="button" className="btn btn-primary btn-block" disabled={pickedDrills.length === 0 || start.isPending} onClick={() => void go()} data-testid="smart-start">
+            <button type="button" className={`btn btn-primary btn-block${tutorial && filled ? ' tutorial-glow' : ''}`} disabled={pickedDrills.length === 0 || start.isPending} onClick={() => void go()} data-testid="smart-start">
               {pickedDrills.length === 0 ? 'Tick a drill to start' : `OK, practice ${pickedDrills.length === 1 ? 'this drill' : `these ${pickedDrills.length}`}`}
             </button>
           </div>
         </>
       )}
+      {tutorial && (filled
+        ? <TutorialTips step="filled" tips={['The filters filled in from what you wrote. You can change them any time.', 'The best drills for you are ticked: due ones and hard ones first.', 'Tap OK to practice.']} />
+        : <TutorialTips step="ask" tips={['Say what you want to practice, in your own words.', 'We wrote one for you. Tap Fill in the filters.']} />)}
     </Screen>
   )
 }

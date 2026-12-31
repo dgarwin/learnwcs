@@ -1,11 +1,12 @@
-// The tutorial collection (packages/shared starter.ts, TUTORIAL_CIRCUIT):
-// every new dancer has it in their library. Until they've practiced any of
-// its drills, Train first welcomes them (once, TutorialWelcome), then what to
-// tap next glows: Saved collection or drill on Train, the tutorial on
-// Practice (a tap starts it), and in the player each tutorial drill's own
-// buttons. At the end, the difficulty buttons glow until each is marked.
+// The tutorial collection (packages/shared starter.ts, TUTORIAL_CIRCUIT): one
+// drill, a video of Smart practice, in every new dancer's library. Until
+// they've practiced it, Train first welcomes them (once, TutorialWelcome),
+// then Smart practice glows; on it, tips pop up one after another
+// (TutorialTips) as each step glows, and the tutorial drill is what fits. In
+// the player its Mark completed glows; at the end, the difficulty buttons glow
+// until it's marked.
 import { useState } from 'react'
-import { TUTORIAL_CAMERA, TUTORIAL_CIRCUIT, tutorialCircuit } from '@8bit/shared'
+import { TUTORIAL_CIRCUIT, tutorialCircuit } from '@8bit/shared'
 import { useLibrary, useMe, useMySessions } from '../../data/hooks.ts'
 
 /** The tutorial's drills. */
@@ -20,10 +21,9 @@ export function useTutorialPending(): boolean {
   return !sessions.data.some((s) => s.items.some((id) => TUTORIAL_DRILLS.has(id)))
 }
 
-/** In the player, what glows on a tutorial drill: Mark completed always, and Record and Delay on the camera one. */
+/** In the player, what glows on the tutorial drill: Mark completed. */
 export function tutorialGlow(itemId: string): { done: boolean; camera: boolean } {
-  const on = TUTORIAL_DRILLS.has(itemId)
-  return { done: on, camera: on && itemId === TUTORIAL_CAMERA }
+  return { done: TUTORIAL_DRILLS.has(itemId), camera: false }
 }
 
 const seenKey = (uid: string) => `wcs.tutorialWelcome.${uid}`

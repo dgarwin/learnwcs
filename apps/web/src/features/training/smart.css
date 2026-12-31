@@ -21,3 +21,16 @@ button.train-way { text-align: left; font: inherit; color: inherit; width: 100%;
 .smart-chip[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
 .smart-fit { margin: 0 0 8px; font-size: 13px; }
 .smart-go { position: sticky; bottom: calc(var(--tabbar-h, 0px) + 8px); padding-top: 8px; }
+
+/* The tutorial’s tips: over the top of the screen, clear of the OK button, one after another. */
+.tutorial-tips {
+  position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 76px); z-index: 30;
+  display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 0 auto; pointer-events: none;
+}
+.tutorial-tip {
+  margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 2px solid var(--gold);
+  font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  animation: tip-in 0.35s ease-out both;
+}
+@keyframes tip-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tutorial-tip { animation: none; } }

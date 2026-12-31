@@ -311,45 +311,27 @@ export function skillItems(): Record<string, ItemDoc> {
   return out
 }
 
-/** The tutorial collection: the key parts of a drill, in three drills. Every new dancer gets it, whatever else they pick. */
+/** The tutorial collection: one drill, a video of Smart practice. Every new dancer gets it, whatever else they pick. */
 export const TUTORIAL_CIRCUIT = 'ci_tutorial'
-/** Its first drill: a practice session. */
+/** Its drill: how Smart practice works, start to finish. */
 export const TUTORIAL_ITEM = 'it_tutorial'
-/** Its second: record yourself, or watch yourself on a delay. */
-export const TUTORIAL_CAMERA = 'it_tutorial_camera'
-/** Its last: say how hard each drill was. */
-export const TUTORIAL_RATE = 'it_tutorial_rate'
 
-/** Where the tutorial clips are: recorded from the app (scripts/landing/clips.mjs) and served with it. */
+/** Where the tutorial clip is: recorded from the app (scripts/landing/clips.mjs) and served with it. */
 export const TUTORIAL_CLIPS = 'https://trainwcs.com/landing/'
 
-// Each tutorial drill is a short clip of doing it in the app, and a few lines.
+// The tutorial drill: a short clip of Smart practice in the app, and a few lines.
 const TUTORIAL: readonly { id: string; title: string; clip: string; text: string }[] = [
   {
     id: TUTORIAL_ITEM,
-    title: 'Tutorial 1: a practice session',
-    clip: 'next',
-    text: `You're doing a practice session: drills, grouped into collections. Each drill has a video and what to do, like this one.
+    title: 'Tutorial: Smart practice',
+    clip: 'smart',
+    text: `This is a drill: a video and what to do. You got here through Smart practice, which is how you'll usually start.
 
-Your task: watch the video. Which you did! Tap ✓ Mark completed to go to the next drill.`,
-  },
-  {
-    id: TUTORIAL_CAMERA,
-    title: 'Tutorial 2: record and delay',
-    clip: 'camera',
-    text: `Record yourself right in the app: tap Start recording. Turn on Delay to watch yourself a few seconds behind as you dance.
+Smart practice: say what you want to work on, and it fills in the filters (tags, and how drills felt). The best drills for you are ticked: due ones and hard ones first. Tap OK to practice them.
 
-When you tap Stop or ✓ Mark completed, the video saves straight to your phone.`,
-  },
-  {
-    id: TUTORIAL_RATE,
-    title: 'Tutorial 3: how hard was it?',
-    clip: 'rate',
-    text: `At the end of a practice, mark how each drill felt: Easy, Just right or Hard. That's how you know which drills to do next.
+While you practice, you can record yourself, or turn on Delay to watch yourself a few seconds behind.
 
-Smart practice picks them for you: drills at just the right level, from how recently you did them and how hard they were.
-
-Tap ✓ Mark completed, then mark each drill's difficulty to complete this training.`,
+Now tap ✓ Mark completed, then say how it felt: Easy, Just right or Hard. That's how Smart practice knows what to give you next.`,
   },
 ]
 

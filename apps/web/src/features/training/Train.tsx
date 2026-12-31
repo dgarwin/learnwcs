@@ -32,9 +32,9 @@ export function Train() {
   return (
     <Screen name="train" title="Train">
       {welcome.open && <TutorialWelcome onClose={welcome.close} />}
-      {tutorial && <b className="train-tutorial tutorial-text" data-testid="tutorial-hint">Tap Saved practice to start your tutorial.</b>}
+      {tutorial && <b className="train-tutorial tutorial-text" data-testid="tutorial-hint">Tap Smart practice to start your tutorial.</b>}
       <section className="train-ways" aria-label="Ways to practice" data-testid="part-practice" data-ready={ready ? 'yes' : undefined}>
-        <Link to="/train/smart" className="train-way" data-testid="way-smart">
+        <Link to="/train/smart" className={`train-way${tutorial ? ' tutorial-glow' : ''}`} data-testid="way-smart">
           <h2><Icon name="brain" size={28} />Smart practice</h2>
           <p data-testid="smart-drills">Maximize results based on past progress.</p>
         </Link>
@@ -45,7 +45,7 @@ export function Train() {
         <Link
           // Collections first (drills a tap away), unless you only have drills; nothing saved yet: add one.
           to={library.data && entries.length === 0 ? '/library/add?for=train' : collections ? '/train/practice?show=collections' : '/train/practice'}
-          className={`train-way${tutorial ? ' tutorial-glow' : ''}`}
+          className="train-way"
           data-testid="way-saved"
         >
           <h2><Icon name="book" size={28} />Saved practice</h2>

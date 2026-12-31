@@ -185,8 +185,8 @@ async function typeIn(page, loc, text) {
 }
 
 // Each clip: what it does in the app, step by step, slowly enough to follow.
-// practice, progress and share are on the welcome page; next, camera and rate
-// are the tutorial's drills (collection, sharedrill and friend are spare).
+// practice, progress and share are on the welcome page; smart is the
+// tutorial's drill (next, camera, rate, collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
     // One drill, start to finish: pick it, record a run, Mark completed, say how it felt.
@@ -211,7 +211,25 @@ const CLIPS = {
     await tap(page, page.getByTestId('rate-drills').getByRole('button').nth(1))
     await pause(page, 1800)
   },
-  // The tutorial's clips: each only the very next thing to do on its drill.
+  // The tutorial's clip: Smart practice, start to finish.
+  async smart(page, ready) {
+    await page.goto(BASE + '/train')
+    await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
+    ready()
+    await pause(page, 1200)
+    await tap(page, page.getByTestId('way-smart'))
+    await page.getByTestId('smart-library').waitFor()
+    await pause(page, 900)
+    await tap(page, page.getByTestId('smart-library'))
+    await typeIn(page, page.getByTestId('smart-ask'), 'my anchor, the hard ones')
+    await tap(page, page.getByTestId('smart-fill'))
+    await page.getByTestId('smart-why').waitFor()
+    await pause(page, 2200)
+    await tap(page, page.getByTestId('smart-start'))
+    await page.getByTestId('screen-train-play').waitFor()
+    await pause(page, 2200)
+  },
+  // Spare now (the tutorial was three drills): each only the very next thing to do on a drill.
   async next(page, ready) {
     // Tutorial 1: watched it? Mark completed, and on to the next drill.
     await page.goto(BASE + '/train/play?mix=' + encodeURIComponent('i.it_rio_anchor.60,i.it_wren_walk.60'))

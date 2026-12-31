@@ -35,7 +35,7 @@ export function StarterDrills() {
         <Icon name="book" size={24} />
         <span className="onb-collection-text">
           <b>The tutorial</b>
-          <small>{tutorial.steps.length} drills · always included</small>
+          <small>{tutorial.steps.length === 1 ? '1 drill' : `${tutorial.steps.length} drills`} · always included</small>
         </span>
         <span className="onb-check" aria-hidden="true">✓</span>
       </div>
