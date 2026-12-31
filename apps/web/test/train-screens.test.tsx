@@ -240,6 +240,10 @@ describe('library (S19)', () => {
     // Tags: things with any of those ticked.
     await user.click(screen.getByTestId('library-tags'))
     const menu = screen.getByRole('dialog', { name: 'Tags' })
+    // The special tags come first, all five, even with none on anything; then yours.
+    const names = within(menu).getAllByRole('checkbox').map((b) => b.textContent?.replace(/[✓\d]/g, ''))
+    expect(names.slice(0, 5)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(names.slice(5)).toContain('#anchor')
     await user.click(within(menu).getByRole('checkbox', { name: /#anchor/ }))
     await waitFor(() => expect(titles()).toEqual(['Anchor triple, 8 counts']))
     await user.click(within(menu).getByRole('checkbox', { name: /#connection/ }))

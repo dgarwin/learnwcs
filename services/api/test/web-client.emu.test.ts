@@ -131,11 +131,16 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     await b.client.saveMe({ handle: hb, displayName: 'Bea' })
     const tag = rand(8)
     const linkOnly = await a.client.saveItem({ type: 'drill', title: `Link only ${tag}`, tags: [], inStudio: true, visibility: 'public' })
-    const listed = await a.client.saveItem({ type: 'drill', title: `Listed ${tag}`, tags: [], inStudio: true, visibility: 'public', discover: true })
+    // Ready for Discover: a special tag, a video and 100+ characters of instructions.
+    const ready = { url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' as const, text: 'Walk forward on 1 and 2 along the slot, small steps under your body, knees soft, and let your weight roll through.' }
+    const listed = await a.client.saveItem({ type: 'drill', title: `Listed ${tag}`, tags: ['movement'], ...ready, inStudio: true, visibility: 'public', discover: true })
+    // Discover on but not ready (no special tag): not listed.
+    const notReady = await a.client.saveItem({ type: 'drill', title: `Not ready ${tag}`, tags: ['footwork'], ...ready, inStudio: true, visibility: 'public', discover: true })
     expect(listed.ownerName).toBe('Dee')
     const ids = (await b.client.discoverDrills()).map((d) => d.id)
     expect(ids).toContain(listed.id)
     expect(ids).not.toContain(linkOnly.id)
+    expect(ids).not.toContain(notReady.id)
     // Still readable by link.
     expect((await b.client.item(linkOnly.id))?.title).toBe(`Link only ${tag}`)
 

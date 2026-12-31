@@ -367,6 +367,12 @@ describe('Show in Discover: opt-in, for each drill', () => {
     await user.click(sw)
     await waitFor(() => expect(client.db.items.it_me_frame.discover).toBe(true))
     await waitFor(() => expect(screen.getByTestId('show-discover').getAttribute('aria-checked')).toBe('true'))
+    // On, but not ready: it says what's missing, and Discover doesn't list it yet.
+    const it = client.db.items.it_me_frame
+    const hint = screen.getByTestId('show-discover-hint').textContent ?? ''
+    if (!it.tags.some((t) => ['frame', 'movement', 'timing', 'musicality', 'style'].includes(t))) expect(hint).toContain('a special tag')
+    if (!it.url) expect(hint).toContain('a video')
+    if ((it.text ?? '').length < 100) expect(hint).toContain('instructions of 100+ characters')
 
     // Private again: out of Discover too.
     await user.click(screen.getByTestId('make-public'))

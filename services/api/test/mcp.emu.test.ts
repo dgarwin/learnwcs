@@ -145,7 +145,7 @@ describe.skipIf(!hasEmulator)('personal keys and MCP (emulator)', () => {
     const other = await dancer(h, { displayName: 'Ola' })
     const { key } = await makeKey(me.idToken)
     const tag = rand(8)
-    const base = { owner: { kind: 'user' as const, id: other.uid }, type: 'drill' as const, tags: ['footwork'], inStudio: true, createdAt: new Date().toISOString() }
+    const base = { owner: { kind: 'user' as const, id: other.uid }, type: 'drill' as const, tags: ['footwork', 'movement'], url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' as const, text: 'Walk forward on 1 and 2 along the slot, small steps under your body, knees soft, and let your weight roll through.', inStudio: true, createdAt: new Date().toISOString() }
     await h.db.doc(`items/it_d_${tag}`).set({ ...base, title: `Listed ${tag}`, visibility: 'public', discover: true, ownerName: 'Ola' })
     await h.db.doc(`items/it_p_${tag}`).set({ ...base, title: `Secret ${tag}`, visibility: 'private' })
 

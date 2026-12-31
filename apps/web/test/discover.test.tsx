@@ -3,7 +3,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { STARTER_OWNER, tutorialCircuit, tutorialItems } from '@8bit/shared'
+import { inDiscover, STARTER_OWNER, tutorialCircuit, tutorialItems } from '@8bit/shared'
 import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
@@ -15,9 +15,12 @@ describe('Discover', () => {
     const cols = await c.discoverCollections()
     renderApp('/discover', c)
     const list = await screen.findByTestId('library-list')
-    const ids = new Set([...top.map((t) => t.id), ...drills.map((d) => d.id), ...cols.map((x) => x.id)])
+    // Top drills and collections count only while ready for Discover (a special tag, a video, instructions).
+    const ready = (id: string) => !!c.db.items[id] && inDiscover(c.db.items[id])
+    const shownTop = top.filter((t) => ready(t.id))
+    const ids = new Set([...shownTop.map((t) => t.id), ...drills.map((d) => d.id), ...cols.filter((x) => x.steps.some((s) => ready(s.itemId))).map((x) => x.id)])
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(ids.size))
-    expect(within(list).getAllByTestId('top-drill')).toHaveLength(top.length)
+    expect(within(list).getAllByTestId('top-drill')).toHaveLength(shownTop.length)
     expect(within(list).getAllByTestId('top-drill')[0].textContent).toBe('★ Top drill')
     for (const it of drills) expect(it.owner.id).not.toBe(STARTER_OWNER)
     expect(within(list).getByTestId(`save-${cols[0].id}`)).toBeTruthy()
@@ -55,5 +58,35 @@ describe('Discover', () => {
   it('the tutorial is the key parts of a drill: a session, record and delay, how hard it was', () => {
     const titles = tutorialCircuit().steps.map((s) => tutorialItems()[s.itemId].title)
     expect(titles).toEqual(['Tutorial 1: a training session', 'Tutorial 2: record and delay', 'Tutorial 3: how hard was it?'])
+  })
+
+  it('only drills with a special tag, a video and 100+ characters of instructions; removing the tag takes it out', async () => {
+    const c = createFakeClient()
+    const ids = async () => (await c.discoverDrills()).map((d) => d.id)
+    expect(await ids()).toContain('it_maya_stretch')
+    // No special tag (only #connection), no video, short text: not listed even with Discover on.
+    expect(await ids()).not.toContain('it_rio_sugar')
+    const stretch = c.db.items.it_maya_stretch
+    c.db.items.it_maya_stretch = { ...stretch, tags: stretch.tags.filter((t) => t !== 'frame') }
+    expect(await ids()).not.toContain('it_maya_stretch')
+    c.db.items.it_maya_stretch = { ...stretch, url: undefined }
+    expect(await ids()).not.toContain('it_maya_stretch')
+    c.db.items.it_maya_stretch = { ...stretch, text: 'Too short.' }
+    expect(await ids()).not.toContain('it_maya_stretch')
+    c.db.items.it_maya_stretch = { ...stretch, tags: [...stretch.tags.filter((t) => t !== 'frame'), '#Timing'] }
+    expect(await ids()).toContain('it_maya_stretch')
+  })
+
+  it('filters by the five special tags only, always all of them, in order', async () => {
+    const user = userEvent.setup()
+    renderApp('/discover')
+    const list = await screen.findByTestId('library-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))
+    await user.click(screen.getByTestId('library-tags'))
+    const menu = screen.getByRole('dialog', { name: 'Tags' })
+    expect(within(menu).getAllByRole('checkbox').map((b) => b.textContent?.replace(/[✓\d]/g, ''))).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    await user.click(within(menu).getByRole('checkbox', { name: /#frame/ }))
+    await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)).toContain('Stretch and anchor'))
+    expect(within(list).queryByText('Anchor triple, 8 counts')).toBeNull()
   })
 })

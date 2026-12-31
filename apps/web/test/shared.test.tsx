@@ -33,7 +33,8 @@ describe('what a share link carries', () => {
     const { id, input } = collectionShare(ci, items, 'u_me')
     expect(id).toBe('c-u_me-ci_maya_anchors')
     expect(input.kind).toBe('collection')
-    expect(input.drills).toEqual([{ title: 'Small anchors from Bop Night', text: 'Keep the anchor small. Breathe on 5.', seconds: 60 }])
+    const bop = c.db.items.it_maya_bop
+    expect(input.drills).toEqual([{ title: 'Small anchors from Bop Night', text: bop.text, url: bop.url, provider: bop.provider, seconds: 60 }])
   })
   it('sharing your own thing again keeps its link; someone else’s gets one of your own', async () => {
     const c = createFakeClient()

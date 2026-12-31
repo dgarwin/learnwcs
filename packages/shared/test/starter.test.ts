@@ -40,3 +40,18 @@ describe('starter content', () => {
     expect(SEED.users.u_rio.coach && SEED.users.u_wren.coach).toBe(true)
   })
 })
+
+describe('special tags and Discover', () => {
+  it('the special tags are the starter skills; discoverNeeds says what a drill lacks', async () => {
+    const { SPECIAL_TAGS, SKILLS, discoverNeeds, inDiscover, isSpecialTag } = await import('../src/index.ts')
+    expect([...SPECIAL_TAGS]).toEqual(SKILLS.map((s) => s.id))
+    expect(isSpecialTag('#Frame')).toBe(true)
+    expect(isSpecialTag('anchor')).toBe(false)
+    const ok = { type: 'drill', url: 'https://youtu.be/x', text: 'x'.repeat(100), tags: ['anchor', 'timing'], visibility: 'public', discover: true }
+    expect(discoverNeeds(ok)).toEqual([])
+    expect(inDiscover(ok)).toBe(true)
+    expect(discoverNeeds({ ...ok, tags: ['anchor'], url: undefined, text: ' '.repeat(120) })).toEqual(['tag', 'video', 'text'])
+    expect(inDiscover({ ...ok, discover: false })).toBe(false)
+    expect(inDiscover({ ...ok, visibility: 'private' })).toBe(false)
+  })
+})
