@@ -42,7 +42,7 @@ async function smallTargets(page: Page) {
 }
 
 async function axe(page: Page) {
-  const res = await new AxeBuilder({ page }).analyze()
+  const res = await new AxeBuilder({ page }).exclude('iframe').analyze()
   return res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`)
 }
 

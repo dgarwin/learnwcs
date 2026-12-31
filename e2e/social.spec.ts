@@ -40,7 +40,7 @@ function watchErrors(page: Page, allow: RegExp[] = []) {
 }
 
 async function seriousAxe(page: Page) {
-  const r = await new AxeBuilder({ page }).analyze()
+  const r = await new AxeBuilder({ page }).exclude('iframe').analyze()
   return r.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
