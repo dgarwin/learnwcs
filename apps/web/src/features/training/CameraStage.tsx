@@ -1,7 +1,8 @@
 // The drill player's parts: the drill's instructions or video and your takes;
 // Record and Delay (two switches: either, both or neither) and the button
 // that starts it; and, once started, the screen (your camera: recording,
-// and/or a delayed replay of you) with Pause / Resume.
+// and/or a delayed replay of you) with Pause / Resume on it. The take ends
+// when the practice does (or the camera flips); there's no Stop.
 import { TUTORIAL_CLIPS } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSongTitle } from '../../data/hooks.ts'
@@ -118,10 +119,10 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
       {watching && <button type="button" className="chip cam-back" onClick={onBack}>{running ? 'Back to camera' : 'Close'}</button>}
       {!watching && running && (
         <div className="cam-top">
-          <span className="cam-rec" role="status" data-testid="camera-rec">
-            {cam.live.take && <span className={cam.phase === 'on' ? 'cam-dot is-blinking' : 'cam-dot'} />}
+          {/* The red dot only while it's really recording (not paused); no words, just the time. */}
+          <span className="cam-rec" role="status" aria-label={cam.phase === 'paused' ? 'Paused' : cam.live.take ? 'Recording' : undefined} data-testid="camera-rec">
+            {cam.live.take && cam.phase === 'on' && <span className="cam-dot is-blinking" data-testid="camera-rec-dot" />}
             {[
-              cam.phase === 'paused' ? 'PAUSED' : cam.live.take ? 'REC' : replay ? '' : 'LIVE',
               cam.live.take ? takeClock(elapsed) : '',
               replay ? (filling ? `Replay in ${Math.ceil(cam.delay - Math.max(0, (now - cam.replaySince) / 1000))}s` : `${delayLabel(cam.delay)} behind`) : '',
             ].filter(Boolean).join(' · ')}
@@ -129,17 +130,14 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           <span className="row" style={{ gap: 6 }}>
             <button type="button" className="chip" onClick={cam.flip} aria-label={flipLabel(cam.facing)} disabled={cam.phase === 'starting'} data-testid="camera-flip">⇄</button>
             {!full.on && <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
-            <button type="button" className="chip cam-stop" onClick={() => { full.exit(); cam.stop() }} data-testid="camera-stop">■ Stop</button>
+            <button type="button" className="chip cam-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} disabled={cam.phase === 'starting'} data-testid="screen-run">
+              {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
+            </button>
           </span>
         </div>
       )}
       {full.on && (
         <div className="row cam-full-bar">
-          {running && (
-            <button type="button" className="btn grow" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} data-testid="camera-full-run">
-              {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
-            </button>
-          )}
           <button type="button" className="btn grow" onClick={full.exit} data-testid="camera-full-exit">Exit full screen</button>
         </div>
       )}
@@ -188,15 +186,6 @@ export function StartButton({ cam, step, title, glow = false }: { cam: RunCamera
     >
       <span className="cam-dot" aria-hidden="true" />
       {cam.phase === 'starting' ? 'Starting…' : 'Start recording'}
-    </button>
-  )
-}
-
-/** Once it's running: Pause and Resume. */
-export function ScreenButton({ cam }: { cam: RunCamera }) {
-  return (
-    <button type="button" className="btn grow player-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} data-testid="screen-run">
-      {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
     </button>
   )
 }

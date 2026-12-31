@@ -213,7 +213,6 @@ const CLIPS = {
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3000)
-    await tap(page, page.getByTestId('camera-stop'))
     await tap(page, page.getByTestId('player-next'))
     await page.getByTestId('rate-drills').waitFor()
     await pause(page, 1000)

@@ -16,6 +16,8 @@ export interface Take {
   blob: Blob
   url: string
   seconds: number
+  /** When it started recording (ms since 1970), for its file name. */
+  at: number
   /** Saved to the phone as it ended: saving now, downloaded, shared (Save Video), or not (cancelled or failed: Save is still there). */
   saved?: 'saving' | 'shared' | 'downloaded' | 'cancelled'
 }
@@ -332,6 +334,7 @@ export function useRunCamera(): RunCamera {
         s.step = step
         s.title = title
         const started = performance.now()
+        const startedAt = Date.now()
         if (recording) {
           const mime = pickMime()
           const rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined)
@@ -351,7 +354,7 @@ export function useRunCamera(): RunCamera {
             if (!chunks.length) return
             const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
             const seconds = Math.max(1, Math.round((performance.now() - started - pausedFor) / 1000))
-            const take: Take = { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds, saved: s.discarding ? undefined : 'saving' }
+            const take: Take = { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds, at: startedAt, saved: s.discarding ? undefined : 'saving' }
             setTakes((ts) => [...ts, take])
             if (s.discarding) return
             // Straight to the phone.
@@ -402,9 +405,14 @@ export function useRunCamera(): RunCamera {
   return { access, phase, record, delayOn, live, delay, facing, stream, takes, since, replaySince, ...actions }
 }
 
-const fileName = (t: Take) => {
+const two = (n: number) => String(n).padStart(2, '0')
+
+/** The drill's name and when the take started, in local time: anchor-triple-2026-12-31-14-32-05.mp4. */
+export const fileName = (t: Pick<Take, 'title' | 'at' | 'blob'>) => {
   const slug = t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'drill'
-  return `${slug}-take-${t.id}.${t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`
+  const d = new Date(t.at)
+  const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`
+  return `${slug}-${stamp}.${t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`
 }
 
 /** The takes not on the phone yet: the ones whose save was cancelled or failed. */
