@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { SMART_ASK_MAX, SMART_FEELS, type SmartFeel, type SmartFilters } from '@8bit/shared'
+import { SMART_ASK_MAX, type SmartFeel, type SmartFilters } from '@8bit/shared'
 import { useDiscoverDrills, useLibrary, useSmartPick, useSmartSkips } from '../../data/hooks.ts'
 import { track } from '../../analytics/activity.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { RATING_LABEL } from '../library/assess.ts'
-import { PickMany, TagsPick } from '../library/LibraryControls.tsx'
+import { TagsPick } from '../library/LibraryControls.tsx'
+import { Icon } from '../../pixel/icons.tsx'
 import { practiceOnly } from '../library/filter.ts'
 import { useRecents } from '../library/useRecents.ts'
 import { encodeMix, stepSeconds } from './plan.ts'
@@ -70,7 +71,8 @@ export function SmartTraining() {
     const tags = [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 200)
     const res = await pick.mutateAsync({ mode: 'ask', source: 'both', ask: text, tags }).catch(() => null)
     if (!res) return
-    setFilters(res.filters)
+    // Tags only: how drills felt shows on each, and ranks them, but isn't a filter.
+    setFilters({ tags: res.filters.tags, feel: [] })
     setFilled({ pickId: res.pickId, why: res.why, how: res.how })
   }
   const go = async () => {
@@ -83,7 +85,6 @@ export function SmartTraining() {
     navigate(`/train/play?mix=${encodeURIComponent(mix)}${res ? `&smart=${encodeURIComponent(res.pickId)}` : ''}`)
   }
   const toggleDrill = (id: string) => setTicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
-  const feelOptions = SMART_FEELS.map((f) => ({ value: f, label: FEEL_LABEL[f] }))
 
   if (!loaded) {
     return (
@@ -96,40 +97,32 @@ export function SmartTraining() {
   const any = filters.tags.length + filters.feel.length > 0
   return (
     <Screen name="train-smart" title="Smart practice" back="/train">
-      <form className="stack" style={{ gap: 8 }} onSubmit={(e) => void fill(e)} data-testid="smart-form">
-        <label className="stack" style={{ gap: 4 }}>
-          <b className="smart-q">What do you want to practice?</b>
+      <form className="smart-form" onSubmit={(e) => void fill(e)} data-testid="smart-form">
+        <div className="row smart-ask-row">
           <textarea
-            className="input smart-ask"
+            className="input smart-ask grow"
             rows={2}
             value={ask}
             maxLength={SMART_ASK_MAX}
-            placeholder="e.g. my anchor, or the timing drills I find hard"
-            onChange={(e) => { setAskTouched(true); setAsk(e.target.value) }}
+            aria-label="What do you want to practice?"
+            placeholder={'What do you want to practice?\ne.g. my anchor, or timing drills I find hard'}
+            onChange={(e) => { setAskTouched(true); setAsk(e.target.value.replace(/\n/g, ' ')) }}
+            // Enter searches, as in a one-line box.
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
             data-testid="smart-ask"
           />
-        </label>
-        <div className="row smart-ask-foot">
-          <span className="grow" />
-          <span className="muted" style={{ fontSize: 13 }} data-testid="smart-count">{ask.length}/{SMART_ASK_MAX}</span>
+          <button type="submit" className={`btn smart-fill${tutorial && !filled ? ' tutorial-glow' : ''}`} disabled={pick.isPending || !ask.trim()} aria-label={pick.isPending ? 'Filling in the filters' : 'Fill in the filters'} data-testid="smart-fill">
+            <Icon name="search" size={24} />
+          </button>
         </div>
-        {pick.isError && <p role="alert" className="muted">Couldn’t fill in the filters just now. Try again, or set them yourself.</p>}
-        <button type="submit" className={`btn btn-block${tutorial && !filled ? ' tutorial-glow' : ''}`} disabled={pick.isPending || !ask.trim()} data-testid="smart-fill">
-          {pick.isPending ? 'Filling in…' : 'Fill in the filters'}
-        </button>
+        {/* Near the limit: how many are left. */}
+        {ask.length > SMART_ASK_MAX - 40 && <span className="muted smart-count" data-testid="smart-count">{ask.length}/{SMART_ASK_MAX}</span>}
+        {pick.isError && <p role="alert" className="muted">Couldn’t fill in the filters just now. Try again, or pick tags yourself.</p>}
+        {filled && (filled.why || !any) && <p className="smart-why muted" data-testid="smart-why">{filled.why ?? 'Nothing matched what you wrote. Pick tags below.'}</p>}
       </form>
-
-      <section className="stack smart-filters" aria-labelledby="smart-filters-h" data-testid="smart-filters">
-        <div className="row">
-          <b id="smart-filters-h" className="grow">Filters</b>
-          {any && <button type="button" className="link-button" onClick={() => { setFilters(NO_FILTERS); setFilled(null) }} data-testid="smart-clear">Clear</button>}
-        </div>
-        {filled && <p className="smart-why muted" data-testid="smart-why">{filled.why ?? (any ? 'Filled in from what you wrote.' : 'Nothing matched what you wrote. Pick filters below.')}</p>}
-        <div className="lib-filters smart-two">
-          <TagsPick counts={counts} tags={filters.tags} onTags={(tags) => setFilters({ ...filters, tags })} testid="smart-tags" />
-          <PickMany title="Felt" options={feelOptions} picked={filters.feel} onPicked={(feel) => setFilters({ ...filters, feel: feel as SmartFeel[] })} none="Any" testid="smart-feel" />
-        </div>
-      </section>
+      <div className="smart-filters" data-testid="smart-filters" data-filled={filled ? 'yes' : undefined}>
+        <TagsPick counts={counts} tags={filters.tags} onTags={(tags) => setFilters({ ...filters, tags })} testid="smart-tags" />
+      </div>
 
       {shown.length === 0 ? (
         <div className="stack smart-empty" data-testid="smart-none">
@@ -140,7 +133,6 @@ export function SmartTraining() {
         </div>
       ) : (
         <>
-          <p className="muted smart-fit" data-testid="smart-fit">Best first. {picked.length} ticked.</p>
           <ol className="smart-picks" data-testid="smart-picks">
             {shown.map((d) => {
               const on = picked.includes(d.id)
@@ -168,8 +160,8 @@ export function SmartTraining() {
         </>
       )}
       {tutorial && (filled
-        ? <TutorialTips step="filled" tips={['The filters filled in from what you wrote. You can change them any time.', 'The best drills for you are ticked: due ones and hard ones first.', 'Tap OK to practice.']} />
-        : <TutorialTips step="ask" tips={['Smart practice picks the right drills for you.', 'Say what you want to practice, in your own words. We wrote one for you.', 'Tap Fill in the filters.']} />)}
+        ? <TutorialTips step="filled" tips={['The tags filled in from what you wrote. You can change them any time.', 'The best drills for you are ticked: due ones and hard ones first.', 'Tap OK to practice.']} />
+        : <TutorialTips step="ask" tips={['Smart practice picks the right drills for you.', 'Say what you want to practice, in your own words. We wrote one for you.', 'Tap the search button.']} />)}
     </Screen>
   )
 }

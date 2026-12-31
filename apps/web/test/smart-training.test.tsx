@@ -17,7 +17,7 @@ const ticked = () => within(screen.getByTestId('smart-picks')).getAllByRole('che
 afterEach(() => localStorage.removeItem(SMART_PREFS_KEY))
 
 const LIBRARY = ['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk']
-const pickTags = async (user: ReturnType<typeof userEvent.setup>, field: 'smart-tags' | 'smart-feel', values: string[]) => {
+const pickTags = async (user: ReturnType<typeof userEvent.setup>, field: 'smart-tags', values: string[]) => {
   await user.click(screen.getByTestId(field))
   for (const v of values) await user.click(screen.getByTestId(`${field}-${v}`))
   await user.click(screen.getByTestId(`${field}-done`))
@@ -29,7 +29,7 @@ describe('Smart practice', () => {
     const { router } = renderApp('/train')
     await user.click(await screen.findByTestId('way-smart'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/smart'))
-    expect(await screen.findByText('What do you want to practice?')).toBeTruthy()
+    expect(await screen.findByRole('textbox', { name: 'What do you want to practice?' })).toBeTruthy()
     await screen.findByTestId('smart-picks')
     // No filters: your three drills ticked, and one from Discover, not ticked.
     expect(shown()).toHaveLength(4)
@@ -37,10 +37,17 @@ describe('Smart practice', () => {
     const extra = shown().find((id) => !LIBRARY.includes(id))!
     expect(within(screen.getByTestId(`smart-pick-${extra}`)).getByText('New')).toBeTruthy()
     expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 3')
-    // 140 characters at most, counted.
+    // One line, asking; 140 characters at most, counted near the end.
+    expect(screen.getByTestId('smart-ask').getAttribute('placeholder')).toMatch(/^What do you want to practice\?\ne\.g\./)
     expect(screen.getByTestId('smart-ask').getAttribute('maxlength')).toBe('140')
     await user.type(screen.getByTestId('smart-ask'), 'anchor')
-    expect(screen.getByTestId('smart-count').textContent).toBe('6/140')
+    expect(screen.queryByTestId('smart-count')).toBeNull()
+    await user.type(screen.getByTestId('smart-ask'), 'x'.repeat(100))
+    expect(screen.getByTestId('smart-count').textContent).toBe('106/140')
+    // Nothing else to read: no Filters heading, no count of what's ticked, no Felt.
+    expect(screen.queryByText('Filters')).toBeNull()
+    expect(screen.queryByText(/ticked/)).toBeNull()
+    expect(screen.queryByTestId('smart-feel')).toBeNull()
   })
 
   it('Show more adds up to two more of each, until there are no more', async () => {
@@ -54,28 +61,26 @@ describe('Smart practice', () => {
     expect(screen.queryByTestId('smart-more')).toBeNull()
   })
 
-  it('what you write fills in the filters, the same ones as the Library’s; the list follows; you can change them', async () => {
+  it('what you write fills in the tags, the Library’s picker; the list follows; you can change them', async () => {
     const user = userEvent.setup()
     renderApp('/train/smart')
     await screen.findByTestId('smart-picks')
     expect(screen.getByTestId('smart-fill').hasAttribute('disabled')).toBe(true)
-    await user.type(screen.getByTestId('smart-ask'), 'my anchor')
-    await user.click(screen.getByTestId('smart-fill'))
+    // Enter searches.
+    await user.type(screen.getByTestId('smart-ask'), 'my anchor{Enter}')
+    expect(screen.getByTestId('smart-fill').getAttribute('aria-label')).toBe('Fill in the filters')
     await waitFor(() => expect(screen.getByTestId('smart-tags').textContent).toContain('#anchor'))
     // One of yours has it: Discover's two fill the ticked places.
     expect(shown()).toEqual(['it_rio_anchor', 'it_maya_stretch', 'it_maya_bop'])
     expect(ticked()).toHaveLength(3)
-    expect(screen.getByTestId('smart-why').textContent).toBe('Filled in from what you wrote.')
-    // By hand: add #connection, then how it felt.
+    // By hand: add #connection.
     await pickTags(user, 'smart-tags', ['connection'])
     expect(screen.getByTestId('smart-tags').textContent).toContain('2 tags')
     expect(shown().slice(0, 2).sort()).toEqual(['it_rio_anchor', 'it_rio_sugar'])
     expect(shown()).toHaveLength(3)
-    // Hard: only yours can be (new drills haven't been rated).
-    await pickTags(user, 'smart-feel', ['hard'])
-    expect(screen.getByTestId('smart-feel').textContent).toContain('Hard')
-    expect(shown()).toEqual(['it_rio_anchor'])
-    await user.click(screen.getByTestId('smart-clear'))
+    await user.click(screen.getByTestId('smart-tags'))
+    await user.click(screen.getByTestId('smart-tags-clear'))
+    await user.click(screen.getByTestId('smart-tags-done'))
     expect(shown()).toHaveLength(4)
   })
 

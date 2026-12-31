@@ -23,12 +23,12 @@ const FEATURES: { id: string; icon: IconName; title: string; line: string; shot:
   {
     id: 'train', icon: 'play', title: 'Train',
     line: 'Practice efficiently with the right drills at the right time, right in the app.',
-    shot: '/landing/practice.webp', alt: 'The drill player: a drill’s how-to, what’s up next, and Mark completed',
+    shot: '/landing/practice.webp', alt: 'Smart practice: say what to work on, the filters fill in, and the best drills are ticked to start',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track',
     line: 'Track your progress, share with friends, climb the leaderboards.',
-    shot: '/landing/progress.webp', alt: 'History: days and drills this month, a calendar of the last four weeks, and recent practice',
+    shot: '/landing/progress.webp', alt: 'History: what you trained these four weeks by tag and how it felt, days and drills, and each practice',
   },
   {
     id: 'share', icon: 'people', title: 'Share',

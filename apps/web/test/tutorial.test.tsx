@@ -54,7 +54,7 @@ describe('the tutorial drill', () => {
     await user.click(screen.getByTestId('smart-fill'))
 
     // Filled in: the tutorial drill is what fits, ticked; OK glows.
-    await screen.findByTestId('smart-why')
+    await waitFor(() => expect(screen.getByTestId('smart-filters').dataset.filled).toBe('yes'))
     expect(screen.getByTestId('tutorial-tips').dataset.step).toBe('filled')
     expect(screen.getByTestId('smart-tags').textContent).toContain('#tutorial')
     expect(screen.getByTestId(`smart-pick-${TUTORIAL_ITEM}`).getAttribute('aria-checked')).toBe('true')

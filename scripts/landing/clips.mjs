@@ -189,26 +189,34 @@ async function typeIn(page, loc, text) {
 // tutorial's drill (next, camera, rate, collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
-    // One drill, start to finish: pick it, record a run, Mark completed, say how it felt.
+    // Smart practice, start to finish: say what to work on, the filters fill in,
+    // OK; record a run, Mark completed, say how it felt.
     await page.goto(BASE + '/train')
     await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
     ready()
-    await pause(page, 1500)
-    await tap(page, page.getByTestId('way-saved'))
-    await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor()
+    await pause(page, 1200)
+    await tap(page, page.getByTestId('way-smart'))
+    await page.getByTestId('smart-picks').waitFor()
     await pause(page, 900)
-    await tap(page, page.getByTestId('pick-it_rio_anchor').getByRole('button').first())
-    await tap(page, page.getByTestId('practice-start'))
-    await page.getByTestId('screen-train-play').waitFor()
+    await typeIn(page, page.getByTestId('smart-ask'), 'anchors I find hard')
+    await tap(page, page.getByTestId('smart-fill'))
+    await page.locator('[data-testid=smart-filters][data-filled=yes]').waitFor()
     await pause(page, 1500)
+    // Just one today: untick the new ones.
+    for (const b of await page.locator('[data-testid=smart-picks] [role=checkbox]').all()) {
+      if (await b.locator('.smart-new').count() && (await b.getAttribute('aria-checked')) === 'true') await tap(page, b)
+    }
+    await tap(page, page.getByTestId('smart-start'))
+    await page.getByTestId('screen-train-play').waitFor()
+    await pause(page, 1200)
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
-    await pause(page, 3500)
+    await pause(page, 3000)
     await tap(page, page.getByTestId('camera-stop'))
     await tap(page, page.getByTestId('player-next'))
     await page.getByTestId('rate-drills').waitFor()
-    await pause(page, 1200)
-    await tap(page, page.getByTestId('rate-drills').getByRole('button').nth(1))
+    await pause(page, 1000)
+    await tap(page, page.getByTestId('rate-drills').getByRole('button', { name: 'Just right' }).first())
     await pause(page, 1800)
   },
   // The tutorial's clip: Smart practice, start to finish.
@@ -222,7 +230,7 @@ const CLIPS = {
     await pause(page, 1200)
     await typeIn(page, page.getByTestId('smart-ask'), 'my anchor, the hard ones')
     await tap(page, page.getByTestId('smart-fill'))
-    await page.getByTestId('smart-why').waitFor()
+    await page.locator('[data-testid=smart-filters][data-filled=yes]').waitFor()
     await pause(page, 2200)
     await tap(page, page.getByTestId('smart-start'))
     await page.getByTestId('screen-train-play').waitFor()
@@ -285,10 +293,10 @@ const CLIPS = {
     for (const [i, g] of groups.entries()) await g.getByRole('button', { name: feels[i % feels.length] }).click()
     await page.getByRole('link', { name: 'Done' }).click()
     await page.getByRole('link', { name: 'History' }).click()
-    await page.getByTestId('calendar').waitFor()
+    await page.getByTestId('trained').locator('.rk-bar').first().waitFor()
     await page.getByTestId('recent-practice').locator('li').first().waitFor()
     ready()
-    // History is the point: the month's numbers and calendar, then what you practiced lately.
+    // History is the point: what you trained these four weeks and how it felt, the numbers, then each practice.
     await pause(page, 2500)
     await swipe(page, 500)
     await pause(page, 2000)
