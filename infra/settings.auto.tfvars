@@ -7,4 +7,4 @@
 require_app_check = false
 
 # Smart training asks Claude, signed in with Workload Identity Federation (README.md, "Secrets").
-smart_training_model = false
+smart_training_model = true
