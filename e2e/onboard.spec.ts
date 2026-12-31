@@ -372,7 +372,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     await tap(pageA.getByRole('button', { name: 'Next: add 2 drills' }))
     // S5 sign-in with an email link (Auth emulator).
     await expect(pageA.getByTestId('screen-start-save')).toBeVisible()
-    await expect(pageA.getByText('Sign in so Bea’s friendship and your studio are there on any phone', { exact: false })).toBeVisible()
+    await expect(pageA.getByText('Create an account now to keep Bea’s friendship', { exact: false })).toBeVisible()
     const email = `sam-${Date.now()}@example.test`
     await type(pageA.getByRole('textbox', { name: 'Your dancer name' }), 'Sam')
     await type(pageA.getByRole('textbox', { name: 'Email me a sign-in link' }), email)

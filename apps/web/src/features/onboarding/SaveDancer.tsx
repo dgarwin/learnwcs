@@ -162,8 +162,8 @@ export function SaveDancer() {
       <h1>Save your dancer</h1>
       <p className="onb-lede">
         {friend
-          ? `Sign in so ${friend.displayName}’s friendship and your studio are there on any phone. Or skip it: it stays on this phone (for as long as you open the app at least once a week) and you can save it later in Settings.`
-          : 'Sign in so your studio is there on any phone. Or skip it: it stays on this phone (for as long as you open the app at least once a week) and you can save it later in Settings.'}
+          ? `Create an account now to keep ${friend.displayName}’s friendship, or try it out for now.`
+          : 'Create an account now or try it out for now.'}
       </p>
       <label className="field">
         <span className="onb-group-label">Your dancer name</span>
