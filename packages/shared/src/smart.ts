@@ -6,7 +6,8 @@ import { z } from 'zod'
 import { Id } from './schemas.ts'
 
 /** Where the drills come from: your library, or other dancers' (Discover). */
-export const SmartSource = z.enum(['library', 'discover'])
+/** Where a drill came from; `both`: Smart practice looks in your library and Discover. */
+export const SmartSource = z.enum(['library', 'discover', 'both'])
 export type SmartSource = z.infer<typeof SmartSource>
 
 /** How a drill felt last time, or never rated (new to you). */

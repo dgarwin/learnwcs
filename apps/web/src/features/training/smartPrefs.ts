@@ -1,17 +1,14 @@
 // Smart practice's settings (Settings > Smart practice), kept on this device:
-// how many drills are ticked to start, and where the drills come from.
+// how many drills are ticked to start.
 import { useCallback, useSyncExternalStore } from 'react'
 
-export type SmartFrom = 'ask' | 'library' | 'discover'
 export interface SmartPrefs {
   /** Drills ticked to start: 1 to 5. */
   picks: number
-  /** Ask each time, or always your library, or always new drills. */
-  from: SmartFrom
 }
 
 export const SMART_PREFS_KEY = '8bit.smartPrefs'
-export const DEFAULT_SMART_PREFS: SmartPrefs = { picks: 3, from: 'ask' }
+export const DEFAULT_SMART_PREFS: SmartPrefs = { picks: 3 }
 export const PICKS_MIN = 1
 export const PICKS_MAX = 5
 
@@ -25,8 +22,7 @@ export function readSmartPrefs(): SmartPrefs {
   try {
     const p = raw ? (JSON.parse(raw) as Partial<SmartPrefs>) : {}
     const picks = Number.isInteger(p.picks) ? Math.min(PICKS_MAX, Math.max(PICKS_MIN, p.picks as number)) : DEFAULT_SMART_PREFS.picks
-    const from = p.from === 'library' || p.from === 'discover' ? p.from : 'ask'
-    prefs = { picks, from }
+    prefs = { picks }
   } catch {
     // A broken value: the defaults.
   }

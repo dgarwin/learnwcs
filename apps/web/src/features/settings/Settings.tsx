@@ -56,7 +56,7 @@ export function Settings() {
             <Link to="/settings/smart" className="list-row" data-testid="settings-smart">
               <span className="grow stack" style={{ gap: 2 }}>
                 <b>Smart practice</b>
-                <small className="muted">How many drills it picks, and from where</small>
+                <small className="muted">How many drills it picks</small>
               </span>
               <span aria-hidden="true">›</span>
             </Link>

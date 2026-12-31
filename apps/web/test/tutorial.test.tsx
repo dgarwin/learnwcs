@@ -43,25 +43,20 @@ describe('the tutorial drill', () => {
     expect(screen.getByTestId('way-smart').className).toContain('tutorial-glow')
     expect(screen.getByTestId('way-saved').className).not.toContain('tutorial-glow')
 
-    // Smart practice: My library glows, and a tip says what's going on.
+    // Smart practice: what to practice is written for you; Fill in the filters glows. Tips pop up, one after another.
     await user.click(screen.getByTestId('way-smart'))
-    expect((await screen.findByTestId('smart-library')).className).toContain('tutorial-glow')
-    expect(screen.getByTestId('tutorial-tips').dataset.step).toBe('source')
-    expect(screen.getAllByTestId('tutorial-tip')[0].textContent).toContain('picks the right drills')
-    await user.click(screen.getByTestId('smart-library'))
-
-    // What to practice is written for you; Fill in the filters glows. More tips pop up, one after another.
     expect(((await screen.findByTestId('smart-ask')) as HTMLTextAreaElement).value).toBe('the tutorial')
     expect(screen.getByTestId('smart-fill').className).toContain('tutorial-glow')
     expect(screen.getByTestId('tutorial-tips').dataset.step).toBe('ask')
     expect(screen.getAllByTestId('tutorial-tip')).toHaveLength(1)
+    expect(screen.getAllByTestId('tutorial-tip')[0].textContent).toContain('picks the right drills')
     await waitFor(() => expect(screen.getAllByTestId('tutorial-tip')).toHaveLength(2), { timeout: 4000 })
     await user.click(screen.getByTestId('smart-fill'))
 
     // Filled in: the tutorial drill is what fits, ticked; OK glows.
     await screen.findByTestId('smart-why')
     expect(screen.getByTestId('tutorial-tips').dataset.step).toBe('filled')
-    expect(screen.getByTestId('smart-tag-tutorial').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('smart-tags').textContent).toContain('#tutorial')
     expect(screen.getByTestId(`smart-pick-${TUTORIAL_ITEM}`).getAttribute('aria-checked')).toBe('true')
     const ok = screen.getByTestId('smart-start')
     expect(ok.className).toContain('tutorial-glow')

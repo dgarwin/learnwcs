@@ -2,7 +2,7 @@
 // (tags, and how each felt last time), the order they're listed in, and how
 // many are ticked to start. How a drill ranks lives in `likelihood`: change
 // it there.
-import { SPECIAL_TAGS, isSpecialTag, skipWeight, type ItemDoc, type SmartFeel, type SmartFilters, type SmartSource, type WithId } from '@8bit/shared'
+import { skipWeight, type ItemDoc, type SmartFeel, type SmartFilters, type SmartSource, type WithId } from '@8bit/shared'
 import type { LibraryEntry } from '../../data/client.ts'
 import { suggestions, type Recents } from '../library/assess.ts'
 import { normTag } from '../library/filter.ts'
@@ -41,13 +41,6 @@ export const discoverDrills = (items: readonly WithId<ItemDoc>[], saved: Readonl
 /** How it felt the last time you rated it; new if never. */
 export const feelOf = (id: string, rated: Recents): SmartFeel => rated[id]?.rating ?? 'new'
 
-/** The tags to filter by: the special tags first, always, then the others on these drills, most used first. */
-export function tagOptions(drills: readonly SmartDrill[]): string[] {
-  const counts = new Map<string, number>()
-  for (const d of drills) for (const t of d.tags) if (!isSpecialTag(t)) counts.set(t, (counts.get(t) ?? 0) + 1)
-  return [...SPECIAL_TAGS, ...[...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t)]
-}
-
 /** Any of the tags (none ticked: any), and any of the feels (none ticked: any). */
 export function fits(d: SmartDrill, f: SmartFilters, rated: Recents): boolean {
   if (f.tags.length && !f.tags.some((t) => d.tags.includes(normTag(t)))) return false
@@ -75,4 +68,29 @@ export function ranked(
     .map((d, i) => ({ d, w: likelihood(i, skips[d.id] ?? 0) }))
     .sort((a, b) => b.w - a.w)
     .map((x) => x.d)
+}
+
+/** What Show more adds each time: up to this many from your library, and as many from Discover. */
+export const SMART_MORE = 2
+
+/**
+ * What's listed, and what's ticked to start: the best `picks` from your
+ * library ticked, and one more of them; one from Discover, not ticked. Short
+ * of `picks` in your library: Discover's best fill the ticked places (so
+ * fewer may be listed). Each Show more (`more`) adds up to SMART_MORE of each.
+ */
+export function smartList(library: readonly SmartDrill[], discover: readonly SmartDrill[], picks: number, more: number): {
+  shown: SmartDrill[]
+  ticked: string[]
+  hasMore: boolean
+} {
+  const libTicked = library.slice(0, picks)
+  const discTicked = discover.slice(0, picks - libTicked.length)
+  const lib = library.slice(0, picks + 1 + more * SMART_MORE)
+  const disc = discover.slice(0, Math.max(discTicked.length, 1) + more * SMART_MORE)
+  return {
+    shown: [...lib, ...disc],
+    ticked: [...libTicked, ...discTicked].map((d) => d.id),
+    hasMore: library.length > lib.length || discover.length > disc.length,
+  }
 }
