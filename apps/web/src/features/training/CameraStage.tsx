@@ -353,7 +353,6 @@ export function TakeList({ takes, onWatch, withTitles }: { takes: Take[]; onWatc
         </li>
       ))}
       {msg && <li className="muted" role="status">{msg}</li>}
-      <li className="muted" style={{ fontSize: 13 }}>Each take saves to your phone as it ends. Save again for another copy.</li>
     </ul>
   )
 }

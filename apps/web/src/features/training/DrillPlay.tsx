@@ -9,7 +9,7 @@ import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
 import { CameraNote, InfoPanel, PlayerScreen, ScreenButton, ScreenSettings, StartButton, TakeList } from './CameraStage.tsx'
-import { useRunCamera, type RunCamera, type Take } from './camera.ts'
+import { unsavedTakes, useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
@@ -361,11 +361,11 @@ function GuestDone({ drills, share, title, takes }: { drills: number; share: { i
       <ScreenHead />
       <span className="eyebrow">NICE WORK</span>
       <h1 className="done-title">You did {plural(Math.max(1, drills), 'drill')} of {title}.</h1>
-      {takes.length > 0 && (
+      {/* Only the ones not on the phone yet (a save cancelled or failed): the rest saved as they ended. */}
+      {unsavedTakes(takes).length > 0 && (
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
           <h2 id="takes-head" className="rate-head">Your videos</h2>
-          <TakeList takes={takes} withTitles />
-          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
+          <TakeList takes={unsavedTakes(takes)} withTitles />
         </section>
       )}
       <div className="card stack" style={{ gap: 8 }} data-testid="guest-join">

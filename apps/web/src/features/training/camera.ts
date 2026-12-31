@@ -16,8 +16,8 @@ export interface Take {
   blob: Blob
   url: string
   seconds: number
-  /** Saved to the phone as it ended: downloaded, shared (Save Video), or not (cancelled or failed: Save is still there). */
-  saved?: 'shared' | 'downloaded' | 'cancelled'
+  /** Saved to the phone as it ended: saving now, downloaded, shared (Save Video), or not (cancelled or failed: Save is still there). */
+  saved?: 'saving' | 'shared' | 'downloaded' | 'cancelled'
 }
 
 /** off: nothing running (the camera may still show you live); on: recording or replaying. */
@@ -351,7 +351,7 @@ export function useRunCamera(): RunCamera {
             if (!chunks.length) return
             const blob = new Blob(chunks, { type: rec.mimeType || mime || 'video/webm' })
             const seconds = Math.max(1, Math.round((performance.now() - started - pausedFor) / 1000))
-            const take: Take = { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds }
+            const take: Take = { id: s.nextId++, step, title, blob, url: URL.createObjectURL(blob), seconds, saved: s.discarding ? undefined : 'saving' }
             setTakes((ts) => [...ts, take])
             if (s.discarding) return
             // Straight to the phone.
@@ -406,6 +406,9 @@ const fileName = (t: Take) => {
   const slug = t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'drill'
   return `${slug}-take-${t.id}.${t.blob.type.includes('mp4') ? 'mp4' : 'webm'}`
 }
+
+/** The takes not on the phone yet: the ones whose save was cancelled or failed. */
+export const unsavedTakes = (takes: readonly Take[]) => takes.filter((t) => t.saved === undefined || t.saved === 'cancelled')
 
 /** An iPhone or iPad, where a web page can only put a video in Photos through the share sheet. */
 const isApple = () => typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))

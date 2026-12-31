@@ -16,6 +16,10 @@ describe('welcome (signed out)', () => {
     expect(screen.queryByTestId('tabbar')).toBeNull()
     expect(screen.getByTestId('welcome-source').getAttribute('href')).toBe('https://github.com/dgarwin/learnwcs')
     expect(screen.getByTestId('welcome-lede').textContent).toBe('A social training app for West Coast Swing.')
+    // What “no account” means is behind an ⓘ, not under it.
+    expect(screen.getByTestId('welcome-free').textContent).not.toMatch(/deleted/)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'About No account needed' }))
+    expect(screen.getByTestId('info-modal').textContent).toMatch(/your data is deleted after 7 days of not opening the app/)
   })
 
   it('shows what the app does, each with a screenshot, and a second way in at the end', async () => {

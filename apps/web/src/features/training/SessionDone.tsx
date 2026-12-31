@@ -1,6 +1,6 @@
 import { TakeList } from './CameraStage.tsx'
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
-import type { Take } from './camera.ts'
+import { unsavedTakes, type Take } from './camera.ts'
 import { scoring, type DayDoc, type SessionKind } from '@8bit/shared'
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
@@ -138,11 +138,11 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
           <Link to={`/shared/${encodeURIComponent(fromShare)}`} className="btn btn-block">Save it to my library</Link>
         </div>
       )}
-      {takes.length > 0 && (
+      {/* Only the ones not on the phone yet (a save cancelled or failed): the rest saved as they ended. */}
+      {unsavedTakes(takes).length > 0 && (
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="takes-head" data-testid="done-takes">
           <h2 id="takes-head" className="rate-head">Your videos</h2>
-          <TakeList takes={takes} withTitles />
-          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
+          <TakeList takes={unsavedTakes(takes)} withTitles />
         </section>
       )}
       {/* ---- WS-ANALYTICS: one-question feedback, from the 3rd session ---- */}

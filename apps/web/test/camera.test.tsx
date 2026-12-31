@@ -151,7 +151,22 @@ describe('recording your run', () => {
     expect(document.body.classList.contains('cam-full-open')).toBe(false)
   })
 
-  it('finishing while recording keeps the take, turns the camera off, and lists it to save', async () => {
+  it('finishing while recording saves the take to the phone and turns the camera off; saved, the done screen doesn’t list it', async () => {
+    const user = userEvent.setup()
+    renderApp('/train/play?item=it_rio_sugar')
+    await user.click(await screen.findByTestId('screen-start'))
+    await screen.findByTestId('camera-rec')
+    await user.click(screen.getByTestId('player-next'))
+    await screen.findByTestId('rate-drills')
+    expect(downloads).toEqual(['sugar'])
+    expect(screen.queryByTestId('done-takes')).toBeNull()
+    expect(tracks.every((t) => t.stop.mock.calls.length > 0)).toBe(true)
+  })
+
+  it('a take whose save was cancelled is listed on the done screen, to save', async () => {
+    // An iPhone: the share sheet, and they close it.
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+    Object.assign(navigator, { canShare: () => true, share: () => Promise.reject(Object.assign(new Error('no'), { name: 'AbortError' })) })
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     await user.click(await screen.findByTestId('screen-start'))
@@ -160,7 +175,8 @@ describe('recording your run', () => {
     const takes = await screen.findByTestId('done-takes')
     expect(takes.textContent).toContain('Your videos')
     expect(takes.textContent).toContain('Sugar push')
-    expect(tracks.every((t) => t.stop.mock.calls.length > 0)).toBe(true)
+    Reflect.deleteProperty(navigator, 'canShare')
+    Reflect.deleteProperty(navigator, 'share')
   })
 
   it('a blocked camera says how to allow it', async () => {

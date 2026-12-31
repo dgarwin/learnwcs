@@ -4,6 +4,7 @@ import { BrandMark } from '../../ui/AppMenu.tsx'
 import { useMe } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Icon, type IconName } from '../../pixel/icons.tsx'
+import { InfoTip } from '../../ui/InfoTip.tsx'
 import './welcome.css'
 
 /**
@@ -68,8 +69,7 @@ function Welcome() {
       <section className="welcome-end stack" aria-labelledby="welcome-end-title">
         <h2 id="welcome-end-title" style={{ margin: 0 }}>Ready to practice?</h2>
         <Link to="/start" className="btn btn-primary btn-block" style={{ minHeight: 58 }} data-testid="welcome-start-end">Start training: it’s free</Link>
-        <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free">Free forever. <a href="https://github.com/dgarwin/learnwcs" target="_blank" rel="noopener noreferrer" data-testid="welcome-source">Open Source</a>. No account needed*.</p>
-        <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 12 }} data-testid="welcome-guest-note">*Data is deleted after 7 days of inactivity for users without an account.</p>
+        <p className="muted" style={{ margin: 0, textAlign: 'center', fontSize: 14 }} data-testid="welcome-free">Free forever. <a href="https://github.com/dgarwin/learnwcs" target="_blank" rel="noopener noreferrer" data-testid="welcome-source">Open Source</a>. No account needed <InfoTip label="No account needed">Without an account, your data is deleted after 7 days of not opening the app.</InfoTip></p>
       </section>
       <nav className="lx-links" aria-label="Privacy and terms">
         <Link to="/privacy">Privacy</Link>

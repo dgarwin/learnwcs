@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { useSaveItem, useSaveToLibrary } from '../../data/hooks.ts'
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { TakeList } from './CameraStage.tsx'
-import type { Take } from './camera.ts'
+import { unsavedTakes, type Take } from './camera.ts'
 
 const MAX_TITLE = 100
 
@@ -43,11 +43,11 @@ export function QuickDone({ objective, takes, onSaved, onLog }: {
       <span className="eyebrow">NICE WORK</span>
       <h1 className="done-title">Keep this drill?</h1>
       {objective && <p className="muted" data-testid="quick-objective-done"><b>Objective:</b> {objective}</p>}
-      {takes.length > 0 && (
+      {/* Only the ones not on the phone yet (a save cancelled or failed): the rest saved as they ended. */}
+      {unsavedTakes(takes).length > 0 && (
         <section className="card stack" style={{ gap: 8 }} aria-labelledby="quick-takes" data-testid="done-takes">
           <h2 id="quick-takes" className="rate-head">Your videos</h2>
-          <TakeList takes={takes} withTitles />
-          <small className="muted">Each one saved to your phone as it ended. Tap Save for another copy.</small>
+          <TakeList takes={unsavedTakes(takes)} withTitles />
         </section>
       )}
       <section className="card stack" style={{ gap: 8 }} aria-labelledby="quick-save">
