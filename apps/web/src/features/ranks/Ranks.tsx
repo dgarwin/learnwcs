@@ -3,7 +3,7 @@ import { useLeaderboard, useMe, useMyLocation, useMyStats } from '../../data/hoo
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { Podium } from './parts.tsx'
 import { useBlocked } from '../block/hooks.ts' // WS-LAUNCH
-import { BOARD_TABS, BOARD_TITLE, plural, scopeOf, splitBoard, tabOf, type BoardTab } from './progress.ts'
+import { BOARD_TABS, BOARD_TITLE, plural, scopeOf, splitBoard, studioLink, tabOf, type BoardTab } from './progress.ts'
 import './ranks.css'
 import { RanksMe } from './RanksMe.tsx'
 import { ShareAction } from '../../ui/ShareAction.tsx'
@@ -82,17 +82,19 @@ function Board({ tab, meId, full = false }: { tab: BoardTab; meId: string | unde
           {split.ranked.length === 0 ? (
             <p className="card rk-empty">{tab === 'local' ? 'Nobody within 100 miles has trained yet. Your board updates every hour.' : 'The board fills up as people train. Every day counts!'}</p>
           ) : (
-            <Podium rows={split.ranked} meId={meId} {...(full ? {} : { size: 30, scale: 0.8 })} />
+            <Podium rows={split.ranked} meId={meId} linked {...(full ? {} : { size: 30, scale: 0.8 })} />
           )}
           {full && split.ranked.length > 3 && (
             <ol className="rk-list" data-testid="board-rest">
               {split.ranked.slice(3).map((r) => {
                 const isMe = r.uid === meId
                 return (
-                  <li key={r.uid} className={isMe ? 'rk-row rk-row-me' : 'rk-row'} data-uid={r.uid}>
-                    <b className="rk-place">{r.place}</b>
-                    <span className="grow">{isMe ? 'You' : r.displayName}</span>
-                    <span className="rk-days">{plural(r.days28, 'day')}</span>
+                  <li key={r.uid} data-uid={r.uid}>
+                    <Link {...studioLink(r)} className={isMe ? 'rk-row rk-row-me' : 'rk-row'} data-testid={`board-row-${r.uid}`}>
+                      <b className="rk-place">{r.place}</b>
+                      <span className="grow">{isMe ? 'You' : r.displayName}</span>
+                      <span className="rk-days">{plural(r.days28, 'day')}</span>
+                    </Link>
                   </li>
                 )
               })}

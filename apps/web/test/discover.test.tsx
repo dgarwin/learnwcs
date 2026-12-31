@@ -1,4 +1,4 @@
-// Discover: other dancers' public drills and collections, Top drills first,
+// Discover: other dancers' public drills and collections, listed like the library,
 // with the mark here and on the drill's page; and the tutorial's Discover drill.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,31 +8,40 @@ import { createFakeClient } from '../src/data/fake.ts'
 import { renderApp } from './render.tsx'
 
 describe('Discover', () => {
-  it('lists Top drills first, with the mark and how many saved them, then the newest; never the starter drills', async () => {
+  it('lists drills and collections like the library, each with Save; Top drills carry the mark; never the starter drills', async () => {
     const c = createFakeClient()
     const top = await c.topDrills()
+    const drills = await c.discoverDrills()
+    const cols = await c.discoverCollections()
     renderApp('/discover', c)
-    const list = await screen.findByTestId('discover-top')
-    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(top.length))
-    expect(within(list).getAllByTestId('top-drill')[0].textContent).toBe(`★ Top drill· saved by ${top[0].copies} dancers`)
-    const fresh = screen.getByTestId('discover-drills')
-    for (const it of await c.discoverDrills()) expect(it.owner.id).not.toBe(STARTER_OWNER)
-    // A top drill isn't listed twice.
-    for (const t of top) expect(within(fresh).queryByTestId(`discover-${t.id}`)).toBeNull()
+    const list = await screen.findByTestId('library-list')
+    const ids = new Set([...top.map((t) => t.id), ...drills.map((d) => d.id), ...cols.map((x) => x.id)])
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(ids.size))
+    expect(within(list).getAllByTestId('top-drill')).toHaveLength(top.length)
+    expect(within(list).getAllByTestId('top-drill')[0].textContent).toBe('★ Top drill')
+    for (const it of drills) expect(it.owner.id).not.toBe(STARTER_OWNER)
+    expect(within(list).getByTestId(`save-${cols[0].id}`)).toBeTruthy()
+    expect(screen.getByTestId('library-search')).toBeTruthy()
+    expect(screen.queryByTestId('library-add')).toBeNull()
   })
 
-  it('searches by name or tag, and shows collections', async () => {
+  it('searches by name or tag, and saves one to your library', async () => {
     const user = userEvent.setup()
     const c = createFakeClient()
+    const [col] = await c.discoverCollections()
     renderApp('/discover', c)
-    await screen.findByTestId('discover-drills')
-    await user.type(screen.getByTestId('discover-search'), 'zzzz-nothing')
-    expect((await screen.findAllByTestId('discover-empty')).length).toBeGreaterThan(0)
-    await user.clear(screen.getByTestId('discover-search'))
-    await user.click(screen.getByRole('button', { name: 'Collections' }))
-    const cols = await screen.findByTestId('discover-collections')
-    const want = await c.discoverCollections()
-    await waitFor(() => expect(within(cols).getAllByRole('listitem')).toHaveLength(want.length))
+    const list = await screen.findByTestId('library-list')
+    await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))
+    await user.type(screen.getByTestId('library-search'), 'zzzz-nothing')
+    expect(await screen.findByTestId('library-empty')).toBeTruthy()
+    await user.clear(screen.getByTestId('library-search'))
+    const save = await within(list).findByTestId(`save-${col.id}`)
+    if (save.textContent === 'Saved') {
+      await user.click(save)
+      await waitFor(() => expect(save.textContent).toBe('Save'))
+    }
+    await user.click(save)
+    await waitFor(async () => expect((await c.library()).some((l) => l.id === col.id)).toBe(true))
   })
 
   it('a top drill carries the mark on its own page, with Save to my library', async () => {

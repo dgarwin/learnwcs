@@ -1,5 +1,6 @@
 // S19 library filtering: drills and circuits only, by kind, by tag, and by a search over titles, tags
 // and owners. Pure, so it is unit tested without the screen.
+import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
 import type { LibraryEntry } from '../../data/client.ts'
 
 export const KINDS = ['all', 'drill', 'circuit', 'playlist'] as const
@@ -92,4 +93,12 @@ export { missingDrills } from '../../data/client.ts'
 export function withAnyTag(entries: readonly LibraryEntry[], tags: readonly string[]): LibraryEntry[] {
   if (tags.length === 0) return [...entries]
   return entries.filter((e) => tagsOf(e).some((t) => tags.includes(t)))
+}
+
+/** Public things, shaped like library entries (nothing of yours on them: no tags or star). */
+export function asEntries(items: readonly WithId<ItemDoc>[], circuits: readonly WithId<CircuitDoc>[]): LibraryEntry[] {
+  return [
+    ...circuits.map((c): LibraryEntry => ({ id: c.id, kind: 'circuit', tags: [], savedAt: c.createdAt, circuit: c })),
+    ...items.map((it): LibraryEntry => ({ id: it.id, kind: 'item', tags: [], savedAt: it.createdAt, item: it })),
+  ]
 }

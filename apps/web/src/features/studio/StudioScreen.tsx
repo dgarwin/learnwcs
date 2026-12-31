@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import type { SpriteLook } from '@8bit/shared'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Sprite } from '../../pixel/Sprite.tsx'
 import { useCircuits, useFriends, useItems, useMe, useUser } from '../../data/hooks.ts'
 import { Screen, Status } from '../../ui/Screen.tsx'
 import { possessive } from '../content/format.ts'
@@ -25,6 +27,9 @@ export function StudioScreen() {
   const mine = !!me.data && me.data.id === uid
   const u = user.data
   const blocked = useBlocked() // WS-LAUNCH
+  // From a leaderboard: their name and dancer, for when their profile can't be read.
+  const navigate = useNavigate()
+  const board = useLocation().state as { name?: string; sprite?: SpriteLook } | null
 
   // ---- WS-LAUNCH: a blocked dancer's studio, sprite and items are hidden ----
   if (!mine && blocked.isBlocked(uid)) {
@@ -38,6 +43,18 @@ export function StudioScreen() {
   // ---- end WS-LAUNCH ----
 
   if (user.isPending) return <Screen name="studio" title="Studio"><Status loading /></Screen>
+  if (!u && board?.name) {
+    // Someone you saw on a leaderboard: no profile to read (those are friends-only), but their public things are.
+    return (
+      <Screen name="studio" title={`${possessive(board.name)} studio`} back={() => void navigate(-1)}>
+        <p className="muted studio-sub" data-testid="studio-stranger">On the leaderboard. Swap codes to be friends and see their whole studio.</p>
+        {board.sprite && <div className="row" style={{ justifyContent: 'center' }}><Sprite look={board.sprite} height={96} pose="dance" /></div>}
+        <Status loading={items.isPending} error={items.error} />
+        {items.data && <TheirLibrary name={board.name} items={items.data} circuits={circuits.data ?? []} />}
+        {me.data && <BlockButton uid={uid} name={board.name} />}
+      </Screen>
+    )
+  }
   if (!u) {
     return (
       <Screen name="studio" title="No studio here" back="/friends">

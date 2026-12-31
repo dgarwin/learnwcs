@@ -172,3 +172,8 @@ export const monthName = (day: string) => MONTH.format(at(day)).toUpperCase()
 
 /** The Me picture's headline (the og service draws the same words). */
 export const ME_HEADLINE = (days: number) => `I trained ${days} ${days === 1 ? 'day' : 'days'} this month`
+
+/** Where a name on a board goes: their studio, with what the board knows of them (a stranger's profile can't be read). */
+export function studioLink(row: Pick<BoardRow, 'uid' | 'displayName' | 'sprite'>) {
+  return { to: `/s/${encodeURIComponent(row.uid)}`, state: { name: row.displayName, sprite: row.sprite } }
+}

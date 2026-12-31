@@ -68,7 +68,7 @@ test('the tab bar has Library, History, Train (in the middle), Discover and Frie
   await expect(tabbar.getByRole('link')).toHaveText(['Library', 'History', 'Train', 'Discover', 'Friends'])
   await tabbar.getByRole('link', { name: 'Discover' }).click()
   await expect(page).toHaveURL('/discover')
-  await expect(page.getByTestId('discover-top')).toBeVisible()
+  await expect(page.getByTestId('library-list')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Discover' })).toBeAttached()
   await tabbar.getByRole('link', { name: 'Friends' }).click()
   await expect(page).toHaveURL('/friends')

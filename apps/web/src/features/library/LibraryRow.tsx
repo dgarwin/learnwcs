@@ -10,12 +10,14 @@ import { tagsOf, titleOf } from './filter.ts'
 import { useLongPress } from './longPress.ts'
 import { StarButton } from './StarButton.tsx'
 
-export function LibraryRow({ entry, owner, mine, rated, suggested, picking = false, picked = false, onPick, action }: {
+export function LibraryRow({ entry, owner, mine, rated, suggested, picking = false, picked = false, onPick, action, badge: extra }: {
   entry: LibraryEntry; owner: string; mine: boolean; rated: Recents; suggested: boolean
   /** Picking rows (your library): a tap picks this one (or unpicks it) instead of opening it. */
   picking?: boolean; picked?: boolean; onPick?: () => void
   /** In place of the star: someone else's studio has Save here. */
   action?: ReactNode
+  /** Something more with the row's badges (Discover: the Top drill mark). */
+  badge?: ReactNode
 }) {
   const hold = useLongPress(() => { if (onPick && (!picking || !picked)) onPick() })
   const title = titleOf(entry)
@@ -48,6 +50,7 @@ export function LibraryRow({ entry, owner, mine, rated, suggested, picking = fal
               {meta && <span className="muted lib-meta">{meta}</span>}
               {!list && <span className="row badge-row">
                 {suggested && <SuggestedMark testid={`suggested-${entry.id}`} />}
+                {extra}
                 <RecentBadge r={recentOf(entry, rated)} testid={`feel-${entry.id}`} />
               </span>}
             </span>
