@@ -103,6 +103,7 @@ variable "secret_ids" {
   default = {
     "share-link-signing-key" = ["api", "og"]
     "youtube-data-api-key"   = ["api"]
+    "anthropic-api-key"      = ["api"]
   }
 }
 
@@ -137,4 +138,10 @@ variable "state_bucket" {
   description = "The GCS bucket that holds Terraform state, made by bootstrap/bootstrap.sh."
   type        = string
   default     = "claude-code-484803-tfstate"
+}
+
+variable "smart_training_model" {
+  description = "Give the api the anthropic-api-key secret, so Smart training asks Claude. Turn on only after adding a version to that secret; off, it matches words instead."
+  type        = bool
+  default     = false
 }

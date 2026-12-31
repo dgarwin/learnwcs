@@ -367,6 +367,14 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+    // Smart training's records (what was asked and given) and skip counts: the API only.
+    match /smartPicks/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /smartSkips/{uid} {
+      allow read, write: if false;
+    }
     match /reportsResolved/{id} {
       allow read: if isAdmin();
       allow write: if false;

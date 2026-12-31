@@ -3,6 +3,7 @@
 // Screens use these hooks and never call the client directly.
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
+import type { SmartPickReq, SmartSkipReq } from '@8bit/shared'
 import type { Assessment, AssessmentDoc, BugReq, CircuitDoc, ItemDoc, StarterReq, WithId } from '@8bit/shared'
 import type {
   AddFriendReq, CheckinReq, LibraryDoc, NearbyReq, OwnerRef, ReportReq, SessionDoc, SettingsDoc,
@@ -157,6 +158,25 @@ export function useShared(shareId: string) {
 }
 
 /** Sends a bug report. */
+// ---- Smart training ----
+export function useSmartSkips() {
+  const c = useDataClient()
+  return useQuery({ queryKey: ['smart', 'skips'], queryFn: () => c.smartSkips() })
+}
+export function useSmartPick() {
+  const c = useDataClient()
+  return useMutation({ mutationFn: (req: SmartPickReq) => c.smartPick(req) })
+}
+/** A drill skipped in a Smart training session. Not awaited by anyone: losing one is fine. */
+export function useSmartSkip() {
+  const c = useDataClient()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (req: SmartSkipReq) => c.smartSkip(req),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['smart', 'skips'] }),
+  })
+}
+
 export function useReportBug() {
   const c = useDataClient()
   return useMutation({ mutationFn: (req: BugReq) => c.reportBug(req) })

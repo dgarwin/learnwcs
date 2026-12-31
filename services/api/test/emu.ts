@@ -8,6 +8,7 @@ import { expect } from 'vitest'
 import { ApiError, SEED } from '@8bit/shared'
 import type { UserDoc } from '@8bit/shared'
 import { createApp } from '../src/app.ts'
+import type { DepsInput } from '../src/deps.ts'
 
 export const hasEmulator = !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST
 export const projectId = process.env.GCLOUD_PROJECT ?? 'demo-8bitwcs'
@@ -43,7 +44,7 @@ export interface Harness {
   close(): Promise<void>
 }
 
-export function harness(): Harness {
+export function harness(over: DepsInput = {}): Harness {
   const admin = initializeApp({ projectId }, `api-test-${rand()}`)
   const db = getFirestore(admin)
   const app = createApp({
@@ -52,6 +53,9 @@ export function harness(): Harness {
     log: () => {},
     rateLimit: { capacity: 1000, refillPerSec: 100 },
     now: () => new Date(SEED.now),
+    // Never the real model in tests.
+    smartModel: null,
+    ...over,
   })
   return { admin, db, app, close: () => deleteApp(admin) }
 }

@@ -7,6 +7,7 @@ import { getAuth, type DecodedIdToken } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { getAppCheck } from 'firebase-admin/app-check'
 import type { AnalyticsDeps } from './routes/analyticsSink.ts'
+import type { SmartModel } from './smart/model.ts'
 
 export interface TokenVerifier {
   verifyIdToken(token: string): Promise<Pick<DecodedIdToken, 'uid'>>
@@ -48,6 +49,8 @@ export interface Deps {
   appCheck: AppCheckVerifier
   /** Outside requests (Spotify's song names). Default: fetch. */
   fetch: typeof fetch
+  /** Smart training's model. Default: Claude, when ANTHROPIC_API_KEY is set; null: the word match. */
+  smartModel: SmartModel | null
 }
 
 /** Like Deps, but analytics may be given in part (e.g. only a memory sink). */

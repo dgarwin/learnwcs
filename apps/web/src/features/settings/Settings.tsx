@@ -1,7 +1,6 @@
 // WS-LAUNCH: /settings. Reminders, the Blocked list, the privacy page and
 // terms, and deleting your account.
 import { useQueryClient } from '@tanstack/react-query'
-import { setSmartPrefer, useSmartPrefer } from '../training/smartPrefer.ts'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
@@ -53,7 +52,6 @@ export function Settings() {
             </li>
           )}
           {me.data && <li><ShareHistory /></li>}
-          {me.data && <li><SmartPreferRow /></li>}
           {me.data && (
             <li>
               <Link to="/settings/ai" className="list-row" data-testid="settings-ai">
@@ -149,22 +147,3 @@ function LogOut() {
   )
 }
 
-/** Smart collection on Train: Harder (hard ones you did lately first) or Older (longest since you did them first). */
-function SmartPreferRow() {
-  const prefer = useSmartPrefer()
-  return (
-    <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }} data-testid="settings-smart">
-      <span className="stack" style={{ gap: 2 }}>
-        <b id="smart-prefer-label">Smart training</b>
-        <small className="muted">How we prioritize drills</small>
-      </span>
-      <div className="chip-row" role="radiogroup" aria-labelledby="smart-prefer-label">
-        {([['recent', 'Harder'], ['stale', 'Older']] as const).map(([v, label]) => (
-          <button key={v} type="button" role="radio" className="chip" aria-checked={prefer === v} onClick={() => setSmartPrefer(v)} data-testid={`smart-${v}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}

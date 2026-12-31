@@ -4,7 +4,7 @@ import { Confirm } from '../../ui/Confirm.tsx'
 import { scoring, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useUser } from '../../data/hooks.ts'
+import { useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
@@ -166,9 +166,15 @@ function Session({ plan: initial }: { plan: Plan }) {
     done.current.add(index)
     goTo(index + 1)
   }
+  // Smart training (?smart=<pickId>): a skip is kept, so that drill is given less.
+  const [params] = useSearchParams()
+  const smartPick = params.get('smart')
+  const smartSkip = useSmartSkip()
   /** Not this one: on to the next, and it isn't logged. */
   const skipStep = (index: number) => {
     done.current.delete(index)
+    const skipped = plan.steps[index]?.itemId
+    if (smartPick && skipped && !guest) smartSkip.mutate({ id: skipped, pickId: smartPick })
     goTo(index + 1)
   }
   /** Back to the drill before, from its start. */

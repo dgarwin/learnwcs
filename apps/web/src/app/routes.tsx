@@ -61,6 +61,7 @@ export const routes: RouteObject[] = [
           { path: 'e/code/:code', element: <EventAdded /> },
           // WS-TRAIN: choosing what to practice, the drill player (S16–S18) and the circuit editor (S21), loaded on demand.
           { path: 'train/practice', lazy: () => import('../features/training/Practice.tsx').then((m) => ({ Component: m.Practice })) },
+          { path: 'train/smart', lazy: () => import('../features/training/SmartTraining.tsx').then((m) => ({ Component: m.SmartTraining })) },
           { path: 'train/play', lazy: () => import('../features/training/DrillPlay.tsx').then((m) => ({ Component: m.DrillPlay })) },
           { path: 'friends/search', lazy: () => import('../features/map/MapSearch.tsx').then((m) => ({ Component: m.MapSearch })) },
           { path: 'map/search', element: <KeepQuery to="/friends/search" /> },

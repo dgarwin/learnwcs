@@ -302,8 +302,14 @@ Add a value with:
 printf %s 'the-value' | gcloud secrets versions add share-link-signing-key --data-file=- --project=claude-code-484803
 ```
 
-The secrets are `share-link-signing-key` (api, og) and `youtube-data-api-key`
-(api). Change the list with `var.secret_ids`.
+The secrets are `share-link-signing-key` (api, og), `youtube-data-api-key`
+(api) and `anthropic-api-key` (api). Change the list with `var.secret_ids`.
+
+Smart training asks Claude (a cheap model) to pick drills for what a dancer
+describes. Until it has a key it matches words in drill names and tags instead.
+To turn the model on: add a version to `anthropic-api-key` as above, then set
+`smart_training_model = true` in `settings.auto.tfvars` and deploy. Don't set it
+before the secret has a version: the api's new revision wouldn't start.
 
 ## Gate 0 checks (TECH_DESIGN.md section 10)
 

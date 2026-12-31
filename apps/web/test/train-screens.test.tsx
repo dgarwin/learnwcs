@@ -25,8 +25,8 @@ describe('Train (S15)', () => {
     renderApp('/train')
     expect(await screen.findByRole('heading', { level: 1, name: 'Train' })).toBeTruthy()
     // Three cards alike: a name, one sentence, and a button.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Quick training', 'Saved training', 'Smart training'])
-    await waitFor(() => expect(screen.getByTestId('way-smart').getAttribute('href')).toContain('/train/play?mix='))
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Smart training', 'Quick training', 'Saved training'])
+    expect(screen.getByTestId('way-smart').getAttribute('href')).toBe('/train/smart')
     for (const card of screen.getByTestId('part-practice').children) {
       expect(card.className).toContain('train-way')
       expect(card.querySelector('p')?.textContent).toMatch(/\.$/)
@@ -112,8 +112,8 @@ describe('Practice: choose drills and collections, play them all', () => {
     expect((screen.getByTestId('practice-start') as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('the old smart routes are gone', async () => {
-    for (const path of ['/train/smart', '/train/circuits']) {
+  it('the old collections route is gone', async () => {
+    for (const path of ['/train/circuits']) {
       const { unmount } = renderApp(path)
       expect(await screen.findByTestId('screen-not-found')).toBeTruthy()
       unmount()
@@ -479,20 +479,7 @@ describe('quick tags', () => {
 
 })
 
-describe('Train’s Smart and Saved collections', () => {
-  it('Smart collection says how it picks, and plays three drills straight away', async () => {
-    const user = userEvent.setup()
-    const { router } = renderApp('/train')
-    expect((await screen.findByTestId('smart-drills')).textContent).toBe('We pick from your saved drills for good challenge.')
-    await waitFor(() => expect(screen.getByTestId('way-smart').getAttribute('href')).toContain('/train/play?mix='))
-    const smart = screen.getByTestId('way-smart')
-    await user.click(smart)
-    await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
-    const mix = new URLSearchParams(router.state.location.search).get('mix')!
-    expect(mix.split(',')).toHaveLength(3)
-    expect(mix.split(',').every((p) => p.startsWith('i.'))).toBe(true)
-  })
-
+describe('Train’s Saved collections', () => {
   it('Saved collection opens Practice with collections first; drills follow', async () => {
     const user = userEvent.setup()
     renderApp('/train')
@@ -563,40 +550,6 @@ describe('Quick practice: a drill that’s just an objective', () => {
     await waitFor(() => expect(Object.values(other.client.db.sessions).at(-1)).toMatchObject({ items: [], note: 'Quick Practice' }))
   })
 
-})
-
-describe('Smart collection: difficulty and recency, leaning the way Settings says', () => {
-  const at = (d: number) => new Date(Date.UTC(2026, 11, 28) - d * 86_400_000).toISOString()
-  const e = (id: string, savedAt = '2026-01-01T00:00:00.000Z') => ({ kind: 'item', id, tags: [], savedAt, item: { title: id } }) as never
-  const now = new Date(Date.UTC(2026, 11, 28))
-  const map = {
-    lately_easy: { at: at(1), rating: 'easy' as const },
-    lately_hard: { at: at(2), rating: 'hard' as const },
-    month_ago: { at: at(30), rating: 'right' as const },
-    year_ago_easy: { at: at(365), rating: 'easy' as const },
-  }
-  const all = ['lately_easy', 'lately_hard', 'month_ago', 'year_ago_easy', 'never'].map((id) => e(id))
-
-  it('recent: what you did lately, harder first; never-done last', async () => {
-    const { smartDrills } = await import('../src/features/library/assess.ts')
-    expect(smartDrills(all, map, 'recent', now)).toEqual(['lately_hard', 'lately_easy', 'month_ago'])
-  })
-
-  it('not done in a while: longest ago first (never done first of all), harder sooner', async () => {
-    const { smartDrills } = await import('../src/features/library/assess.ts')
-    expect(smartDrills(all, map, 'stale', now)).toEqual(['never', 'year_ago_easy', 'month_ago'])
-  })
-
-  it('is chosen in Settings, and Train says how it picks', async () => {
-    const user = userEvent.setup()
-    renderApp('/settings')
-    const recent = await screen.findByTestId('smart-recent')
-    expect(recent.getAttribute('aria-checked')).toBe('true')
-    await user.click(screen.getByTestId('smart-stale'))
-    expect(screen.getByTestId('smart-stale').getAttribute('aria-checked')).toBe('true')
-    expect(localStorage.getItem('8bit.smartPrefer')).toBe('stale')
-    localStorage.removeItem('8bit.smartPrefer')
-  })
 })
 
 describe('stars in the library', () => {

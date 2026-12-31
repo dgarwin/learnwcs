@@ -20,6 +20,8 @@ import { reportRoutes } from './routes/reports.ts'
 import { bugRoutes } from './routes/bugs.ts'
 import { linkRoutes } from './routes/links.ts'
 import { songRoutes } from './routes/song.ts'
+import { smartRoutes } from './routes/smart.ts'
+import { anthropicModel, type SmartModel } from './smart/model.ts'
 import { checkinRoutes } from './routes/checkins.ts'
 import { nearbyRoutes } from './routes/nearby.ts'
 import { worldRoutes } from './routes/world.ts'
@@ -43,6 +45,7 @@ const BUILT = new Set(['/healthz', '/u/:handle', '/handles/claim', '/friends', '
 export function createApp(input: DepsInput | string = {}) {
   const opts: DepsInput = typeof input === 'string' ? { version: input } : input
   let analytics: Deps['analytics'] | undefined
+  let smartModel: SmartModel | null | undefined
   // db and auth are resolved on first use, so /healthz and the 501 stubs never touch credentials.
   const deps: Deps = {
     get db() {
@@ -54,6 +57,11 @@ export function createApp(input: DepsInput | string = {}) {
     now: opts.now ?? (() => new Date()),
     log: opts.log ?? jsonLog,
     fetch: opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)),
+    // Made once, on first use; null without ANTHROPIC_API_KEY (the word match answers).
+    get smartModel() {
+      if (smartModel === undefined) smartModel = opts.smartModel !== undefined ? opts.smartModel : anthropicModel()
+      return smartModel
+    },
     rateLimit: opts.rateLimit ?? { capacity: 60, refillPerSec: 1 },
     version: opts.version ?? process.env.K_REVISION ?? 'dev',
     // WS-ANALYTICS: the sink and ledger are made on first use, so the db stays lazy.
@@ -94,6 +102,8 @@ export function createApp(input: DepsInput | string = {}) {
   // WS-ANALYTICS: /analytics is not in the shared route table, so it is wired here.
   app.use('/analytics', requireAuth, limited)
   app.use('/analytics/activity', requireAuth, limited)
+  // Smart training: not in the shared route table (its schemas live in shared/smart.ts).
+  app.use('/smart/*', requireAuth, limited)
   mountLaunch(app, limited, strict) // WS-LAUNCH
   // MCP: a personal key, not a Firebase token, says who's calling.
   app.use('/mcp', requireKey, limited)
@@ -106,6 +116,7 @@ export function createApp(input: DepsInput | string = {}) {
   app.route('/', bugRoutes)
   app.route('/', linkRoutes)
   app.route('/', songRoutes(() => deps.fetch))
+  app.route('/', smartRoutes(() => deps.smartModel))
   app.route('/', pushRoutes)
   app.route('/', checkinRoutes)
   app.route('/', nearbyRoutes)

@@ -1,6 +1,7 @@
 export * from './schemas.ts'
 export * from './admin.ts'
 export * from './discover.ts'
+export * from './smart.ts'
 export type { ApiErrorCode, WithId } from "./types.ts"
 export * as scoring from './scoring.ts'
 export * as backoff from './backoff.ts'

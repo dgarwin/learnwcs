@@ -3,6 +3,7 @@
 // implementation (WS-BE-CORE). Screens never import Firebase directly.
 //
 // Every method returns types from @8bit/shared. Failures throw DataError.
+import type { SmartPickReq, SmartPickRes, SmartSkipReq } from '@8bit/shared'
 import type { AdminBug, AdminEvent, AdminEventReq, AdminPerson, ApiKeyInfo, BugReq, MakeApiKeyRes, ShareDoc, Assessment, AssessmentDoc, LocalRes, LocationDoc, DanceMove } from '@8bit/shared'
 import type {
   AddFriendReq, AddFriendRes, AddPlaceRes, ApiErrorCode, CheckinReq, CheckinRes, CircuitDoc, DayDoc,
@@ -265,6 +266,14 @@ export interface DataClient {
   report(req: ReportReq): Promise<void>
   /** A bug report, with what the app attaches (features/bugs/context.ts). */
   reportBug(req: BugReq): Promise<void>
+
+  // ---- Smart training ----
+  /** Picks drills for what you described (or records what Decide for me gave); kept to tune picking. */
+  smartPick(req: SmartPickReq): Promise<SmartPickRes>
+  /** You skipped a drill in a Smart training session: it gets given less. */
+  smartSkip(req: SmartSkipReq): Promise<void>
+  /** How often you skipped each drill in Smart training, by drill id. */
+  smartSkips(): Promise<Record<string, number>>
 
   // ---- WS-LAUNCH ----
   /** Who I blocked. Their content and sprites are hidden from me everywhere (useBlocked). */

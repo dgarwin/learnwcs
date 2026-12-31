@@ -107,6 +107,8 @@ module "run_api" {
     # web build with VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is live.
     REQUIRE_APP_CHECK = tostring(var.require_app_check)
   }
+  # Smart training's model key, once the secret has a value (README.md, "Secrets").
+  secret_env = var.smart_training_model ? { ANTHROPIC_API_KEY = "anthropic-api-key" } : {}
 
   depends_on = [module.project_services]
 }

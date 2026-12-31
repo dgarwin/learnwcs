@@ -234,6 +234,14 @@ describe('fake DataClient against the schemas', async () => {
     expect(await mod.item('it_maya_bop')).toBeNull()
     expect(await mod.adminReports()).toEqual([])
 
+    // Smart training: a pick by words (no model here), Decide for me recorded, skips counted.
+    const cand = { id: 'it_rio_anchor', title: 'Anchor triple', tags: ['anchor'], from: 'library' as const, skips: 0 }
+    expect(await c.smartPick({ mode: 'ask', source: 'library', ask: 'anchor', candidates: [cand] })).toMatchObject({ ids: ['it_rio_anchor'], how: 'words' })
+    await expect(c.smartPick({ mode: 'ask', source: 'library', ask: ' ', candidates: [cand] })).rejects.toMatchObject({ code: 'bad_request' })
+    const decided = await c.smartPick({ mode: 'decide', source: 'library', given: [{ id: 'it_rio_anchor', title: 'Anchor triple', from: 'library' }] })
+    await c.smartSkip({ id: 'it_rio_anchor', pickId: decided.pickId })
+    expect(await c.smartSkips()).toEqual({ it_rio_anchor: 1 })
+
     // Bug reports: anyone signed in sends one; moderators read and close them.
     const context = { version: 'b1', screens: ['/train'], errors: [], device: 'test', viewport: '390x844' }
     await expect(c.reportBug({ text: '  ', context })).rejects.toMatchObject({ code: 'bad_request' })

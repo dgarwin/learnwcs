@@ -7,6 +7,7 @@ import {
   AddFriendReq as AddFriendReqSchema, AdminEventReq as AdminEventReqSchema, DISCOVER_LIMIT, SEED, STARTER, STARTER_DRILLS, STARTER_OWNER, TOP_DRILLS, starterPick, eventTime, geo, srs, SettingsDoc as SettingsDocSchema, backoff, checkinId, friendshipId, geohash, isPublicCircuit, isPublicItem, LOCAL_RADIUS_M, allStarterCircuits, scoring, starterCircuitIds, TOM_HANDLE, TOM_ITEM, TOM_UID, tomItem, tomUser,
 } from '@8bit/shared'
 import { asDrill, asLibraryItem } from './drill.ts'
+import { SmartPickReq as SmartPickReqSchema, wordPick, type SmartPickDoc } from '@8bit/shared'
 import type { ApiKeyInfo, ShareDoc,
   AddFriendReq, AssessmentDoc, CheckinReq, CircuitDoc, EventDoc, ItemDoc, LeaderboardDoc, LibraryDoc, LocationDoc, NearbyReq, NearbyRes, OwnerRef, StarterReq,
   PublicProfile, ReportReq, SessionDoc, SettingsDoc, UserDoc, WithId,
@@ -38,6 +39,9 @@ const NEARBY_TTL_MS = 3 * 3600_000
 
 export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExtras & { db: Seed; uid: string } {
   const db: Seed = structuredClone(SEED)
+  // Smart training: what was asked and given, and skip counts (the API keeps these in smartPicks / smartSkips).
+  const smartPicks: Record<string, SmartPickDoc> = {}
+  const smartSkipCounts: Record<string, number> = {}
   const now = opts.now ?? (() => new Date(SEED.now))
   const uid = SEED.me
   fakeSession.signedOut = false
@@ -660,6 +664,37 @@ export function createFakeClient(opts: FakeOptions = {}): DataClient & SocialExt
       requireMe()
       if (db.shares[shareId]?.owner === uid) delete db.shares[shareId]
       return wait(undefined)
+    },
+
+    async smartPick(raw) {
+      requireMe()
+      const parsed = SmartPickReqSchema.safeParse(raw)
+      if (!parsed.success) throw new DataError('bad_request', parsed.error.issues[0]?.message ?? 'invalid pick')
+      const req = parsed.data
+      const pickId = newId('pick')
+      if (req.mode === 'decide') {
+        smartPicks[pickId] = { uid, mode: 'decide', source: req.source, candidates: 0, given: req.given, how: 'decide', at: iso() }
+        return wait({ pickId, ids: req.given.map((g) => g.id), how: 'decide' as const })
+      }
+      // No model here: the word match, as the API does without a key.
+      const ids = wordPick(req.ask, req.candidates)
+      const byId = new Map(req.candidates.map((c) => [c.id, c]))
+      smartPicks[pickId] = {
+        uid, mode: 'ask', source: req.source, ask: req.ask, candidates: req.candidates.length,
+        given: ids.map((id) => ({ id, title: byId.get(id)!.title, from: byId.get(id)!.from })), how: 'words', at: iso(),
+      }
+      return wait({ pickId, ids, how: 'words' as const })
+    },
+    async smartSkip(req) {
+      requireMe()
+      smartSkipCounts[req.id] = (smartSkipCounts[req.id] ?? 0) + 1
+      const pick = req.pickId ? smartPicks[req.pickId] : undefined
+      if (pick && pick.uid === uid) pick.skipped = [...new Set([...(pick.skipped ?? []), req.id])]
+      return wait(undefined)
+    },
+    async smartSkips() {
+      requireMe()
+      return wait({ ...smartSkipCounts })
     },
 
     async reportBug(req) {

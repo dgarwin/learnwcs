@@ -47,6 +47,8 @@ describe.skipIf(!host)('WS-LAUNCH rules', () => {
       await setDoc(doc(db, 'reports/r1'), { from: 'u_old', targetKind: 'user', targetId: 'u_x', reason: 'rude', createdAt: NOW })
       await setDoc(doc(db, 'reportsResolved/r0'), { from: 'u_old', targetKind: 'user', targetId: 'u_x', reason: 'rude', createdAt: NOW, action: 'dismiss' })
       await setDoc(doc(db, 'hiddenContent/it1'), { kind: 'item' })
+      await setDoc(doc(db, 'smartPicks/p1'), { uid: 'u_old', mode: 'ask', ask: 'anchor', given: [] })
+      await setDoc(doc(db, 'smartSkips/u_old'), { counts: { it1: 1 } })
       await setDoc(doc(db, 'shareIds/sbabc'), { uid: 'u_old', kind: 'board' })
       await setDoc(doc(db, 'users/u_old/blocks/u_x'), { createdAt: NOW })
       await setDoc(doc(db, 'users/u_old/private/share'), { board: 'sbabc' })
@@ -74,6 +76,18 @@ describe.skipIf(!host)('WS-LAUNCH rules', () => {
       await assertFails(setDoc(doc(as('u_mod', { admin: true }), 'reports/r2'), r))
       await assertFails(deleteDoc(doc(as('u_mod', { admin: true }), 'reports/r1')))
       await assertFails(setDoc(doc(as('u_mod', { admin: true }), 'reportsResolved/r1'), r))
+    })
+  })
+
+  describe('Smart training records', () => {
+    it('only an admin reads what was asked and given; nobody reads skip counts or writes either from a client', async () => {
+      await assertSucceeds(getDoc(doc(as('u_mod', { admin: true }), 'smartPicks/p1')))
+      for (const db of [as('u_old'), as('u_mod', { admin: true })]) {
+        await assertFails(getDoc(doc(db, 'smartSkips/u_old')))
+        await assertFails(setDoc(doc(db, 'smartSkips/u_old'), { counts: {} }))
+        await assertFails(setDoc(doc(db, 'smartPicks/p2'), { uid: 'u_old' }))
+      }
+      await assertFails(getDoc(doc(as('u_old'), 'smartPicks/p1')))
     })
   })
 

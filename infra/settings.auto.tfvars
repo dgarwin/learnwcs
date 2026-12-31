@@ -5,3 +5,6 @@
 # Step 6b: set to true once a deploy has shipped a web build with the
 # reCAPTCHA site key; the api then rejects requests without App Check.
 require_app_check = false
+
+# Smart training asks Claude once anthropic-api-key has a value (README.md, "Secrets").
+smart_training_model = false

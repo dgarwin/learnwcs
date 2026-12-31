@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { asDrill, asLibraryItem } from './drill.ts'
 import type { Auth, User } from 'firebase/auth'
+import type { SmartPickRes, SmartSkipsRes } from '@8bit/shared'
 import type { AdminBug, ShareDoc, ApiKeyInfo, MakeApiKeyRes } from '@8bit/shared'
 import { ApiError, DISCOVER_LIMIT, STARTER_OWNER, SettingsDoc as SettingsDocSchema, eventTime, scoring, srs, type DiscoverTopDoc, type HistoryShareDoc } from '@8bit/shared'
 import type {
@@ -610,6 +611,15 @@ export function createFirestoreClient(opts: FirestoreClientOptions = {}): DataCl
     },
     async reportBug(req) {
       await api('POST', '/bugs', req)
+    },
+    async smartPick(req) {
+      return api<SmartPickRes>('POST', '/smart/pick', req)
+    },
+    async smartSkip(req) {
+      await api('POST', '/smart/skip', req)
+    },
+    async smartSkips() {
+      return (await api<SmartSkipsRes>('GET', '/smart/skips')).skips
     },
 
     // ---- WS-LAUNCH ----
