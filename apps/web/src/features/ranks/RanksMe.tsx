@@ -28,24 +28,23 @@ export function RanksMe() {
   return (
     <Screen name="ranks-me" title="History">
       <h2 className="sr-only">My progress</h2>
-      <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
-        <Icon name="ranks" size={20} />
-        <span className="grow stack" style={{ gap: 2 }}>
-          <b>Leaderboards</b>
-          <small className="muted">Friends, Local and Global</small>
-        </span>
-        <span aria-hidden="true">›</span>
-      </Link>
       <Status loading={progress.isPending} error={progress.error} />
       {s && thisWeek && (
         <>
+          <TrainedChart today={day} />
           <div className="rk-stats" data-testid="my-stats">
             <div className="rk-stat"><b data-testid="stat-days">{month.days}</b><span>days this month</span></div>
             <div className="rk-stat"><b data-testid="stat-drills">{month.drills}</b><span>{month.drills === 1 ? 'drill' : 'drills'} this month</span></div>
             <div className="rk-stat"><b data-testid="stat-week">{thisWeek.drills}</b><span>{thisWeek.drills === 1 ? 'drill' : 'drills'} this week</span></div>
           </div>
-
-          <TrainedChart today={day} />
+          <Link to="/leaderboards" className="list-row card rk-boards-link" data-testid="open-leaderboards">
+            <Icon name="ranks" size={20} />
+            <span className="grow stack" style={{ gap: 2 }}>
+              <b>Leaderboards</b>
+              <small className="muted">Friends, Local and Global</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
 
           <RecentPractice />
         </>
@@ -63,7 +62,7 @@ function RecentPractice() {
   const recent = (sessions.data ?? []).slice(0, RECENT)
   return (
     <section className="card stack" aria-labelledby="rk-recent-h" data-testid="recent-practice">
-      <h3 id="rk-recent-h" className="rk-h">Recent practice</h3>
+      <h3 id="rk-recent-h" className="rk-h">Practice breakdown</h3>
       {sessions.data && recent.length === 0 && <p className="muted">Nothing yet. Every day you dance counts.</p>}
       {recent.length > 0 && (
         <ul className="list">

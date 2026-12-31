@@ -52,12 +52,11 @@ export function TrainedChart({ today }: { today: string }) {
                 <b className="grow">{label}</b>
                 <span className="muted">{plural(r.total)}</span>
               </div>
-              <div className="rk-bar" aria-hidden="true">
-                {r.total === 0 && <span className="rk-bar-zero" />}
+              {r.total > 0 && <div className="rk-bar" aria-hidden="true">
                 {FEELS.filter((f) => r[f] > 0).map((f) => (
                   <span key={f} className={`rk-seg rk-feel-${f}`} style={{ width: `${(r[f] / max) * 100}%` }} title={`${label}: ${r[f]} ${FEEL_LABEL[f]}`} data-feel={f} data-n={r[f]} />
                 ))}
-              </div>
+              </div>}
               {r.total > 0 && <small className="muted rk-trained-line" aria-hidden="true">{feelLine(r)}</small>}
             </li>
           )

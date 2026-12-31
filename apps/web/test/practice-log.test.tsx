@@ -1,4 +1,4 @@
-// The practice log: every session, a month at a time, from Recent practice on Ranks Me.
+// The practice log: every session, a month at a time, from Practice breakdown on Ranks Me.
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'

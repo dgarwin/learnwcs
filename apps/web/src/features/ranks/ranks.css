@@ -426,7 +426,6 @@
 .rk-seg:first-child { border-radius: 4px 0 0 4px; }
 .rk-seg:last-child { border-radius: 0 4px 4px 0; }
 .rk-seg:only-child { border-radius: 4px; }
-.rk-bar-zero { display: block; width: 100%; border-bottom: 2px dashed var(--line-soft); height: 7px; }
 .rk-trained-line { display: block; margin-top: 3px; font-size: 12px; }
 .rk-feel-easy { background: var(--teal); }
 .rk-feel-right { background: var(--gold); }
