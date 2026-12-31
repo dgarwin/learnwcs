@@ -275,7 +275,7 @@ Follows: match the lead's swing, and keep it through the turns.`,
   },
   {
     id: 'it_skill_char_triples', skill: 'style', part: 'Non-Swing', title: 'Style: non-swing',
-    blurb: 'Not all music swings: dance even rhythm to even music, with walks and straight triples.',
+    blurb: 'Not all music swings: dance even music evenly, with walks and straight triples.',
     objective: 'Dance to music that doesn’t swing, with even rhythm, straight triples or walks in place of swung triples.',
     text: `A lot of WCS music doesn't swing: pop, R&B, lyrical. The beats are even, and swung triples fight it. Match the music instead.
 
