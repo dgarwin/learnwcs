@@ -174,7 +174,7 @@ describe('step 1: social dancer or competitor', () => {
 })
 
 describe('the tutorial clips', () => {
-  it('each tutorial drill shows a clip of doing it, served with the app, silent and on a loop', async () => {
+  it('each tutorial drill shows a clip of doing it, served with the app, silent, on a loop once they tap play', async () => {
     const { existsSync } = await import('node:fs')
     const { resolve } = await import('node:path')
     // The web app's public folder, whether the tests run from the repo or from apps/web.
@@ -192,5 +192,9 @@ describe('the tutorial clips', () => {
     expect(video.getAttribute('src')).toBe('/landing/next.mp4')
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
+    // Not until they tap play.
+    expect(video.autoplay).toBe(false)
+    expect(video.controls).toBe(true)
+    expect(video.getAttribute('poster')).toBe(video.getAttribute('src')!.replace(/\.mp4$/, '.webp'))
   })
 })

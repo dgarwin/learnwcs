@@ -50,8 +50,8 @@ export function DrillVideoView({ video, title, editHref }: { video: DrillVideo |
     return (
       <figure className="media" data-testid="drill-video" data-provider={video.provider} data-file={video.file}>
         {video.file === 'video' && (ours
-          // The app's own how-to clips: served with the app, silent, on a loop.
-          ? <video className="media-frame media-file" src={new URL(video.url).pathname} autoPlay muted loop playsInline onError={fail} aria-label={`${title} (video)`} />
+          // The app's own how-to clips: served with the app, silent, on a loop, from when you tap play.
+          ? <video className="media-frame media-file" src={new URL(video.url).pathname} poster={new URL(video.url).pathname.replace(/\.mp4$/, '.webp')} controls muted loop playsInline preload="metadata" onError={fail} aria-label={`${title} (video)`} />
           : <video className="media-frame media-file" src={video.url} controls playsInline preload="metadata" onError={fail} aria-label={`${title} (video)`} />
         )}
         {video.file === 'image' && (
