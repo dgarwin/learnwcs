@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryEntry } from '../src/data/client.ts'
 import { createFakeClient } from '../src/data/fake.ts'
-import { assessLine, daysAgo, drillUrgency, dueLine, recentLine, recentOf, recentsOf, shortDate, sortLibrary, suggestions, type Assessments } from '../src/features/library/assess.ts'
+import { assessLine, daysAgo, drillUrgency, recentLine, recentOf, recentsOf, shortDate, sortLibrary, suggestions, type Assessments } from '../src/features/library/assess.ts'
 import { renderApp } from './render.tsx'
 
 const NOW = new Date('2026-12-14T18:00:00.000Z')
@@ -348,12 +348,6 @@ describe('suggested: spaced practice picks three to do now', () => {
     expect(drillUrgency({ at: NOW.toISOString(), rating: 'easy', due: '2026-12-20T18:00:00.000Z', interval: 6 }, NOW)).toBeLessThan(0)
   })
 
-  it('“Due” lines', () => {
-    expect(dueLine('2026-12-14T10:00:00.000Z', NOW)).toBe('Due now')
-    expect(dueLine('2026-12-15T10:00:00.000Z', NOW)).toBe('Due tomorrow')
-    expect(dueLine('2026-12-19T10:00:00.000Z', NOW)).toBe('Due in 5 days')
-  })
-
   it('Practice starts sorted by Suggested and marks three rows with a star', async () => {
     renderApp('/train/practice')
     await screen.findAllByTestId(/^pick-/)
@@ -363,13 +357,14 @@ describe('suggested: spaced practice picks three to do now', () => {
 })
 
 describe('practice history, yours and, if they share it, a friend’s', () => {
-  it('your drill page lists every rating and when it’s next due', async () => {
+  it('your drill page lists every rating, and never says a drill is due', async () => {
     const client = createFakeClient()
     await client.assess('it_rio_anchor', 'right', '2026-12-14T17:00:00.000Z')
     renderApp('/c/it_rio_anchor', client)
     const card = await screen.findByTestId('history-mine')
     expect(within(card).getAllByRole('listitem')).toHaveLength(2)
-    expect(within(card).getByTestId('history-mine-due').textContent).toMatch(/^Due /)
+    // Nothing is ever "due".
+    expect(card.textContent).not.toMatch(/\bdue\b/i)
   })
 
   it('your notes show with your history, under the rating from that session; never a friend’s', async () => {

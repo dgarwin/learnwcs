@@ -15,7 +15,7 @@ import { hashKey, KEY_PREFIX } from '../routes/keys.ts'
 import { TOOLS, ToolError, type ToolCtx } from './tools.ts'
 
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
-const INSTRUCTIONS = `WCS Trainer is a West Coast Swing practice app. These tools act as one dancer: read their library (drills and collections), their practice history and how drills felt, add drills and collections, log practice, and find drills other dancers shared in Discover. Ids come from get_library and search_discover. When planning practice, favour drills that felt hard or are due, and keep sessions short (10 to 20 minutes).`
+const INSTRUCTIONS = `WCS Trainer is a West Coast Swing practice app. These tools act as one dancer: read their library (drills and collections), their practice history and how drills felt, add drills and collections, log practice, and find drills other dancers shared in Discover. Ids come from get_library and search_discover. When planning practice, favour drills that felt hard or haven't been done in a while, and keep sessions short (10 to 20 minutes).`
 
 /** How often a key's "last used" is written: at most once an hour. */
 const USED_EVERY_MS = 3_600_000

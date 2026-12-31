@@ -327,7 +327,7 @@ const TUTORIAL: readonly { id: string; title: string; clip: string; text: string
     clip: 'smart',
     text: `This is a drill: a video and what to do. You got here through Smart practice, which is how you'll usually start.
 
-Smart practice: pick the tags you want to work on. The best drills for you are ticked: due ones and hard ones first. Tap OK to practice them.
+Smart practice: pick the tags you want to work on. The best drills for you are ticked: hard ones, and ones you haven't done in a while, first. Tap OK to practice them.
 
 While you practice, you can record yourself: tap Start recording, and the video saves to your phone when you finish.
 

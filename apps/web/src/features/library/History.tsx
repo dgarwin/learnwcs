@@ -1,10 +1,10 @@
-// A drill's practice history: every time you rated it and what you wrote, newest first, and when
-// spaced practice (srs.ts) says it's next worth doing. Yours on your drill
+// A drill's practice history: every time you rated it and what you wrote, newest
+// first. Never when it's "due": nothing is ever due. Yours on your drill
 // pages; a friend's on their drills and studio, when they choose to share it.
 import { useState } from 'react'
-import { srs, type AssessmentDoc, type DrillNote } from '@8bit/shared'
+import type { AssessmentDoc, DrillNote } from '@8bit/shared'
 import { useAssessments, useDrillNotes, useFriendHistory } from '../../data/hooks.ts'
-import { RATING_LABEL, daysAgo, dueLine } from './assess.ts'
+import { RATING_LABEL, daysAgo } from './assess.ts'
 
 const SHOWN = 8
 
@@ -13,22 +13,20 @@ type Row = { at: string; rating?: AssessmentDoc['rating']; note?: string }
 /** Ratings and your notes, joined by session, newest first. A note with no rating of its own still shows. */
 function historyOf(a: AssessmentDoc | undefined, notes: readonly DrillNote[] = []) {
   const history = a ? a.history ?? [{ rating: a.rating, at: a.at }] : []
-  const s = a ? (a.due ? { due: a.due } : srs.replay(history)) : undefined
   const rows = new Map<string, Row>()
   for (const h of history) rows.set(h.at, { at: h.at, rating: h.rating })
   for (const n of notes) rows.set(n.at, { ...rows.get(n.at), at: n.at, note: n.text })
-  return { rows: [...rows.values()].sort((x, y) => y.at.localeCompare(x.at)), due: s?.due }
+  return { rows: [...rows.values()].sort((x, y) => y.at.localeCompare(x.at)) }
 }
 
 export function HistoryCard({ title, a, notes, testid }: { title: string; a?: AssessmentDoc; notes?: readonly DrillNote[]; testid: string }) {
-  const { rows, due } = historyOf(a, notes)
+  const { rows } = historyOf(a, notes)
   const [all, setAll] = useState(false)
   const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <section className="card stack history-card" aria-label={title} data-testid={testid}>
       <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
         <h3 className="history-head">{title}</h3>
-        {due && <span className="muted" data-testid={`${testid}-due`}>{dueLine(due)}</span>}
       </div>
       <ol className="history-list">
         {shown.map((h) => (

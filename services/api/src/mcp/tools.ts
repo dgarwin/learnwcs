@@ -223,7 +223,7 @@ export const TOOLS: Tool[] = [
       return {
         ...drillOut(ctx, d),
         ...(notes.length ? { notes: notes.map((x) => ({ at: x.at, text: x.text })) } : {}),
-        ...(rated ? { last_felt: rated.rating, last_rated: rated.at, ...(rated.due ? { next_due: rated.due } : {}), ratings: (rated.history ?? []).map((h) => ({ felt: h.rating, at: h.at })) } : {}),
+        ...(rated ? { last_felt: rated.rating, last_rated: rated.at, ratings: (rated.history ?? []).map((h) => ({ felt: h.rating, at: h.at })) } : {}),
       }
     },
   },
@@ -241,7 +241,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_practice_history',
     title: 'Get my practice history',
-    description: 'Your practice sessions over the last N days (default 28): when, how long, which drills, and notes; plus how each drill last felt (easy, right or hard) and when it\'s next due, and your days practiced in the last 28 days.',
+    description: 'Your practice sessions over the last N days (default 28): when, how long, which drills, and notes; plus how each drill last felt (easy, right or hard) and when, and your days practiced in the last 28 days.',
     inputSchema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 365, description: 'How many days back (default 28).' } }, additionalProperties: false },
     readOnly: true,
     args: HistoryArgs,
@@ -267,7 +267,7 @@ export const TOOLS: Tool[] = [
         })),
         drill_ratings: assessments.docs.map((d) => {
           const a = d.data() as AssessmentDoc
-          return { id: d.id, title: t.get(d.id) ?? '(gone)', last_felt: a.rating, last_rated: a.at, ...(a.due ? { next_due: a.due } : {}) }
+          return { id: d.id, title: t.get(d.id) ?? '(gone)', last_felt: a.rating, last_rated: a.at }
         }).sort((a, b) => b.last_rated.localeCompare(a.last_rated)),
       }
     },
@@ -393,7 +393,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'log_practice',
     title: 'Log a practice',
-    description: 'Records a practice session: the drills done (with how each felt: easy, just right or hard, which schedules when it\'s due again), how many minutes, and a short note. It counts on your leaderboards like a practice in the app.',
+    description: 'Records a practice session: the drills done (with how each felt: easy, just right or hard), how many minutes, and a short note. It counts on your leaderboards like a practice in the app.',
     inputSchema: {
       type: 'object',
       properties: {

@@ -123,7 +123,7 @@ export function SmartTraining() {
           </div>
         </>
       )}
-      {tutorial && <TutorialTips step="smart" tips={['Smart practice picks the right drills for you: due ones and hard ones first.', 'Tags narrow it down. We picked #tutorial for you.', 'Tap OK to practice.']} />}
+      {tutorial && <TutorialTips step="smart" tips={['Smart practice picks the right drills for you: hard ones, and ones you haven’t done in a while, first.', 'Tags narrow it down. We picked #tutorial for you.', 'Tap OK to practice.']} />}
     </Screen>
   )
 }

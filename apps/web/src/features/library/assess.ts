@@ -188,13 +188,6 @@ function sortedBy(entries: readonly LibraryEntry[], sort: SortBy, map: Recents, 
   }
 }
 
-/** "Due now", "Due tomorrow", "Due in 5 days". */
-export function dueLine(due: string, now: Date = new Date()): string {
-  const days = Math.ceil((Date.parse(due) - now.getTime()) / DAY_MS)
-  if (days <= 0) return 'Due now'
-  if (days === 1) return 'Due tomorrow'
-  return `Due in ${days} days`
-}
 
 /** The library's sorts, each either way round (LibraryControls). */
 export const LIB_SORTS = ['created', 'done', 'suggested', 'difficulty', 'name', 'type'] as const
