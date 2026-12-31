@@ -156,8 +156,8 @@ test('S23 Me: days and drills, what you trained, recent practice; no minutes', a
   await expect(page.getByTestId('calendar')).toHaveCount(0)
   const trained = page.getByTestId('trained')
   await expect(trained.getByRole('heading', { name: 'What you trained' })).toBeVisible()
-  await expect(trained.locator('li[data-testid^="trained-"]').first()).toHaveAttribute('data-testid', 'trained-frame')
-  await expect(page.getByTestId('trained-timing')).toBeVisible()
+  // The seed's sessions name no drills: nothing to chart yet (the bars are in the unit tests).
+  await expect(trained.getByTestId('trained-empty')).toBeVisible()
   await expect(page.getByTestId('weeks')).toHaveCount(0)
   await expect(page.getByText('Minutes each week')).toHaveCount(0)
   const recent = page.getByTestId('recent-practice')
