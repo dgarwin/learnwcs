@@ -302,8 +302,8 @@ Add a value with:
 printf %s 'the-value' | gcloud secrets versions add share-link-signing-key --data-file=- --project=claude-code-484803
 ```
 
-The secrets are `share-link-signing-key` (api, og), `youtube-data-api-key`
-(api) and `anthropic-api-key` (api). Change the list with `var.secret_ids`.
+The secrets are `share-link-signing-key` (api, og) and `youtube-data-api-key`
+(api). Change the list with `var.secret_ids`.
 
 ### Smart training's model: no secret
 

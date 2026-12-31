@@ -109,7 +109,7 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (t
   }
 }
 
-/** The five skills the starter drills train, in the order they're offered. */
+/** The five skills the starter drills train, in the order they're offered. Their ids are the special tags (discover.ts SPECIAL_TAGS). */
 export const SKILLS = [
   { id: 'frame', label: 'Frame' },
   { id: 'movement', label: 'Movement' },
@@ -199,56 +199,65 @@ Start slow and small, then let it get bigger.`,
   },
   {
     id: 'it_skill_timing_initiation', skill: 'timing', part: 'Acceleration', title: 'Timing: acceleration',
-    blurb: 'Every pattern starts on 1, from the lead’s body; the follow waits for it.',
-    objective: 'Start each pattern on time, with the lead’s initiation and the follow’s response on the same count.',
-    text: `Every pattern starts on 1, from the lead's body, and the follow answers it. Not before.
+    blurb: 'Leave the anchor slow and build speed: the start of each pattern accelerates.',
+    objective: 'Start each pattern from stillness and build speed through it, instead of jumping straight to full speed.',
+    text: `Every pattern starts from stillness, the anchor or the stretch, and builds speed. Leaving slowly and accelerating is what makes WCS feel smooth, not jerky.
 
-Leads: from stretch, start each pattern with your body: a small step back on 1 that invites, before your arm does anything. Do 3 starts in a row and check: did my body move before my hand?
+Solo: from your anchor, walk forward on 1 and 2. Make the first step small and slow, and the second longer and faster, as if you're rolling downhill. Do it 8 times. Then try leaving at full speed, and feel how sudden it looks.
 
-Follows: wait in your stretch until you feel the invitation, then go. Don't guess the pattern. If nothing comes, stay in your stretch.
+Leads: start the acceleration from your body on 1, then let your arm follow. Do 3 starts in a row and check: did I build speed, or snap?
 
-Together: leads choose a left side pass or a right side under, in any order; follows wait and follow. After a song, talk: could you tell which one was asked for? Was the answer clear?`,
+Follows: let the lead's acceleration pull you; don't leave before you feel it, and don't rush ahead of it.
+
+Together: left side passes and sugar pushes, one after another. Each one leaves slow and builds. After a song, talk: did the starts feel smooth?`,
   },
   {
     id: 'it_skill_timing_prep', skill: 'timing', part: 'Settle', title: 'Timing: settle',
-    blurb: 'The small wind-up before a turn: a hint for your partner, ready for your body.',
-    objective: 'Prepare a turn early and clearly, so it starts on time and doesn’t surprise your partner.',
-    text: `A prep is the small move just before a turn: it winds your body up and tells your partner what's coming.
+    blurb: 'Land the end of each pattern: slow down into the anchor and arrive, on time.',
+    objective: 'Finish each pattern by slowing down and settling into the anchor, on 5 & 6, before the next one starts.',
+    text: `What accelerates has to settle. At the end of each pattern you slow down, land in your anchor, and arrive, ready for the next 1.
 
-Solo: before a turn, coil a little the other way on the count before (the 6, or the &), then turn. Try a right turn: prep on 6, turn on 1 and 2, settle by 3. Then try it without the prep, and feel the difference.
+Solo: walk forward on 1 and 2, triple on 3 & 4, then settle into an anchor on 5 & 6: small steps, weight back, knees soft. Let your speed die away across the anchor, so you're still by the 6, not still moving.
 
-With a partner, in a right side under:
-Leads: on 2, prep with a small turn of your body and lift the joined hand, like looking at your watch.
-Follows: feel the prep, turn as you pass on 3 and 4, and end back in stretch on 5 & 6.
+Check: could you stop dead on the 6 without falling forward? If not, you didn't settle.
 
-A prep is a hint, not a yank: small, and on time.`,
+With a partner, in a left side pass:
+Leads: settle with your body on 5 & 6; don't start the next pattern until you've arrived.
+Follows: travel to the end of the slot, then settle into stretch. Don't stop early, and don't carry on past it.
+
+Accelerate out, settle in: dance a whole song with only those two in mind.`,
   },
   {
     id: 'it_skill_music_swing', skill: 'musicality', part: 'Micro', title: 'Musicality: micro',
-    blurb: 'Move in and out of swung rhythm on the phrase: walks, then triples, then back.',
-    objective: 'Hear when the music swings, and move into and out of swung rhythm with it.',
-    text: `Music breaks, builds and changes. Practice moving into swung rhythm and back out of it, on purpose.
+    blurb: 'Small things in the music, a hit, a break, a sound: show them in your body.',
+    objective: 'Hear the small details in the music, accents, breaks and sounds, and show them in your dancing.',
+    text: `Micro musicality is the small stuff: a drum hit, a break, a vocal run, a sound that stretches. You catch it in your body, often in less than a beat.
 
-Solo: put on a song. Walk the beat, boom/tick (down, up), for 8 counts. Then swing it for 8: walk, walk, triple step, triple step. Change only at the start of a phrase (the 1 after an 8). Then the other way: from triples back to walks. When the music breaks, stop, and come back in on the next 1.
+Solo: put on a song and listen for one sound only, say the snare. Walk the beat, and every time it hits, show it: a sharp stop, a hip, a shoulder. Then pick a sound that stretches, like a held note, and stretch with it: slow a step, or hold a pose.
 
-With a partner, in stretch: walk in place together on boom/tick. At the top of a phrase, go into the swung 6 count together. When the music breaks, go back to walks.
-Leads: give the cue with your body, a beat early, so it's clear when you'll change.
-Follows: keep the rhythm you have until you feel the change, then join it on the 1.
+Try both: sharp for hits, smooth for long sounds. Keep your rhythm going between them.
 
-Listen for the phrase: it tells you when to enter and when to leave.`,
+With a partner, in stretch or in an anchor:
+Leads: leave room in the pattern for the follow to play; you don't have to show every hit yourself.
+Follows: when you hear a hit, show it, then come back to the rhythm. Keep the connection while you play.
+
+Small is fine: one clear hit beats five sloppy ones.`,
   },
   {
     id: 'it_skill_music_patterns', skill: 'musicality', part: 'Macro', title: 'Musicality: macro',
-    blurb: 'Keep the music going through the patterns, with no pauses between them.',
-    objective: 'Keep dancing to the music through a pattern, rather than just running the steps.',
-    text: `Patterns are words; the dance is the sentence. Keep the rhythm going through them, with no pause between one and the next.
+    blurb: 'The big shape of a song: phrases, builds, breaks. Fit your dancing to them.',
+    objective: 'Hear the big shape of the music, phrases, builds and breaks, and fit your patterns and energy to it.',
+    text: `Macro musicality is the big picture: phrases of 8, sections, the build before a chorus, the break. You match where you are in the song, not just the beat.
 
-The loop: left side pass, right side under, push, right side torque turn to closed, left side pass from closed. Dance it to a whole song without stopping. If you get lost, keep your rhythm and catch the next 1.
+Solo: put on a song and count the phrases: 1 to 8, over and over. Clap on every 1 of a new phrase. Then mark the sections: where does it build, where does it break, where does the chorus hit?
 
-Leads: think of the next pattern while you dance this one.
-Follows: keep traveling down the slot and wait for each lead; the lead may change the order.
+Dance it: small, quiet steps in the verse, bigger in the chorus. On a break, stop, and come back in on the next phrase.
 
-Then the final boss: leads lead any order they like, and follows follow what they feel.`,
+With a partner:
+Leads: start a new pattern at the top of a phrase, and save the big patterns for the big parts of the song.
+Follows: match the energy you feel: smaller when it's quiet, bigger when it builds.
+
+Then dance a whole song and talk after: did we dance the song, or just the steps?`,
   },
   {
     id: 'it_skill_char_swung', skill: 'style', part: 'Swing', title: 'Style: swing',
@@ -266,17 +275,19 @@ Follows: match the lead's swing, and keep it through the turns.`,
   },
   {
     id: 'it_skill_char_triples', skill: 'style', part: 'Non-Swing', title: 'Style: non-swing',
-    blurb: 'Three small steps in two beats, under your body: what makes it look like WCS.',
-    objective: 'Make your triple steps clear and grounded, with the rhythm and style you choose.',
-    text: `A triple is three steps in two beats: 3 & 4, 5 & 6. Clean triples make the dance look like West Coast Swing.
+    blurb: 'Not all music swings: dance even rhythm to even music, with walks and straight triples.',
+    objective: 'Dance to music that doesn’t swing, with even rhythm, straight triples or walks in place of swung triples.',
+    text: `A lot of WCS music doesn't swing: pop, R&B, lyrical. The beats are even, and swung triples fight it. Match the music instead.
 
-Solo: triple in place with small steps under your body, rolling through each foot: ball, flat. Knees soft, head still. Then walk, walk, triple, triple across the room, forward and backward.
+Solo: put on a song with even beats. Walk it, 1, 2, 3, 4, all the same length. Then triple, but straight: 3 and 4, with all three steps even. Then swap the triples for walks: walk, walk, walk, walk, smooth and continuous, like gliding.
 
-Most dancers rush the &: keep it swung (late), and land the 4 and the 6 full, with your weight on them.
+Back and forth: one phrase with swung triples, one with straight ones. Feel which fits the song.
 
-With a partner, in a left side pass: the triple on 3 & 4 is where you pass each other; the triple on 5 & 6 is where you settle back into stretch.
-Leads: keep your triples small, so you're ready to lead the next pattern.
-Follows: keep yours traveling down the slot, all the way to the end.`,
+With a partner, in a left side pass:
+Leads: keep it smooth and even; let the connection stretch slowly rather than snapping.
+Follows: walk through your triples if the music asks for it, and keep traveling down the slot.
+
+Listen first, then choose: swing it, or don't.`,
   },
 ]
 

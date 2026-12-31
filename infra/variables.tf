@@ -103,7 +103,6 @@ variable "secret_ids" {
   default = {
     "share-link-signing-key" = ["api", "og"]
     "youtube-data-api-key"   = ["api"]
-    "anthropic-api-key"      = ["api"]
   }
 }
 
