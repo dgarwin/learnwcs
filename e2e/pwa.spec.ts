@@ -120,6 +120,8 @@ test.describe('service worker and offline', () => {
 })
 
 test.describe('update flow', () => {
+  // One build directory: the tests take turns.
+  test.describe.configure({ mode: 'serial' })
   const PORT = 4183
   const DIST = join(ROOT, 'e2e/test-results/pwa-update-dist')
   let server: ChildProcess | undefined
@@ -188,6 +190,48 @@ test.describe('update flow', () => {
     await expect(page.locator('meta[name="build-id"]')).toHaveAttribute('content', 'build-B')
     await expect(page.getByTestId('screen-train')).toBeVisible()
     await expect(page.getByTestId('update-toast')).toHaveCount(0)
+  })
+
+  test('in a browser with two tabs, or a tab opened while the update waits, tapping still reloads', async ({ page, context }) => {
+    test.setTimeout(150_000)
+    const base = `http://localhost:${PORT}`
+    build('build-C')
+    await page.goto(`${base}/`)
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'build-C')
+    await controlled(page)
+    const other = await context.newPage()
+    await other.goto(`${base}/`)
+    await expect(other.locator('html')).toHaveAttribute('data-build', 'build-C')
+
+    build('build-D')
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+    await expect(page.getByTestId('update-toast')).toBeVisible({ timeout: 30_000 })
+    // A tab opened now finds the update already waiting.
+    const late = await context.newPage()
+    await late.goto(`${base}/ranks`)
+    await expect(late.locator('html')).toHaveAttribute('data-build', 'build-C')
+    await expect(late.getByTestId('update-toast')).toBeVisible({ timeout: 30_000 })
+    await late.getByTestId('update-toast').getByRole('button').click()
+    await expect(late.locator('html')).toHaveAttribute('data-build', 'build-D', { timeout: 15_000 })
+    // The first tab, whose update another tab applied: still on C with the toast, or already moved.
+    if ((await page.getByTestId('update-toast').count()) > 0) await page.getByTestId('update-toast').getByRole('button').click({ timeout: 5000 })
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'build-D', { timeout: 15_000 })
+  })
+
+  test('a page the worker didn’t control at load (a first visit, or a hard refresh) reloads on the tap too', async ({ page }) => {
+    test.setTimeout(150_000)
+    const base = `http://localhost:${PORT}`
+    build('build-E')
+    // A fresh context: no worker yet, so this page starts uncontrolled (as after Ctrl+Shift+R).
+    await page.goto(`${base}/`)
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'build-E')
+    await page.evaluate(async () => { await navigator.serviceWorker.ready })
+    build('build-F')
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+    const toast = page.getByTestId('update-toast')
+    await expect(toast).toBeVisible({ timeout: 30_000 })
+    await toast.getByRole('button').click()
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'build-F', { timeout: 15_000 })
   })
 })
 

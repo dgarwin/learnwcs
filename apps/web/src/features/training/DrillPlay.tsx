@@ -5,7 +5,7 @@ import { drillNotes, quickDrillId, QUICK_TITLE, scoring, SPECIAL_TAGS, type Circ
 import { useQueryClient } from '@tanstack/react-query'
 import { useDataClient } from '../../data/context.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useSetDrillNote, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
@@ -30,6 +30,11 @@ import './training.css'
  * session as doing it here: you pick what you did.
  */
 export function DrillPlay() {
+  // Every visit a new practice (its own start, so its own notes), even from the same screen.
+  return <DrillPlayFor key={useLocation().key} />
+}
+
+function DrillPlayFor() {
   const [params] = useSearchParams()
   const circuitId = params.get('circuit')
   const itemId = params.get('item')

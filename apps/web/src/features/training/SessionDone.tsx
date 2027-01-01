@@ -76,7 +76,9 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   const ready = !!result && !!stats.data && !!sessions.data && !sessions.isFetching
   // The tutorial: its last step is marking how each drill felt.
   const toRate = session.toRate ?? session.items
-  const tutorialIds = [...new Set(toRate.filter((id) => TUTORIAL_DRILLS.has(id)))]
+  // Only the first time: practicing the tutorial drill again later is ordinary practice.
+  const tutorialBefore = !sessions.data || sessions.data.some((s) => s.startedAt !== session.startedAt && s.items.some((id) => TUTORIAL_DRILLS.has(id)))
+  const tutorialIds = tutorialBefore ? [] : [...new Set(toRate.filter((id) => TUTORIAL_DRILLS.has(id)))]
   const assessments = useAssessments()
   const tutorialDone = tutorialIds.length > 0 && tutorialIds.every((id) => ratedAt(assessments.data?.[id], session.startedAt))
   // Every drill gets a difficulty, so each one in your log says how it went: Done waits for them.
@@ -138,7 +140,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
           ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start practicing.</p>
           : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how the drill felt and add practice notes.</b>
       )}
-      {!failed && <RateDrills toRate={rateList} at={session.startedAt} />}
+      {!failed && <RateDrills toRate={rateList} at={session.startedAt} glow={tutorialIds} />}
       {fromShare && (
         <div className="card stack" style={{ gap: 8 }} data-testid="done-keep-shared">
           <span>Want to do it again? Save it to your library and it shows up on Practice.</span>
@@ -193,7 +195,7 @@ function useToRate(ids: readonly string[]): { drills: { id: string; title: strin
   return { drills, unique, loading: library.isPending || items.some((q) => q.isPending) }
 }
 
-function RateDrills({ toRate, at }: { toRate: ReturnType<typeof useToRate>; at: string }) {
+function RateDrills({ toRate, at, glow }: { toRate: ReturnType<typeof useToRate>; at: string; glow: readonly string[] }) {
   const { drills, unique, loading } = toRate
   if (drills.length === 0) {
     // Nothing to ask about yet (still loading), or ever (logged practice).
@@ -208,7 +210,7 @@ function RateDrills({ toRate, at }: { toRate: ReturnType<typeof useToRate>; at: 
     <section className="card stack rate-card" aria-labelledby="rate-head" data-testid="rate-drills">
       <h2 id="rate-head" className="rate-head">How did it feel?</h2>
       <ul className="stack" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
-        {drills.map((d) => <RateOne key={d.id} id={d.id} title={d.title} at={at} glow={TUTORIAL_DRILLS.has(d.id)} />)}
+        {drills.map((d) => <RateOne key={d.id} id={d.id} title={d.title} at={at} glow={glow.includes(d.id)} />)}
       </ul>
     </section>
   )
