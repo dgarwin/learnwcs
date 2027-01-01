@@ -55,7 +55,7 @@ export function MakeDancer({ back }: { back?: string }) {
           ))}
         </div>
       </div>
-      <p className="onb-note" data-testid="maker-later">You can change colours, your catchphrase and more later, in your studio.</p>
+      <p className="onb-note" data-testid="maker-later">You can further customize your character in your settings later.</p>
       <div className="onb-spacer" />
       <div className="onb-actions">
         <button

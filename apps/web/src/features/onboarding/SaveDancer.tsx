@@ -166,11 +166,6 @@ export function SaveDancer() {
         )}
       </div>
       <h1>Save your dancer</h1>
-      <p className="onb-lede">
-        {friend
-          ? `Create an account now to keep ${friend.displayName}’s friendship, or try it out for now.`
-          : 'Create an account now or try it out for now.'}
-      </p>
       <label className="field">
         <span className="onb-group-label">Your dancer name</span>
         <input
@@ -214,6 +209,7 @@ export function SaveDancer() {
               <button type="submit" className="btn" disabled={busy}>Send</button>
             </div>
           </form>
+          <div className="onb-or">or</div>
           <button type="button" className="btn btn-block" disabled={busy} onClick={() => void later()} data-testid="save-later">
             Not now: keep it on this phone
           </button>

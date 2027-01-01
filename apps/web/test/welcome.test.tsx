@@ -103,7 +103,10 @@ describe('a dancer kept only on this phone', () => {
     setOnboardAuth(fakeAuth())
     const client = createFakeClient({ newUser: true })
     const { router } = renderApp('/start/save', client)
-    expect((await screen.findByTestId('screen-start-save')).textContent).toContain('Create an account now or try it out for now.')
+    const save = await screen.findByTestId('screen-start-save')
+    expect(save.textContent).not.toContain('Create an account now')
+    // "or" between each way: Google, the email link, and Not now.
+    expect(save.querySelectorAll('.onb-or')).toHaveLength(2)
     // A random name to start with, theirs to change.
     const name = screen.getByRole('textbox', { name: 'Your dancer name' }) as HTMLInputElement
     await waitFor(() => expect(name.value).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/))

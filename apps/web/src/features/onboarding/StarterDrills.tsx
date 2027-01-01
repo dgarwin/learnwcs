@@ -54,7 +54,7 @@ export function StarterDrills() {
         ))}
       </div>
       <p className="muted onb-skill-about" role="status" data-testid="starter-about">
-        {about ? about.blurb : 'Tap any to add it. They’re the same for every level.'}
+        {about?.blurb ?? ''}
       </p>
       <div className="onb-spacer" />
       <div className="onb-actions">
