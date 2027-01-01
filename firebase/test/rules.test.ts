@@ -120,6 +120,8 @@ describe.skipIf(!host)('firestore.rules', () => {
       // A crop top is a yes or no; nothing else.
       await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, crop: true } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, crop: 'yes' } }))
+      await assertSucceeds(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, hairLong: false, bald: true } }))
+      await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, bald: 'yes' } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'gold', 'gold', 'gold', 'gold', 'gold'] } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: ['gold', 'bronze'] } }))
       await assertFails(updateDoc(doc(as('u_me'), 'users/u_me'), { sprite: { ...SEED.users.u_me.sprite, chains: 'gold' } }))

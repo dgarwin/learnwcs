@@ -156,7 +156,13 @@ export function spritePalette(look?: Partial<SpriteLook>): string[] {
 export function spritePixels(art: SpriteArt = {}): SpritePixel[] {
   const look = resolveLook(art.look)
   const facing = art.facing ?? 'front'
-  const P = spriteRects({ ...art, long: look.hairLong })
+  let P = spriteRects({ ...art, long: look.hairLong && !look.bald })
+  // Bald: no hair; the head (or the back of it) is skin, with the crown rounded over it.
+  if (look.bald) {
+    const head = P.find((q) => q[3] >= 6 && (q[4] === 'skin' || q[4] === 'hair'))
+    P = P.flatMap((q): Rect[] => (q[4] !== 'hair' ? [q] : q === head ? [[q[0], q[1], q[2], q[3], 'skin']] : []))
+    if (head) P.push([head[0] + 1, head[1] - 1, head[2] - 2, 1, 'skin'])
+  }
   // A crop top: the bottom two rows of the shirt's body show skin (the midriff).
   if (look.crop) {
     const body = P.filter((q) => q[4] === 'top' && q[3] >= 5).sort((a, b) => b[2] * b[3] - a[2] * a[3])[0]

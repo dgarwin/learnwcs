@@ -59,7 +59,8 @@ const KEY = '8bit.onboard.draft.v1'
 export const DEFAULT_DRAFT: Draft = {
   role: 'both',
   sprite: {
-    skin: PALETTES.skin.colors[2],
+    // Cartoon yellow to start; any tone is a tap away.
+    skin: PALETTES.skin.colors[0],
     hair: PALETTES.hair.colors[1],
     hairLong: true,
     // All black to start: colours are for later, in Edit my studio.

@@ -123,7 +123,7 @@ test.describe('onboarding on the fake client', () => {
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     // Just these four; colours, the catchphrase and the rest come later, in your studio.
-    expect(await expectAtMostSixChoices(page)).toEqual([['Hair length', 2], ['Shirt', 2], ['Chains', 2], ['Your move', 5]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['Hair length', 3], ['Shirt', 2], ['Chains', 2], ['Your move', 5]])
     await expect(page.getByTestId('maker-later')).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)

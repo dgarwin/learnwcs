@@ -150,3 +150,20 @@ describe('crop top', () => {
     }
   })
 })
+
+describe('bald', () => {
+  it('draws no hair, in every facing, pose and move, long or short; the head stays skin with its outline', async () => {
+    const { MOVES } = await import('../src/pixel/moves.ts')
+    const look = { skin: '#111111', hair: '#333333', hairLong: true, bald: true }
+    const arts: SpriteArt[] = [...FACINGS.flatMap((facing) => POSES.map((pose) => ({ facing, pose }))), ...Object.values(MOVES).flatMap((m) => m.frames)]
+    for (const art of arts) {
+      const px = spritePixels({ ...art, look })
+      expect(px.some((p) => p.color === '#333333')).toBe(false)
+      // A head: a skin block at least 4 wide near the top (lower when bent over, as in the twerk).
+      expect(px.some((p) => p.layer === 'body' && p.color === '#111111' && p.y <= 4 && p.w >= 4)).toBe(true)
+      expect(px.every((p) => p.x >= -1 && p.x + p.w <= SPRITE_W + 1 && p.y >= -1)).toBe(true)
+    }
+    // With hair, the same look draws it.
+    expect(spritePixels({ look: { ...look, bald: false } }).some((p) => p.color === '#333333')).toBe(true)
+  })
+})

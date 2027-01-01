@@ -50,6 +50,8 @@ export const SpriteLook = z.strictObject({
   skin: Hex,
   hair: Hex,
   hairLong: z.boolean(),
+  /** No hair at all (hairLong is then false). Missing means hair. */
+  bald: z.boolean().optional(),
   /** A crop top: the shirt stops above the waist. Missing means a regular tee. */
   crop: z.boolean().optional(),
   top: Hex,

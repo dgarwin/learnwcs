@@ -179,8 +179,13 @@ export function StudioEditor({ me, items: all, circuits = [], onDone }: {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span id={ids.long}>Hair length</span>
           <span role="group" aria-labelledby={ids.long} className="row" style={{ gap: 4 }}>
-            {([[false, 'Short'], [true, 'Long']] as const).map(([v, label]) => (
-              <button key={label} type="button" className="chip" aria-pressed={look.hairLong === v} onClick={() => setLook({ ...look, hairLong: v })}>
+            {(['Bald', 'Short', 'Long'] as const).map((label) => (
+              <button key={label} type="button" className="chip"
+                aria-pressed={label === 'Bald' ? !!look.bald : !look.bald && look.hairLong === (label === 'Long')}
+                onClick={() => {
+                  const { bald: _drop, ...rest } = look
+                  setLook(label === 'Bald' ? { ...rest, hairLong: false, bald: true } : { ...rest, hairLong: label === 'Long' })
+                }}>
                 {label}
               </button>
             ))}

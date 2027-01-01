@@ -3,6 +3,8 @@ import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { useNavigate } from 'react-router'
 import { ChainPicker } from '../studio/ChainPicker.tsx'
 import { useDraft } from './draft.ts'
+import { PALETTES, swatches } from '../studio/look.ts'
+import type { SpriteLook } from '@8bit/shared'
 import { journey } from './journey.ts'
 import { StepHead } from './parts.tsx'
 
@@ -32,10 +34,17 @@ export function MakeDancer({ back }: { back?: string }) {
         <span className="onb-group-label">Hair</span>
         <ChoiceInline
           label="Hair length"
-          choices={[{ value: false, label: 'Short' }, { value: true, label: 'Long' }]}
-          value={look.hairLong}
-          onChange={(hairLong) => pick({ hairLong })}
+          choices={[{ value: 'bald', label: 'Bald' }, { value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }] as const}
+          value={hairOf(look)}
+          onChange={(h) => set({ sprite: withHair(look, h) })}
         />
+      </div>
+      <div className="onb-group-row">
+        <span className="onb-group-label">Colours</span>
+        <div className="onb-seg" role="group" aria-label="Colours">
+          <ColourCycle part="skin" look={look} onPick={(skin) => pick({ skin })} />
+          {!look.bald && <ColourCycle part="hair" look={look} onPick={(hair) => pick({ hair })} />}
+        </div>
       </div>
       <div className="onb-group-row">
         <span className="onb-group-label">Top</span>
@@ -73,7 +82,28 @@ export function MakeDancer({ back }: { back?: string }) {
   )
 }
 
-/** A small two-way choice beside a group's label (hair length, shoes). */
+type Hair = 'bald' | 'short' | 'long'
+const hairOf = (l: SpriteLook): Hair => (l.bald ? 'bald' : l.hairLong ? 'long' : 'short')
+function withHair(l: SpriteLook, h: Hair): SpriteLook {
+  const { bald: _drop, ...rest } = l
+  return h === 'bald' ? { ...rest, hairLong: false, bald: true } : { ...rest, hairLong: h === 'long' }
+}
+
+/** Skin tone or hair colour in one button: each tap is the next colour (the room is tight on a small phone). */
+function ColourCycle({ part, look, onPick }: { part: 'skin' | 'hair'; look: SpriteLook; onPick: (c: string) => void }) {
+  const list = swatches(part, look[part])
+  const at = Math.max(0, list.findIndex((c) => c.toLowerCase() === look[part].toLowerCase()))
+  const label = part === 'skin' ? 'Skin' : 'Hair'
+  return (
+    <button type="button" className="chip onb-colour" onClick={() => onPick(list[(at + 1) % list.length])}
+      aria-label={`${PALETTES[part].label} ${at + 1} of ${list.length}, tap to change`} data-testid={`maker-${part}`}>
+      <span className="onb-colour-dot" style={{ background: look[part] }} aria-hidden="true" />
+      {label}
+    </button>
+  )
+}
+
+/** A small choice beside a group's label (hair length, shoes). */
 function ChoiceInline<T extends string | boolean>({ label, choices, value, onChange }: {
   label: string
   choices: readonly { value: T; label: string }[]
