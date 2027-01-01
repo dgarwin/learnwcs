@@ -7,7 +7,8 @@
 //   node scripts/landing/clips.mjs [name…]
 //
 // The camera is never real: a pixel dancer drawn in code (below) stands in for
-// it, doing a triple step along the slot. The clips are committed; rerun this
+// it, doing a triple step along the slot. Nor is a drill's YouTube video: a
+// player drawn the same way, with a coach dancing, stands in for it. The clips are committed; rerun this
 // after a shown screen changes.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -23,16 +24,16 @@ const BASE = process.env.BASE ?? 'http://localhost:5199'
 const W = 390
 const H = 780
 
-/** In the page: the camera is a canvas with a dancer on it. */
-function fakeCamera() {
-  const c = document.createElement('canvas')
-  c.width = 360
-  c.height = 640
+/**
+ * A pixel dancer doing a triple step in a studio, drawn on canvas `c` for as
+ * long as the page lives. The fake camera films one; the fake drill video
+ * shows another (a coach, in other colours).
+ */
+function studioDancer(c, COLORS) {
   const g = c.getContext('2d')
   const px = 8 // one art pixel
   // The dancer, as rows of art pixels: h hair, s skin, t top, p pants, b shoes.
   const HEAD = ['.hhhh.', 'hhhhhh', 'hssssh', '.ssss.', '..ss..']
-  const COLORS = { h: '#2b1b14', s: '#d9a07a', t: '#f2c14e', p: '#2f3e6b', b: '#151515' }
   const block = (x, y, rows) => rows.forEach((r, j) => [...r].forEach((ch, i) => {
     if (ch === '.') return
     g.fillStyle = COLORS[ch]
@@ -79,9 +80,46 @@ function fakeCamera() {
     requestAnimationFrame(draw)
   }
   draw()
-  const stream = c.captureStream(30)
-  navigator.mediaDevices.getUserMedia = async () => stream
 }
+
+/** In the page: the camera is a canvas with a dancer on it (you). */
+const fakeCamera = `${studioDancer}
+  ;(() => {
+    const c = document.createElement('canvas')
+    c.width = 360
+    c.height = 640
+    studioDancer(c, { h: '#2b1b14', s: '#d9a07a', t: '#f2c14e', p: '#2f3e6b', b: '#151515' })
+    const stream = c.captureStream(30)
+    navigator.mediaDevices.getUserMedia = async () => stream
+  })()`
+
+/**
+ * The drill's video (YouTube can't be reached while recording): a player
+ * with the coach dancing the drill, the counts called, a play bar moving.
+ */
+const fakeVideo = `<!doctype html><html><head><style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 600 14px system-ui, sans-serif; color: #fff; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .count { position: absolute; top: 12px; right: 14px; font-size: 22px; font-weight: 800; text-shadow: 0 2px 4px #000; }
+  .bar { position: absolute; left: 12px; right: 12px; bottom: 14px; height: 4px; background: rgba(255,255,255,.35); border-radius: 2px; }
+  .bar i { display: block; height: 100%; width: 0; background: #ff3b30; border-radius: 2px; }
+  .time { position: absolute; left: 12px; bottom: 24px; font-size: 12px; text-shadow: 0 1px 3px #000; }
+</style></head><body>
+<canvas width="360" height="640"></canvas>
+<div class="count"></div><div class="time"></div><div class="bar"><i></i></div>
+<script>(${studioDancer})(document.querySelector('canvas'), { h: '#d9d9d9', s: '#8a5a3c', t: '#5fb3e6', p: '#222', b: '#f5f5f5' })
+  const start = performance.now(), LEN = 45
+  const counts = ['1', '2', '3 &', '4', '5 &', '6', '7', '8']
+  const tick = () => {
+    const t = (performance.now() - start) / 1000 + 7
+    document.querySelector('.count').textContent = counts[Math.floor(t * 2) % 8]
+    document.querySelector('.bar i').style.width = (100 * (t % LEN) / LEN) + '%'
+    const s = Math.floor(t % LEN)
+    document.querySelector('.time').textContent = '0:' + String(s).padStart(2, '0') + ' / 0:45'
+    requestAnimationFrame(tick)
+  }
+  tick()
+</script></body></html>`
 
 /**
  * In the page: a pixel finger that shows each tap. It glides to the button,
@@ -375,7 +413,8 @@ for (const [name, play] of Object.entries(CLIPS)) {
   if (only.length && !only.includes(name)) continue
   const dir = mkdtempSync(join(tmpdir(), 'clip-'))
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, recordVideo: { dir, size: { width: W, height: H } }, permissions: ['clipboard-read', 'clipboard-write'] })
-  await ctx.addInitScript(fakeCamera)
+  await ctx.addInitScript({ content: fakeCamera })
+  await ctx.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: fakeVideo }))
   await ctx.addInitScript(fakeFinger)
   const page = await ctx.newPage()
   // Share pictures from the og service on the demo world (og-demo.ts), when it runs.

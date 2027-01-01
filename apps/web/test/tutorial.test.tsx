@@ -69,6 +69,9 @@ describe('the tutorial drill', () => {
     const rows = within(rate).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0].className).toContain('tutorial-glow')
+    expect(screen.getByTestId('tutorial-rate-hint').textContent).toBe('Last step: mark how the drill felt and add practice notes.')
+    // The pencil glows too, until there's a note.
+    expect(within(rows[0]).getByRole('button', { name: /^Write a note/ }).className).toContain('tutorial-glow')
     await user.click(within(rows[0]).getAllByRole('button')[1])
     expect((await screen.findByTestId('tutorial-done')).textContent).toContain('Tutorial complete!')
     expect(screen.getByRole('link', { name: 'Done' }).className).toContain('tutorial-glow')

@@ -136,7 +136,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
       {!failed && tutorialIds.length > 0 && (
         tutorialDone
           ? <p className="card tutorial-done" role="status" data-testid="tutorial-done"><b>Tutorial complete!</b> You know the key parts of a drill. Tap Done to start practicing.</p>
-          : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how each drill felt to complete this practice.</b>
+          : <b className="train-tutorial tutorial-text" data-testid="tutorial-rate-hint">Last step: mark how the drill felt and add practice notes.</b>
       )}
       {!failed && <RateDrills toRate={rateList} at={session.startedAt} />}
       {fromShare && (
@@ -236,7 +236,7 @@ function RateOne({ id, title, at, glow = false }: { id: string; title: string; a
       <b className="rate-title">{title}</b>
       <div className="row rate-with-note">
         <RateButtons title={title} value={value} disabled={assess.isPending} onRate={(rating) => assess.mutate({ itemId: id, rating, at })} />
-        <NoteToggle id={id} title={title} at={at} />
+        <NoteToggle id={id} title={title} at={at} glow={glow} />
       </div>
       {assess.isError && <span className="muted" role="status">That didn’t save. Tap again.</span>}
     </li>
@@ -250,7 +250,8 @@ const NOTE_WAIT = 800
  * you type (and when you leave the box) as this session's note on the drill.
  * Shown on the drill's page with its history.
  */
-function NoteToggle({ id, title, at }: { id: string; title: string; at: string }) {
+/** The pencil: a note on how it went. On the tutorial drill it glows until you've written one. */
+function NoteToggle({ id, title, at, glow = false }: { id: string; title: string; at: string; glow?: boolean }) {
   const notes = useDrillNotes(id)
   const save = useSetDrillNote()
   const saved = drillNotes.noteAt(notes.data, at) ?? ''
@@ -268,7 +269,7 @@ function NoteToggle({ id, title, at }: { id: string; title: string; at: string }
     <>
       <button
         type="button"
-        className={`btn btn-icon note-pencil${saved ? ' has-note' : ''}`}
+        className={`btn btn-icon note-pencil${saved ? ' has-note' : ''}${glow && !saved && !open ? ' tutorial-glow' : ''}`}
         aria-label={`Write a note about ${title}`}
         aria-expanded={open}
         aria-controls={open ? boxId : undefined}
