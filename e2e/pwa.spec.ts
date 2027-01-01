@@ -119,6 +119,23 @@ test.describe('service worker and offline', () => {
   })
 })
 
+/**
+ * Asks the browser to look for a new worker now. Right after a rebuild, the
+ * first look can fail ("ServiceWorker script evaluation failed") while the
+ * server settles on the new files, so it tries a few times.
+ */
+async function checkForUpdate(page: Page) {
+  for (let i = 0; ; i++) {
+    try {
+      await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+      return
+    } catch (e) {
+      if (i >= 4) throw e
+      await page.waitForTimeout(1000)
+    }
+  }
+}
+
 test.describe('update flow', () => {
   // One build directory: the tests take turns.
   test.describe.configure({ mode: 'serial' })
@@ -175,10 +192,7 @@ test.describe('update flow', () => {
 
     // Deploy version B into the directory being served.
     build('build-B')
-    await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration()
-      await reg?.update()
-    })
+    await checkForUpdate(page)
 
     const toast = page.getByTestId('update-toast')
     await expect(toast).toBeVisible({ timeout: 30_000 })
@@ -204,7 +218,7 @@ test.describe('update flow', () => {
     await expect(other.locator('html')).toHaveAttribute('data-build', 'build-C')
 
     build('build-D')
-    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+    await checkForUpdate(page)
     await expect(page.getByTestId('update-toast')).toBeVisible({ timeout: 30_000 })
     // A tab opened now finds the update already waiting.
     const late = await context.newPage()
@@ -227,7 +241,7 @@ test.describe('update flow', () => {
     await expect(page.locator('html')).toHaveAttribute('data-build', 'build-E')
     await page.evaluate(async () => { await navigator.serviceWorker.ready })
     build('build-F')
-    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+    await checkForUpdate(page)
     const toast = page.getByTestId('update-toast')
     await expect(toast).toBeVisible({ timeout: 30_000 })
     await toast.getByRole('button').click()
