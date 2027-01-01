@@ -183,6 +183,7 @@ export function SaveDancer() {
         />
         {nameError && <span id="name-error" className="muted" role="alert">Pick a name first. It’s how friends find you.</span>}
       </label>
+      <hr className="onb-divider" data-testid="save-divider" />
       {phase.kind === 'sent' ? (
         <div className="onb-alert onb-sent" role="status" data-testid="email-sent">
           <b>Check your email.</b> We sent a sign-in link to {phase.email}. Open it on this phone to finish.

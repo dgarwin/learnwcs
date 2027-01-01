@@ -91,6 +91,7 @@
 }
 .onb-stage-pair {
   flex-direction: row;
+  justify-content: center;
   align-items: flex-end;
   gap: 28px;
 }
@@ -527,4 +528,12 @@ textarea.input {
 }
 .onb-maker .chain-picker .chain-row {
   justify-self: start;
+}
+
+/* Save your dancer: between your name and the ways to sign in. */
+.onb-divider {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }

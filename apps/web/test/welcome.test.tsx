@@ -107,6 +107,10 @@ describe('a dancer kept only on this phone', () => {
     expect(save.textContent).not.toContain('Create an account now')
     // "or" between each way: Google, the email link, and Not now.
     expect(save.querySelectorAll('.onb-or')).toHaveLength(2)
+    // A line between your name and Continue with Google.
+    const line = screen.getByTestId('save-divider')
+    expect(line.compareDocumentPosition(screen.getByRole('textbox', { name: 'Your dancer name' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(line.compareDocumentPosition(screen.getByRole('button', { name: 'Continue with Google' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // A random name to start with, theirs to change.
     const name = screen.getByRole('textbox', { name: 'Your dancer name' }) as HTMLInputElement
     await waitFor(() => expect(name.value).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/))
