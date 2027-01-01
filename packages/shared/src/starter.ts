@@ -199,33 +199,35 @@ Start slow and small, then let it get bigger.`,
   },
   {
     id: 'it_skill_timing_initiation', skill: 'timing', part: 'Up Beat', title: 'Timing: up beat',
-    blurb: 'Leave the anchor slow and build speed: the start of each pattern accelerates.',
-    objective: 'Start each pattern from stillness and build speed through it, instead of jumping straight to full speed.',
-    text: `Every pattern starts from stillness, the anchor or the stretch, and builds speed. Leaving slowly and accelerating is what makes WCS feel smooth, not jerky.
+    blurb: 'The up beats, 2, 4 and 6: the lift between the strong beats. Dance them too.',
+    objective: 'Feel every up beat (2, 4, 6) as a lift, and use it: the stretch of your swing, the rise before the next down beat.',
+    text: `Down beats (1, 3, 5) are the strong ones; the up beats (2, 4, 6) come between them, lighter, with a lift. In Train WCS, timing is what happens on each of them. The up beat is where the swing lives: it's a beat to dance, not a gap to wait through.
 
-Solo: from your anchor, walk forward on 1 and 2. Make the first step small and slow, and the second longer and faster, as if you're rolling downhill. Do it 8 times. Then try leaving at full speed, and feel how sudden it looks.
+Solo: put on a song and clap only on 2, 4 and 6. Then walk: step on every beat, and on each up beat rise a little out of your knees, as if the music lifts you. Do a whole chorus.
 
-Leads: start the acceleration from your body on 1, then let your arm follow. Do 3 starts in a row and check: did I build speed, or snap?
+Check: on the 2, are you still moving, or already parked waiting for 3?
 
-Follows: let the lead's acceleration pull you; don't leave before you feel it, and don't rush ahead of it.
+With a partner, in a sugar push:
+Leads: let the connection stretch a little on the up beats; don't rush into the next down beat.
+Follows: ride the up beat to the end of your step before you take the next one.
 
-Together: left side passes and sugar pushes, one after another. Each one leaves slow and builds. After a song, talk: did the starts feel smooth?`,
+Dance a song thinking only of the up beats: 2, 4, 6. Then talk: which ones did you lose?`,
   },
   {
     id: 'it_skill_timing_prep', skill: 'timing', part: 'Down Beat', title: 'Timing: down beat',
-    blurb: 'Land the end of each pattern: slow down into the anchor and arrive, on time.',
-    objective: 'Finish each pattern by slowing down and settling into the anchor, on 5 & 6, before the next one starts.',
-    text: `What accelerates has to settle. At the end of each pattern you slow down, land in your anchor, and arrive, ready for the next 1.
+    blurb: 'The down beats, 1, 3 and 5: where your weight lands and patterns start.',
+    objective: 'Land each down beat (1, 3, 5) on time with your weight, so patterns start together, exactly on the 1.',
+    text: `The down beats (1, 3, 5) are the strong ones, the low boom in the music. In Train WCS, timing is what happens on each beat, and the down beat is where you land: your weight arrives, and leads start patterns here.
 
-Solo: walk forward on 1 and 2, triple on 3 & 4, then settle into an anchor on 5 & 6: small steps, weight back, knees soft. Let your speed die away across the anchor, so you're still by the 6, not still moving.
+Solo: clap on 1, 3 and 5 only, then walk and let your weight land, heel and knees soft, exactly on each down beat. Count out loud: ONE two THREE four FIVE six.
 
-Check: could you stop dead on the 6 without falling forward? If not, you didn't settle.
+Check: is your weight all the way down on the beat, or still arriving after it?
 
 With a partner, in a left side pass:
-Leads: settle with your body on 5 & 6; don't start the next pattern until you've arrived.
-Follows: travel to the end of the slot, then settle into stretch. Don't stop early, and don't carry on past it.
+Leads: start the pattern from your body exactly on 1; not before, not late.
+Follows: land your walks on 1 and 3, and the first step of your anchor on 5.
 
-Accelerate out, settle in: dance a whole song with only those two in mind.`,
+Dance a whole song thinking only of the down beats. Then swap: one of you counts out loud, the other checks they're landing on it.`,
   },
   {
     id: 'it_skill_music_swing', skill: 'musicality', part: 'Micro-Musicality', title: 'Musicality: micro',
