@@ -23,17 +23,22 @@ const FEATURES: { id: string; icon: IconName; title: string; line: string; shot:
   {
     id: 'train', icon: 'play', title: 'Practice',
     line: 'Practice efficiently with the right drills at the right time, right in the app.',
-    shot: '/landing/practice.webp', alt: 'Smart practice: say what to work on, the filters fill in, and the best drills are ticked to start',
+    shot: '/landing/practice.webp', alt: 'Smart practice: the best drills for you are ticked; start, record yourself, Complete, say how it felt, Done',
   },
   {
     id: 'progress', icon: 'ranks', title: 'Track',
     line: 'Track your progress, share with friends, climb the leaderboards.',
-    shot: '/landing/progress.webp', alt: 'History: what you practiced these four weeks by tag and how it felt, the leaderboards, and each practice',
+    shot: '/landing/progress.webp', alt: 'History: what you practiced these four weeks by tag and how it felt, then a drill’s own history: each time, how it felt and your notes',
   },
   {
     id: 'share', icon: 'people', title: 'Share',
-    line: 'Share drills with other dancers and discover top drills from the community.',
-    shot: '/landing/share.webp', alt: 'Discover: the top drills other dancers shared, and how many saved each',
+    line: 'Share a drill or a collection with a link, or a QR code to scan.',
+    shot: '/landing/share.webp', alt: 'Sharing a collection: its picture with its drills and a QR code to open it, then the share sheet',
+  },
+  {
+    id: 'discover', icon: 'search', title: 'Discover',
+    line: 'Discover top drills from the community and save them to your library.',
+    shot: '/landing/discover.webp', alt: 'Discover: the top drills other dancers shared; open one and save it to your library',
   },
 ]
 
@@ -49,7 +54,10 @@ function Welcome() {
           <BrandMark size={28} />
           <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>WCS TRAINER</h1>
         </span>
-        <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
+        <span className="row" style={{ gap: 8 }}>
+          <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>
+          <Link to="/start" className="btn btn-primary" style={{ fontSize: 14 }} data-testid="welcome-signup">Sign up</Link>
+        </span>
       </div>
       <p className="muted welcome-lede" data-testid="welcome-lede">A social practice app for West Coast Swing.</p>
       <div className="welcome-features" data-testid="welcome-points">

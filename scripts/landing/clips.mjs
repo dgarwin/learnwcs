@@ -185,56 +185,61 @@ async function typeIn(page, loc, text) {
 }
 
 // Each clip: what it does in the app, step by step, slowly enough to follow.
-// practice, progress and share are on the welcome page; smart is the
+// practice, progress, share and discover are on the welcome page; smart is the
 // tutorial's drill (next, rate, collection, sharedrill and friend are spare).
 const CLIPS = {
   async practice(page, ready) {
-    // Smart practice, start to finish: pick a tag, the best drills are ticked,
-    // OK; record a run, Complete, say how it felt.
+    // Smart practice in six taps: Smart practice, Start (the best drills are
+    // already ticked), Start recording, Complete, how it felt, Done. One drill
+    // today (Smart practice's settings, set beforehand).
+    await page.addInitScript(() => localStorage.setItem('8bit.smartPrefs', JSON.stringify({ library: 1, discover: 0, difficulty: 'right', age: 'month' })))
     await page.goto(BASE + '/train')
     await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
     ready()
     await pause(page, 1200)
     await tap(page, page.getByTestId('way-smart'))
     await page.getByTestId('smart-picks').waitFor()
-    await pause(page, 900)
-    // Tags: #anchor.
-    await tap(page, page.getByTestId('smart-tags'))
-    await tap(page, page.getByTestId('smart-tags-anchor'))
-    await tap(page, page.getByTestId('smart-tags-done'))
     await pause(page, 1500)
-    // Just one today: untick the new ones.
-    for (const b of await page.locator('[data-testid=smart-picks] [role=checkbox]').all()) {
-      if (await b.locator('.smart-new').count() && (await b.getAttribute('aria-checked')) === 'true') await tap(page, b)
-    }
     await tap(page, page.getByTestId('smart-start'))
     await page.getByTestId('screen-train-play').waitFor()
     await pause(page, 1200)
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3000)
-    await tap(page, page.getByTestId('player-next'))
-    await page.getByTestId('rate-drills').waitFor()
-    await pause(page, 1000)
-    await tap(page, page.getByTestId('rate-drills').getByRole('button', { name: 'Just right' }).first())
-    await pause(page, 1800)
+    // Complete, through to the end: one tap per drill.
+    while (!(await page.getByTestId('rate-drills').count())) {
+      await tap(page, page.getByTestId('player-next'))
+      await pause(page, 500)
+    }
+    await pause(page, 900)
+    // How each felt, then Done.
+    const feels = ['Just right', 'Hard', 'Easy', 'Just right']
+    const rows = await page.getByTestId('rate-drills').locator('li[data-testid^=rate-]').all()
+    for (const [i, r] of rows.entries()) await tap(page, r.getByRole('button', { name: feels[i % feels.length] }))
+    await pause(page, 700)
+    await tap(page, page.getByRole('link', { name: 'Done' }))
+    await pause(page, 1500)
   },
-  // The tutorial's clip: Smart practice, start to finish.
+  // The tutorial drill's clip: a drill, from its screen. Start recording,
+  // Complete, how it felt, and a note with the pencil.
   async smart(page, ready) {
-    await page.goto(BASE + '/train')
-    await page.locator('[data-testid=part-practice][data-ready=yes]').waitFor()
+    await page.goto(BASE + '/train/play?item=it_rio_anchor')
+    await page.getByTestId('screen-start').waitFor()
     ready()
-    await pause(page, 1200)
-    await tap(page, page.getByTestId('way-smart'))
-    await page.getByTestId('smart-picks').waitFor()
-    await pause(page, 1200)
-    await tap(page, page.getByTestId('smart-tags'))
-    await tap(page, page.getByTestId('smart-tags-anchor'))
-    await tap(page, page.getByTestId('smart-tags-done'))
-    await pause(page, 2200)
-    await tap(page, page.getByTestId('smart-start'))
-    await page.getByTestId('screen-train-play').waitFor()
-    await pause(page, 2200)
+    await pause(page, 1500)
+    await tap(page, page.getByTestId('screen-start'))
+    await page.getByTestId('drill-camera').waitFor()
+    await pause(page, 3000)
+    await tap(page, page.getByTestId('player-next'))
+    const row = page.getByTestId('rate-it_rio_anchor')
+    await row.waitFor()
+    await row.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await pause(page, 1000)
+    await tap(page, row.getByRole('button', { name: 'Hard' }))
+    await pause(page, 900)
+    await tap(page, page.getByTestId('note-open-it_rio_anchor'))
+    await typeIn(page, page.getByRole('textbox', { name: /^Notes on/ }), 'Weight back on the anchor')
+    await pause(page, 1800)
   },
   // Spare now (the tutorial was three drills): each only the very next thing to do on a drill.
   async next(page, ready) {
@@ -280,11 +285,34 @@ const CLIPS = {
     // History is the point: what you trained these four weeks and how it felt, the numbers, then each practice.
     await pause(page, 2500)
     await swipe(page, 500)
-    await pause(page, 2000)
-    await swipe(page, -500)
     await pause(page, 1500)
+    // A drill in the log: its page, with each time you did it and how it felt.
+    const drill = page.getByTestId('recent-practice').locator('a.log-drill-link').first()
+    await drill.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await pause(page, 900)
+    await tap(page, drill)
+    await page.getByTestId('content-title').waitFor()
+    await pause(page, 1200)
+    await swipe(page, 300)
+    await pause(page, 2200)
   },
   async share(page, ready) {
+    // A collection in your library › Share: its picture, with a QR code to scan, and the share sheet.
+    await page.goto(BASE + '/library')
+    const row = page.getByTestId('lib-ci_rio_warmup')
+    await row.waitFor()
+    ready()
+    await pause(page, 1500)
+    await tap(page, row.locator('a').first())
+    await page.getByTestId('circuit-share').waitFor()
+    await pause(page, 1200)
+    await tap(page, page.getByTestId('circuit-share'))
+    await page.getByTestId('share-image').waitFor()
+    await pause(page, 2500)
+    await tap(page, page.getByTestId('share-sheet'))
+    await pause(page, 2200)
+  },
+  async discover(page, ready) {
     // Discover: open a drill someone shared, save a copy to your library.
     await page.goto(BASE + '/discover')
     await page.locator('.lib-row-item').first().waitFor()

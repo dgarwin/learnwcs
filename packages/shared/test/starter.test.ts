@@ -44,7 +44,9 @@ describe('starter content', () => {
 describe('special tags and Discover', () => {
   it('the special tags are the starter skills; discoverNeeds says what a drill lacks', async () => {
     const { SPECIAL_TAGS, SKILLS, discoverNeeds, inDiscover, isSpecialTag } = await import('../src/index.ts')
-    expect([...SPECIAL_TAGS]).toEqual(SKILLS.map((s) => s.id))
+    expect([...SPECIAL_TAGS].sort()).toEqual(SKILLS.map((s) => s.id).sort())
+    // Offered timing first, then musicality.
+    expect(SKILLS.slice(0, 2).map((s) => s.id)).toEqual(['timing', 'musicality'])
     expect(isSpecialTag('#Frame')).toBe(true)
     expect(isSpecialTag('anchor')).toBe(false)
     const ok = { type: 'drill', url: 'https://youtu.be/x', text: 'x'.repeat(100), tags: ['anchor', 'timing'], visibility: 'public', discover: true }

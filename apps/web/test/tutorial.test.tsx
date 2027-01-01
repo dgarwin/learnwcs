@@ -49,8 +49,7 @@ describe('the tutorial drill', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.getByTestId('tutorial-tips').dataset.step).toBe('smart')
     expect(screen.getAllByTestId('tutorial-tip')).toHaveLength(1)
-    expect(screen.getAllByTestId('tutorial-tip')[0].textContent).toContain('picks the right drills')
-    await waitFor(() => expect(screen.getAllByTestId('tutorial-tip')).toHaveLength(2), { timeout: 4000 })
+    expect(screen.getAllByTestId('tutorial-tip').map((t) => t.textContent)).toEqual(['Smart practice picks drills for you. Optionally filter with tags (#) or configure our search (⚙️). Tap Start practice to continue!'])
     expect(screen.getByTestId('smart-tags').textContent).toContain('#tutorial')
     expect(screen.getByTestId(`smart-pick-${TUTORIAL_ITEM}`).getAttribute('aria-checked')).toBe('true')
     const ok = screen.getByTestId('smart-start')
@@ -131,36 +130,23 @@ describe('the tutorial drill', () => {
     expect(readDraft().starter).toEqual(['it_skill_frame_stretch', 'it_skill_char_triples'])
   })
 
-  it('a social dancer is asked what they have danced', async () => {
-    const user = userEvent.setup()
-    renderApp('/start', createFakeClient({ newUser: true }))
-    const group = await screen.findByRole('group', { name: 'Danced' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Social', 'WCS', 'Solo', 'None'])
-    await user.click(within(group).getByRole('button', { name: 'WCS' }))
-    expect(readDraft().experience).toBe('wcs')
-    await user.click(screen.getByRole('button', { name: 'Competitor' }))
-    expect(screen.queryByRole('group', { name: 'Danced' })).toBeNull()
-  })
-})
-
-describe('step 1: social dancer or competitor', () => {
-  it('social by default; a competitor must pick a WSDC level to go on', async () => {
+  it('step 1 asks no role, level or experience; you pick your move, and your dancer dances it', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/start', createFakeClient({ newUser: true }))
     await screen.findByTestId('screen-start-dancer')
-    expect(screen.getByRole('button', { name: 'Social dancer' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.queryByRole('group', { name: 'My level' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Competitor' }))
-    const levels = screen.getByRole('group', { name: 'My level' })
-    expect(within(levels).getAllByRole('button').map((b) => b.textContent)).toEqual(['Newcomer', 'Novice', 'Intermediate', 'Advanced', 'All-Star', 'Champion'])
-    const next = screen.getByRole('button', { name: 'Pick your level' })
-    expect((next as HTMLButtonElement).disabled).toBe(true)
-    await user.click(within(levels).getByRole('button', { name: 'Intermediate' }))
-    expect(readDraft().level).toBe('intermediate')
+    for (const name of ['I dance', 'I’m a', 'Danced', 'My level']) expect(screen.queryByRole('group', { name })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Competitor' })).toBeNull()
+    const moves = screen.getByRole('group', { name: 'Your move' })
+    expect(within(moves).getAllByRole('button')).toHaveLength(5)
+    expect(screen.getByTestId('maker-move-floss').getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByTestId('maker-move-carlton'))
+    expect(readDraft().move).toBe('carlton')
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/start/drills'))
   })
+})
 
+describe('step 1: levels', () => {
   it('the level is saved on the profile', async () => {
     const c = createFakeClient({ newUser: true })
     await finishOnboarding(c, { ...DEFAULT_DRAFT, name: 'Sam Rivera', competitor: true, level: 'novice', starter: [] }, { random: () => 0.1 })

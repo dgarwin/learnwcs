@@ -70,17 +70,6 @@ export function StarterDrills() {
         >
           {picked.length ? `Next: add ${picked.length === 1 ? '1 drill' : `${picked.length} drills`}` : 'Next'}
         </button>
-        <button
-          type="button"
-          className="btn btn-block onb-skip"
-          onClick={() => {
-            set({ starter: [] })
-            journey('studio_skipped')
-            void navigate(next)
-          }}
-        >
-          Skip: just the tutorial
-        </button>
       </div>
     </main>
   )

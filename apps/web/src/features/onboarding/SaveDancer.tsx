@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useDataClient } from '../../data/context.ts'
 import { useProfile } from '../../data/hooks.ts'
 import { Sprite } from '../../pixel/Sprite.tsx'
+import { MovingSprite } from '../../pixel/MovingSprite.tsx'
 import { authErrorText, onboardAuth } from './auth.ts'
 import '../block/block.css' // WS-LAUNCH: the privacy and terms links
 import { readDraft, useDraft, writeDraft } from './draft.ts'
@@ -155,12 +156,12 @@ export function SaveDancer() {
   return (
     <main className="screen onb" data-testid="screen-start-save">
       <StepHead step={3} back="/start/drills" />
-      <div className="onb-stage onb-stage-pair" style={{ height: 170 }}>
-        <Sprite look={d.sprite} size={3} aria-label="Your dancer" />
+      <div className="onb-stage onb-stage-pair" style={{ height: 120 }}>
+        <MovingSprite look={d.sprite} move={d.move ?? 'floss'} size={2} aria-label="Your dancer" />
         {friend && (
           <>
             <span className="onb-plus" aria-hidden="true">+</span>
-            <Sprite look={friend.sprite} size={3} flip aria-label={friend.displayName} />
+            <Sprite look={friend.sprite} size={2} flip aria-label={friend.displayName} />
           </>
         )}
       </div>

@@ -26,16 +26,20 @@ describe('welcome (signed out)', () => {
     renderApp('/', createFakeClient({ newUser: true }))
     const points = await screen.findByTestId('welcome-points')
     const titles = within(points).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Practice', 'Track', 'Share'])
+    expect(titles).toEqual(['Practice', 'Track', 'Share', 'Discover'])
     const shots = within(points).getAllByRole('img')
-    expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/practice.webp', '/landing/progress.webp', '/landing/share.webp'])
+    expect(shots.map((i) => i.getAttribute('src'))).toEqual(['/landing/practice.webp', '/landing/progress.webp', '/landing/share.webp', '/landing/discover.webp'])
     for (const i of shots) {
       expect(i.getAttribute('alt')!.length).toBeGreaterThan(20)
       expect(i.getAttribute('loading')).toBe('lazy')
     }
     // One line under each clip.
-    expect(within(points).getAllByText(/./, { selector: 'p.welcome-feature-text' })).toHaveLength(3)
+    expect(within(points).getAllByText(/./, { selector: 'p.welcome-feature-text' })).toHaveLength(4)
     expect(screen.getByTestId('welcome-start-end').getAttribute('href')).toBe('/start')
+    // Beside Log in, a yellow Sign up.
+    const signup = screen.getByRole('link', { name: 'Sign up' })
+    expect(signup.getAttribute('href')).toBe('/start')
+    expect(signup.className).toContain('btn-primary')
   })
 
   it('sends signed-out visitors from member-only tabs to the landing page', async () => {

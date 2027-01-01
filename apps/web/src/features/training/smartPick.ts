@@ -100,7 +100,7 @@ export const SMART_TICKED = 3
  * What's listed, and what's ticked to start: `counts.library` of your best
  * (the first SMART_TICKED ticked), and `counts.discover` from Discover, not
  * ticked. Short of SMART_TICKED ticked from your library: Discover's best
- * fill the ticked places. Each Show more (`more`) adds up to SMART_MORE of each.
+ * fill the ticked places (unless Discover is set to none). Each Show more (`more`) adds up to SMART_MORE of each.
  */
 export function smartList(library: readonly SmartDrill[], discover: readonly SmartDrill[], counts: { library: number; discover: number }, more: number): {
   shown: SmartDrill[]
@@ -109,7 +109,8 @@ export function smartList(library: readonly SmartDrill[], discover: readonly Sma
 } {
   const lib = library.slice(0, counts.library + more * SMART_MORE)
   const libTicked = lib.slice(0, SMART_TICKED)
-  const discTicked = discover.slice(0, SMART_TICKED - libTicked.length)
+  // Discover set to none: none from Discover at all, not even to fill in.
+  const discTicked = counts.discover > 0 ? discover.slice(0, SMART_TICKED - libTicked.length) : []
   const disc = discover.slice(0, Math.max(discTicked.length, counts.discover) + more * SMART_MORE)
   return {
     shown: [...lib, ...disc],

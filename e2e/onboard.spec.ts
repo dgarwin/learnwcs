@@ -123,17 +123,19 @@ test.describe('onboarding on the fake client', () => {
     // 1. Character: choices only, no skip.
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
     // Just these four; colours, the catchphrase and the rest come later, in your studio.
-    expect(await expectAtMostSixChoices(page)).toEqual([['I dance', 3], ['I’m a', 2], ['Danced', 4], ['Hair length', 2], ['Shirt', 2], ['Chains', 2]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['Hair length', 2], ['Shirt', 2], ['Chains', 2], ['Your move', 5]])
     await expect(page.getByTestId('maker-later')).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await expect(page.getByRole('link', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('button', { name: 'Next' }).click()
 
-    // 2. Pick drills to start: skippable; the tutorial always, then ten drills, two a skill, none picked yet.
+    // 2. Pick drills to start: the tutorial always, then ten drills, two a skill, none picked yet.
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
     await expect(page.getByTestId('starter-tutorial')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Frame', 2], ['Movement', 2], ['Timing', 2], ['Musicality', 2], ['Style', 2]])
-    await page.getByRole('button', { name: 'Skip: just the tutorial' }).click()
+    expect(await expectAtMostSixChoices(page)).toEqual([['Timing', 2], ['Musicality', 2], ['Frame', 2], ['Movement', 2], ['Style', 2]])
+    // No skip: Next with none picked is just the tutorial.
+    await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Next' }).click()
 
     // 3. Sign-in: no skip.
     await expect(page.getByTestId('screen-start-save')).toBeVisible()
@@ -361,12 +363,8 @@ test.describe('J1 and J2 against the api and the emulators', () => {
 
     // S2 character.
     await expect(pageA.getByTestId('screen-start-dancer')).toBeVisible()
-    await tap(pageA.getByRole('button', { name: 'Follow' }))
     await tap(pageA.getByRole('button', { name: 'Crop top' }))
-    // A competitor: the level must be said, and picks the suggestion.
-    await tap(pageA.getByRole('button', { name: 'Competitor' }))
-    await expect(pageA.getByRole('button', { name: 'Pick your level' })).toBeDisabled()
-    await tap(pageA.getByRole('button', { name: 'Intermediate' }))
+    await tap(pageA.getByTestId('maker-move-carlton'))
     await tap(pageA.getByRole('button', { name: 'Next' }))
     // Pick drills: two of the ten, the same for every level.
     await tap(pageA.getByTestId('starter-it_skill_frame_compression'))
@@ -412,7 +410,7 @@ test.describe('J1 and J2 against the api and the emulators', () => {
     aUid = accounts.users?.[0]?.localId ?? ''
     expect(aUid).not.toBe('')
     const profile = (await db.doc(`users/${aUid}`).get()).data()!
-    expect(profile).toMatchObject({ displayName: 'Sam', role: 'follow', level: 'intermediate', studio: { room: 'den' }, move: 'floss', sprite: { crop: true } })
+    expect(profile).toMatchObject({ displayName: 'Sam', studio: { room: 'den' }, move: 'carlton', sprite: { crop: true } })
     // The tutorial and the two drills picked, and no others.
     const lib = (await db.collection(`users/${aUid}/library`).get()).docs.map((d) => d.id).filter((id) => id.includes('_starter_') || id.includes('_skill_') || id.includes('_tutorial')).sort()
     const want = starterPick([], ['it_skill_frame_compression', 'it_skill_char_swung'])

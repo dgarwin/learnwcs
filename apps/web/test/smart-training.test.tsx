@@ -35,7 +35,7 @@ describe('Smart practice', () => {
     expect(ticked().sort()).toEqual([...LIBRARY].sort())
     const extra = shown().find((id) => !LIBRARY.includes(id))!
     expect(within(screen.getByTestId(`smart-pick-${extra}`)).getByText('New')).toBeTruthy()
-    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 3')
+    expect(screen.getByTestId('smart-start').textContent).toBe('Start practice')
     // No box to type in for now: just the tags. Nothing else to read: no Filters heading, no count of what's ticked, no Felt.
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByText('Filters')).toBeNull()
@@ -104,9 +104,9 @@ describe('Smart practice', () => {
     const [first, second] = ticked()
     await user.click(screen.getByTestId(`smart-pick-${first}`))
     expect(ticked()).not.toContain(first)
-    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice these 2')
+    expect(screen.getByTestId('smart-start').textContent).toBe('Start practice')
     await user.click(screen.getByTestId(`smart-pick-${second}`))
-    expect(screen.getByTestId('smart-start').textContent).toBe('OK, practice this drill')
+    expect(screen.getByTestId('smart-start').textContent).toBe('Start practice')
     await user.click(screen.getByTestId('smart-start'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
     const q = new URLSearchParams(router.state.location.search)
@@ -204,7 +204,11 @@ describe('Smart practice picking', () => {
     expect(smartList(lib, disc, DEFAULT, 0).ticked).toEqual(['l1', 'l2', 'l3'])
     expect(ids(smartList(lib, disc, DEFAULT, 1))).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'd1', 'd2', 'd3'])
     expect(smartList(lib, disc, DEFAULT, 2).hasMore).toBe(false)
-    expect(ids(smartList(lib, disc, { library: 2, discover: 0 }, 0))).toEqual(['l1', 'l2', 'd1'])
+    expect(ids(smartList(lib, disc, { library: 2, discover: 0 }, 0))).toEqual(['l1', 'l2'])
+    // Discover set to none: none from it, even to fill in the ticked places.
+    const none = smartList(lib.slice(0, 1), disc, { library: 1, discover: 0 }, 0)
+    expect(ids(none)).toEqual(['l1'])
+    expect(none.ticked).toEqual(['l1'])
     // One of yours fits: two new ones ticked, nothing more listed.
     const short = smartList(lib.slice(0, 1), disc, DEFAULT, 0)
     expect(ids(short)).toEqual(['l1', 'd1', 'd2'])

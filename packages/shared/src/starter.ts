@@ -109,12 +109,12 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (t
   }
 }
 
-/** The five skills the starter drills train, in the order they're offered. Their ids are the special tags (discover.ts SPECIAL_TAGS). */
+/** The five skills the starter drills train, in the order they're offered (timing and musicality first). Their ids are the special tags (discover.ts SPECIAL_TAGS). */
 export const SKILLS = [
-  { id: 'frame', label: 'Frame' },
-  { id: 'movement', label: 'Movement' },
   { id: 'timing', label: 'Timing' },
   { id: 'musicality', label: 'Musicality' },
+  { id: 'frame', label: 'Frame' },
+  { id: 'movement', label: 'Movement' },
   { id: 'style', label: 'Style' },
 ] as const
 export type Skill = (typeof SKILLS)[number]['id']
@@ -327,7 +327,7 @@ const TUTORIAL: readonly { id: string; title: string; clip: string; text: string
     clip: 'smart',
     text: `This is a drill: a video and what to do. You got here through Smart practice, which is how you'll usually start.
 
-Smart practice: pick the tags you want to work on. The best drills for you are ticked: hard ones, and ones you haven't done in a while, first. Tap OK to practice them.
+Smart practice: pick the tags you want to work on. The best drills for you are ticked: hard ones, and ones you haven't done in a while, first. Tap Start practice to practice them.
 
 While you practice, you can record yourself: tap Start recording, and the video saves to your phone when you finish.
 

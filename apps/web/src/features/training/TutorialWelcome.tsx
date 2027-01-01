@@ -21,7 +21,6 @@ export function TutorialWelcome({ onClose }: { onClose: () => void }) {
         <h2 id={`${id}-t`} className="info-modal-title">Congratulations!</h2>
         <div id={`${id}-d`} className="info-modal-body">
           <p>You’re taking steps to grow your dance.</p>
-          <p>We’ll guide you through the app over 5 minutes, to level up your practice.</p>
           <p><b className="tutorial-text">Tap the glowing buttons and text to go through the tutorial!</b></p>
         </div>
         <button ref={go} type="button" className="btn btn-primary btn-block tutorial-glow" onClick={onClose} data-testid="tutorial-welcome-go">Let’s go</button>

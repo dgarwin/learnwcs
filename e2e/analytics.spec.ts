@@ -162,7 +162,6 @@ test.describe('J1 funnel events reach the collector', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Bea wants to be your dance friend' })).toBeVisible()
     await page.getByRole('link', { name: 'Make my dancer' }).click()
     await expect(page.getByTestId('screen-start-dancer')).toBeVisible()
-    await page.getByRole('button', { name: 'Follow' }).click()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
     await page.getByRole('button', { name: /^Next/ }).click()

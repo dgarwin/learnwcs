@@ -118,12 +118,12 @@ export function SmartTraining() {
           {hasMore && <button type="button" className="btn btn-block" onClick={() => setMore(more + 1)} data-testid="smart-more">Show more</button>}
           <div className="smart-go">
             <button type="button" className={`btn btn-primary btn-block${tutorial ? ' tutorial-glow' : ''}`} disabled={pickedDrills.length === 0 || start.isPending} onClick={() => void go()} data-testid="smart-start">
-              {pickedDrills.length === 0 ? 'Tick a drill to start' : `OK, practice ${pickedDrills.length === 1 ? 'this drill' : `these ${pickedDrills.length}`}`}
+              {pickedDrills.length === 0 ? 'Tick a drill to start' : 'Start practice'}
             </button>
           </div>
         </>
       )}
-      {tutorial && <TutorialTips step="smart" tips={['Smart practice picks the right drills for you: hard ones, and ones you haven’t done in a while, first.', 'Tags narrow it down. We picked #tutorial for you.', 'Tap OK to practice.']} />}
+      {tutorial && <TutorialTips step="smart" tips={['Smart practice picks drills for you. Optionally filter with tags (#) or configure our search (⚙️). Tap Start practice to continue!']} />}
     </Screen>
   )
 }
