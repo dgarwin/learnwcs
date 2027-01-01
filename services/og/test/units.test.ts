@@ -37,7 +37,7 @@ describe('html', () => {
   it('injectTags replaces the shell title and description and keeps everything else', () => {
     const out = injectTags(SHELL, ogTags({ title: 'T', description: 'D', url: 'https://x/u/a', image: 'https://x/i.png', imageAlt: 'A' }))
     expect(out).toContain('<title>T</title>')
-    expect(out).not.toContain('<title>WCS Trainer</title>')
+    expect(out).not.toContain('<title>Train WCS</title>')
     expect(out.match(/name="description"/g)).toHaveLength(1)
     expect(out).toContain('<div id="root"></div>')
     expect(out.indexOf('<meta charset')).toBeLessThan(out.indexOf('og:title'))
@@ -108,7 +108,7 @@ describe('pixel-font digits (Head Digits)', () => {
     return kids.map((c) => (typeof c === 'string' ? c : c && typeof c === 'object' ? textOf(c as Node) : '')).join('')
   }
   const board: BoardView = {
-    kind: 'board', kicker: 'WCS TRAINER · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://trainwcs.com/u/maya',
+    kind: 'board', kicker: 'TRAIN WCS · DECEMBER', headline: 'Top 5 this month', join: 'Join us', url: 'https://trainwcs.com/u/maya',
     rows: [{ name: 'Maya', days: 15, sprite: SEED.users.u_maya.sprite }],
     warming: [],
   }

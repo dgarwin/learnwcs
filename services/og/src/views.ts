@@ -5,7 +5,7 @@ import type { Room } from '@8bit/shared'
 import { calendar, monthName, monthStats } from '../../../apps/web/src/features/ranks/progress.ts'
 import type { Board, Dancer, Practice, Shelf } from './store.ts'
 
-export const BRAND = 'WCS Trainer'
+export const BRAND = 'Train WCS'
 
 export interface CardView {
   kind: 'card'
@@ -38,7 +38,7 @@ export interface StudioView {
 
 export interface BoardView {
   kind: 'board'
-  /** "WCS TRAINER · DECEMBER" */
+  /** "TRAIN WCS · DECEMBER" */
   kicker: string
   headline: string
   /** People who trained in the last 4 weeks, in board order: the podium, then numbered. Top 10. */
@@ -52,7 +52,7 @@ export interface BoardView {
 /** "Me": one dancer's practice this month, for their story. */
 export interface MeView {
   kind: 'me'
-  /** "WCS TRAINER · DECEMBER" */
+  /** "TRAIN WCS · DECEMBER" */
   kicker: string
   headline: string
   name: string

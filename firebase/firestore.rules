@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Security rules for WCS Trainer (TECH_DESIGN.md section 3).
+// Security rules for Train WCS (TECH_DESIGN.md section 3).
 //
 // - Signed-out callers get nothing.
 // - Owners write their own profile, settings, library and sessions,

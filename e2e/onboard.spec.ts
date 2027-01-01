@@ -64,7 +64,7 @@ async function shot(page: Page, name: string) {
 /** Every choice on the screen: groups marked data-choice, and how many options each offers. */
 async function choiceCounts(page: Page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('[data-choice]')].map((g) => [g.getAttribute('data-choice'), g.querySelectorAll('button, a[href]').length] as const))
+    [...document.querySelectorAll('[data-choice]')].map((g) => [g.getAttribute('data-choice'), g.querySelectorAll('button:not(.info-tip), a[href]').length] as const))
 }
 
 async function expectAtMostSixChoices(page: Page, maxGroups = 6) {
@@ -132,7 +132,13 @@ test.describe('onboarding on the fake client', () => {
     // 2. Pick drills to start: the tutorial always, then ten drills, two a skill, none picked yet.
     await expect(page.getByTestId('screen-start-drills')).toBeVisible()
     await expect(page.getByTestId('starter-tutorial')).toBeVisible()
-    expect(await expectAtMostSixChoices(page)).toEqual([['Timing', 2], ['Musicality', 2], ['Frame', 2], ['Movement', 2], ['Style', 2]])
+    expect(await expectAtMostSixChoices(page)).toEqual([['Timing', 2], ['Musicality', 2], ['Frame', 2], ['Locomotion', 2], ['Style', 2]])
+    // Each key tag says what Train WCS means by it.
+    await page.getByRole('button', { name: 'About Locomotion' }).click()
+    await expect(page.getByTestId('info-modal')).toContainText('how the whole body moves through space')
+    await page.getByRole('button', { name: 'Got it' }).click()
+    await expect(page.getByRole('group', { name: 'Timing' })).toContainText('Up Beat')
+    await expect(page.getByRole('group', { name: 'Musicality' })).toContainText('Macro-Musicality')
     // No skip: Next with none picked is just the tutorial.
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
     await page.getByRole('button', { name: 'Next' }).click()
@@ -224,7 +230,7 @@ test.describe('onboarding on the fake client', () => {
     await page.getByTestId('share-sheet').click()
     await expect(page.getByRole('status')).toContainText('shared')
     expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
-      { title: 'WCS Trainer', text: 'Add me on WCS Trainer', url: 'https://trainwcs.com/u/dani', files: 0 },
+      { title: 'Train WCS', text: 'Add me on Train WCS', url: 'https://trainwcs.com/u/dani', files: 0 },
     ])
   })
 

@@ -1,8 +1,8 @@
-# Plan: WCS Trainer becomes a social dance-training game
+# Plan: Train WCS becomes a social dance-training game
 
 ## In one paragraph
 
-WCS Trainer is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and pick drills and circuits to practice for as long as you like. A minute of drills a day is the gentle goal, and your sprite shows off what you've practised. Progress shows up on leaderboards that are made to be screenshotted and shared.
+Train WCS is a cozy, original pixel game for the West Coast Swing community. You have a sprite, a catchphrase and a small dance studio, and you fill the studio with things worth sharing: a video, a song, a playlist, a few words. You add people and dance events to your world by scanning their QR codes, in person or from a post on social media. Everything you unlock becomes material for training: you build circuits from your own and other people's content, and pick drills and circuits to practice for as long as you like. A minute of drills a day is the gentle goal, and your sprite shows off what you've practised. Progress shows up on leaderboards that are made to be screenshotted and shared.
 
 ## Who we build for first
 
@@ -120,4 +120,4 @@ Reminders use exponential backoff: if you don't respond or open the app, the gap
 ## Open questions
 
 1. **Moderation.** Who handles reports at launch? Probably you, at first.
-2. **Name.** Keep "WCS Trainer"?
+2. **Name.** Keep "Train WCS"?

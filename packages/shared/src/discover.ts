@@ -25,7 +25,7 @@ export type DiscoverTopDoc = z.infer<typeof DiscoverTopDoc>
  * SKILLS). They lead every tag list, Discover filters by them alone, and a
  * drill needs one to be in Discover.
  */
-export const SPECIAL_TAGS = ['frame', 'movement', 'timing', 'musicality', 'style'] as const
+export const SPECIAL_TAGS = ['frame', 'locomotion', 'timing', 'musicality', 'style'] as const
 export type SpecialTag = (typeof SPECIAL_TAGS)[number]
 export const isSpecialTag = (t: string): t is SpecialTag => (SPECIAL_TAGS as readonly string[]).includes(t.trim().replace(/^#+/, '').toLowerCase())
 

@@ -133,7 +133,7 @@ describe.skipIf(!hasEmulator)('web Firestore DataClient (emulator)', () => {
     const linkOnly = await a.client.saveItem({ type: 'drill', title: `Link only ${tag}`, tags: [], inStudio: true, visibility: 'public' })
     // Ready for Discover: a special tag, a video and 100+ characters of instructions.
     const ready = { url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' as const, text: 'Walk forward on 1 and 2 along the slot, small steps under your body, knees soft, and let your weight roll through.' }
-    const listed = await a.client.saveItem({ type: 'drill', title: `Listed ${tag}`, tags: ['movement'], ...ready, inStudio: true, visibility: 'public', discover: true })
+    const listed = await a.client.saveItem({ type: 'drill', title: `Listed ${tag}`, tags: ['locomotion'], ...ready, inStudio: true, visibility: 'public', discover: true })
     // Discover on but not ready (no special tag): not listed.
     const notReady = await a.client.saveItem({ type: 'drill', title: `Not ready ${tag}`, tags: ['footwork'], ...ready, inStudio: true, visibility: 'public', discover: true })
     expect(listed.ownerName).toBe('Dee')

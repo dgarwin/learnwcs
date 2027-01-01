@@ -71,11 +71,11 @@ function NewKey({ made, onDone }: { made: MakeApiKeyRes; onDone: () => void }) {
       <h3 className="ai-h">Add it to Claude</h3>
       <ol className="ai-steps">
         <li>In Claude (the app or claude.ai), open Settings › Connectors and choose Add custom connector.</li>
-        <li>Name it WCS Trainer and paste this URL:</li>
+        <li>Name it Train WCS and paste this URL:</li>
       </ol>
       <CopyField label="Connector URL" value={`${url}?key=${made.key}`} testid="ai-url-key" />
       <h3 className="ai-h">Claude Code</h3>
-      <CopyField label="Command" value={`claude mcp add --transport http wcs-trainer ${url} --header "Authorization: Bearer ${made.key}"`} testid="ai-cli" />
+      <CopyField label="Command" value={`claude mcp add --transport http train-wcs ${url} --header "Authorization: Bearer ${made.key}"`} testid="ai-cli" />
       <h3 className="ai-h">Another app</h3>
       <p className="muted" style={{ margin: 0 }}>Any MCP app: the server is <code>{url}</code>, with the header <code>Authorization: Bearer</code> and your key.</p>
       <button type="button" className="btn btn-block" onClick={onDone} data-testid="ai-done">Done</button>

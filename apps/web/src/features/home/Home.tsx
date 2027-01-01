@@ -13,7 +13,7 @@ import './welcome.css'
  */
 export function Home() {
   const me = useMe()
-  if (me.isPending) return <Screen name="home" title="WCS Trainer"><Status loading /></Screen>
+  if (me.isPending) return <Screen name="home" title="Train WCS"><Status loading /></Screen>
   if (!me.data) return <Welcome />
   return <Navigate to="/train" replace />
 }
@@ -52,7 +52,7 @@ function Welcome() {
       <div className="screen-head">
         <span className="row" style={{ gap: 8, alignItems: 'center' }}>
           <BrandMark size={28} />
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>WCS TRAINER</h1>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 22 }}>TRAIN WCS</h1>
         </span>
         <span className="row" style={{ gap: 8 }}>
           <Link to="/login" className="btn" style={{ fontSize: 14 }}>Log in</Link>

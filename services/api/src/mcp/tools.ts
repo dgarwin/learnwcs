@@ -183,7 +183,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_library',
     title: 'Get my library',
-    description: 'Lists the drills and collections in your WCS Trainer library (yours and ones you saved): starred first, then newest. Use the ids with the other tools.',
+    description: 'Lists the drills and collections in your Train WCS library (yours and ones you saved): starred first, then newest. Use the ids with the other tools.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     readOnly: true,
     args: NoArgs,

@@ -11,7 +11,7 @@ import { Icon } from '../pixel/icons.tsx'
 // Only loaded when asked for: the menu is on every page's first paint.
 const FeedbackSheet = lazy(() => import('../features/feedback/FeedbackPrompt.tsx').then((m) => ({ default: m.FeedbackSheet })))
 
-/** The WCS Trainer W, drawn in code like the app icons (scripts/icons). */
+/** The Train WCS W, drawn in code like the app icons (scripts/icons). */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return <img className="brand-mark" src="/icons/favicon-64.png" alt="" width={size} height={size} />
 }
@@ -99,7 +99,7 @@ export function AppMenu() {
           <div className="app-menu-top">
             <span className="row" style={{ gap: 10, alignItems: 'center' }}>
               <BrandMark size={32} />
-              <span className="app-menu-name">WCS TRAINER</span>
+              <span className="app-menu-name">TRAIN WCS</span>
             </span>
             <button type="button" className="app-menu-close" aria-label="Close menu" onClick={() => { setOpen(false); btn.current?.focus() }}>
               <span aria-hidden="true">✕</span>

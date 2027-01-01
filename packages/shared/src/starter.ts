@@ -111,11 +111,11 @@ function drillText(p: (typeof PARTS)[number], kind: (typeof DRILLS)[number] | (t
 
 /** The five skills the starter drills train, in the order they're offered (timing and musicality first). Their ids are the special tags (discover.ts SPECIAL_TAGS). */
 export const SKILLS = [
-  { id: 'timing', label: 'Timing' },
-  { id: 'musicality', label: 'Musicality' },
-  { id: 'frame', label: 'Frame' },
-  { id: 'movement', label: 'Movement' },
-  { id: 'style', label: 'Style' },
+  { id: 'timing', label: 'Timing', about: 'In Train WCS, we define timing as what happens during the up beat, or the down beat.' },
+  { id: 'musicality', label: 'Musicality', about: 'In Train WCS, we define macro musicality as expressing the music across phrases, and micro musicality as expressing music within a phrase.' },
+  { id: 'frame', label: 'Frame', about: 'In Train WCS, we define frame as muscular engagement needed to communicate in the partnership.' },
+  { id: 'locomotion', label: 'Locomotion', about: 'In Train WCS, we define locomotion as how the whole body moves through space.' },
+  { id: 'style', label: 'Style', about: 'In Train WCS, we define style as movements that people use to identify one dance style vs another.' },
 ] as const
 export type Skill = (typeof SKILLS)[number]['id']
 
@@ -171,7 +171,7 @@ Leads: make it a bit bigger to invite it. Follows: answer with a smaller version
 Clear, but gentle: arms stay toned, the press comes from your core and feet.`,
   },
   {
-    id: 'it_skill_accel_linear', skill: 'movement', part: 'Linear', title: 'Movement: linear',
+    id: 'it_skill_accel_linear', skill: 'locomotion', part: 'Linear', title: 'Locomotion: linear',
     blurb: 'Drive steps speed you up, brake steps slow you down, along the slot.',
     objective: 'Speed up and slow down along the slot smoothly, from your feet and core, not your arms.',
     text: `Moving down the slot means speeding up and slowing down, on purpose. Drive steps add speed; brake steps take it away.
@@ -184,7 +184,7 @@ Follows: brake on 1 and 2 (let yourself be invited, don't run), then drive as yo
 That drive against the brake is what makes the stretch at the end.`,
   },
   {
-    id: 'it_skill_accel_rotational', skill: 'movement', part: 'Rotational', title: 'Movement: rotational',
+    id: 'it_skill_accel_rotational', skill: 'locomotion', part: 'Rotational', title: 'Locomotion: rotational',
     blurb: 'Turns get their speed from your feet and hips, not your arms.',
     objective: 'Turn with control: build rotation from your core and stop cleanly where you meant to.',
     text: `Turns get their speed from your body, not your arms.
@@ -198,7 +198,7 @@ Leads: invite with your body and keep the connection level; don't crank the arm.
 Start slow and small, then let it get bigger.`,
   },
   {
-    id: 'it_skill_timing_initiation', skill: 'timing', part: 'Acceleration', title: 'Timing: acceleration',
+    id: 'it_skill_timing_initiation', skill: 'timing', part: 'Up Beat', title: 'Timing: up beat',
     blurb: 'Leave the anchor slow and build speed: the start of each pattern accelerates.',
     objective: 'Start each pattern from stillness and build speed through it, instead of jumping straight to full speed.',
     text: `Every pattern starts from stillness, the anchor or the stretch, and builds speed. Leaving slowly and accelerating is what makes WCS feel smooth, not jerky.
@@ -212,7 +212,7 @@ Follows: let the lead's acceleration pull you; don't leave before you feel it, a
 Together: left side passes and sugar pushes, one after another. Each one leaves slow and builds. After a song, talk: did the starts feel smooth?`,
   },
   {
-    id: 'it_skill_timing_prep', skill: 'timing', part: 'Settle', title: 'Timing: settle',
+    id: 'it_skill_timing_prep', skill: 'timing', part: 'Down Beat', title: 'Timing: down beat',
     blurb: 'Land the end of each pattern: slow down into the anchor and arrive, on time.',
     objective: 'Finish each pattern by slowing down and settling into the anchor, on 5 & 6, before the next one starts.',
     text: `What accelerates has to settle. At the end of each pattern you slow down, land in your anchor, and arrive, ready for the next 1.
@@ -228,7 +228,7 @@ Follows: travel to the end of the slot, then settle into stretch. Don't stop ear
 Accelerate out, settle in: dance a whole song with only those two in mind.`,
   },
   {
-    id: 'it_skill_music_swing', skill: 'musicality', part: 'Micro', title: 'Musicality: micro',
+    id: 'it_skill_music_swing', skill: 'musicality', part: 'Micro-Musicality', title: 'Musicality: micro',
     blurb: 'Small things in the music, a hit, a break, a sound: show them in your body.',
     objective: 'Hear the small details in the music, accents, breaks and sounds, and show them in your dancing.',
     text: `Micro musicality is the small stuff: a drum hit, a break, a vocal run, a sound that stretches. You catch it in your body, often in less than a beat.
@@ -244,7 +244,7 @@ Follows: when you hear a hit, show it, then come back to the rhythm. Keep the co
 Small is fine: one clear hit beats five sloppy ones.`,
   },
   {
-    id: 'it_skill_music_patterns', skill: 'musicality', part: 'Macro', title: 'Musicality: macro',
+    id: 'it_skill_music_patterns', skill: 'musicality', part: 'Macro-Musicality', title: 'Musicality: macro',
     blurb: 'The big shape of a song: phrases, builds, breaks. Fit your dancing to them.',
     objective: 'Hear the big shape of the music, phrases, builds and breaks, and fit your patterns and energy to it.',
     text: `Macro musicality is the big picture: phrases of 8, sections, the build before a chorus, the break. You match where you are in the song, not just the beat.
@@ -359,7 +359,7 @@ export function tutorialCircuit(): CircuitDoc {
   const steps = TUTORIAL.map((t) => ({ itemId: t.id, seconds: 60 }))
   return {
     owner: { kind: 'user', id: STARTER_OWNER },
-    name: 'Tutorial: how WCS Trainer works',
+    name: 'Tutorial: how Train WCS works',
     steps,
     published: true,
     visibility: 'public',

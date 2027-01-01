@@ -370,7 +370,7 @@ describe('Show in Discover: opt-in, for each drill', () => {
     // On, but not ready: it says what's missing, and Discover doesn't list it yet.
     const it = client.db.items.it_me_frame
     const hint = screen.getByTestId('show-discover-hint').textContent ?? ''
-    if (!it.tags.some((t) => ['frame', 'movement', 'timing', 'musicality', 'style'].includes(t))) expect(hint).toContain('a special tag')
+    if (!it.tags.some((t) => ['frame', 'locomotion', 'timing', 'musicality', 'style'].includes(t))) expect(hint).toContain('a special tag')
     if (!it.url) expect(hint).toContain('a video')
     if ((it.text ?? '').length < 100) expect(hint).toContain('instructions of 100+ characters')
 

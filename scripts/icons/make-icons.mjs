@@ -1,4 +1,4 @@
-// Draws the WCS Trainer app icons as pixel art and writes them to
+// Draws the Train WCS app icons as pixel art and writes them to
 // apps/web/public/icons/. Every icon is the same small bitmap (a gold "8" with
 // a darker drop shadow, a tiny coral lead and teal follow dancing either side,
 // and a strip of wooden floor) scaled up by a whole number, so edges stay crisp.

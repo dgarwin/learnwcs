@@ -46,7 +46,7 @@ test.describe('manifest and icons', () => {
       icons: { src: string; sizes: string; type: string; purpose?: string }[]
     }
     expect(manifest).toMatchObject({
-      name: 'WCS Trainer',
+      name: 'Train WCS',
       start_url: '/',
       scope: '/',
       display: 'standalone',
@@ -269,7 +269,7 @@ test.describe('install card', () => {
     await offerInstall(page)
     const card = page.getByTestId('install-card')
     await expect(card).toBeVisible()
-    await expect(card).toContainText('Add WCS Trainer to your home screen')
+    await expect(card).toContainText('Add Train WCS to your home screen')
     // It sits above the tab bar, not over it.
     const cardBox = (await card.boundingBox())!
     const barBox = (await page.getByTestId('tabbar').boundingBox())!

@@ -96,7 +96,7 @@ const items: Record<string, ItemDoc> = {
     text: 'Feel the stretch build on 3 and 4.', durationSec: 90, tags: ['connection'], inStudio: true, visibility: 'public', discover: true,
   }),
   it_rio_lead: item('u_rio', 'drill', 'Leading from the body', {
-    url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Walk your partner down the slot with your torso, not your arms. Start each move from your feet and core, and let your arms just pass it on.', durationSec: 120, tags: ['lead', 'movement'], inStudio: true, visibility: 'public', discover: true,
+    url: 'https://www.youtube.com/watch?v=TESTVIDEO01', provider: 'youtube', text: 'Walk your partner down the slot with your torso, not your arms. Start each move from your feet and core, and let your arms just pass it on.', durationSec: 120, tags: ['lead', 'locomotion'], inStudio: true, visibility: 'public', discover: true,
   }),
   it_wren_walk: item('u_wren', 'drill', 'Walk-walk on the line', {
     text: 'Walk forward on 1 and 2 along the slot.', durationSec: 60, tags: ['footwork'], inStudio: true, visibility: 'public', discover: true,

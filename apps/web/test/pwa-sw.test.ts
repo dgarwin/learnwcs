@@ -46,7 +46,7 @@ describe('messageToNotification', () => {
       title: 'Maya added a video',
       options: expect.objectContaining({ body: 'Sugar push drill', icon: '/icons/icon-192.png', data: { url: '/s/u_maya' } }),
     })
-    expect(messageToNotification({ data: {} })?.title).toBe('WCS Trainer')
+    expect(messageToNotification({ data: {} })?.title).toBe('Train WCS')
   })
   it('leaves messages with a notification block to the FCM SDK', () => {
     expect(messageToNotification({ notification: { title: 'x' }, data: {} })).toBeNull()

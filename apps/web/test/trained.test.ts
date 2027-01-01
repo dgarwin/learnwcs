@@ -15,10 +15,10 @@ describe('trainedByTag', () => {
     expect(by.timing).toMatchObject({ total: 3, hard: 1, easy: 1, none: 1 })
     expect(by.frame).toMatchObject({ total: 1, none: 1 })
     expect(by.other).toMatchObject({ total: 1, none: 1 })
-    expect(by.movement.total).toBe(0)
+    expect(by.locomotion.total).toBe(0)
     expect(feelLine(by.timing)).toBe('1 easy · 1 hard · 1 not rated')
   })
   it('no Other row when everything had a special tag', () => {
-    expect(trainedByTag([], () => [], {}, '2026-12-14').map((r) => r.tag)).toEqual(['frame', 'movement', 'timing', 'musicality', 'style'])
+    expect(trainedByTag([], () => [], {}, '2026-12-14').map((r) => r.tag)).toEqual(['frame', 'locomotion', 'timing', 'musicality', 'style'])
   })
 })

@@ -81,7 +81,7 @@ export function FeedbackSheet({ sessions, onAnswered, onClose }: {
   }
   return (
     <Sheet
-      title="How’s WCS Trainer feeling?"
+      title="How’s Train WCS feeling?"
       onClose={() => onClose(false)}
       testid="feedback-prompt"
       footer={

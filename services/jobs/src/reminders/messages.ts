@@ -59,7 +59,7 @@ export const TEMPLATES: { [K in News['kind']]: (n: Extract<News, { kind: K }>) =
 
 export function composeMessage(news: News): ReminderMessage {
   const t = TEMPLATES[news.kind] as (n: News) => Omit<ReminderMessage, 'title' | 'tag' | 'kind'>
-  const msg: ReminderMessage = { title: 'WCS Trainer', tag: 'reminder', kind: news.kind, ...t(news) }
+  const msg: ReminderMessage = { title: 'Train WCS', tag: 'reminder', kind: news.kind, ...t(news) }
   // A last guard: a title someone typed could contain a word we never send.
   if (BANNED.test(msg.body)) {
     const who = news.kind === 'event' ? news.eventName : news.from.name

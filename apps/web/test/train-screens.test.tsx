@@ -243,7 +243,7 @@ describe('library (S19)', () => {
     const menu = screen.getByRole('dialog', { name: 'Tags' })
     // The special tags come first, all five, even with none on anything; then yours.
     const names = within(menu).getAllByRole('checkbox').map((b) => b.textContent?.replace(/[✓\d]/g, ''))
-    expect(names.slice(0, 5)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(names.slice(0, 5)).toEqual(['#frame', '#locomotion', '#timing', '#musicality', '#style'])
     expect(names.slice(5)).toContain('#anchor')
     await user.click(within(menu).getByRole('checkbox', { name: /#anchor/ }))
     await waitFor(() => expect(titles()).toEqual(['Anchor triple, 8 counts']))
@@ -512,7 +512,7 @@ describe('Quick practice: your one Quick practice drill, never in the library', 
     await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Keep my frame through the anchor')
     // The five key tags, to choose from.
     const group = screen.getByRole('group', { name: 'Working on' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['#frame', '#locomotion', '#timing', '#musicality', '#style'])
     await user.click(screen.getByTestId('quick-tag-timing'))
     await user.click(screen.getByTestId('quick-tag-frame'))
     expect(screen.getByTestId('quick-tag-frame').getAttribute('aria-pressed')).toBe('true')

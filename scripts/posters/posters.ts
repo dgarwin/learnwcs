@@ -84,17 +84,17 @@ export interface PosterOptions {
 export async function makePoster(eventId: string, e: EventDoc, opts: PosterOptions = {}): Promise<Uint8Array> {
   const url = eventCodeUrl(opts.origin ?? 'https://trainwcs.com', e.code)
   const doc = await PDFDocument.create()
-  doc.setTitle(`${e.name}: scan to add it to WCS Trainer`)
+  doc.setTitle(`${e.name}: scan to add it to Train WCS`)
   doc.setSubject(url)
   doc.setKeywords([eventId, e.code])
-  doc.setProducer('WCS Trainer posters')
+  doc.setProducer('Train WCS posters')
   doc.setCreator('scripts/posters')
   const page = doc.addPage([PAGE.w, PAGE.h])
   const bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const regular = await doc.embedFont(StandardFonts.Helvetica)
   const mono = await doc.embedFont(StandardFonts.CourierBold)
 
-  centered(page, 'WCS TRAINER', PAGE.h - MARGIN - 10, 16, bold, MUTED)
+  centered(page, 'TRAIN WCS', PAGE.h - MARGIN - 10, 16, bold, MUTED)
   centered(page, e.name, PAGE.h - MARGIN - 52, fit(e.name, 40, bold), bold)
   centered(page, `${whenLine(e)} · ${e.venue}`.slice(0, 90), PAGE.h - MARGIN - 76, 13, regular, MUTED)
 

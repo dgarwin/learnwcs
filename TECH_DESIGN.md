@@ -1,6 +1,6 @@
-# Technical design: WCS Trainer V1
+# Technical design: Train WCS V1
 
-This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can build in parallel. The UI mockups live on the design canvas "WCS Trainer screens"; screen numbers below (S1…S26) match the artboard titles there.
+This doc splits V1 (see `PLAN.md`) into workstreams that separate agents can build in parallel. The UI mockups live on the design canvas "Train WCS screens"; screen numbers below (S1…S26) match the artboard titles there.
 
 **Rule for every workstream:** code only against the contracts in sections 3–5. If a contract needs to change, that change goes through the coordinator (the main session), never straight from one workstream into another's code.
 
@@ -232,7 +232,7 @@ At most 4–5 agents run at once. Each works on its own branch (`ws/<name>`) and
 
 ## 8. Brief template for a sub-agent
 
-> You are building **WS-X** of WCS Trainer. Read `PLAN.md`, `TECH_DESIGN.md` (sections 1–5 and WS-X) and the canvas screens S… . Work only inside: [paths]. Code only against the contracts. If you need a contract change, stop and describe it instead of making it. Use the Firebase emulator, never live projects. Done means: [WS-X done criteria], tests pass, `npm run lint && npm run typecheck && npm test` is green, and a short README section. Open a PR to `integration` with screenshots for UI work.
+> You are building **WS-X** of Train WCS. Read `PLAN.md`, `TECH_DESIGN.md` (sections 1–5 and WS-X) and the canvas screens S… . Work only inside: [paths]. Code only against the contracts. If you need a contract change, stop and describe it instead of making it. Use the Firebase emulator, never live projects. Done means: [WS-X done criteria], tests pass, `npm run lint && npm run typecheck && npm test` is green, and a short README section. Open a PR to `integration` with screenshots for UI work.
 
 ## 9. Decisions made
 

@@ -121,7 +121,9 @@ describe('the tutorial drill', () => {
     // Five skills, two drills each; none picked to begin with.
     for (const s of SKILLS) {
       const group = screen.getByRole('group', { name: s.label })
-      expect(within(group).getAllByRole('button')).toHaveLength(2)
+      // Two drills, and an ⓘ saying what Train WCS means by it.
+      expect(within(group).getAllByRole('button', { name: new RegExp(`^${s.label}: `) })).toHaveLength(2)
+      expect(within(group).getByRole('button', { name: `About ${s.label}` })).toBeTruthy()
     }
     const drills = STARTER_DRILLS.map((d) => screen.getByTestId(`starter-${d.id}`))
     expect(drills.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)

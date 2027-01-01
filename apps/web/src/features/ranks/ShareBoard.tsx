@@ -74,7 +74,7 @@ function MeShare() {
   const day = useToday()
   const key = useShareBoardKey(!!me.data)
   const handle = me.data?.handle
-  const request = handle && key.data ? meRequest(key.data, handle, day, `${ME_HEADLINE(monthStats(progress.data?.days ?? {}, day).days)} on WCS Trainer. Practice with me!`) : null
+  const request = handle && key.data ? meRequest(key.data, handle, day, `${ME_HEADLINE(monthStats(progress.data?.days ?? {}, day).days)} on Train WCS. Practice with me!`) : null
   const image = request?.image ?? null
   useEffect(() => {
     if (image) void prefetchImage(image, ME_FILENAME)

@@ -25,7 +25,7 @@ describe('Connect an AI', () => {
     const key = (await screen.findByTestId('ai-key')).textContent!
     expect(key).toMatch(/^wcs_/)
     expect(screen.getByTestId('ai-url-key').textContent).toBe(`${location.origin}/api/mcp?key=${key}`)
-    expect(screen.getByTestId('ai-cli').textContent).toBe(`claude mcp add --transport http wcs-trainer ${location.origin}/api/mcp --header "Authorization: Bearer ${key}"`)
+    expect(screen.getByTestId('ai-cli').textContent).toBe(`claude mcp add --transport http train-wcs ${location.origin}/api/mcp --header "Authorization: Bearer ${key}"`)
     const list = await screen.findByTestId('ai-keys')
     expect(within(list).getByText('My Claude')).toBeTruthy()
 

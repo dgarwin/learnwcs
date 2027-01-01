@@ -1,4 +1,4 @@
-# WCS Trainer: learn West Coast Swing on your phone
+# Train WCS: learn West Coast Swing on your phone
 
 A proof-of-concept mobile web app built from *David's L1 Curriculum Imagination*: five parts (Dance Fundamentals, Partner Dance Fundamentals, Our First Patterns, West Coast Swing Footwork, Using Your Arms), built on the same seven lesson stages. Parts 1 and 2 split the first set of stages in two: on your own, then with a partner. The partner games are done on the floor, not on the screen.
 
@@ -46,7 +46,7 @@ Plain `npm test` needs no emulator: the emulator suites (`*.emu.test.ts`) skip t
 
 The app installs to the home screen and works offline. The code is in `apps/web/src/pwa/`; `vite-plugin-pwa` (injectManifest) builds `src/pwa/sw.ts` into `dist/sw.js` and writes `dist/manifest.webmanifest`.
 
-- **Manifest and icons.** "WCS Trainer", standalone, `#0b0b0d`, with 192 and 512 px icons, a 512 px maskable icon and a 180 px apple-touch-icon. They are pixel art drawn by `node scripts/icons/make-icons.mjs` into `apps/web/public/icons/`. The PNGs are committed, so rerun the script only after changing the design.
+- **Manifest and icons.** "Train WCS", standalone, `#0b0b0d`, with 192 and 512 px icons, a 512 px maskable icon and a 180 px apple-touch-icon. They are pixel art drawn by `node scripts/icons/make-icons.mjs` into `apps/web/public/icons/`. The PNGs are committed, so rerun the script only after changing the design.
 - **Offline.** The service worker precaches the app shell (JS, CSS, `index.html`, `offline.html`, icons). Every app route in `TECH_DESIGN.md` section 5 (listed in `src/pwa/navigation.ts`) is served from that shell, online or offline. Any other navigation goes to the network and falls back to the pixel `offline.html`. Fonts are cached at runtime (cache first) and images too (stale while revalidate).
 - **Updates.** `registerType: 'prompt'`. When a new worker is waiting, an "Update available" toast appears. Tapping it sends `SKIP_WAITING` and reloads into the new version. Open pages check for a new version every hour. The build id is in `<html data-build>` and `<meta name="build-id">`; it comes from `VITE_BUILD_ID`, else the git commit.
 - **Install card.** It captures `beforeinstallprompt` and, from the second visit on, shows a dismissible "Add to home screen" card on Home, Train and Ranks. It never appears in onboarding or on `/u/:handle`. On iOS Safari the card shows Share → "Add to Home Screen" instead. A dismissal is remembered in localStorage (`8bit.install.dismissed`).
@@ -68,7 +68,7 @@ Build and deploy with the `VITE_FIREBASE_*` variables set. Then, for each phone:
      -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
      -d '{"message":{"token":"TOKEN","data":{"title":"Maya added a video","body":"Sugar push stretch","url":"/s/u_maya"}}}'
    ```
-5. Pass if the notification appears with the WCS Trainer icon with the app closed, and again with it open in the background. Tapping it must open or focus the app on Maya's studio.
+5. Pass if the notification appears with the Train WCS icon with the app closed, and again with it open in the background. Tapping it must open or focus the app on Maya's studio.
 
 **iPhone (iOS 16.4 or later)**
 1. In Safari, open https://trainwcs.com → Share → **Add to Home Screen**, and open the app from the home screen. Push only works there; in a Safari tab the toggle explains this instead of asking.
@@ -117,7 +117,7 @@ Drills are video-based: everything you share is a drill or a circuit, and a dril
 ### Link preview check (after deploy) **[device]**
 
 1. Deploy og and Hosting. Check `curl -s https://trainwcs.com/u/maya | grep 'og:'` shows the tags, and that the `og:image` URL opens a 1200×630 card. Optionally paste the link into the Facebook Sharing Debugger (developers.facebook.com/tools/debug), which also refreshes WhatsApp's cache.
-2. **iMessage:** on an iPhone, send `https://trainwcs.com/u/<your handle>` to yourself (or a friend) in Messages. Pass if the bubble shows the card picture and the title "<Name> (@handle) on WCS Trainer". Tap it: Safari must open the app on the landing page.
+2. **iMessage:** on an iPhone, send `https://trainwcs.com/u/<your handle>` to yourself (or a friend) in Messages. Pass if the bubble shows the card picture and the title "<Name> (@handle) on Train WCS". Tap it: Safari must open the app on the landing page.
 3. **WhatsApp:** paste the same link into a chat and wait for the preview before sending. Pass if the card picture, title and description show. Tap: the app opens.
 4. Repeat with an event link, `https://trainwcs.com/e/ev_bop`.
 5. Change your catchphrase, then share the link again: the preview shows the new card (the `v=` hash changes). iMessage caches previews per link for a while; if it doesn't update, test in a new chat.
@@ -319,7 +319,7 @@ bq query --use_legacy_sql=false --project_id=claude-code-484803 < infra/analytic
 The same logic is `services/api/src/routes/analyticsFunnel.ts`; `services/api/test/analytics-funnel.test.ts` runs the
 SQL file itself on SQLite (`node:sqlite`) and checks both agree on fixtures.
 
-**Feedback prompt.** "How's WCS Trainer feeling?" on session done (S18) from the 3rd finished training session: four
+**Feedback prompt.** "How's Train WCS feeling?" on session done (S18) from the 3rd finished training session: four
 choices, an optional note, "Not now". Answered or dismissed, it never shows again (`users/{uid}/private/feedback`,
 rules keep `closed` once set). The answer is sent as one `feedback` event.
 

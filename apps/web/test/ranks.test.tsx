@@ -215,7 +215,7 @@ describe('what you trained', () => {
     expect(screen.getByTestId('trained-other').getAttribute('aria-label')).toContain('not rated')
     // All five special tags, in order, then Other.
     expect([...chart.querySelectorAll('li[data-testid^="trained-"]')].map((li) => li.getAttribute('data-testid'))).toEqual(
-      ['trained-frame', 'trained-movement', 'trained-timing', 'trained-musicality', 'trained-style', 'trained-other'])
-    expect(screen.getByTestId('trained-movement').getAttribute('aria-label')).toBe('#movement: 0 drills')
+      ['trained-frame', 'trained-locomotion', 'trained-timing', 'trained-musicality', 'trained-style', 'trained-other'])
+    expect(screen.getByTestId('trained-locomotion').getAttribute('aria-label')).toBe('#locomotion: 0 drills')
   })
 })

@@ -15,13 +15,13 @@ import { hashKey, KEY_PREFIX } from '../routes/keys.ts'
 import { TOOLS, ToolError, type ToolCtx } from './tools.ts'
 
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
-const INSTRUCTIONS = `WCS Trainer is a West Coast Swing practice app. These tools act as one dancer: read their library (drills and collections), their practice history and how drills felt, add drills and collections, log practice, and find drills other dancers shared in Discover. Ids come from get_library and search_discover. When planning practice, favour drills that felt hard or haven't been done in a while, and keep sessions short (10 to 20 minutes).`
+const INSTRUCTIONS = `Train WCS is a West Coast Swing practice app. These tools act as one dancer: read their library (drills and collections), their practice history and how drills felt, add drills and collections, log practice, and find drills other dancers shared in Discover. Ids come from get_library and search_discover. When planning practice, favour drills that felt hard or haven't been done in a while, and keep sessions short (10 to 20 minutes).`
 
 /** How often a key's "last used" is written: at most once an hour. */
 const USED_EVERY_MS = 3_600_000
 
 function unauthorized(c: Context<Env>, message: string) {
-  c.header('WWW-Authenticate', 'Bearer realm="WCS Trainer", error="invalid_token"')
+  c.header('WWW-Authenticate', 'Bearer realm="Train WCS", error="invalid_token"')
   return c.json({ jsonrpc: '2.0', id: null, error: { code: -32001, message } }, 401)
 }
 
@@ -29,7 +29,7 @@ function unauthorized(c: Context<Env>, message: string) {
 export const requireKey = createMiddleware<Env>(async (c, next) => {
   const m = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '')
   const key = m?.[1] ?? c.req.query('key') ?? ''
-  if (!key.startsWith(KEY_PREFIX)) return unauthorized(c, 'send your WCS Trainer key (Settings › Connect an AI) as "Authorization: Bearer wcs_…"')
+  if (!key.startsWith(KEY_PREFIX)) return unauthorized(c, 'send your Train WCS key (Settings › Connect an AI) as "Authorization: Bearer wcs_…"')
   const { db, now } = c.var.deps
   const ref = db.doc(`apiKeys/${hashKey(key)}`)
   const snap = await ref.get()
@@ -93,7 +93,7 @@ async function handle(c: Context<Env>, msg: RpcReq): Promise<RpcRes | null> {
       return ok(msg.id, {
         protocolVersion: version,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'wcs-trainer', title: 'WCS Trainer', version: c.var.deps.version },
+        serverInfo: { name: 'train-wcs', title: 'Train WCS', version: c.var.deps.version },
         instructions: INSTRUCTIONS,
       })
     }

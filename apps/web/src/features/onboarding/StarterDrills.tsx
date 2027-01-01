@@ -1,3 +1,4 @@
+import { InfoTip } from '../../ui/InfoTip.tsx'
 import { SKILLS, STARTER_DRILLS, tutorialCircuit, type StarterDrill } from '@8bit/shared'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -42,7 +43,10 @@ export function StarterDrills() {
       <div className="onb-skills">
         {SKILLS.map((s) => (
           <div key={s.id} className="onb-skill" role="group" aria-labelledby={`skill-${s.id}`} data-choice={s.label}>
-            <b id={`skill-${s.id}`} className="onb-skill-label">{s.label}</b>
+            <span className="onb-skill-label">
+              <b id={`skill-${s.id}`}>{s.label}</b>
+              <InfoTip label={s.label}>{s.about}</InfoTip>
+            </span>
             <span className="onb-skill-chips">
               {STARTER_DRILLS.filter((x) => x.skill === s.id).map((x) => (
                 <button key={x.id} type="button" className="chip" aria-pressed={picked.includes(x.id)} aria-label={`${s.label}: ${x.part.toLowerCase()}`} onClick={() => toggle(x)} data-testid={`starter-${x.id}`}>

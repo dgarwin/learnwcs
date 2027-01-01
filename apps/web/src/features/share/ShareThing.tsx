@@ -87,7 +87,7 @@ function ShareBody({ kind, target, uid }: { kind: Kind; target: Target; uid: str
   })
 
   const request: ShareRequest | null = shareId
-    ? { image: sharedImageUrl(shareId), url: sharedUrl(shareId), title, text: `A ${kind} to practice: ${title} (WCS Trainer)`, filename: filename(kind) }
+    ? { image: sharedImageUrl(shareId), url: sharedUrl(shareId), title, text: `A ${kind} to practice: ${title} (Train WCS)`, filename: filename(kind) }
     : null
 
   return (

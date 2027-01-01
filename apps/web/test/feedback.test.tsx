@@ -53,7 +53,7 @@ describe('feedback prompt', () => {
     ;(await finish(st, 's2')).unmount()
     expect(screen.queryByTestId('feedback-prompt')).toBeNull()
     await finish(st, 's3')
-    expect(await screen.findByRole('heading', { name: 'How’s WCS Trainer feeling?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'How’s Train WCS feeling?' })).toBeTruthy()
     const choices = screen.getByRole('group', { name: 'How it feels' }).querySelectorAll('button')
     expect([...choices].map((b) => b.getAttribute('aria-label'))).toEqual(['Not great', 'Okay', 'Loving it'])
     expect(screen.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true)

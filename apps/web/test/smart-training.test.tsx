@@ -92,7 +92,7 @@ describe('Smart practice', () => {
     await screen.findByTestId('smart-picks')
     await user.click(screen.getByTestId('smart-tags'))
     const tags = within(screen.getByTestId('smart-tags-menu')).getAllByRole('checkbox').map((b) => b.querySelector('.grow')!.textContent)
-    expect(tags.slice(0, 5)).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(tags.slice(0, 5)).toEqual(['#frame', '#locomotion', '#timing', '#musicality', '#style'])
     expect(tags).toContain('#anchor')
   })
 

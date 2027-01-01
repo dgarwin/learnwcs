@@ -84,7 +84,7 @@ describe('Discover', () => {
     await waitFor(() => expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0))
     await user.click(screen.getByTestId('library-tags'))
     const menu = screen.getByRole('dialog', { name: 'Tags' })
-    expect(within(menu).getAllByRole('checkbox').map((b) => b.textContent?.replace(/[✓\d]/g, ''))).toEqual(['#frame', '#movement', '#timing', '#musicality', '#style'])
+    expect(within(menu).getAllByRole('checkbox').map((b) => b.textContent?.replace(/[✓\d]/g, ''))).toEqual(['#frame', '#locomotion', '#timing', '#musicality', '#style'])
     await user.click(within(menu).getByRole('checkbox', { name: /#frame/ }))
     await waitFor(() => expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('b')?.textContent)).toContain('Stretch and anchor'))
     expect(within(list).queryByText('Anchor triple, 8 counts')).toBeNull()

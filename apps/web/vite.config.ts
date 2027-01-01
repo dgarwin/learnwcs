@@ -54,8 +54,8 @@ export default defineConfig({
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
       manifest: {
         id: '/',
-        name: 'WCS Trainer',
-        short_name: 'WCS Trainer',
+        name: 'Train WCS',
+        short_name: 'Train WCS',
         description: 'A cozy pixel world for the West Coast Swing scene: make a dancer, swap codes, train a drill a day.',
         lang: 'en',
         start_url: '/',

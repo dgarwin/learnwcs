@@ -94,7 +94,7 @@ export function SessionDone({ session, result, failed, onRetry, takes = [], from
   const share = async () => {
     if (!handle) return ''
     const what = these ? `${plural(these, 'drill')} of West Coast Swing` : 'West Coast Swing'
-    return SHARE_OUTCOME_TEXT[await sharePicture(studioRequest(handle, `I just practiced ${what} on WCS Trainer. Come dance with me!`))]
+    return SHARE_OUTCOME_TEXT[await sharePicture(studioRequest(handle, `I just practiced ${what} on Train WCS. Come dance with me!`))]
   }
 
   return (

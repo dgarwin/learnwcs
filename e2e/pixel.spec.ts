@@ -166,7 +166,7 @@ test.describe('canvas mockup side by side', () => {
       const sheet = await browser.newPage({ deviceScaleFactor: 1, viewport: { width: 2000, height: 900 } })
       const img = (b: Buffer) => `<img style="image-rendering:pixelated" src="data:image/png;base64,${b.toString('base64')}">`
       await sheet.setContent(`<!doctype html><body style="margin:0;padding:24px;background:${BACKGROUND};color:#f5f0e6;font:16px/1.4 system-ui,sans-serif">
-        <h1 style="margin:0 0 8px;font-size:22px">WCS Trainer pixel kit: canvas mockup (left) and the port (right), at 2× device pixels</h1>
+        <h1 style="margin:0 0 8px;font-size:22px">Train WCS pixel kit: canvas mockup (left) and the port (right), at 2× device pixels</h1>
         <p style="margin:0 0 16px;color:#b2b2bd">Mockup: the canvas component's own script run with the same props (docs/pixel/render-mockup.mjs). Port: /dev/pixel in the built app.</p>
         ${shots.map((s) => `<section style="margin-bottom:24px"><h2 style="margin:0 0 8px;font-size:16px">${s.title} · ${s.diff} pixels differ</h2>
           <div style="display:flex;gap:32px;align-items:flex-start"><figure style="margin:0">${img(s.mock)}<figcaption style="color:#b2b2bd">canvas mockup</figcaption></figure>
