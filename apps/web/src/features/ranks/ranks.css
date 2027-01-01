@@ -436,3 +436,17 @@
 /* A drill in the log opens its page. */
 .log-drill-link { color: inherit; text-decoration: underline; text-decoration-color: var(--muted, currentColor); text-underline-offset: 3px; }
 .log-drill-link:hover, .log-drill-link:focus-visible { color: var(--gold); }
+
+/* Each practice in the log its own box, so where one ends is plain. */
+.list:has(> .log-entry) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.list > .log-entry,
+.list > .log-entry + .log-entry {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--ink-2, rgba(255, 255, 255, 0.02));
+  padding: 10px 12px;
+}

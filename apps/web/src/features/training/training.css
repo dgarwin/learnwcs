@@ -1212,3 +1212,11 @@ li.lib-row > .pick-toggle {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* A drill's history: each time its own bordered row. */
+.history-list { gap: 6px; }
+.history-row {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+}
