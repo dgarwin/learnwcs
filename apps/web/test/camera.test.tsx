@@ -68,7 +68,9 @@ describe('recording your run', () => {
     await user.click(screen.getByTestId('screen-start'))
     expect(await screen.findByTestId('drill-camera')).toBeTruthy()
     const run = screen.getByTestId('screen-run')
-    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: true }))
+    // Video only: the microphone would put the phone in call mode (quiet music, Bluetooth speakers drop).
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false }))
+    expect(getUserMedia.mock.calls.every((c) => (c[0] as MediaStreamConstraints).audio === false)).toBe(true)
     expect(await screen.findByTestId('camera-rec')).toBeTruthy()
     expect(FakeRecorder.made[0].mimeType).toBe('video/webm')
     // No fixed size (phones crop to fit one), and zoomed all the way out.

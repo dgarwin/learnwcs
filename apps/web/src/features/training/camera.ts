@@ -86,18 +86,13 @@ function pickMime(): string | undefined {
   return undefined
 }
 
-async function openCamera(withSound: boolean, facing: Facing): Promise<MediaStream> {
+async function openCamera(facing: Facing): Promise<MediaStream> {
   // No size asked for: a phone crops (zooms) its camera to fit one, and you
   // need the whole of you in frame. The front or back camera, as wide as it goes.
   const video = { facingMode: facing }
-  let s: MediaStream
-  try {
-    // Sound too when recording, so the music is on the take.
-    s = await navigator.mediaDevices.getUserMedia({ video, audio: withSound })
-  } catch (e) {
-    if (!withSound || (e instanceof Error && e.name === 'NotAllowedError')) throw e
-    s = await navigator.mediaDevices.getUserMedia({ video, audio: false })
-  }
+  // Never the microphone: opening it puts a phone in call mode, so the music
+  // you're dancing to goes quiet and thin, and a Bluetooth speaker drops off.
+  const s = await navigator.mediaDevices.getUserMedia({ video, audio: false })
   await zoomAllTheWayOut(s)
   return s
 }
@@ -185,15 +180,10 @@ export function useRunCamera(): RunCamera {
         if (!cameraSupported() || !recorderSupported() || s.running) return
         const recording = s.record && recorderSupported()
         let st = s.stream
-        // A take wants sound.
-        if (st && recording && st.getAudioTracks?.().length === 0) {
-          stopStream()
-          st = null
-        }
         if (!st) {
           setPhase('starting')
           try {
-            st = await openCamera(recording, s.facing)
+            st = await openCamera(s.facing)
           } catch (e) {
             setPhase('off')
             setAccess(e instanceof Error && e.name === 'NotAllowedError' ? 'denied' : 'unsupported')
