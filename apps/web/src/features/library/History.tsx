@@ -31,7 +31,7 @@ export function HistoryCard({ title, a, notes, testid }: { title: string; a?: As
       <ol className="history-list">
         {shown.map((h) => (
           <li key={h.at} className={`history-row${h.rating ? ` rating-${h.rating}` : ''}${h.note ? ' has-note' : ''}`}>
-            <b>{h.rating ? RATING_LABEL[h.rating] : 'Note'}</b>
+            {h.rating ? <b>{RATING_LABEL[h.rating]}</b> : <b className="muted">Not rated</b>}
             <span className="muted">{daysAgo(h.at)}</span>
             {h.note && <p className="history-note" data-testid={`${testid}-note`}>{h.note}</p>}
           </li>

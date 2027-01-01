@@ -19,7 +19,8 @@ const drillCount = (n: number) => (n ? `${n} ${n === 1 ? 'drill' : 'drills'}` : 
 
 export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: string; testid?: string }) {
   const library = useLibrary()
-  const rated = useAssessments().data ?? {}
+  const assessments = useAssessments()
+  const rated = assessments.data ?? {}
   const mine = useMemo(() => {
     const circuits = new Map<string, LogCircuit>()
     const titles = new Map<string, string>()
@@ -57,7 +58,9 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
   const feel = (id: string) => feelAt(rated[id], s.startedAt)
   const badge = (id: string, t?: string) => {
     const r = feel(id)
-    return r ? <span className={`feel feel-${r}`} data-testid={t}>{RATING_LABEL[r]}</span> : null
+    if (r) return <span className={`feel feel-${r}`} data-testid={t}>{RATING_LABEL[r]}</span>
+    // Finished, never rated (the practice counts all the same). Said once the ratings are in.
+    return assessments.isSuccess ? <span className="feel feel-none" data-testid={t}>Not rated</span> : null
   }
 
   return (

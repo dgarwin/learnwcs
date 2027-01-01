@@ -188,7 +188,7 @@ describe('screens', () => {
     expect(row.textContent).toContain('2 drills')
     expect(screen.queryByTestId(`recent-${now.id}-feel`)).toBeNull()
     const drills = screen.getByTestId(`recent-${now.id}-drills-0`)
-    expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Walk-walk on the line', 'Sugar push stretchHard'])
+    expect([...drills.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Walk-walk on the lineNot rated', 'Sugar push stretchHard'])
     const prev = screen.getByTestId(`recent-${before.id}`)
     expect(prev.querySelector('.rk-log-title')?.textContent).toBe('Ten-minute warm-up')
   })

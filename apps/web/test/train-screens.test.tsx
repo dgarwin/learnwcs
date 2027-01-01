@@ -581,6 +581,27 @@ describe('Quick practice: your one Quick practice drill, never in the library', 
   })
 })
 
+describe('a practice finished but never rated', () => {
+  it('says Not rated in History, and on the drill’s own history when there’s a note', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    renderApp('/train/play?quick=1', client)
+    await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Loose arms')
+    await user.click(screen.getByTestId('player-next'))
+    await screen.findByTestId('rate-quick_u_me')
+    // Left without rating.
+    cleanup()
+    const { router } = renderApp('/ranks', client)
+    const link = await screen.findByRole('link', { name: 'Quick practice' })
+    await waitFor(() => expect(link.closest('li')!.textContent).toContain('Not rated'))
+    await user.click(link)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/c/quick_u_me'))
+    const card = await screen.findByTestId('history-mine')
+    expect(card.textContent).toContain('Not rated')
+    expect(card.textContent).toContain('Loose arms')
+  })
+})
+
 describe('stars in the library', () => {
   it('a star (where Edit was) lists the drill or collection first, in the library and on Practice; tap again to unstar', async () => {
     const user = userEvent.setup()
