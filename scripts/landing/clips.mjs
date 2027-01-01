@@ -228,7 +228,7 @@ async function typeIn(page, loc, text) {
 const CLIPS = {
   async practice(page, ready) {
     // Smart practice in six taps: Smart practice, Start (the best drills are
-    // already ticked), Start recording, Complete, how it felt, Done. One drill
+    // already ticked), Start, Complete, how it felt, Done. One drill
     // today (Smart practice's settings, set beforehand).
     await page.addInitScript(() => localStorage.setItem('8bit.smartPrefs', JSON.stringify({ library: 1, discover: 0, difficulty: 'right', age: 'month' })))
     await page.goto(BASE + '/train')
@@ -244,8 +244,9 @@ const CLIPS = {
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3000)
-    // Complete, through to the end: one tap per drill.
+    // Complete, through to the end: Start (after the first), then Complete, per drill.
     while (!(await page.getByTestId('rate-drills').count())) {
+      if (!(await page.getByTestId('player-next').count())) await tap(page, page.getByTestId('screen-start'))
       await tap(page, page.getByTestId('player-next'))
       await pause(page, 500)
     }
@@ -258,7 +259,7 @@ const CLIPS = {
     await tap(page, page.getByRole('link', { name: 'Done' }))
     await pause(page, 1500)
   },
-  // The tutorial drill's clip: a drill, from its screen. Start recording,
+  // The tutorial drill's clip: a drill, from its screen. Start,
   // Complete, how it felt, and a note with the pencil.
   async smart(page, ready) {
     await page.goto(BASE + '/train/play?item=it_rio_anchor')
@@ -283,9 +284,10 @@ const CLIPS = {
   async next(page, ready) {
     // Tutorial 1: watched it? Complete, and on to the next drill.
     await page.goto(BASE + '/train/play?mix=' + encodeURIComponent('i.it_rio_anchor.60,i.it_wren_walk.60'))
-    await page.getByTestId('player-next').waitFor()
+    await page.getByTestId('screen-start').waitFor()
     ready()
     await pause(page, 1500)
+    await tap(page, page.getByTestId('screen-start'))
     await tap(page, page.getByTestId('player-next'))
     await page.getByText('2 of 2', { exact: true }).waitFor()
     await pause(page, 2000)
@@ -293,9 +295,10 @@ const CLIPS = {
   async rate(page, ready) {
     // Tutorial 3: Complete, say how it felt, Done.
     await page.goto(BASE + '/train/play?item=it_rio_anchor')
-    await page.getByTestId('player-next').waitFor()
+    await page.getByTestId('screen-start').waitFor()
     ready()
     await pause(page, 1200)
+    await tap(page, page.getByTestId('screen-start'))
     await tap(page, page.getByTestId('player-next'))
     await page.getByTestId('rate-drills').waitFor()
     await pause(page, 900)

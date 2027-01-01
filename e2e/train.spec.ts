@@ -24,6 +24,12 @@ import { PROJECT, ROOT, startStack, type Stack } from './social/stack.ts'
 import { isEmulatorStreamNoise } from './emulator-noise.ts'
 
 const SHOTS = join(ROOT, 'docs/screens/train')
+
+/** Start the drill (no camera here), so Complete shows. */
+async function startDrill(page: Page) {
+  await page.getByTestId('screen-start').click()
+  await expect(page.getByTestId('player-next')).toBeVisible()
+}
 mkdirSync(SHOTS, { recursive: true })
 
 /** Firebase Auth preloads Google's sign-in helper from apis.google.com, which this test machine can't reach. */
@@ -93,13 +99,13 @@ test.describe('training screens on the fake client', () => {
     await checkScreen(page, 'S15-practice.png')
     await page.getByTestId('practice-start').click()
 
-    // S16: the drill first (its instructions), then Start recording, Complete and Skip. No timer.
+    // S16: the drill first (its instructions), then Start and Skip; Complete once started. No timer.
     await expect(page.getByText('1 of 4', { exact: true })).toBeVisible()
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
-    // The drill first: its instructions, then Start recording, Complete and Skip.
+    // The drill first: its instructions, then Start and Skip. Complete once you've started.
     await expect(page.getByTestId('drill-camera')).toHaveCount(0)
-    await expect(page.getByTestId('screen-start')).toHaveAccessibleName('Start recording')
-    await expect(page.getByTestId('player-next')).toHaveText(/Complete/)
+    await expect(page.getByTestId('screen-start')).toHaveText('Start')
+    await expect(page.getByTestId('player-next')).toHaveCount(0)
     await expect(page.getByTestId('player-skip')).toHaveText('Skip')
     await expect(page.getByTestId('drill-timer')).toHaveCount(0)
     await expect(page.getByTestId('beat-badge')).toHaveCount(0)
@@ -108,6 +114,7 @@ test.describe('training screens on the fake client', () => {
     expect(box!.height).toBeGreaterThan(page.viewportSize()!.height * 0.4)
     await checkScreen(page, 'S16-drill-player.png')
     await page.clock.runFor(2_000)
+    await startDrill(page)
     await page.getByTestId('player-next').click()
     await expect(page.getByTestId('current-drill')).toContainText('Walk-walk on the line')
     // The page clock drives animation frames too, so it moves on a little before each tap.
@@ -115,6 +122,7 @@ test.describe('training screens on the fake client', () => {
     await expect(page.getByTestId('up-next')).toContainText('Anchor triple, 8 counts')
     for (const next of ['Anchor triple, 8 counts', 'Sugar push stretch', null]) {
       await page.clock.runFor(1_000)
+      await startDrill(page)
       await page.getByTestId('player-next').click()
       if (next) await expect(page.getByTestId('current-drill')).toContainText(next)
     }
@@ -326,6 +334,7 @@ test.describe('training against the emulators', () => {
     await expect(page.getByTestId('current-drill')).toContainText('Anchor triple, 8 counts')
     // A minute later (Date only: the SDK's timers keep running), tap Finish: no timer ends it for you.
     await page.clock.setFixedTime(new Date(Date.now() + 60_000))
+    await startDrill(page)
     await page.getByTestId('player-next').click()
 
     await expect(page.getByTestId('screen-session-done')).toBeVisible()

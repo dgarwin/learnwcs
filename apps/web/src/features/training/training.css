@@ -1220,3 +1220,43 @@ li.lib-row > .pick-toggle {
   border-radius: var(--r-sm);
   padding: 8px 10px;
 }
+
+/* Delay: the live picture, dimmed, while the replay fills; then the replay. */
+.camera-feed.is-dim {
+  opacity: 0.45;
+}
+.camera-feed.is-hidden {
+  visibility: hidden;
+}
+/* Rec and Delay, along the bottom of the screen. */
+.cam-modes {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 12px;
+  justify-content: center;
+  gap: 8px;
+}
+.player-screen.is-full .cam-modes {
+  bottom: calc(84px + var(--safe-bottom, 0px));
+}
+.cam-mode {
+  min-height: 44px;
+  padding: 0 14px;
+  background: rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+}
+.cam-mode.is-on {
+  border-color: var(--accent, #ffcc4d);
+}
+.cam-dot.is-off {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--red, #e0464e);
+}
+/* Quick practice: the key tags chosen that time, under the note. */
+.history-tags {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding-left: 86px;
+  margin: 0 0 4px;
+}

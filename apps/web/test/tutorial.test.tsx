@@ -57,11 +57,14 @@ describe('the tutorial drill', () => {
     await user.click(ok)
     await waitFor(() => expect(router.state.location.pathname).toBe('/train/play'))
 
-    // The drill: a video of all that, and Complete glows.
+    // The drill: a video of all that. Start glows, then Complete (which shows once you've started).
     expect(await screen.findByText('Tutorial: Smart practice')).toBeTruthy()
-    expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
+    expect(screen.queryByTestId('player-next')).toBeNull()
+    expect(screen.getByTestId('screen-start').className).toContain('tutorial-glow')
     expect(screen.getByTestId('tab-video').getAttribute('aria-selected')).toBe('true')
-    await user.click(screen.getByTestId('player-next'))
+    await user.click(await screen.findByTestId('screen-start'))
+    expect(screen.getByTestId('player-next').className).toContain('tutorial-glow')
+    await user.click(await screen.findByTestId('player-next'))
 
     // Done: its difficulty glows until it's marked; then the tutorial is complete.
     const rate = await screen.findByTestId('rate-drills')
@@ -205,6 +208,7 @@ describe('the tutorial drill, practiced again', () => {
     const user = userEvent.setup()
     const c = await newDancer()
     const { router } = renderApp(`/train/play?item=${TUTORIAL_ITEM}`, c)
+    await user.click(await screen.findByTestId('screen-start'))
     await user.click(await screen.findByTestId('player-next'))
     const rate = await screen.findByTestId('rate-drills')
     await user.click(within(rate).getByRole('button', { name: /^Write a note/ }))
@@ -214,6 +218,7 @@ describe('the tutorial drill, practiced again', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/train'))
     await new Promise((r) => setTimeout(r, 1100))
     await router.navigate(`/train/play?item=${TUTORIAL_ITEM}`)
+    await user.click(await screen.findByTestId('screen-start'))
     await user.click(await screen.findByTestId('player-next'))
     const rate2 = await screen.findByTestId('rate-drills')
     const pencil = within(rate2).getByRole('button', { name: /^Write a note/ })

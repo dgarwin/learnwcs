@@ -14,6 +14,10 @@ describe('the W menu', () => {
     await user.click(btn)
     const list = screen.getByTestId('app-menu-list')
     expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Practice', 'Library', 'History', 'Discover', 'Friends', 'Settings'])
+    // Practice is always the big yellow one; the page you're on is marked on its own.
+    expect(within(list).getByRole('link', { name: 'Practice' }).className).toContain('app-menu-practice')
+    expect(within(list).getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
+    expect(within(list).getAllByRole('link').filter((a) => a.className.includes('app-menu-practice'))).toHaveLength(1)
     await user.click(within(list).getByRole('link', { name: 'Discover' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/discover'))
     expect(screen.queryByTestId('app-menu-list')).toBeNull()

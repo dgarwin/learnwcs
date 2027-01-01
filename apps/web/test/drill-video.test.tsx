@@ -74,7 +74,7 @@ describe('drill videos', () => {
     expect(within(video).queryByRole('link')).toBeNull()
   })
 
-  it('the player starts with the video in place of the instructions (a button switches); the camera waits for Start recording', async () => {
+  it('the player starts with the video in place of the instructions (a button switches); the camera waits for Start', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_anchor', withVideo())
     const current = await screen.findByTestId('current-drill')
@@ -90,7 +90,8 @@ describe('drill videos', () => {
     expect(screen.queryByText(/BPM/)).toBeNull()
   })
 
-  it('without a video, the player starts with the instructions, then Start recording, Complete and Skip', async () => {
+  it('without a video, the player starts with the instructions, then Start and Skip; Complete once started', async () => {
+    const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     const current = await screen.findByTestId('current-drill')
     expect(current.textContent).toContain('Feel the stretch build')
@@ -98,8 +99,10 @@ describe('drill videos', () => {
     expect(screen.queryByTestId('drill-video')).toBeNull()
     expect(screen.queryByTestId('tab-video')).toBeNull()
     expect(screen.getByTestId('screen-start').textContent).toBe('Start')
-    expect(screen.getByTestId('player-next').textContent).toContain('Complete')
     expect(screen.getByTestId('player-skip').textContent).toBe('Skip')
+    expect(screen.queryByTestId('player-next')).toBeNull()
+    await user.click(screen.getByTestId('screen-start'))
+    expect(screen.getByTestId('player-next').textContent).toContain('Complete')
   })
 
   it('an old video item reads as a drill again', async () => {

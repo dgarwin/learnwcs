@@ -8,19 +8,21 @@ import { RATING_LABEL, daysAgo } from './assess.ts'
 
 const SHOWN = 8
 
-type Row = { at: string; rating?: AssessmentDoc['rating']; note?: string; goal?: string }
+type Row = { at: string; rating?: AssessmentDoc['rating']; note?: string; goal?: string; tags?: readonly string[] }
+/** Quick practice, each time: the goal and key tags chosen then. */
+type Chosen = { at: string; goal?: string; tags?: readonly string[] }
 
 /** Ratings and your notes, joined by session, newest first. A note with no rating of its own still shows. */
-function historyOf(a: AssessmentDoc | undefined, notes: readonly DrillNote[] = [], goals: readonly { at: string; goal: string }[] = []) {
+function historyOf(a: AssessmentDoc | undefined, notes: readonly DrillNote[] = [], goals: readonly Chosen[] = []) {
   const history = a ? a.history ?? [{ rating: a.rating, at: a.at }] : []
   const rows = new Map<string, Row>()
   for (const h of history) rows.set(h.at, { at: h.at, rating: h.rating })
   for (const n of notes) rows.set(n.at, { ...rows.get(n.at), at: n.at, note: n.text })
-  for (const g of goals) rows.set(g.at, { ...rows.get(g.at), at: g.at, goal: g.goal })
+  for (const g of goals) rows.set(g.at, { ...rows.get(g.at), at: g.at, goal: g.goal, tags: g.tags })
   return { rows: [...rows.values()].sort((x, y) => y.at.localeCompare(x.at)) }
 }
 
-export function HistoryCard({ title, a, notes, goals, testid }: { title: string; a?: AssessmentDoc; notes?: readonly DrillNote[]; goals?: readonly { at: string; goal: string }[]; testid: string }) {
+export function HistoryCard({ title, a, notes, goals, testid }: { title: string; a?: AssessmentDoc; notes?: readonly DrillNote[]; goals?: readonly Chosen[]; testid: string }) {
   const { rows } = historyOf(a, notes, goals)
   const [all, setAll] = useState(false)
   const shown = all ? rows : rows.slice(0, SHOWN)
@@ -35,7 +37,12 @@ export function HistoryCard({ title, a, notes, goals, testid }: { title: string;
             {h.rating ? <b>{RATING_LABEL[h.rating]}</b> : <b className="muted">Not rated</b>}
             <span className="muted">{daysAgo(h.at)}</span>
             {h.goal && <p className="history-note history-goal" data-testid={`${testid}-goal`}><b>Goal:</b> {h.goal}</p>}
-            {h.note && <p className="history-note" data-testid={`${testid}-note`}>{h.note}</p>}
+            {h.note && <p className="history-note" data-testid={`${testid}-note`}><b>Notes:</b> {h.note}</p>}
+            {h.tags && h.tags.length > 0 && (
+              <ul className="tag-list history-tags" aria-label="Working on" data-testid={`${testid}-tags`}>
+                {h.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
+              </ul>
+            )}
           </li>
         ))}
       </ol>
@@ -52,10 +59,10 @@ export function HistoryCard({ title, a, notes, goals, testid }: { title: string;
 export function MyDrillHistory({ itemId }: { itemId: string }) {
   const a = useAssessments().data?.[itemId]
   const notes = useDrillNotes(itemId).data
-  // Quick practice: each time's goal is on its session.
+  // Quick practice: each time's goal and tags are on its session.
   const sessions = useMySessions()
   const goals = useMemo(() => isQuickDrill(itemId)
-    ? (sessions.data ?? []).filter((s) => s.note && s.items.includes(itemId)).map((s) => ({ at: s.startedAt, goal: s.note! }))
+    ? (sessions.data ?? []).filter((s) => (s.note || s.tags?.length) && s.items.includes(itemId)).map((s) => ({ at: s.startedAt, goal: s.note, tags: s.tags }))
     : [], [itemId, sessions.data])
   return a || notes?.length || goals.length ? <HistoryCard title="Your history" a={a} notes={notes} goals={goals} testid="history-mine" /> : null
 }

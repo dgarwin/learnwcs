@@ -222,6 +222,7 @@ describe('rating on session done', () => {
     const client = createFakeClient()
     const before = Object.keys(client.db.sessions).length
     renderApp('/train/play?circuit=ci_rio_warmup', client)
+    await user.click(await screen.findByTestId('screen-start'))
     await user.click(await screen.findByTestId('player-next'))
     const back = () => screen.getAllByRole('button').find((b) => b.classList.contains('back'))!
     await user.click(back())
@@ -256,7 +257,7 @@ describe('rating on session done', () => {
 
     cleanup()
     renderApp('/train/play?quick=1')
-    await screen.findByTestId('player-next')
+    await screen.findByTestId('screen-start')
     expect(screen.queryByTestId('player-skip')).toBeNull()
   })
 
@@ -373,7 +374,7 @@ describe('practice history, yours and, if they share it, a friend’s', () => {
     renderApp('/c/it_rio_anchor', client)
     const card = await screen.findByTestId('history-mine')
     const note = await within(card).findByTestId('history-mine-note')
-    expect(note.textContent).toBe('Weight back on 5 felt better. Still rushing the 6.')
+    expect(note.textContent).toBe('Notes: Weight back on 5 felt better. Still rushing the 6.')
     expect(note.closest('li')!.textContent).toMatch(/^Hard/)
   })
 
@@ -385,7 +386,7 @@ describe('practice history, yours and, if they share it, a friend’s', () => {
     renderApp('/c/it_wren_walk', client)
     const card = await screen.findByTestId('history-mine')
     await waitFor(() => expect(within(card).getAllByRole('listitem')).toHaveLength(8))
-    expect(within(card).getAllByTestId('history-mine-note')[0].textContent).toBe('Note 10')
+    expect(within(card).getAllByTestId('history-mine-note')[0].textContent).toBe('Notes: Note 10')
     await user.click(within(card).getByTestId('history-mine-all'))
     expect(within(card).getAllByRole('listitem')).toHaveLength(10)
   })

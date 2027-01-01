@@ -21,9 +21,11 @@ export function useTutorialPending(): boolean {
   return !sessions.data.some((s) => s.items.some((id) => TUTORIAL_DRILLS.has(id)))
 }
 
-/** In the player, what glows on the tutorial drill: Complete. */
+/** In the player, what glows on the tutorial drill: Start, then Complete. */
 export function tutorialGlow(itemId: string): { done: boolean; camera: boolean } {
-  return { done: TUTORIAL_DRILLS.has(itemId), camera: false }
+  // Start first (Complete shows once you've started), then Complete.
+  const t = TUTORIAL_DRILLS.has(itemId)
+  return { done: t, camera: t }
 }
 
 const seenKey = (uid: string) => `wcs.tutorialWelcome.${uid}`

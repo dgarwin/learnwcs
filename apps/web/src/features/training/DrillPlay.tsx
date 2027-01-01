@@ -345,6 +345,8 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
   const video = videoOf(item)
   const title = item?.title ?? (fetched.isPending ? 'Loading…' : 'Something you saved')
   const [watching, setWatching] = useState<Take | null>(null)
+  // Complete once you've started: before that, Start is the way in.
+  const [started, setStarted] = useState(false)
   const glow = tutorialGlow(step.itemId)
 
   // The drill is over: a take ends with it, under this drill.
@@ -386,11 +388,11 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
           ) : (
             <>
               {onPrev && <button type="button" className="btn player-prev" onClick={onPrev} aria-label="Previous drill">‹</button>}
-              <StartButton cam={cam} step={at} title={title} glow={glow.camera} />
+              <StartButton cam={cam} step={at} title={title} glow={glow.camera && !started} onStart={() => setStarted(true)} />
             </>
           )}
           {onSkip && <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>}
-          <button type="button" className={`btn btn-primary grow-2 player-done${glow.done ? ' tutorial-glow' : ''}`} onClick={onDone} data-testid="player-next" aria-label={last ? 'Complete, and finish' : 'Complete'}>✓ Complete</button>
+          {started && <button type="button" className={`btn btn-primary grow-2 player-done${glow.done ? ' tutorial-glow' : ''}`} onClick={onDone} data-testid="player-next" aria-label={last ? 'Complete, and finish' : 'Complete'}>✓ Complete</button>}
         </div>
       </div>
       {asking}

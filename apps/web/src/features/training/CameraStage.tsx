@@ -1,5 +1,6 @@
 // The drill player's parts: the drill's instructions or video and your takes;
-// Start recording; and, once started, the screen (your camera, recording).
+// Start; and, once started, the screen (your camera) with Rec (a take) and
+// Delay (you, a while ago).
 // Pause / Resume and Stop sit at the bottom beside Complete (in full screen,
 // in its own bar); a take also ends when the drill does, or the camera flips.
 import { TUTORIAL_CLIPS } from '@8bit/shared'
@@ -7,7 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSongTitle } from '../../data/hooks.ts'
 import { DrillVideoView } from '../../media/index.ts'
 import type { DrillVideo } from '../../media/video.ts'
-import { recorderSupported, saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
+import { cameraSupported, recorderSupported, saveTake, takeClock, type RunCamera, type Take } from './camera.ts'
+import { delayLabel } from './delay.ts'
 
 /**
  * Full screen for the camera: the browser's own where it allows it (not on an
@@ -61,6 +63,8 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
   const mirror = cam.facing === 'user' ? ' is-mirrored' : ''
   const [now, setNow] = useState(0)
   const running = cam.phase === 'on' || cam.phase === 'paused'
+  const replay = running && cam.delay > 0
+  const filling = replay && (now - cam.replaySince) / 1000 < cam.delay
 
   useEffect(() => {
     const v = live.current
@@ -74,12 +78,12 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
 
   // The badge's clock, while running.
   useEffect(() => {
-    if (!running) return
+    if (!running || (!cam.live.take && !replay)) return
     const tick = () => setNow(performance.now())
     tick()
     const id = setInterval(tick, 500)
     return () => clearInterval(id)
-  }, [running])
+  }, [running, cam.live.take, replay])
 
   const elapsed = Math.max(0, (now - cam.since) / 1000)
   return (
@@ -95,7 +99,10 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
         <video key={watching.id} className="camera-feed" src={watching.url} controls autoPlay playsInline data-testid="camera-take" />
       ) : (
         <>
-          {cam.stream && <video ref={live} className={`camera-feed${mirror}`} autoPlay muted playsInline aria-label="Your camera" />}
+          {cam.stream && (!replay || filling) && (
+            <video ref={live} className={`camera-feed${mirror}${filling ? ' is-dim' : ''}`} autoPlay muted playsInline aria-label="Your camera" />
+          )}
+          {replay && <canvas key={cam.replaySince} ref={cam.replayCanvas} className={`camera-feed${mirror}${filling ? ' is-hidden' : ''}`} aria-label={`You, ${delayLabel(cam.delay)} ago`} data-testid="replay-canvas" />}
           {!cam.stream && (
             <div className="camera-off">
               <svg viewBox="0 0 12 9" width="60" height="45" shapeRendering="crispEdges" aria-hidden="true">
@@ -115,7 +122,10 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           {/* The red dot only while it's really recording (not paused); no words, just the time. */}
           <span className="cam-rec" role="status" aria-label={cam.phase === 'paused' ? 'Paused' : cam.live.take ? 'Recording' : undefined} data-testid="camera-rec">
             {cam.live.take && cam.phase === 'on' && <span className="cam-dot is-blinking" data-testid="camera-rec-dot" />}
-            {cam.live.take ? takeClock(elapsed) : ''}
+            {[
+              cam.live.take ? takeClock(elapsed) : '',
+              replay ? (filling ? `Replay in ${Math.ceil(cam.delay - Math.max(0, (now - cam.replaySince) / 1000))}s` : `${delayLabel(cam.delay)} behind`) : '',
+            ].filter(Boolean).join(' · ')}
           </span>
           <span className="row" style={{ gap: 6 }}>
             <button type="button" className="chip" onClick={cam.flip} aria-label={flipLabel(cam.facing)} disabled={cam.phase === 'starting'} data-testid="camera-flip">⇄</button>
@@ -123,6 +133,7 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           </span>
         </div>
       )}
+      {!watching && running && <ScreenModes cam={cam} />}
       {full.on && (
         <div className="row cam-full-bar">
           {running && <RunButton cam={cam} testid="camera-full-run" />}
@@ -136,12 +147,28 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
 
 /** Before the camera starts: why it can't, if it can't. */
 export function CameraNote({ cam }: { cam: RunCamera }) {
-  if (cam.access === 'unsupported' || !recorderSupported()) return <p className="muted cam-note">This browser can’t record from the camera. Try Chrome or Safari.</p>
+  if (cam.access === 'unsupported') return <p className="muted cam-note">This browser can’t use the camera. Try Chrome or Safari.</p>
   if (cam.access === 'denied') return <p role="alert" className="cam-note">The camera is blocked. Allow it for this site in your browser’s settings, then try again.</p>
   return null
 }
 
-/** Recording: Pause, or Resume once paused. */
+/** On the screen: Rec (a take, off to begin with) and Delay (0s, 30s, 1m, 2m, 5m, a tap each). */
+function ScreenModes({ cam }: { cam: RunCamera }) {
+  return (
+    <div className="row cam-modes" role="group" aria-label="Camera">
+      {recorderSupported() && (
+        <button type="button" className={`chip cam-mode${cam.record ? ' is-on' : ''}`} aria-pressed={cam.record} onClick={() => cam.setRecord(!cam.record)} data-testid="mode-rec">
+          <span className={`cam-dot${cam.record ? '' : ' is-off'}`} aria-hidden="true" />Rec
+        </button>
+      )}
+      <button type="button" className={`chip cam-mode${cam.delay ? ' is-on' : ''}`} aria-label={`Delay ${delayLabel(cam.delay)}, tap to change`} onClick={cam.cycleDelay} data-testid="mode-delay">
+        Delay {delayLabel(cam.delay)}
+      </button>
+    </div>
+  )
+}
+
+/** Running: Pause, or Resume once paused. */
 export function RunButton({ cam, testid = 'screen-run' }: { cam: RunCamera; testid?: string }) {
   return (
     <button type="button" className="btn grow player-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} disabled={cam.phase === 'starting'} data-testid={testid}>
@@ -150,7 +177,7 @@ export function RunButton({ cam, testid = 'screen-run' }: { cam: RunCamera; test
   )
 }
 
-/** Ends the take (it's saved to the phone) and turns the camera off; Start recording is back. */
+/** Ends the take (it's saved to the phone) and turns the camera off; Start is back. */
 export function StopButton({ cam, onStop, testid = 'camera-stop' }: { cam: RunCamera; onStop?: () => void; testid?: string }) {
   return (
     <button type="button" className="btn grow player-stop" onClick={() => { onStop?.(); cam.stop() }} data-testid={testid}>
@@ -161,15 +188,17 @@ export function StopButton({ cam, onStop, testid = 'camera-stop' }: { cam: RunCa
 
 const flipLabel = (f: RunCamera['facing']) => (f === 'user' ? 'Use the back camera' : 'Use the front camera')
 
-/** Turns the camera on, and it records: there's no camera without a take. */
-export function StartButton({ cam, step, title, glow = false }: { cam: RunCamera; step: number; title: string; glow?: boolean }) {
+/** Starts the drill, and turns the camera on where there is one. */
+export function StartButton({ cam, step, title, glow = false, onStart }: { cam: RunCamera; step: number; title: string; glow?: boolean; onStart?: () => void }) {
   return (
     <button
       type="button"
       className={glow ? 'btn grow player-start tutorial-glow' : 'btn grow player-start'}
-      aria-label="Start recording"
-      disabled={cam.phase === 'starting' || cam.access === 'unsupported' || !recorderSupported()}
-      onClick={() => void cam.start(step, title)}
+      disabled={cam.phase === 'starting'}
+      onClick={() => {
+        onStart?.()
+        if (cameraSupported() && cam.access !== 'unsupported') void cam.start(step, title)
+      }}
       data-testid="screen-start"
     >
       <span className="cam-dot" aria-hidden="true" />

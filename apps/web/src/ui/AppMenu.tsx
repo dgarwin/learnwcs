@@ -107,7 +107,7 @@ export function AppMenu() {
           </div>
           <nav aria-label="Main menu" className="app-menu-nav">
             {MENU_PLACES.map((t) => (
-              <NavLink key={t.to} to={t.to} className="app-menu-item" onClick={() => setOpen(false)}>
+              <NavLink key={t.to} to={t.to} className={t.id === 'train' ? 'app-menu-item app-menu-practice' : 'app-menu-item'} onClick={() => setOpen(false)}>
                 <Icon name={t.icon} size={24} />
                 {t.label}
               </NavLink>

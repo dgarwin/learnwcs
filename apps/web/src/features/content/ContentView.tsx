@@ -105,7 +105,8 @@ function ContentBody({ item }: { item: WithId<ItemDoc> }) {
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>
       </Link>}
-      {item.tags.length > 0 && (
+      {/* Quick practice: its tags are on each time, in its history. */}
+      {item.tags.length > 0 && !isQuickDrill(item.id) && (
         <ul className="tag-list" aria-label="Tags">
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
         </ul>
@@ -287,7 +288,8 @@ function PlaylistBody({ item }: { item: WithId<ItemDoc> }) {
         {owner.sprite && <Sprite look={owner.sprite} size={1} />}
         <span>{owner.mine ? 'You' : owner.name}</span>
       </Link>}
-      {item.tags.length > 0 && (
+      {/* Quick practice: its tags are on each time, in its history. */}
+      {item.tags.length > 0 && !isQuickDrill(item.id) && (
         <ul className="tag-list" aria-label="Tags">
           {item.tags.map((t) => <li key={t} className="tag">#{t}</li>)}
         </ul>

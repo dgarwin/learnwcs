@@ -665,6 +665,27 @@ a.list-row:hover {
 }
 .app-menu-item[aria-current='page'] {
   color: var(--gold);
+  background: #1c1c22;
+  box-shadow: inset 4px 0 0 var(--gold);
+}
+/* Practice, always: the app's big yellow button, whichever page you're on. */
+.app-menu-item.app-menu-practice {
+  margin-bottom: 10px;
+  border: 2px solid var(--ink);
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--gold-shadow);
+  font-family: var(--font-head);
+}
+.app-menu-item.app-menu-practice:hover,
+.app-menu-item.app-menu-practice:focus-visible {
+  background: var(--gold);
+  filter: brightness(1.06);
+}
+/* On Practice now: a dark ring inside. */
+.app-menu-item.app-menu-practice[aria-current='page'] {
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--gold-shadow), inset 0 0 0 3px var(--ink);
 }
 .app-menu-out {
   justify-content: center;
