@@ -3,7 +3,7 @@
 // each with how it felt.
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import type { SessionDoc, WithId } from '@8bit/shared'
+import { isQuickDrill, type SessionDoc, type WithId } from '@8bit/shared'
 import { useAssessments, useCircuitsById, useItemsById, useLibrary } from '../../data/hooks.ts'
 import { feelAt, RATING_LABEL } from '../library/assess.ts'
 import { logParts, type LogCircuit } from './logParts.ts'
@@ -48,7 +48,9 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
 
   const circuitGroups = groups.filter((g) => g.circuit)
   const named = circuitGroups.map((g) => g.circuit!.name ?? 'Collection')
-  const title = s.note
+  // Quick practice keeps its goal in the note: the title stays Quick practice, the goal goes under it.
+  const quick = s.kind === 'item' && drillIds.length === 1 && isQuickDrill(drillIds[0])
+  const title = s.note && !quick
     ? s.note
     : named.length
       ? named.length === 1 ? named[0] : `${named[0]} +${named.length - 1}`
@@ -67,10 +69,11 @@ export function LogEntry({ s, when, testid }: { s: WithId<SessionDoc>; when?: st
     <li className="list-row log-entry" data-testid={testid}>
       <span className="stack grow" style={{ gap: 2, minWidth: 0 }}>
         <span className="row" style={{ gap: 8 }}>
-          <span className="rk-log-title grow">{alone && !s.note ? drillLink(drillIds[0], testid && `${testid}-link`) : title}</span>
+          <span className="rk-log-title grow">{alone && (!s.note || quick) ? drillLink(drillIds[0], testid && `${testid}-link`) : title}</span>
           <span className="muted">{drillCount(drillIds.length)}</span>
         </span>
         {when && <span className="muted">{when}</span>}
+        {quick && s.note && <span className="log-goal" data-testid={testid && `${testid}-goal`}><b>Goal:</b> {s.note}</span>}
         {alone && badge(drillIds[0], testid && `${testid}-feel`)}
         {/* Quick practice: the key tags you chose. */}
         {s.tags && s.tags.length > 0 && (

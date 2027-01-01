@@ -1,12 +1,12 @@
 import { ScreenHead } from '../../ui/ScreenHead.tsx'
 import { useGoBack } from '../../ui/back.ts'
 import { Confirm } from '../../ui/Confirm.tsx'
-import { drillNotes, quickDrillId, QUICK_TITLE, scoring, SPECIAL_TAGS, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
+import { quickDrillId, QUICK_TITLE, scoring, SPECIAL_TAGS, type CircuitDoc, type SessionDoc, type WithId } from '@8bit/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDataClient } from '../../data/context.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useSetDrillNote, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
+import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
 import { videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
@@ -15,7 +15,7 @@ import { unsavedTakes, useRunCamera, type RunCamera, type Take } from './camera.
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
 import {
-  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, MAX_OBJECTIVE, quickPlan, type Plan, type PlanStep, type PracticePick,
+  circuitPlan, sharedPlan, decodeMix, deviceTz, itemPlan, logPlan, mixPlan, quickPlan, type Plan, type PlanStep, type PracticePick,
 } from './plan.ts'
 import { plural } from '../ranks/progress.ts'
 import { tutorialGlow } from './tutorial.ts'
@@ -112,6 +112,9 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** A Quick practice goal is kept on the session, whose note is at most 140 characters. */
+const QUICK_GOAL_MAX = 140
+
 type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'saving' }
 
 /** What's saved: the session as the rules take it. */
@@ -143,12 +146,12 @@ function Session({ plan: initial }: { plan: Plan }) {
   const [quickTags, setQuickTags] = useState<string[]>([])
   const client = useDataClient()
   const qc = useQueryClient()
-  const setNote = useSetDrillNote()
 
   /**
    * Quick practice is your one Quick practice drill (shared quick.ts): made or
    * updated now (its tags gather every key tag you've chosen), your goal saved
-   * as this time's note, then rated like any drill. If that fails, the
+   * on the session (so a note you write after doesn't replace it), then rated
+   * like any drill. If that fails, the
    * practice still counts.
    */
   const finishQuick = async (seconds: number) => {
@@ -157,17 +160,16 @@ function Session({ plan: initial }: { plan: Plan }) {
     setPhase({ name: 'saving' })
     const id = quickDrillId(uid)
     const tags = SPECIAL_TAGS.filter((t) => quickTags.includes(t))
-    const goal = objective.trim().slice(0, drillNotes.NOTE_MAX)
+    const goal = objective.trim().slice(0, QUICK_GOAL_MAX)
     try {
       const prev = await client.item(id)
       const all = [...new Set([...(prev?.tags ?? []), ...tags])].slice(0, 10)
       const saved = await client.saveItem({ type: 'drill', title: QUICK_TITLE, tags: all, inStudio: false, visibility: 'private' }, id)
       qc.setQueryData(keys.item(id), saved)
-      if (goal) await setNote.mutateAsync({ itemId: id, at: startedAt, text: goal })
     } catch {
       // Logged all the same, below.
     }
-    submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1, ...(tags.length ? { tags } : {}) })
+    submit({ kind: 'item', seconds, items: [id], startedAt, toRate: [id], done: 1, ...(tags.length ? { tags } : {}), ...(goal ? { note: goal } : {}) })
   }
 
   /** Saves the session (users/{uid}/sessions/{id}) and shows S18. */
@@ -259,7 +261,7 @@ function Session({ plan: initial }: { plan: Plan }) {
           <textarea
             className="input textarea"
             rows={3}
-            maxLength={MAX_OBJECTIVE}
+            maxLength={QUICK_GOAL_MAX}
             placeholder="What are you working on? Like keeping your frame through the anchor."
             value={objective}
             onChange={(e) => setObjective(e.target.value)}

@@ -450,3 +450,6 @@
   background: var(--ink-2, rgba(255, 255, 255, 0.02));
   padding: 10px 12px;
 }
+
+/* Quick practice in the log: what you set out to work on. */
+.log-goal { font-size: 14px; overflow-wrap: anywhere; }

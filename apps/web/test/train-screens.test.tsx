@@ -502,7 +502,7 @@ describe('Train’s Saved collections', () => {
 })
 
 describe('Quick practice: your one Quick practice drill, never in the library', () => {
-  it('pick key tags and a goal; then rated like any drill, the goal as its note, the tags with the practice', async () => {
+  it('pick key tags and a goal; then rated like any drill; the goal and the tags with the practice, your note beside them', async () => {
     const user = userEvent.setup()
     const { router, client } = renderApp('/train')
     const libBefore = (await client.library()).length
@@ -530,8 +530,14 @@ describe('Quick practice: your one Quick practice drill, never in the library', 
     expect(client.db.items[id]).toMatchObject({ title: 'Quick practice', type: 'drill', tags: ['frame', 'timing'], inStudio: false, visibility: 'private' })
     const sessions = await client.mySessions()
     expect(sessions[0]).toMatchObject({ kind: 'item', items: [id], tags: ['frame', 'timing'] })
-    expect(sessions[0].note).toBeUndefined()
-    expect(await client.drillNotes(id)).toEqual([{ at: sessions[0].startedAt, text: 'Keep my frame through the anchor' }])
+    // The goal is the practice's, so a note you write after doesn't replace it.
+    expect(sessions[0].note).toBe('Keep my frame through the anchor')
+    expect(await client.drillNotes(id)).toEqual([])
+    await user.click(screen.getByTestId(`note-open-${id}`))
+    await user.type(within(row).getByRole('textbox'), 'Better on the 5')
+    await user.click(within(row).getByRole('button', { name: 'Just right' }))
+    await waitFor(async () => expect(await client.drillNotes(id)).toEqual([{ at: sessions[0].startedAt, text: 'Better on the 5' }]))
+    expect((await client.mySessions())[0].note).toBe('Keep my frame through the anchor')
     // Not in your library.
     expect((await client.library()).length).toBe(libBefore)
     expect((await client.library()).some((l) => l.id === id)).toBe(false)
@@ -588,17 +594,26 @@ describe('a practice finished but never rated', () => {
     renderApp('/train/play?quick=1', client)
     await user.type(await screen.findByRole('textbox', { name: 'Goal' }), 'Loose arms')
     await user.click(screen.getByTestId('player-next'))
-    await screen.findByTestId('rate-quick_u_me')
-    // Left without rating.
+    const row = await screen.findByTestId('rate-quick_u_me')
+    // A note, but left without rating.
+    await user.click(screen.getByTestId('note-open-quick_u_me'))
+    await user.type(within(row).getByRole('textbox'), 'Shoulders crept up')
+    await user.tab()
+    await waitFor(async () => expect(await client.drillNotes('quick_u_me')).toHaveLength(1))
     cleanup()
     const { router } = renderApp('/ranks', client)
     const link = await screen.findByRole('link', { name: 'Quick practice' })
     await waitFor(() => expect(link.closest('li')!.textContent).toContain('Not rated'))
+    // History: the goal only.
+    expect(link.closest('li')!.textContent).toContain('Goal: Loose arms')
+    expect(link.closest('li')!.textContent).not.toContain('Shoulders crept up')
     await user.click(link)
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/quick_u_me'))
     const card = await screen.findByTestId('history-mine')
     expect(card.textContent).toContain('Not rated')
-    expect(card.textContent).toContain('Loose arms')
+    // The drill's page: the goal and the note, both.
+    expect(screen.getByTestId('history-mine-goal').textContent).toBe('Goal: Loose arms')
+    expect(screen.getByTestId('history-mine-note').textContent).toBe('Shoulders crept up')
   })
 })
 
