@@ -24,7 +24,8 @@ export interface DrillVideo {
   /** Shown in the app's own player. */
   file?: FileKind
   /** Taller than wide (Shorts, reels, TikToks) or a page (Docs). */
-  shape: 'wide' | 'tall' | 'page'
+  /** wide 16:9, tall 9:16, page 3:4; player 4:3 (a 16:9 video with its site's bar above, as Drive draws it). */
+  shape: 'wide' | 'tall' | 'page' | 'player'
   /** Where it's from, as people know it: "YouTube", "Google Drive", "example.com". */
   site: string
   /** For the tab and the button: Video, Photo, Sound, Doc or Link. */
@@ -144,7 +145,7 @@ function google(u: URL, host: string): DrillVideo | null {
     if (file && DRIVE_ID.test(file)) {
       return {
         provider: 'drive', kind: 'file', id: file, url: `https://drive.google.com/file/d/${file}/view`,
-        embedUrl: `https://drive.google.com/file/d/${file}/preview`, shape: 'wide', site: 'Google Drive', label: 'File',
+        embedUrl: `https://drive.google.com/file/d/${file}/preview`, shape: 'player', site: 'Google Drive', label: 'File',
       }
     }
     const at = parts.indexOf('folders')

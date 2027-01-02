@@ -14,7 +14,7 @@ import './media.css'
 // The players' own `allow` list, inside a sandbox that keeps the embed off our window.
 const ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'
 const SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox'
-const ASPECT = { wide: '16 / 9', tall: '9 / 16', page: '3 / 4' } as const
+const ASPECT = { wide: '16 / 9', tall: '9 / 16', page: '3 / 4', player: '4 / 3' } as const
 
 function OpenOn({ video, block }: { video: DrillVideo; block?: boolean }) {
   return (

@@ -21,10 +21,12 @@ function renderAt(path: string, client: ReturnType<typeof createFakeClient>) {
 beforeEach(() => localStorage.clear())
 
 describe('what a share link carries', () => {
-  it('a drill: its name, notes and video; an odd link is left off', () => {
-    expect(sharedDrill({ title: 'Anchor', text: 'Small.', url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' }))
-      .toEqual({ title: 'Anchor', text: 'Small.', url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' })
-    expect(sharedDrill({ title: 'Anchor', url: 'https://evil.example/x' })).toEqual({ title: 'Anchor' })
+  it('a drill: its name, goal, notes and its video or link, from any site; only a real web link', () => {
+    expect(sharedDrill({ title: 'Anchor', objective: 'Stay back.', text: 'Small.', url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' }))
+      .toEqual({ title: 'Anchor', objective: 'Stay back.', text: 'Small.', url: 'https://www.youtube.com/watch?v=abcdefghijk', provider: 'youtube' })
+    // A Google Drive video (or any site's link) goes too.
+    expect(sharedDrill({ title: 'Frame', url: 'https://drive.google.com/file/d/1AbCdEfGh/view' })).toEqual({ title: 'Frame', url: 'https://drive.google.com/file/d/1AbCdEfGh/view' })
+    expect(sharedDrill({ title: 'Anchor', url: 'javascript:alert(1)' })).toEqual({ title: 'Anchor' })
   })
   it('a collection: its drills in order, at their lengths; missing ones left out', () => {
     const c = createFakeClient()

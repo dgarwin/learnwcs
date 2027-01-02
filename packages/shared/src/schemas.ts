@@ -221,6 +221,8 @@ export const isPublicCircuit = (c: { owner: { kind: string }; published: boolean
 
 export const SharedDrill = z.strictObject({
   title: z.string().trim().min(1).max(100),
+  /** The drill's goal. */
+  objective: z.string().max(300).optional(),
   text: z.string().max(2000).optional(),
   url: WebLink.optional(),
   provider: Provider.optional(),

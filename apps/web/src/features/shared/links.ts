@@ -1,18 +1,18 @@
 // Share links for a drill or a collection (/shared/:shareId): what a link
 // carries, sharing one, and saving a copy of one into your own library.
-import type { CircuitDoc, ItemDoc, ShareDoc, SharedDrill, WithId } from '@8bit/shared'
+import { WebLink, type CircuitDoc, type ItemDoc, type ShareDoc, type SharedDrill, type WithId } from '@8bit/shared'
 import type { DataClient, ShareInput } from '../../data/client.ts'
 import { SONG_URL } from '../../media/spotify.ts'
 import { linkId } from '../content/publicity.ts'
 
-const VIDEO = /^https:\/\/(www\.youtube\.com|www\.instagram\.com)\/.+/
 
-/** A drill as a link shows it: its name, how to do it and its video. */
-export function sharedDrill(item: Pick<ItemDoc, 'title' | 'text' | 'url' | 'provider' | 'song'>, seconds?: number): SharedDrill {
+/** A drill as a link shows it: its name, its goal, how to do it and its video or link (any site). */
+export function sharedDrill(item: Pick<ItemDoc, 'title' | 'objective' | 'text' | 'url' | 'provider' | 'song'>, seconds?: number): SharedDrill {
   return {
     title: item.title.slice(0, 100),
+    ...(item.objective ? { objective: item.objective.slice(0, 300) } : {}),
     ...(item.text ? { text: item.text.slice(0, 2000) } : {}),
-    ...(item.url && VIDEO.test(item.url) ? { url: item.url, ...(item.provider ? { provider: item.provider } : {}) } : {}),
+    ...(item.url && WebLink.safeParse(item.url).success ? { url: item.url, ...(item.provider ? { provider: item.provider } : {}) } : {}),
     ...(item.song && SONG_URL.test(item.song) ? { song: item.song } : {}),
     ...(seconds !== undefined ? { seconds } : {}),
   }
@@ -42,6 +42,7 @@ export async function saveSharedCopy(client: DataClient, s: ShareDoc): Promise<s
   for (const d of s.drills) {
     const it = await client.saveItem({
       type: 'drill', title: d.title, tags: [], inStudio: false, visibility: 'private',
+      ...(d.objective ? { objective: d.objective } : {}),
       ...(d.text ? { text: d.text } : {}),
       ...(d.url ? { url: d.url, ...(d.provider ? { provider: d.provider } : {}) } : {}),
       ...(d.song ? { song: d.song } : {}),

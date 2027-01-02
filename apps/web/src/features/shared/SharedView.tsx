@@ -42,6 +42,7 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
       {s.kind === 'drill' ? (
         <>
           <DrillVideoView video={videoOf(s.drills[0])} title={s.title} />
+          {s.drills[0].objective && <p className="content-text" data-testid="shared-goal"><b>Goal:</b> {s.drills[0].objective}</p>}
           {s.drills[0].text && <p className="content-text" style={{ whiteSpace: 'pre-wrap' }}>{s.drills[0].text}</p>}
         </>
       ) : (
@@ -55,8 +56,9 @@ function SharedBody({ s, shareId }: { s: ShareDoc; shareId: string }) {
                 </summary>
                 <div className="stack" style={{ gap: 8, marginTop: 8 }}>
                   {d.url && <DrillVideoView video={videoOf(d)} title={d.title} />}
+                  {d.objective && <p className="content-text" style={{ margin: 0 }}><b>Goal:</b> {d.objective}</p>}
                   {d.text && <p className="content-text" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{d.text}</p>}
-                  {!d.url && !d.text && <span className="muted">No video or notes for this one.</span>}
+                  {!d.url && !d.text && !d.objective && <span className="muted">No video or notes for this one.</span>}
                 </div>
               </details>
             </li>
