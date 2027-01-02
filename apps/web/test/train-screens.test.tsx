@@ -351,7 +351,11 @@ describe('collection editor (S21)', () => {
     await user.click(screen.getByRole('button', { name: 'Move Sugar push stretch up' }))
     expect(screen.getByTestId('step-2').textContent).toContain('Sugar push stretch')
     expect(screen.queryByRole('switch')).toBeNull()
-    await user.type(screen.getByLabelText(/^Tags/), 'warmup{Enter}')
+    await user.type(screen.getByLabelText(/^Other tags/), 'warmup{Enter}')
+    // Tags as on a drill: Discover's five to tap, then your own.
+    await user.click(screen.getByTestId('circuit-key-tag-timing'))
+    expect(screen.getByTestId('circuit-key-tag-timing').getAttribute('aria-pressed')).toBe('true')
+    await user.type(screen.getByTestId('circuit-song-url'), 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
     await user.click(screen.getByRole('button', { name: 'Save collection' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/library'))
 
@@ -361,7 +365,21 @@ describe('collection editor (S21)', () => {
     expect(c.published).toBe(false)
     expect(c.steps.map((s) => s.itemId)).toEqual(['it_rio_anchor', 'it_rio_sugar', 'it_wren_walk'])
     expect(c.totalSec).toBe(c.steps.reduce((s, x) => s + x.seconds, 0))
-    expect(client.db.library[`u_me/${id}`].tags).toEqual(['warmup'])
+    expect(client.db.library[`u_me/${id}`].tags).toEqual(['warmup', 'timing'])
+    expect(c.song).toBe('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
+  })
+
+  it('a collection with a song: practising it shows the song first, then Continue to the drills', async () => {
+    const user = userEvent.setup()
+    const client = createFakeClient()
+    client.db.circuits.ci_rio_warmup = { ...client.db.circuits.ci_rio_warmup, song: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M' }
+    renderApp('/train/play?circuit=ci_rio_warmup', client)
+    const music = await screen.findByTestId('collection-music')
+    expect(within(music).getByTestId('spotify-open').getAttribute('href')).toBe('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
+    expect(screen.queryByTestId('screen-start')).toBeNull()
+    await user.click(screen.getByTestId('collection-continue'))
+    expect(await screen.findByTestId('screen-start')).toBeTruthy()
+    expect(screen.queryByTestId('collection-music')).toBeNull()
   })
 
   it('greys out Save until it has a name and a step', async () => {

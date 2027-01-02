@@ -197,6 +197,8 @@ export const CircuitDoc = z
     owner: OwnerRef,
     name: z.string().trim().min(1).max(60),
     steps: z.array(CircuitStep).min(1).max(30),
+    /** A song to practise the whole collection to: a Spotify track, album or playlist. */
+    song: SongUrl.optional(),
     /** Kept in step with `visibility` (public means published); events' collections use it alone. */
     published: z.boolean(),
     /** 'public': anyone sees it. Missing (older collections) or 'private': only you. */

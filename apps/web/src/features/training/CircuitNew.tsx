@@ -2,7 +2,7 @@ import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import { InfoTip } from '../../ui/InfoTip.tsx'
 import { circuitPublicity, isPublicCircuit } from '../content/publicity.ts'
 import { useGoBack } from '../../ui/back.ts'
-import type { CircuitDoc, ItemDoc, WithId } from '@8bit/shared'
+import { isSpecialTag, SongUrl, SPECIAL_TAGS, type CircuitDoc, type ItemDoc, type WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import type { LibraryEntry } from '../../data/client.ts'
@@ -72,6 +72,8 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
     (circuit?.steps ?? []).map((s, i) => ({ key: i + 1, itemId: s.itemId, item: fromLibrary.get(s.itemId), seconds: s.seconds })))
   const [tags, setTags] = useState<string[]>(() => startTags([], entry?.tags ?? []))
   const [tagDraft, setTagDraft] = useState('')
+  const [song, setSong] = useState(circuit?.song ?? '')
+  const songOk = !song.trim() || SongUrl.safeParse(song.trim()).success
   const [picking, setPicking] = useState(false)
   const [nextKey, setNextKey] = useState((circuit?.steps.length ?? 0) + 1)
   const [error, setError] = useState<string | null>(null)
@@ -104,13 +106,14 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
     setError(null)
     if (!name.trim()) return setError('Give it a name first.')
     if (steps.length === 0) return setError('Add at least one drill.')
+    if (!songOk) return setError('That song link isn’t a Spotify song, album or playlist.')
     const allTags = tagDraft.trim() ? addTag(tags, tagDraft).tags : tags
     // Yours keeps whether it's public; a new one, or your copy of someone else's, starts private.
-    const input = { name: name.trim(), ...circuitPublicity(!!circuit && mine && isPublicCircuit(circuit)), steps: steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })) }
+    const input = { name: name.trim(), ...circuitPublicity(!!circuit && mine && isPublicCircuit(circuit)), steps: steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds })), ...(song.trim() ? { song: song.trim() } : {}) }
     try {
       if (circuit && !mine) {
         // Someone else's: only tags changed keeps theirs; anything else is my own copy in its place.
-        const same = input.name === circuit.name && JSON.stringify(input.steps) === JSON.stringify(circuit.steps)
+        const same = input.name === circuit.name && JSON.stringify(input.steps) === JSON.stringify(circuit.steps) && (input.song ?? '') === (circuit.song ?? '')
         const entryTags = same ? entryTagsFor([], allTags) : null
         if (entryTags) {
           await saveToLibrary.mutateAsync({ kind: 'circuit', id: circuit.id, tags: entryTags })
@@ -179,12 +182,55 @@ function CircuitEditor({ circuit, entry, mine = true }: { circuit?: WithId<Circu
       )}
 
       <div className="field">
-        <label htmlFor="circuit-tag" className="label" style={{ color: 'var(--chalk)' }}>Tags ({tags.length}/{MAX_TAGS})</label>
-        {tags.length > 0 && (
-          <ul className="circuit-tags" aria-label="Chosen tags" data-testid="circuit-tags">
-            {tags.map((t) => (
+        <span className="label-row">
+          <label htmlFor="circuit-song" className="label">Song (optional)</label>
+          <InfoTip label="Song">A Spotify song, album or playlist to practise the whole collection to. It shows first when you start, with Continue. In Spotify, tap Share, then Copy link.</InfoTip>
+        </span>
+        <input
+          id="circuit-song"
+          className="input"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          value={song}
+          placeholder="https://open.spotify.com/playlist/…"
+          aria-invalid={!songOk}
+          onChange={(e) => setSong(e.target.value)}
+          data-testid="circuit-song-url"
+        />
+        {!songOk && <span className="field-error">Paste a Spotify song, album or playlist link.</span>}
+      </div>
+
+      {/* Tags as on a drill: Discover's five, tap to choose; then any of your own. */}
+      <div className="field" role="group" aria-labelledby="circuit-key-tags">
+        <span className="label-row">
+          <span id="circuit-key-tags" className="label">Discover tags</span>
+          <InfoTip label="Discover tags">Discover tags are designed to capture most things to train and are necessary for a drill to show up under Discover.</InfoTip>
+        </span>
+        <div className="row key-tags" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {SPECIAL_TAGS.map((t) => {
+            const on = tags.includes(t)
+            return (
+              <button key={t} type="button" className="chip" aria-pressed={on} data-testid={`circuit-key-tag-${t}`}
+                disabled={!on && tags.length >= MAX_TAGS}
+                onClick={() => setTags((x) => (on ? removeTag(x, t) : [...x, t]))}>
+                #{t}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="field">
+        <span className="label-row">
+          <label htmlFor="circuit-tag" className="label">Other tags</label>
+          <InfoTip label="Other tags">Add any custom tags you like to help organize content.</InfoTip>
+        </span>
+        {tags.some((t) => !isSpecialTag(t)) && (
+          <ul className="tag-list" aria-label="Chosen tags" data-testid="circuit-tags">
+            {tags.filter((t) => !isSpecialTag(t)).map((t) => (
               <li key={t}>
-                <button type="button" className="lib-tag" aria-label={`Remove tag ${t}`} onClick={() => setTags((x) => removeTag(x, t))}>
+                <button type="button" className="tag-chip" aria-label={`Remove tag ${t}`} onClick={() => setTags((x) => removeTag(x, t))}>
                   #{t} <span aria-hidden="true">×</span>
                 </button>
               </li>

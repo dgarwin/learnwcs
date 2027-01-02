@@ -39,6 +39,8 @@ export interface Plan {
   fromShare?: { id: string; handle: string }
   /** Quick practice: a drill made up on the spot, just an objective. At the end you save it as a drill, or log it without one. */
   quick?: { objective: string }
+  /** A collection's song: shown first, with Continue, before its drills. */
+  song?: string
 }
 
 export const QUICK_ID = 'quick'
@@ -65,7 +67,7 @@ export function clampStep(sec: number): number {
 }
 
 export function circuitPlan(c: WithId<CircuitDoc>): Plan {
-  return { kind: 'circuit', title: c.name, steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c.name, circuitId: c.id })) }
+  return { kind: 'circuit', title: c.name, ...(c.song ? { song: c.song } : {}), steps: c.steps.map((s) => ({ itemId: s.itemId, seconds: s.seconds, circuit: c.name, circuitId: c.id })) }
 }
 
 export function itemPlan(item: WithId<ItemDoc>): Plan {

@@ -141,7 +141,7 @@ test('add a public drill with tags; it appears on my shelf', async ({ page }) =>
 
   await page.getByLabel('Link (optional)').fill('https://youtu.be/TESTVIDEO01')
   await page.getByLabel('Name').fill('Anchor study')
-  await page.getByLabel('Instructions').fill('Triple, triple, settle on 5&6.')
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Triple, triple, settle on 5&6.')
   // Only you, until you make it public.
   await expect(page.getByRole('switch', { name: 'Make public' })).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('switch', { name: 'Make public' }).click()

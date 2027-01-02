@@ -104,25 +104,20 @@ function Source({ onTable, error, setError }: { onTable: (t: string[][]) => void
     <>
       <div className="card stack imp-how" data-testid="import-how">
         <a className="btn btn-block" href={SAMPLE_SHEET} target="_blank" rel="noopener noreferrer" data-testid="import-sample">Open the sample sheet</a>
-        <ol className="imp-steps">
-          <li>In the sample, choose File › Make a copy.</li>
-          <li>Put your drills in your copy, one a row.</li>
-          <li>Share it with Anyone with the link, and paste the link below.</li>
-        </ol>
       </div>
 
       <div className="field">
         <label htmlFor={ids.link} className="label">Google Sheets link</label>
         <div className="row" style={{ gap: 8 }}>
           <input id={ids.link} className="input grow" type="url" inputMode="url" autoComplete="off" placeholder="https://docs.google.com/spreadsheets/d/…" value={link} onChange={(e) => setLink(e.target.value)} data-testid="import-link" />
-          <button type="button" className="btn btn-primary" disabled={busy || !link.trim()} onClick={() => void open()} data-testid="import-open">{busy ? 'Opening…' : 'Open'}</button>
+          <button type="button" className="btn btn-primary" disabled={busy || !link.trim()} onClick={() => void open()} data-testid="import-open">{busy ? 'Opening…' : 'Import'}</button>
         </div>
       </div>
 
       <div className="field">
         <label htmlFor={ids.paste} className="label">Or paste the cells</label>
         <textarea id={ids.paste} className="input textarea" rows={4} placeholder="Select the cells in your sheet, header row too, copy, and paste here" value={paste} onChange={(e) => setPaste(e.target.value)} data-testid="import-paste" />
-        <button type="button" className="btn" disabled={!paste.trim()} onClick={() => { setError(null); onTable(parseTable(paste)) }} data-testid="import-paste-go">Check these</button>
+        <button type="button" className="btn" disabled={!paste.trim()} onClick={() => { setError(null); onTable(parseTable(paste)) }} data-testid="import-paste-go">Import</button>
       </div>
 
       <div className="field">

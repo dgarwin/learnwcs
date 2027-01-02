@@ -10,7 +10,7 @@ import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, us
 import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { CameraNote, InfoPanel, PlayerScreen, StartButton, TakeList } from './CameraStage.tsx'
+import { CameraNote, InfoPanel, PlayerScreen, SpotifyButton, StartButton, TakeList } from './CameraStage.tsx'
 import { unsavedTakes, useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
@@ -115,7 +115,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
 /** A Quick practice goal is kept on the session, whose note is at most 140 characters. */
 const QUICK_GOAL_MAX = 140
 
-type Phase = { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'saving' }
+type Phase = { name: 'music' } | { name: 'play'; index: number } | { name: 'log' } | { name: 'done' } | { name: 'saving' }
 
 /** What's saved: the session as the rules take it. */
 const sessionOf = (f: FinishedSession): SessionDoc => ({
@@ -134,7 +134,7 @@ function Session({ plan: initial }: { plan: Plan }) {
   const [began] = useState(() => Date.now())
   // Taken once: the session must not move under you if the library changes meanwhile.
   const [plan] = useState(initial)
-  const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : { name: 'play', index: 0 })
+  const [phase, setPhase] = useState<Phase>(plan.kind === 'log' ? { name: 'log' } : plan.song ? { name: 'music' } : { name: 'play', index: 0 })
   const [startedAt] = useState(() => new Date().toISOString())
   /** The steps you did (not skipped), by their place in the plan. */
   const done = useRef(new Set<number>())
@@ -245,7 +245,23 @@ function Session({ plan: initial }: { plan: Plan }) {
     )
   }
 
-  const step = plan.steps[phase.index]
+  // A collection with a song: the song first, then Continue to its drills.
+  if (phase.name === 'music' && plan.song) {
+    return (
+      <PlayerFrame steps={plan.steps.length} at={-1} label="Practice progress" onStop={goBack}>
+        <section className="card stack player-music" style={{ gap: 12 }} data-testid="collection-music">
+          <h1 className="h2">{plan.title}</h1>
+          <p className="muted">Put the music on, then start.</p>
+          <SpotifyButton song={plan.song} />
+        </section>
+        <div className="grow" />
+        <button type="button" className="btn btn-primary btn-block" onClick={() => setPhase({ name: 'play', index: 0 })} data-testid="collection-continue">Continue</button>
+      </PlayerFrame>
+    )
+  }
+
+  const step = plan.steps[phase.name === 'play' ? phase.index : 0]
+  if (phase.name !== 'play') return null
   return (
     <PlayStep
       key={phase.index}

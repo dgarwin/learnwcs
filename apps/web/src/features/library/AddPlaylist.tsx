@@ -78,7 +78,7 @@ function PlaylistForm({ editing }: { editing?: WithId<ItemDoc> }) {
             aria-invalid={!!linkError}
             data-testid="playlist-link"
           />
-          <span className="muted" style={{ fontSize: 13 }}>{linkError ?? 'Spotify playlists play right in the app. Other links open in their own app.'}</span>
+          {linkError && <span className="muted" style={{ fontSize: 13 }}>{linkError}</span>}
         </label>
         {embed && <iframe className="spotify-embed" src={embed} title="Spotify player" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" data-testid="playlist-preview" />}
         <label className="stack" style={{ gap: 4 }}>

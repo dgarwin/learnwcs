@@ -462,7 +462,8 @@ service cloud.firestore {
     }
     match /circuits/{circuitId} {
       function validCircuit(d) {
-        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], ['visibility', 'ownerName', 'discover'])
+        return exactKeys(d, ['owner', 'name', 'steps', 'published', 'totalSec', 'createdAt'], ['visibility', 'ownerName', 'discover', 'song'])
+          && optional(d, 'song', d.song is string && d.song.matches('^https://open[.]spotify[.]com/(track|album|playlist)/[A-Za-z0-9]{22}$'))
           && validOwnerName(d)
           && validDiscover(d)
           && optional(d, 'visibility', d.visibility in ['private', 'public'])
