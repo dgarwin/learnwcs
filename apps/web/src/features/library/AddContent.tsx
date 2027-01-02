@@ -269,7 +269,7 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         <div className="field" role="group" aria-labelledby={`${ids.tag}-key`}>
           <span className="label-row">
             <span id={`${ids.tag}-key`} className="label">Discover tags</span>
-            <InfoTip label="Discover tags">The five Discover sorts drills by. Tap any that fit this drill.</InfoTip>
+            <InfoTip label="Discover tags">Discover tags are designed to capture most things to train and are necessary for a drill to show up under Discover.</InfoTip>
           </span>
           <div className="row key-tags" style={{ gap: 8, flexWrap: 'wrap' }}>
             {SPECIAL_TAGS.map((t) => {
