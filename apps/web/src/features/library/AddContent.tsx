@@ -287,8 +287,8 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
 
         <div className="field">
           <span className="label-row">
-            <label htmlFor={ids.tag} className="label">Your tags</label>
-            <InfoTip label="Your tags">Any of your own, like #anchor or #sugarpush, to find and filter your drills. Press Enter after each.</InfoTip>
+            <label htmlFor={ids.tag} className="label">Other tags</label>
+            <InfoTip label="Other tags">Add any custom tags you like to help organize content.</InfoTip>
           </span>
           {form.tags.some((t) => !isSpecialTag(t)) && (
             <ul className="tag-list" aria-label="Chosen tags" data-testid="tag-chips">

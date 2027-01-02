@@ -228,7 +228,7 @@ describe('add content (S20)', () => {
     await user.type(screen.getByLabelText('Instructions'), 'Triple, triple, settle.')
     // No length to set: drills are counted, not timed.
     expect(screen.queryByLabelText(/Length/)).toBeNull()
-    const tags = screen.getByLabelText(/^Your tags/)
+    const tags = screen.getByLabelText(/^Other tags/)
     await user.type(tags, '#Anchor{Enter}musicality{Enter}')
     // Typed, a Discover tag turns on its button; your own tags are the chips.
     expect(within(screen.getByTestId('tag-chips')).getAllByRole('button').map((b) => b.textContent)).toEqual(['#anchor ×'])
