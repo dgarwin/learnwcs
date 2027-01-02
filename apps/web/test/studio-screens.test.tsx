@@ -228,9 +228,18 @@ describe('add content (S20)', () => {
     await user.type(screen.getByLabelText('Instructions'), 'Triple, triple, settle.')
     // No length to set: drills are counted, not timed.
     expect(screen.queryByLabelText(/Length/)).toBeNull()
-    const tags = screen.getByLabelText(/^Tags/)
+    const tags = screen.getByLabelText(/^Your tags/)
     await user.type(tags, '#Anchor{Enter}musicality{Enter}')
-    expect(within(screen.getByTestId('tag-chips')).getAllByRole('button').map((b) => b.textContent)).toEqual(['#anchor ×', '#musicality ×'])
+    // Typed, a Discover tag turns on its button; your own tags are the chips.
+    expect(within(screen.getByTestId('tag-chips')).getAllByRole('button').map((b) => b.textContent)).toEqual(['#anchor ×'])
+    expect(screen.getByTestId('key-tag-musicality').getAttribute('aria-pressed')).toBe('true')
+    // Discover tags are only the five, each a tap.
+    const key = screen.getByRole('group', { name: 'Discover tags' })
+    expect(within(key).getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed')).map((b) => b.textContent)).toEqual(['#frame', '#locomotion', '#timing', '#musicality', '#style'])
+    await user.click(screen.getByTestId('key-tag-timing'))
+    await user.click(screen.getByTestId('key-tag-timing'))
+    expect(screen.getByTestId('key-tag-timing').getAttribute('aria-pressed')).toBe('false')
+    await user.click(screen.getByTestId('key-tag-frame'))
     // One choice: Make public (anyone, and your shelf) or not (only you). It starts off.
     expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).toBeNull()
     const pub = screen.getByRole('switch', { name: 'Make public' })
@@ -242,7 +251,7 @@ describe('add content (S20)', () => {
     const id = router.state.location.pathname.slice(3)
     expect(await client.item(id)).toMatchObject({
       type: 'drill', title: 'Anchor study', text: 'Triple, triple, settle.',
-      tags: ['anchor', 'musicality'], inStudio: true, visibility: 'public', owner: { kind: 'user', id: 'u_me' },
+      tags: ['anchor', 'musicality', 'frame'], inStudio: true, visibility: 'public', owner: { kind: 'user', id: 'u_me' },
     })
   })
 

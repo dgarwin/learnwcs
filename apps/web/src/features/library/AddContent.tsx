@@ -2,7 +2,7 @@ import { DeleteThing } from '../../ui/DeleteThing.tsx'
 import { InfoTip } from '../../ui/InfoTip.tsx'
 import { DiscoverSwitch, PublicSwitch } from '../content/PublicSwitch.tsx'
 import { linkId } from '../content/publicity.ts'
-import { discoverNeeds, type ItemDoc, type WithId } from '@8bit/shared'
+import { discoverNeeds, isSpecialTag, SPECIAL_TAGS, type ItemDoc, type WithId } from '@8bit/shared'
 import { useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useDeleteItem, useItem, useLibrary, useMe, useRemoveFromLibrary, useSaveItem, useSaveToLibrary, useUnshare } from '../../data/hooks.ts'
@@ -265,14 +265,34 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
           {errors.song && <span id={`${ids.song}-err`} className="field-error">{errors.song}</span>}
         </div>
 
+        {/* Discover's five tags: tap to choose, nothing to type, so only these five go in. */}
+        <div className="field" role="group" aria-labelledby={`${ids.tag}-key`}>
+          <span className="label-row">
+            <span id={`${ids.tag}-key`} className="label">Discover tags</span>
+            <InfoTip label="Discover tags">The five Discover sorts drills by. Tap any that fit this drill.</InfoTip>
+          </span>
+          <div className="row key-tags" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {SPECIAL_TAGS.map((t) => {
+              const on = form.tags.includes(t)
+              return (
+                <button key={t} type="button" className="chip" aria-pressed={on} data-testid={`key-tag-${t}`}
+                  disabled={!on && form.tags.length >= MAX_TAGS}
+                  onClick={() => set({ tags: on ? removeTag(form.tags, t) : [...form.tags, t] })}>
+                  #{t}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         <div className="field">
           <span className="label-row">
-            <label htmlFor={ids.tag} className="label">Tags ({form.tags.length}/{MAX_TAGS})</label>
-            <InfoTip label="Tags">Like #anchor or #musicality, to find and filter your drills. Press Enter after each.</InfoTip>
+            <label htmlFor={ids.tag} className="label">Your tags</label>
+            <InfoTip label="Your tags">Any of your own, like #anchor or #sugarpush, to find and filter your drills. Press Enter after each.</InfoTip>
           </span>
-          {form.tags.length > 0 && (
+          {form.tags.some((t) => !isSpecialTag(t)) && (
             <ul className="tag-list" aria-label="Chosen tags" data-testid="tag-chips">
-              {form.tags.map((t) => (
+              {form.tags.filter((t) => !isSpecialTag(t)).map((t) => (
                 <li key={t}>
                   <button type="button" className="tag-chip" aria-label={`Remove tag ${t}`} onClick={() => set({ tags: removeTag(form.tags, t) })}>
                     #{t} <span aria-hidden="true">×</span>

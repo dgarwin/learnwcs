@@ -145,11 +145,13 @@ test('add a public drill with tags; it appears on my shelf', async ({ page }) =>
   // Only you, until you make it public.
   await expect(page.getByRole('switch', { name: 'Make public' })).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('switch', { name: 'Make public' }).click()
-  await page.getByRole('textbox', { name: /^Tags/ }).fill('anchor')
+  await page.getByRole('textbox', { name: /^Your tags/ }).fill('anchor')
   await page.keyboard.press('Enter')
-  await page.getByRole('textbox', { name: /^Tags/ }).fill('#Musicality')
+  await page.getByRole('textbox', { name: /^Your tags/ }).fill('#Musicality')
   await page.getByRole('button', { name: 'Add tag' }).click()
-  await expect(page.getByTestId('tag-chips').getByRole('button')).toHaveText(['#anchor ×', '#musicality ×'])
+  // A Discover tag, typed, turns on its button; the chips are your own.
+  await expect(page.getByTestId('tag-chips').getByRole('button')).toHaveText(['#anchor ×'])
+  await expect(page.getByTestId('key-tag-musicality')).toHaveAttribute('aria-pressed', 'true')
   await checkScreen(page, 'S20-add-content.png')
   await page.getByRole('button', { name: 'Add drill' }).click()
 
