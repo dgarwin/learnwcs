@@ -127,7 +127,7 @@ describe('/shared/:id', () => {
     expect(screen.getByTestId('shared-by').querySelector('[data-move]')?.getAttribute('data-move')).toBe('floss')
     expect(within(screen.getByTestId('shared-drills')).getAllByRole('listitem')).toHaveLength(2)
     const join = await screen.findByTestId('shared-join')
-    expect(join.textContent).toContain('Make a free account')
+    expect(join.textContent).toContain('Train WCS is the most comprehensive West Coast Swing learning platform and it’s FREE. Make an account today!')
     expect(within(join).getByRole('link', { name: 'Make my account' }).getAttribute('href')).toBe('/start?shared=sh_maya_warmup&from=maya&via=link')
     expect(screen.queryByTestId('shared-save')).toBeNull()
   })

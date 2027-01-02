@@ -164,6 +164,8 @@ function ScreenModes({ cam }: { cam: RunCamera }) {
       <button type="button" className={`chip cam-mode${cam.delay ? ' is-on' : ''}`} aria-label={`Delay ${delayLabel(cam.delay)}, tap to change`} onClick={cam.cycleDelay} data-testid="mode-delay">
         Delay {delayLabel(cam.delay)}
       </button>
+      {/* Stop: the camera off (a take is saved), and the drill, Skip and Complete are back. */}
+      <button type="button" className="chip cam-mode" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
     </div>
   )
 }

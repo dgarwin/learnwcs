@@ -244,7 +244,8 @@ const CLIPS = {
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3000)
-    // Complete, through to the end: Start (after the first), then Complete, per drill.
+    // Stop the camera, then Complete, through to the end: Start (after the first), then Complete, per drill.
+    await tap(page, page.getByTestId('camera-stop'))
     while (!(await page.getByTestId('rate-drills').count())) {
       if (!(await page.getByTestId('player-next').count())) await tap(page, page.getByTestId('screen-start'))
       await tap(page, page.getByTestId('player-next'))
@@ -269,6 +270,7 @@ const CLIPS = {
     await tap(page, page.getByTestId('screen-start'))
     await page.getByTestId('drill-camera').waitFor()
     await pause(page, 3000)
+    await tap(page, page.getByTestId('camera-stop'))
     await tap(page, page.getByTestId('player-next'))
     const row = page.getByTestId('rate-it_rio_anchor')
     await row.waitFor()

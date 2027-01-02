@@ -7,10 +7,10 @@ import { useDataClient } from '../../data/context.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { keys, useCircuit, useCircuitsById, useEvent, useItem, useLogSession, useMe, useShared, useSmartSkip, useUser } from '../../data/hooks.ts'
-import { videoOf } from '../../media/index.ts'
+import { DrillVideoView, videoOf } from '../../media/index.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { Status } from '../../ui/Screen.tsx'
-import { CameraNote, InfoPanel, PlayerScreen, RunButton, StartButton, StopButton, TakeList } from './CameraStage.tsx'
+import { CameraNote, InfoPanel, PlayerScreen, StartButton, TakeList } from './CameraStage.tsx'
 import { unsavedTakes, useRunCamera, type RunCamera, type Take } from './camera.ts'
 import { LogForm } from './LogForm.tsx'
 import { SessionDone, type FinishedSession } from './SessionDone.tsx'
@@ -356,7 +356,21 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
   // The drill first; the screen only once you start the camera (or watch a take).
   const live = cam.phase !== 'off' || !!watching
   const last = !next
-  const running = cam.phase === 'on' || cam.phase === 'paused'
+  // The camera on: only it (Rec, Delay and Stop on it) and the drill's video. Stop, and the rest is back.
+  if (cam.phase !== 'off') {
+    return (
+      <PlayerFrame steps={steps} at={at} label="Practice progress" onStop={onStop}>
+        <h1 className="sr-only">Drill in progress: {item?.title ?? 'loading'}</h1>
+        <PlayerScreen cam={cam} watching={null} onBack={() => setWatching(null)} />
+        {video && (
+          <div className="player-demo" data-testid="player-demo">
+            <DrillVideoView video={video} title={title} />
+          </div>
+        )}
+        {asking}
+      </PlayerFrame>
+    )
+  }
   return (
     <PlayerFrame steps={steps} at={at} label="Practice progress" onStop={onStop}>
       <h1 className="sr-only">Drill in progress: {item?.title ?? 'loading'}</h1>
@@ -377,20 +391,11 @@ function PlayStep({ step, next, steps, at, cam, objectiveField, onDone, onSkip, 
       />
       {!live && next && <UpNext step={next} />}
       <div className="stack player-controls">
-        {!running && <CameraNote cam={cam} />}
+        <CameraNote cam={cam} />
         <div className="row player-actions">
-          {/* Recording: Pause / Resume and Stop. Otherwise back to the drill before (only when there is one), and Start. */}
-          {running ? (
-            <>
-              <RunButton cam={cam} />
-              <StopButton cam={cam} />
-            </>
-          ) : (
-            <>
-              {onPrev && <button type="button" className="btn player-prev" onClick={onPrev} aria-label="Previous drill">‹</button>}
-              <StartButton cam={cam} step={at} title={title} glow={glow.camera && !started} onStart={() => setStarted(true)} />
-            </>
-          )}
+          {/* Back to the drill before (only when there is one), Start, Skip, and Complete once started. */}
+          {onPrev && <button type="button" className="btn player-prev" onClick={onPrev} aria-label="Previous drill">‹</button>}
+          <StartButton cam={cam} step={at} title={title} glow={glow.camera && !started} onStart={() => setStarted(true)} />
           {onSkip && <button type="button" className="btn grow player-skip" onClick={onSkip} data-testid="player-skip" aria-label={last ? 'Skip, and finish' : 'Skip'}>Skip</button>}
           {started && <button type="button" className={`btn btn-primary grow-2 player-done${glow.done ? ' tutorial-glow' : ''}`} onClick={onDone} data-testid="player-next" aria-label={last ? 'Complete, and finish' : 'Complete'}>✓ Complete</button>}
         </div>
@@ -429,7 +434,7 @@ function GuestDone({ drills, share, title, takes }: { drills: number; share: { i
       )}
       <div className="card stack" style={{ gap: 8 }} data-testid="guest-join">
         <b>Keep this going</b>
-        <span className="muted">Make a free account to save it, count your practice days, and rate how each drill feels.</span>
+        <span className="muted">Train WCS is the most comprehensive West Coast Swing learning platform and it’s FREE. Make an account today!</span>
         <Link to={`/start?shared=${encodeURIComponent(share.id)}${from}&via=link`} className="btn btn-primary btn-block" data-testid="guest-signup">Make my account</Link>
         <Link to={`/shared/${encodeURIComponent(share.id)}`} className="btn btn-block">Back to the link</Link>
       </div>

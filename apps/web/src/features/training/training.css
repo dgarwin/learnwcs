@@ -1260,3 +1260,16 @@ li.lib-row > .pick-toggle {
   padding-left: 86px;
   margin: 0 0 4px;
 }
+
+/* The camera on: the drill's video under it, as big as it can be beside the camera. */
+.player-demo {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.player-demo .media {
+  margin: 0;
+}
+.player-demo .media-frame {
+  max-height: 42dvh;
+  margin: 0 auto;
+}
