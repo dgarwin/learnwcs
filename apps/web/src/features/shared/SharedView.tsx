@@ -129,7 +129,7 @@ function SaveOrJoin({ s, shareId }: { s: ShareDoc; shareId: string }) {
     <div className={`card stack${s.kind === 'collection' ? ' shared-join' : ''}`} style={{ gap: 8 }} data-testid="shared-join">
       <b>Keep this {s.kind === 'collection' ? 'collection' : 'drill'}</b>
       <span className="muted">
-        Train WCS is the most comprehensive West Coast Swing learning platform and it’s FREE. Make an account today!
+        Train WCS is a cutting edge West Coast Swing learning platform and it’s FREE. Make an account today!
       </span>
       <Link to={`/start?shared=${encodeURIComponent(shareId)}${handle}&via=link`} className="btn btn-block" data-testid="shared-signup">
         Make my account

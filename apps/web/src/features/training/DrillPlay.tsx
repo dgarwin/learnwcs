@@ -434,7 +434,7 @@ function GuestDone({ drills, share, title, takes }: { drills: number; share: { i
       )}
       <div className="card stack" style={{ gap: 8 }} data-testid="guest-join">
         <b>Keep this going</b>
-        <span className="muted">Train WCS is the most comprehensive West Coast Swing learning platform and it’s FREE. Make an account today!</span>
+        <span className="muted">Train WCS is a cutting edge West Coast Swing learning platform and it’s FREE. Make an account today!</span>
         <Link to={`/start?shared=${encodeURIComponent(share.id)}${from}&via=link`} className="btn btn-primary btn-block" data-testid="guest-signup">Make my account</Link>
         <Link to={`/shared/${encodeURIComponent(share.id)}`} className="btn btn-block">Back to the link</Link>
       </div>
