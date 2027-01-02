@@ -208,7 +208,10 @@ function AddContentFormView({ initial, itemId, inLibrary = false, copyOf, forTra
         </div>
 
         <div className="field">
-          <label htmlFor={ids.text} className="label">Instructions</label>
+          <span className="label-row">
+            <label htmlFor={ids.text} className="label">Instructions</label>
+            <InfoTip label="Instructions">How to do the drill, step by step: what to practise, for how long, and what to pay attention to. It shows with the drill when you practise.</InfoTip>
+          </span>
           <textarea
             id={ids.text}
             className="input textarea"
