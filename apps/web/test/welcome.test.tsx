@@ -15,7 +15,7 @@ describe('welcome (signed out)', () => {
     expect(screen.getAllByRole('link', { name: /Log in/ }).every((a) => a.getAttribute('href') === '/login')).toBe(true)
     expect(screen.queryByTestId('tabbar')).toBeNull()
     expect(screen.getByTestId('welcome-source').getAttribute('href')).toBe('https://github.com/dgarwin/learnwcs')
-    expect(screen.getByTestId('welcome-lede').textContent).toBe('A social practice app for West Coast Swing.')
+    expect(screen.getByTestId('welcome-lede').textContent).toBe('A cutting edge West Coast Swing learning platform.')
     // What “no account” means is behind an ⓘ, not under it.
     expect(screen.getByTestId('welcome-free').textContent).not.toMatch(/deleted/)
     await userEvent.setup().click(screen.getByRole('button', { name: 'About No account needed' }))

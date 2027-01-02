@@ -59,7 +59,7 @@ function Welcome() {
           <Link to="/start" className="btn btn-primary" style={{ fontSize: 14 }} data-testid="welcome-signup">Sign up</Link>
         </span>
       </div>
-      <p className="muted welcome-lede" data-testid="welcome-lede">A social practice app for West Coast Swing.</p>
+      <p className="muted welcome-lede" data-testid="welcome-lede">A cutting edge West Coast Swing learning platform.</p>
       <div className="welcome-features" data-testid="welcome-points">
         {FEATURES.map((f) => (
           <section key={f.id} id={f.id} className="welcome-feature" aria-labelledby={`${f.id}-title`}>
