@@ -164,22 +164,20 @@ describe('recording your run', () => {
     await waitFor(() => expect(screen.getByTestId('drill-camera').querySelector('video.is-mirrored')).toBeNull())
   })
 
-  it('full screen: the camera fills the screen with Pause and Stop in its bar, and Exit or Escape leaves', async () => {
+  it('full screen: the same buttons in the same places; ⛶ or Escape leaves, and so does Stop', async () => {
     const user = userEvent.setup()
     renderApp('/train/play?item=it_rio_sugar')
     await startRecording(user)
     const cam = await screen.findByTestId('drill-camera')
+    const buttons = () => within(cam).getAllByRole('button').map((b) => b.textContent)
+    const before = buttons()
     expect(cam.className).not.toContain('is-full')
 
     await user.click(screen.getByTestId('camera-full'))
     expect(cam.className).toContain('is-full')
     expect(screen.getByRole('dialog', { name: 'Camera, full screen' })).toBe(cam)
-    expect(screen.queryByTestId('camera-full')).toBeNull()
-    const run = within(cam).getByTestId('camera-full-run')
-    expect(run.textContent).toContain('Pause')
-    await user.click(run)
-    expect(FakeRecorder.made[0].state).toBe('paused')
-    expect(run.textContent).toContain('Resume')
+    expect(buttons()).toEqual(before)
+    expect(screen.getByTestId('camera-full-exit').getAttribute('aria-label')).toBe('Exit full screen')
 
     await user.click(screen.getByTestId('camera-full-exit'))
     expect(cam.className).not.toContain('is-full')
@@ -189,7 +187,7 @@ describe('recording your run', () => {
 
     // Stop in full screen leaves it too.
     await user.click(screen.getByTestId('camera-full'))
-    await user.click(within(cam).getByTestId('camera-full-stop'))
+    await user.click(within(cam).getByTestId('camera-stop'))
     expect(screen.queryByTestId('drill-camera')).toBeNull()
     expect(document.body.classList.contains('cam-full-open')).toBe(false)
   })

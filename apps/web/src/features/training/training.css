@@ -1017,15 +1017,8 @@
   left: 16px;
   right: 16px;
 }
-.cam-full-bar {
-  position: absolute;
-  left: 16px;
-  right: 16px;
+.player-screen.is-full .cam-modes {
   bottom: calc(16px + var(--safe-bottom, 0px));
-  gap: 8px;
-}
-.cam-full-bar .btn {
-  background: rgba(0, 0, 0, 0.6);
 }
 body.cam-full-open {
   overflow: hidden;

@@ -129,18 +129,15 @@ export function PlayerScreen({ cam, watching, onBack }: { cam: RunCamera; watchi
           </span>
           <span className="row" style={{ gap: 6 }}>
             <button type="button" className="chip" onClick={cam.flip} aria-label={flipLabel(cam.facing)} disabled={cam.phase === 'starting'} data-testid="camera-flip">⇄</button>
-            {!full.on && <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
+            {full.on
+              ? <button type="button" className="chip" onClick={full.exit} aria-label="Exit full screen" data-testid="camera-full-exit">⛶</button>
+              : <button type="button" className="chip" onClick={full.enter} aria-label="Full screen" data-testid="camera-full">⛶</button>}
           </span>
         </div>
       )}
-      {!watching && running && <ScreenModes cam={cam} />}
-      {full.on && (
-        <div className="row cam-full-bar">
-          {running && <RunButton cam={cam} testid="camera-full-run" />}
-          {running && <StopButton cam={cam} onStop={full.exit} testid="camera-full-stop" />}
-          <button type="button" className="btn grow" onClick={full.exit} data-testid="camera-full-exit">Exit full screen</button>
-        </div>
-      )}
+      {/* The same buttons in the same places, full screen or not. */}
+      {!watching && running && <ScreenModes cam={cam} onStop={full.on ? full.exit : undefined} />}
+      {full.on && !running && <button type="button" className="chip cam-back" onClick={full.exit} data-testid="camera-full-exit">Exit full screen</button>}
     </div>
   )
 }
@@ -153,7 +150,7 @@ export function CameraNote({ cam }: { cam: RunCamera }) {
 }
 
 /** On the screen: Rec (a take, off to begin with) and Delay (0s, 30s, 1m, 2m, 5m, a tap each). */
-function ScreenModes({ cam }: { cam: RunCamera }) {
+function ScreenModes({ cam, onStop }: { cam: RunCamera; onStop?: () => void }) {
   return (
     <div className="row cam-modes" role="group" aria-label="Camera">
       {recorderSupported() && (
@@ -165,26 +162,8 @@ function ScreenModes({ cam }: { cam: RunCamera }) {
         Delay {delayLabel(cam.delay)}
       </button>
       {/* Stop: the camera off (a take is saved), and the drill, Skip and Complete are back. */}
-      <button type="button" className="chip cam-mode" onClick={cam.stop} data-testid="camera-stop">■ Stop</button>
+      <button type="button" className="chip cam-mode" onClick={() => { cam.stop(); onStop?.() }} data-testid="camera-stop">■ Stop</button>
     </div>
-  )
-}
-
-/** Running: Pause, or Resume once paused. */
-export function RunButton({ cam, testid = 'screen-run' }: { cam: RunCamera; testid?: string }) {
-  return (
-    <button type="button" className="btn grow player-run" onClick={() => (cam.phase === 'on' ? cam.pause() : cam.resume())} disabled={cam.phase === 'starting'} data-testid={testid}>
-      {cam.phase === 'paused' ? '▶ Resume' : '❚❚ Pause'}
-    </button>
-  )
-}
-
-/** Ends the take (it's saved to the phone) and turns the camera off; Start is back. */
-export function StopButton({ cam, onStop, testid = 'camera-stop' }: { cam: RunCamera; onStop?: () => void; testid?: string }) {
-  return (
-    <button type="button" className="btn grow player-stop" onClick={() => { onStop?.(); cam.stop() }} data-testid={testid}>
-      ■ Stop
-    </button>
   )
 }
 
