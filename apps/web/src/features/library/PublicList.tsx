@@ -1,6 +1,7 @@
 // Other dancers' public drills, collections and playlists, listed the way your
 // library is (search, tags, sort, the same rows), each with Save to put it in
 // yours (or Saved, to take it out again). Someone's studio and Discover use it.
+import { SPECIAL_TAGS } from '@8bit/shared'
 import { useState, type ReactNode } from 'react'
 import type { LibraryEntry } from '../../data/client.ts'
 import { useLibrary, useRemoveFromLibrary, useSaveToLibrary } from '../../data/hooks.ts'
@@ -35,13 +36,27 @@ export function PublicList({ label, entries, ownerOf, badge, empty, loaded = tru
   const shown = sortLibrary(withAnyTag(filterLibrary(entries, { kind: 'all', tag: null, q }, (id) => {
     const e = entries.find((x) => (x.item?.owner.id ?? x.circuit?.owner.id) === id)
     return e ? ownerOf(e) : ''
-  }), tags), sort, dir, rated)
+  }, specialOnly), tags), sort, dir, rated)
   const saved = new Set(library.data?.map((l) => l.id))
 
   return (
     <>
-      <SearchAdd q={q} onQ={setQ} add={false} />
-      {entries.length > 0 && <TagsSort entries={entries} specialOnly={specialOnly} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} />}
+      <SearchAdd q={q} onQ={setQ} add={false} placeholder={specialOnly ? 'Search by name or creator' : undefined} />
+      {/* Discover: the five Discover tags, always there, one tap each (any of them shows). */}
+      {specialOnly && (
+        <div className="row key-tags discover-tags" style={{ gap: 8, flexWrap: 'wrap' }} role="group" aria-label="Discover tags" data-testid="discover-tags">
+          {SPECIAL_TAGS.map((t) => {
+            const on = tags.includes(t)
+            return (
+              <button key={t} type="button" className="chip" aria-pressed={on} data-testid={`discover-tag-${t}`}
+                onClick={() => setTags(on ? tags.filter((x) => x !== t) : [...tags, t])}>
+                #{t}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {entries.length > 0 && <TagsSort entries={entries} specialOnly={specialOnly} tags={tags} onTags={setTags} sort={sort} dir={dir} onSort={setSort} onDir={setDir} hideTags={specialOnly} />}
       <ul className="stack" style={{ gap: 8 }} data-testid="library-list" aria-label={label}>
         {shown.map((e) => {
           const title = titleOf(e)

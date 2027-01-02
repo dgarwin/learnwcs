@@ -7,16 +7,16 @@ import { tagsOf } from './filter.ts'
 import { SPECIAL_TAGS, isSpecialTag } from '@8bit/shared'
 
 /** Search, and Add beside it (a drill, a collection, or a bulk import). */
-export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) => void; add?: boolean }) {
+export function SearchAdd({ q, onQ, add = true, placeholder = 'Search by name or #tag' }: { q: string; onQ: (q: string) => void; add?: boolean; placeholder?: string }) {
   const [adding, setAdding] = useState(false)
   return (
     <div className="row lib-search-row">
-      <label className="sr-only" htmlFor="library-q">Search by name or tag</label>
+      <label className="sr-only" htmlFor="library-q">{placeholder.replace('#', '')}</label>
       <input
         id="library-q"
         className="input grow"
         type="search"
-        placeholder="Search by name or #tag"
+        placeholder={placeholder}
         value={q}
         onChange={(e) => onQ(e.target.value)}
         data-testid="library-search"
@@ -41,9 +41,11 @@ export function SearchAdd({ q, onQ, add = true }: { q: string; onQ: (q: string) 
  * round. The special tags always come first, all five; `specialOnly` (Discover)
  * offers nothing else.
  */
-export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir, specialOnly = false }: {
+export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir, specialOnly = false, hideTags = false }: {
   entries: readonly LibraryEntry[]
   specialOnly?: boolean
+  /** Sort only: the tags are picked elsewhere (Discover's row of five). */
+  hideTags?: boolean
   tags: readonly string[]
   onTags: (t: string[]) => void
   sort: LibSort
@@ -57,7 +59,7 @@ export function TagsSort({ entries, tags, onTags, sort, dir, onSort, onDir, spec
   const up = dir === 'asc'
   return (
     <div className="lib-filters" data-testid="library-filters">
-      <TagsPick counts={counts} tags={tags} onTags={onTags} specialOnly={specialOnly} testid="library-tags" />
+      {!hideTags && <TagsPick counts={counts} tags={tags} onTags={onTags} specialOnly={specialOnly} testid="library-tags" />}
       <label className="assess-field" htmlFor={`${id}-sort`}>
         <span>Sort</span>
         <select id={`${id}-sort`} className="input" value={sort} onChange={(e) => { const s = e.target.value as LibSort; onSort(s); onDir(LIB_SORT_DIR[s]) }} data-testid="sort-by">

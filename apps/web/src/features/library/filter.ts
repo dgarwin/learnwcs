@@ -60,7 +60,7 @@ export interface LibraryQuery {
 }
 
 /** Entries matching every part of the query. `ownerName` lets the search find "wren". */
-export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQuery, ownerName: (id: string) => string = () => ''): LibraryEntry[] {
+export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQuery, ownerName: (id: string) => string = () => '', namesOnly = false): LibraryEntry[] {
   const words = query.q.toLowerCase().split(/\s+/).map((w) => w.replace(/^#/, '')).filter(Boolean)
   return entries.filter((e) => {
     const k = kindOf(e)
@@ -69,7 +69,8 @@ export function filterLibrary(entries: readonly LibraryEntry[], query: LibraryQu
     if (query.tag && !tags.includes(query.tag)) return false
     if (words.length === 0) return true
     const owner = e.item?.owner.id ?? e.circuit?.owner.id ?? ''
-    const hay = [titleOf(e), e.item?.text ?? '', ...tags, ownerName(owner)].join(' ').toLowerCase()
+    // namesOnly (Discover): the name and who made it, not the instructions or tags.
+    const hay = (namesOnly ? [titleOf(e), ownerName(owner)] : [titleOf(e), e.item?.text ?? '', ...tags, ownerName(owner)]).join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   })
 }
