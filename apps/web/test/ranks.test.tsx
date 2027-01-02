@@ -192,6 +192,18 @@ describe('screens', () => {
     const prev = screen.getByTestId(`recent-${before.id}`)
     expect(prev.querySelector('.rk-log-title')?.textContent).toBe('Ten-minute warm-up')
   })
+
+  it('every log shows its drills’ Discover tags, and only those', async () => {
+    const client = createFakeClient()
+    const startedAt = new Date(Date.now() - 600_000).toISOString()
+    // Tagged #lead and #locomotion: only #locomotion is a Discover tag.
+    await client.logSession({ startedAt, seconds: 120, kind: 'item', items: ['it_rio_lead'], tz: 'UTC' })
+    const s = (await client.mySessions()).find((x) => x.startedAt === startedAt)!
+    renderApp('/ranks', client)
+    const tags = await screen.findByTestId(`recent-${s.id}-tags`)
+    expect(tags.getAttribute('aria-label')).toBe('Discover tags')
+    expect(tags.textContent).toBe('#locomotion')
+  })
 })
 
 describe('what you trained', () => {
